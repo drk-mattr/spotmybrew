@@ -1,0 +1,46 @@
+package com.spotmybrew.app.ui.components
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/**
+ * Íconos de trazo copiados de los SVG de los mockups (viewBox 24×24).
+ * Se pintan con el tint del `Icon` (el color del trazo es un placeholder).
+ */
+object AppIcons {
+    private fun circle(cx: Float, cy: Float, r: Float) =
+        "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0z"
+
+    private fun icon(name: String, stroke: Float, vararg paths: String) =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+            paths.forEach {
+                addPath(
+                    pathData = addPathNodes(it),
+                    stroke = SolidColor(Color.Black),
+                    strokeLineWidth = stroke,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }
+        }.build()
+
+    val Home = icon("home", 2f, "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z")
+    val Explore = icon("explore", 2f, circle(12f, 12f, 9f), "m15.5 8.5-2 5-5 2 2-5z")
+    val Plus = icon("plus", 2.6f, "M12 5v14M5 12h14")
+    val PlusThin = icon("plus-thin", 2.2f, "M12 5v14M5 12h14")
+    val Person = icon("person", 2f, circle(12f, 8f, 4f), "M4 21c0-4 4-6 8-6s8 2 8 6")
+    val Close = icon("close", 2.2f, "M6 6l12 12M18 6 6 18")
+    val Back = icon("back", 2.2f, "m15 6-6 6 6 6")
+    val Arrow = icon("arrow", 2.4f, "M5 12h14M13 6l6 6-6 6")
+    val Search = icon("search", 2f, circle(11f, 11f, 7f), "m20 20-4-4")
+    val Camera = icon("camera", 2f, "M4 8h3l2-3h6l2 3h3v11H4z", circle(12f, 13f, 3.5f))
+    val Pencil = icon("pencil", 2f, "M4 20h4L19 9l-4-4L4 16z")
+    val Pin = icon("pin", 2f, "M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z", circle(12f, 9f, 2.5f))
+    val Glass = icon("glass", 1.8f, "M6 4h12l-1.5 16h-9z", "M6.5 9h11", "M10 13l1 3M14 12l-1 4")
+    val Cup = icon("cup", 1.8f, "M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z", "M16 10h1.5a2.5 2.5 0 0 1 0 5H16", "M9 3v2M12 3v2")
+}
