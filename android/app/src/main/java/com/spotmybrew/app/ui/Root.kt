@@ -1,23 +1,44 @@
 package com.spotmybrew.app.ui
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -28,6 +49,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.RateTarget
+import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.screens.CafeScreen
 import com.spotmybrew.app.ui.screens.DoneScreen
 import com.spotmybrew.app.ui.screens.ExploreScreen
@@ -40,29 +62,35 @@ import com.spotmybrew.app.ui.screens.WhereScreen
 
 private data class TabItem(val route: String, val label: String, val icon: ImageVector)
 
-private val tabs = listOf(
-    TabItem("inicio", "Inicio", Icons.Outlined.Home),
-    TabItem("explorar", "Explorar", Icons.Outlined.Explore),
-    TabItem("calificar", "Calificar", Icons.Filled.AddCircle),
-    TabItem("perfil", "Perfil", Icons.Outlined.Person),
-)
+private val leftTabs = listOf(TabItem("inicio", "Inicio", AppIcons.Home), TabItem("explorar", "Explorar", AppIcons.Explore))
+private val rightTabs = listOf(TabItem("perfil", "Perfil", AppIcons.Person))
+private val tabRoutes = setOf("inicio", "explorar", "perfil")
+
+/** Rutas del flujo de calificar: pantalla completa, sin barra. */
+private fun hidesNav(route: String?) =
+    route == null || route == "calificar" || route.startsWith("rate") || route.startsWith("done")
 
 /** Navegación entre pantallas, con helpers para no repetir rutas. */
 class Nav(val controller: NavHostController) {
     fun cafe(id: Int) = controller.navigate("cafe/$id")
+
+    /** Al terminar de calificar: abre la cafetería y saca el flujo de calificar del back stack. */
+    fun cafeAfterRating(id: Int) = controller.navigate("cafe/$id") { popUpTo("inicio") }
     fun user(username: String) = controller.navigate("user/${Uri.encode(username)}")
     fun rate(target: RateTarget) = controller.navigate(
         "rate?name=${Uri.encode(target.name)}&address=${Uri.encode(target.address ?: "")}" +
             "&cafeId=${target.cafeId ?: -1}&placeId=${Uri.encode(target.placeId ?: "")}"
     )
-    fun done(cafeId: Int, count: Int) = controller.navigate("done/$cafeId/$count")
+    fun done(cafeId: Int, count: Int, rating: Double) = controller.navigate("done/$cafeId/$count?rating=$rating")
     fun tab(route: String) = controller.navigate(route) {
         popUpTo(controller.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
     fun home() = controller.navigate("inicio") { popUpTo(0) }
-    fun back() = controller.popBackStack()
+    fun back() {
+        if (!controller.popBackStack()) home()
+    }
 }
 
 @Composable
@@ -83,24 +111,12 @@ private fun MainNav(session: Session) {
     val nav = Nav(controller)
     val entry by controller.currentBackStackEntryAsState()
     val current = entry?.destination?.route
+    // La pestaña activa se queda en la última visitada (p. ej. Explorar → cafetería).
+    var activeTab by rememberSaveable { mutableStateOf("inicio") }
+    LaunchedEffect(current) { if (current in tabRoutes) activeTab = current!! }
 
-    Scaffold(
-        containerColor = Brand.Bg,
-        bottomBar = {
-            NavigationBar(containerColor = Brand.Card) {
-                tabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = current == tab.route,
-                        onClick = { nav.tab(tab.route) },
-                        icon = { Icon(tab.icon, contentDescription = null) },
-                        label = { Text(tab.label) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Brand.Accent, selectedTextColor = Brand.Accent),
-                    )
-                }
-            }
-        },
-    ) { padding ->
-        NavHost(controller, startDestination = "inicio", modifier = Modifier.padding(padding)) {
+    Box(Modifier.fillMaxSize().background(Brand.Bg)) {
+        NavHost(controller, startDestination = "inicio", modifier = Modifier.fillMaxSize()) {
             composable("inicio") { FeedScreen(session, nav) }
             composable("explorar") { ExploreScreen(session, nav) }
             composable("calificar") { WhereScreen(session, nav) }
@@ -128,11 +144,74 @@ private fun MainNav(session: Session) {
                 RateScreen(session, nav, target)
             }
             composable(
-                "done/{cafeId}/{count}",
-                listOf(navArgument("cafeId") { type = NavType.IntType }, navArgument("count") { type = NavType.IntType }),
+                "done/{cafeId}/{count}?rating={rating}",
+                listOf(
+                    navArgument("cafeId") { type = NavType.IntType },
+                    navArgument("count") { type = NavType.IntType },
+                    navArgument("rating") { type = NavType.FloatType; defaultValue = 0f },
+                ),
             ) {
-                DoneScreen(session, nav, it.arguments!!.getInt("cafeId"), it.arguments!!.getInt("count"))
+                val args = it.arguments!!
+                DoneScreen(session, nav, args.getInt("cafeId"), args.getInt("count"), args.getFloat("rating").toDouble())
             }
         }
+
+        if (!hidesNav(current)) {
+            FloatingNav(
+                active = activeTab,
+                onTab = nav::tab,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
+}
+
+/** Barra flotante: píldora de 72 dp a 16 de los lados y 24 del fondo, con Calificar al centro. */
+@Composable
+private fun FloatingNav(active: String, onTab: (String) -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(36.dp)
+    Row(
+        modifier
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+            .fillMaxWidth()
+            .height(72.dp)
+            .clip(shape)
+            .background(Brand.Card)
+            .border(1.dp, Brand.Line, shape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        leftTabs.forEach { NavTab(it, active == it.route, onTab) }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(Brand.Accent)
+                    .clickable { onTab("calificar") }
+                    .semantics { contentDescription = "Calificar"; role = Role.Button },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(AppIcons.Plus, null, tint = Brand.OnAccent, modifier = Modifier.size(26.dp))
+            }
+        }
+        rightTabs.forEach { NavTab(it, active == it.route, onTab) }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.NavTab(tab: TabItem, selected: Boolean, onTab: (String) -> Unit) {
+    val color = if (selected) Brand.Accent else Brand.Muted
+    Column(
+        Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable { onTab(tab.route) }
+            .semantics { role = Role.Tab; this.selected = selected },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+    ) {
+        Icon(tab.icon, null, tint = color, modifier = Modifier.size(24.dp))
+        Text(tab.label, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, color = color)
     }
 }
