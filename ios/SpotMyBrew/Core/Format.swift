@@ -11,14 +11,56 @@ enum Format {
         return meters < 1000 ? "\(meters) m" : String(format: "%.1f km", Double(meters) / 1000)
     }
 
-    static func timeAgo(_ date: Date) -> String {
+    /// "hace 12 min"
+    static func timeAgo(_ date: Date, now: Date = .now) -> String {
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = Locale(identifier: "es_MX")
         formatter.unitsStyle = .short
-        return formatter.localizedString(for: date, relativeTo: .now)
+        return formatter.localizedString(for: date, relativeTo: now)
+    }
+
+    /// Fecha a nivel día para el historial: "Hoy", "Ayer", "Hace 3 días".
+    static func day(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
+        switch days {
+        case ..<1: return "Hoy"
+        case 1: return "Ayer"
+        default: return "Hace \(days) días"
+        }
+    }
+
+    /// La palabra de la pantalla de estrellas. Medias estrellas van hacia abajo (4.5 = Muy bueno).
+    static func ratingWord(_ value: Double) -> String {
+        let words = ["Nel", "Meh", "Está bien", "Muy bueno", "¡Brutal!"]
+        let index = min(5, max(1, Int(value.rounded(.down)))) - 1
+        return words[index]
+    }
+
+    /// Estrellas encendidas en StarsView: piso (4.6 → 4).
+    static func litStars(_ value: Double?) -> Int {
+        min(5, max(0, Int((value ?? 0).rounded(.down))))
+    }
+
+    /// "1 calificación" / "21 calificaciones".
+    static func ratings(_ count: Int) -> String {
+        count == 1 ? "1 calificación" : "\(count) calificaciones"
+    }
+
+    /// "1 cafetería" / "12 cafeterías".
+    static func cafes(_ count: Int) -> String {
+        count == 1 ? "1 cafetería" : "\(count) cafeterías"
     }
 
     static func initials(_ name: String?) -> String {
         String((name ?? "?").prefix(2)).uppercased()
+    }
+
+    static func initial(_ name: String?) -> String {
+        String((name ?? "?").prefix(1)).uppercased()
+    }
+
+    /// Une partes no vacías con " · ".
+    static func dot(_ parts: String?...) -> String {
+        parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }

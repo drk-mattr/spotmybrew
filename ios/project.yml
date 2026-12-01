@@ -43,6 +43,15 @@ targets:
       path: SpotMyBrew/Info.plist
       properties:
         API_BASE_URL: $(API_BASE_URL)
+        UIAppFonts:
+          - BricolageGrotesque-ExtraBold.ttf
+          - BricolageGrotesque24pt-ExtraBold.ttf
+          - BricolageGrotesque24pt-SemiBold.ttf
+          - Inter-Regular.ttf
+          - Inter-Medium.ttf
+          - Inter-SemiBold.ttf
+          - Inter-Bold.ttf
+          - Inter-ExtraBold.ttf
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
   SpotMyBrewTests:
