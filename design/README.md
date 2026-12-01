@@ -77,3 +77,58 @@ Bebida (`drink`):
 - Check-in: `POST /v1/checkins` sigue recibiendo `drink` como texto libre; el check-in en JSON trae además `drink_id` (la bebida del menú a la que se ligó, `null` si no hay bebida o tiene menos de 2 caracteres).
 
 Los endpoints públicos tienen límite por IP (120/min búsqueda y autocompletar, 300/min menú); al pasarse regresan `429`. Ninguno expone emails.
+
+## Café y cerveza
+
+SpotMyBrew cubre cafeterías **y** cervecerías en un mismo mapa. El modelo y las rutas se siguen llamando `Cafe` / `/v1/cafes`; lo que distingue el tipo de lugar es `kind`.
+
+### `kind`
+
+| Valor | Etiqueta | Sustantivo | Color del pin | Bebidas sugeridas (chips al calificar) |
+| --- | --- | --- | --- | --- |
+| `coffee` (default) | Café | cafetería | `#FF6A2B` | Americano, Latte, Cappuccino, Cold brew, Otro |
+| `beer` | Cerveza | cervecería | `#F2A93B` | IPA, Lager, Stout, Pale Ale, Sour, Otro |
+
+`drink` sigue siendo texto libre (máx. 60); las listas de arriba solo son los chips de la UI. Cualquier `kind` desconocido o ausente se trata como `coffee`. En textos genéricos se dice "lugar(es)" ("Ya llevas 7 lugares en Tijuana", "Ver lugar"); "#N EN TIJUANA" y "¿No está? Agrégala" se quedan igual.
+
+### Lectura pública (sin token)
+
+No necesitan `Authorization`; si llega un token válido se comportan igual que antes (p. ej. `following` en perfiles). Un token inválido se ignora. Límite por IP con `rate_limit` (429 con `{ error }`).
+
+| Endpoint | Notas |
+| --- | --- |
+| `GET /v1/cafes/:id` | Ficha. Incluye `kind` y `rank` dentro de su (ciudad, kind). |
+| `GET /v1/cafes/:id/checkins?before=` | |
+| `GET /v1/cafes/top?city=&kind=coffee\|beer&lat=&lng=` | Ranking por tipo. **Sin `kind` regresa café** (compatibilidad). Máx. 50. |
+| `GET /v1/cafes/map?city=&kind=` | Nuevo, para el mapa. Sin `kind`: los dos tipos. Solo lugares con al menos una calificación, en orden de score. Máx. 1000. |
+| `GET /v1/users/:username`, `GET /v1/users/:username/checkins` | Sin email ni `needs_username` (eso solo en `/v1/me`). |
+| `GET /v1/feed?scope=city` | `scope=friends` sigue pidiendo sesión (401). |
+
+`GET /v1/cafes/map` →
+
+```json
+{ "items": [
+  { "id": 15, "kind": "beer", "name": "Cervecería Insurgente", "address": "Calle Ignacio Comonfort 2012, Zona Río",
+    "lat": 32.5218, "lng": -117.0232, "rating_avg": 4.81, "checkins_count": 8, "rank": 1, "photo_url": null }
+] }
+```
+
+`rank` es la posición dentro de su `kind` (sin filtro puede haber un #1 de café y un #1 de cerveza).
+
+### Con sesión
+
+- `Cafe` (ficha, top, búsqueda local) y `Place` (`/v1/places/nearby`, `/v1/places/search`) traen `kind`. El `cafe` dentro de cada check-in también trae `kind`.
+- `GET /v1/places/nearby?lat=&lng=&kind=` y `GET /v1/places/search?q=&lat=&lng=&kind=`: café y cerveza en **una sola** llamada a Google. Tipos de Google (Places API New, tabla A) → `kind`: `coffee_shop`, `coffee_roastery`, `coffee_stand`, `cafe` → `coffee`; `brewery`, `brewpub`, `beer_garden`, `pub`, `gastropub`, `irish_pub`, `bar` → `beer` (manda `primaryType`). Lo que no sea ni café ni cerveza no se regresa.
+- `POST /v1/checkins { place_id }`: si el lugar no existía se crea con el `kind` que dio Google.
+- `POST /v1/cafes` (alta manual, "¿No está? Agrégala"):
+
+```json
+{ "cafe": { "name": "Bodega 664", "lat": 32.5201, "lng": -117.0302, "kind": "beer" },
+  "user_lat": 32.52, "user_lng": -117.03 }
+```
+
+`kind` opcional (default `coffee`). `user_lat`/`user_lng` = tu ubicación actual, **obligatorios**: sin ellos → 422 `{ "error": "Necesitamos tu ubicación para dar de alta un lugar" }`; si el lugar queda a más de 300 m de ti → 422 `{ "error": "El lugar tiene que estar a menos de 300 m de ti…" }`. En la web el formulario solo aparece con permiso de ubicación; el pin se puede arrastrar hasta 150 m.
+
+### Sin cuenta
+
+Se puede ver el mapa, "Cerca de mí" (con `/v1/cafes/map` ordenado por distancia en el cliente, sin Google), Explorar, fichas y perfiles. Calificar, comentar y seguir mandan a `/entrar?next=<ruta>` y regresan ahí al terminar.
