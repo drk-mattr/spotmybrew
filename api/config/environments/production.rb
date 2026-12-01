@@ -36,6 +36,7 @@ Rails.application.configure do
   config.active_record.dump_schema_after_migration = false
   config.active_record.attributes_for_inspect = [ :id ]
 
-  config.hosts = [ ENV.fetch("API_HOST", "api.spotmybrew.com"), /.*\.ondigitalocean\.app/ ]
+  # API_HOST acepta varios dominios separados por coma (p. ej. "api.spotmybrew.com,spotmybrew.com").
+  config.hosts = [ *ENV.fetch("API_HOST", "api.spotmybrew.com").split(",").map(&:strip), /.*\.ondigitalocean\.app/ ]
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end
