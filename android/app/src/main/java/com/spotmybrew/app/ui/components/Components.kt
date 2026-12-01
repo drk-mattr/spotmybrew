@@ -108,7 +108,7 @@ fun Avatar(name: String?, url: String?, size: Dp = 40.dp) {
                 Format.initials(name),
                 fontWeight = FontWeight.Bold,
                 fontSize = (size.value * 0.36f).sp,
-                color = if (big) Color.White else Color(0xFF7A300C),
+                color = if (big) Brand.OnAccent else Color(0xFF7A300C),
             )
         }
     }

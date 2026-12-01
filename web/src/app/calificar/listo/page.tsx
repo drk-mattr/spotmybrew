@@ -11,7 +11,7 @@ export default async function ListoPage({ searchParams }: { searchParams: Promis
   return (
     <main className="page flow" style={{ alignItems: "center", textAlign: "center", paddingTop: 120, gap: 20 }}>
       <div style={{ width: 96, height: 96, borderRadius: 48, background: "var(--accent)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#120e0b" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m5 12.5 4.5 4.5L19 7.5" />
         </svg>
       </div>

@@ -1,18 +1,20 @@
 import SwiftUI
 
 enum Theme {
-    static let bg = Color(red: 0.984, green: 0.969, blue: 0.949)
-    static let card = Color.white
-    static let ink = Color(red: 0.122, green: 0.102, blue: 0.090)
-    static let muted = Color(red: 0.420, green: 0.369, blue: 0.333)
-    static let line = Color(red: 0.929, green: 0.894, blue: 0.859)
-    static let field = Color(red: 0.851, green: 0.812, blue: 0.776)
-    static let accent = Color(red: 0.706, green: 0.314, blue: 0.102)
-    static let star = Color(red: 0.878, green: 0.627, blue: 0.129)
-    static let starOff = Color(red: 0.867, green: 0.824, blue: 0.780)
-    static let tint = Color(red: 0.914, green: 0.863, blue: 0.812)
+    static let bg = Color(red: 0.071, green: 0.055, blue: 0.043)
+    static let card = Color(red: 0.118, green: 0.094, blue: 0.078)
+    static let ink = Color(red: 0.965, green: 0.922, blue: 0.867)
+    static let muted = Color(red: 0.710, green: 0.647, blue: 0.584)
+    static let line = Color(red: 0.227, green: 0.184, blue: 0.153)
+    static let field = Color(red: 0.227, green: 0.184, blue: 0.153)
+    static let accent = Color(red: 1.0, green: 0.416, blue: 0.169)
+    static let star = Color(red: 1.0, green: 0.773, blue: 0.239)
+    static let starOff = Color(red: 0.290, green: 0.239, blue: 0.200)
+    static let tint = Color(red: 0.169, green: 0.110, blue: 0.071)
 
-    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .bold, design: .rounded) }
+    static let onAccent = Color(red: 0.071, green: 0.055, blue: 0.043)
+
+    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .heavy, design: .default) }
 }
 
 struct PrimaryButtonStyle: ButtonStyle {
@@ -21,11 +23,11 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 17, weight: .semibold))
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .foregroundStyle(secondary ? Theme.ink : .white)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .foregroundStyle(secondary ? Theme.ink : Theme.onAccent)
             .background(secondary ? Theme.card : Theme.accent)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(secondary ? Theme.field : .clear, lineWidth: 1.5))
+            .clipShape(Capsule())
+            .overlay(Capsule().stroke(secondary ? Theme.field : .clear, lineWidth: 1.5))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

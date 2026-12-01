@@ -204,7 +204,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                         onClick = { drink = if (drink == option) null else option },
                         label = { Text(option, fontSize = 15.sp) },
                         modifier = Modifier.height(44.dp),
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Brand.Accent, selectedLabelColor = Color.White),
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Brand.Accent, selectedLabelColor = Brand.OnAccent),
                     )
                 }
             }
@@ -262,7 +262,7 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int) {
     ) {
         Spacer(Modifier.height(48.dp))
         Box(Modifier.size(96.dp).background(Brand.Accent, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(48.dp))
+            Icon(Icons.Filled.Check, null, tint = Brand.OnAccent, modifier = Modifier.size(48.dp))
         }
         Text("¡Listo!", style = Brand.display(34))
         Text("Calificaste tu cafetería número $count", color = Brand.Muted, fontSize = 17.sp)

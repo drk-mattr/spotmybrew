@@ -13,7 +13,7 @@ struct LoginView: View {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 16) {
                     Image(systemName: "cup.and.saucer.fill")
-                        .font(.system(size: 30)).foregroundStyle(.white)
+                        .font(.system(size: 30)).foregroundStyle(Theme.onAccent)
                         .frame(width: 64, height: 64)
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 18))
                     Text("SpotMyBrew").font(Theme.display(22)).foregroundStyle(Theme.accent)

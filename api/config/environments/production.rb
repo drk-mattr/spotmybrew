@@ -22,10 +22,11 @@ Rails.application.configure do
   config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "spotmybrew.com") }
   config.action_mailer.delivery_method = :smtp
   config.action_mailer.smtp_settings = {
-    address: ENV["SMTP_ADDRESS"],
+    # Por defecto Resend: basta con RESEND_API_KEY.
+    address: ENV.fetch("SMTP_ADDRESS", "smtp.resend.com"),
     port: ENV.fetch("SMTP_PORT", 587).to_i,
-    user_name: ENV["SMTP_USERNAME"],
-    password: ENV["SMTP_PASSWORD"],
+    user_name: ENV.fetch("SMTP_USERNAME", "resend"),
+    password: ENV["SMTP_PASSWORD"] || ENV["RESEND_API_KEY"],
     authentication: :plain,
     enable_starttls_auto: true
   }

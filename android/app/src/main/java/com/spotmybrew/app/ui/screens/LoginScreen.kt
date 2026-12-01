@@ -65,7 +65,7 @@ fun LoginScreen(session: Session) {
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Box(Modifier.size(64.dp).background(Brand.Accent, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.LocalCafe, null, tint = Color.White, modifier = Modifier.size(34.dp))
+            Icon(Icons.Filled.LocalCafe, null, tint = Brand.OnAccent, modifier = Modifier.size(34.dp))
         }
         Text("SpotMyBrew", style = Brand.display(22).copy(color = Brand.Accent))
         Text("Califica cada café que te tomas", style = Brand.display(34))

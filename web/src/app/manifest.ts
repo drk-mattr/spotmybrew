@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Califica cada café que te tomas.",
     start_url: "/inicio",
     display: "standalone",
-    background_color: "#fbf7f2",
-    theme_color: "#fbf7f2",
+    background_color: "#120e0b",
+    theme_color: "#120e0b",
     lang: "es",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },

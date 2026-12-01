@@ -19,7 +19,7 @@ export default async function CafeteriaPage({ params }: { params: Promise<{ id: 
   return (
     <main className="page" style={{ paddingTop: 0 }}>
       <div className="hero" style={latestPhoto ? { backgroundImage: `url(${latestPhoto})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
-        <Link href="/explorar" aria-label="Regresar" style={{ margin: "calc(env(safe-area-inset-top) + 16px) 16px auto", width: 44, height: 44, borderRadius: 22, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)", textDecoration: "none", fontSize: 22 }}>
+        <Link href="/explorar" aria-label="Regresar" style={{ margin: "calc(env(safe-area-inset-top) + 16px) 16px auto", width: 44, height: 44, borderRadius: 22, background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)", textDecoration: "none", fontSize: 22 }}>
           ‹
         </Link>
       </div>

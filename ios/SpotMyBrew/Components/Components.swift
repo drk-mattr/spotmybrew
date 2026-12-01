@@ -80,7 +80,7 @@ struct AvatarView: View {
             } else {
                 Text(Format.initials(name))
                     .font(.system(size: size * 0.36, weight: .bold))
-                    .foregroundStyle(size > 50 ? .white : Color(red: 0.478, green: 0.188, blue: 0.047))
+                    .foregroundStyle(size > 50 ? Theme.onAccent : Color(red: 0.478, green: 0.188, blue: 0.047))
             }
         }
         .frame(width: size, height: size)

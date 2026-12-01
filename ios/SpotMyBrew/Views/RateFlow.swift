@@ -186,7 +186,7 @@ struct DoneView: View {
     var body: some View {
         VStack(spacing: 20) {
             Image(systemName: "checkmark")
-                .font(.system(size: 44, weight: .bold)).foregroundStyle(.white)
+                .font(.system(size: 44, weight: .bold)).foregroundStyle(Theme.onAccent)
                 .frame(width: 96, height: 96).background(Theme.accent, in: Circle())
                 .padding(.top, 60)
             Text("¡Listo!").font(Theme.display(34))
@@ -237,7 +237,7 @@ struct FlowChips: View {
                 Button(option) { selected = on ? nil : option }
                     .font(.system(size: 15, weight: .medium))
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(on ? .white : Theme.ink)
+                    .foregroundStyle(on ? Theme.onAccent : Theme.ink)
                     .background(on ? Theme.accent : Theme.card, in: Capsule())
                     .overlay(Capsule().stroke(on ? Theme.accent : Theme.field, lineWidth: 1.5))
                     .accessibilityAddTraits(on ? .isSelected : [])

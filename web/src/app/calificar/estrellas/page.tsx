@@ -8,6 +8,7 @@ import StarPicker from "@/components/StarPicker";
 import type { Checkin } from "@/lib/types";
 
 const DRINKS = ["Americano", "Latte", "Cappuccino", "Cold brew", "Otro"];
+const WORDS = ["", "Nel", "Meh", "Está bien", "Muy bueno", "¡Brutal!"];
 
 type Params = { name?: string; cafe_id?: string; place_id?: string; address?: string };
 
@@ -67,9 +68,11 @@ export default function EstrellasPage({ searchParams }: { searchParams: Promise<
       </div>
 
       <section className="card" style={{ alignItems: "center", padding: "24px 12px", gap: 12 }}>
-        <span style={{ fontSize: 17, fontWeight: 600 }}>¿Qué tal estuvo?</span>
+        <span style={{ fontFamily: "var(--display)", fontSize: 96, lineHeight: 0.9, fontWeight: 800, letterSpacing: "-0.05em", color: "var(--star)" }}>
+          {value ? value.toFixed(1) : "—"}
+        </span>
+        <span style={{ fontFamily: "var(--display)", fontSize: 24, fontWeight: 800 }}>{value ? WORDS[Math.ceil(value)] : "¿Qué tal estuvo?"}</span>
         <StarPicker value={value} onChange={setValue} />
-        <span style={{ fontFamily: "var(--display)", fontSize: 28, fontWeight: 700 }}>{value ? value.toFixed(1) : "—"}</span>
         <span className="muted small">Toca o arrastra. Se vale media estrella.</span>
       </section>
 

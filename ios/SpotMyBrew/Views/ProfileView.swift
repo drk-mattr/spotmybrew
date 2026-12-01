@@ -29,7 +29,7 @@ struct ProfileView: View {
                             Button(user.following == true ? "Siguiendo" : "Seguir") { Task { await toggleFollow(user) } }
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 14).frame(minHeight: 40)
-                                .foregroundStyle(user.following == true ? Theme.ink : .white)
+                                .foregroundStyle(user.following == true ? Theme.ink : Theme.onAccent)
                                 .background(user.following == true ? Theme.card : Theme.accent, in: RoundedRectangle(cornerRadius: 12))
                                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.field, lineWidth: user.following == true ? 1.5 : 0))
                         }

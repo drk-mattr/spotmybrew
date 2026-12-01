@@ -9,7 +9,7 @@ struct SpotMyBrewApp: App {
             RootView()
                 .environment(app)
                 .tint(Theme.accent)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(.dark)
         }
     }
 }
