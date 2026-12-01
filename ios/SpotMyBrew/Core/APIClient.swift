@@ -1,0 +1,162 @@
+import CryptoKit
+import Foundation
+
+struct APIError: LocalizedError {
+    let status: Int
+    let message: String
+    var errorDescription: String? { message }
+}
+
+/// Cliente del API /v1. Un solo lugar para auth, JSON y errores.
+final class APIClient {
+    static let shared = APIClient()
+
+    let baseURL: URL
+    var token: String? {
+        didSet { Keychain.save(token, for: "token") }
+    }
+    var onUnauthorized: (() -> Void)?
+
+    private let session = URLSession.shared
+    private let decoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.keyDecodingStrategy = .convertFromSnakeCase
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }()
+    private let encoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.keyEncodingStrategy = .convertToSnakeCase
+        return e
+    }()
+
+    init() {
+        let raw = Bundle.main.object(forInfoDictionaryKey: "API_BASE_URL") as? String ?? "https://api.spotmybrew.com"
+        baseURL = URL(string: raw)!
+        token = Keychain.load("token")
+    }
+
+    // MARK: - Endpoints
+
+    func requestCode(email: String) async throws {
+        try await perform("POST", "/v1/auth/code", json: ["email": email])
+    }
+
+    func verify(email: String, code: String) async throws -> Me {
+        struct Response: Decodable { let token: String; let user: Me }
+        let res: Response = try await request("POST", "/v1/auth/verify", json: ["email": email, "code": code])
+        token = res.token
+        return res.user
+    }
+
+    func logout() async {
+        try? await perform("DELETE", "/v1/auth/session")
+        token = nil
+    }
+
+    func me() async throws -> Me { try await request("GET", "/v1/me") }
+
+    func setUsername(_ username: String) async throws -> Me {
+        try await request("PATCH", "/v1/me", json: ["username": username])
+    }
+
+    func feed(friends: Bool, before: Int? = nil) async throws -> Page<Checkin> {
+        try await request("GET", "/v1/feed", query: ["scope": friends ? "friends" : "city", "before": before.map(String.init)])
+    }
+
+    func nearby(lat: Double, lng: Double) async throws -> [Place] {
+        let res: Items<Place> = try await request("GET", "/v1/places/nearby", query: ["lat": "\(lat)", "lng": "\(lng)"])
+        return res.items
+    }
+
+    func search(_ q: String, lat: Double?, lng: Double?) async throws -> [Place] {
+        let res: Items<Place> = try await request("GET", "/v1/places/search", query: ["q": q, "lat": lat.map { "\($0)" }, "lng": lng.map { "\($0)" }])
+        return res.items
+    }
+
+    func addCafe(name: String, lat: Double, lng: Double) async throws -> Cafe {
+        try await request("POST", "/v1/cafes", json: ["cafe": ["name": name, "lat": "\(lat)", "lng": "\(lng)"]])
+    }
+
+    func cafe(_ id: Int) async throws -> Cafe { try await request("GET", "/v1/cafes/\(id)") }
+
+    func cafeCheckins(_ id: Int) async throws -> Page<Checkin> { try await request("GET", "/v1/cafes/\(id)/checkins") }
+
+    func top() async throws -> [Cafe] {
+        let res: Items<Cafe> = try await request("GET", "/v1/cafes/top")
+        return res.items
+    }
+
+    func user(_ username: String) async throws -> User { try await request("GET", "/v1/users/\(username)") }
+
+    func userCheckins(_ username: String) async throws -> Page<Checkin> { try await request("GET", "/v1/users/\(username)/checkins") }
+
+    func follow(_ username: String, _ on: Bool) async throws -> User {
+        try await request(on ? "POST" : "DELETE", "/v1/users/\(username)/follow")
+    }
+
+    func createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photo: Data?) async throws -> CheckinResult {
+        var json: [String: Any] = ["rating": rating]
+        if let id = target.cafeId { body["cafe_id"] = id } else if let place = target.placeId { body["place_id"] = place }
+        if let drink { body["drink"] = drink }
+        if let note, !note.isEmpty { body["note"] = note }
+        if let photo { body["photo"] = try await upload(jpeg: photo) }
+        return try await request("POST", "/v1/checkins", json: body)
+    }
+
+    /// Sube la foto directo a R2 y regresa el signed_id.
+    func upload(jpeg: Data) async throws -> String {
+        struct Direct: Decodable { let url: URL; let headers: [String: String] }
+        struct Response: Decodable { let signedId: String; let directUpload: Direct }
+
+        let checksum = Data(Insecure.MD5.hash(data: jpeg)).base64EncodedString()
+        let blob: [String: Any] = ["filename": "foto.jpg", "byte_size": jpeg.count, "checksum": checksum, "content_type": "image/jpeg"]
+        let res: Response = try await request("POST", "/v1/uploads", json: ["blob": blob])
+
+        var put = URLRequest(url: res.directUpload.url)
+        put.httpMethod = "PUT"
+        res.directUpload.headers.forEach { put.setValue($0.value, forHTTPHeaderField: $0.key) }
+        let (_, response) = try await session.upload(for: put, from: jpeg)
+        guard (response as? HTTPURLResponse)?.statusCode ?? 500 < 300 else {
+            throw APIError(status: 500, message: "No se pudo subir la foto")
+        }
+        return res.signedId
+    }
+
+    // MARK: - Transporte
+
+    private struct Empty: Decodable {}
+
+    private func perform(_ method: String, _ path: String, json: [String: Any]? = nil) async throws {
+        let _: Empty = try await request(method, path, json: json)
+    }
+
+    private func request<T: Decodable>(_ method: String, _ path: String, query: [String: String?] = [:], json: [String: Any]? = nil) async throws -> T {
+        var components = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
+        let items = query.compactMap { key, value in value.map { URLQueryItem(name: key, value: $0) } }
+        if !items.isEmpty { components.queryItems = items }
+
+        var req = URLRequest(url: components.url!)
+        req.httpMethod = method
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let json {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONSerialization.data(withJSONObject: json)
+        }
+
+        let (data, response) = try await session.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+
+        if status == 401, token != nil, !path.hasPrefix("/v1/auth") {
+            token = nil
+            let handler = onUnauthorized
+            await MainActor.run { handler?() }
+        }
+        guard (200..<300).contains(status) else {
+            let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
+            throw APIError(status: status, message: message ?? "Algo salió mal (\(status))")
+        }
+        return try decoder.decode(T.self, from: data.isEmpty ? Data("{}".utf8) : data)
+    }
+}

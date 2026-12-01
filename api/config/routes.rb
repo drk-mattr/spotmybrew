@@ -1,0 +1,28 @@
+Rails.application.routes.draw do
+  get "up" => "rails/health#show", as: :rails_health_check
+
+  namespace :v1, defaults: { format: :json } do
+    post "auth/code", to: "auth#code"
+    post "auth/verify", to: "auth#verify"
+    delete "auth/session", to: "auth#destroy"
+
+    resource :me, only: %i[show update], controller: "me"
+    get "feed", to: "feed#index"
+
+    get "places/nearby", to: "places#nearby"
+    get "places/search", to: "places#search"
+
+    resources :cafes, only: %i[show create] do
+      get :top, on: :collection
+      get :checkins, on: :member
+    end
+
+    resources :checkins, only: %i[create destroy]
+    resources :uploads, only: :create
+
+    resources :users, only: :show, param: :username do
+      get :checkins, on: :member
+      resource :follow, only: %i[create destroy]
+    end
+  end
+end

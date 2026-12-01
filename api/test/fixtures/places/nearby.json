@@ -1,0 +1,16 @@
+{
+  "places": [
+    {
+      "id": "place_tostador",
+      "displayName": { "text": "Tostador Norte", "languageCode": "es" },
+      "formattedAddress": "Av. Ejemplo 123, Tijuana, B.C.",
+      "location": { "latitude": 32.5149, "longitude": -117.0382 }
+    },
+    {
+      "id": "place_lamesa",
+      "displayName": { "text": "Café La Mesa", "languageCode": "es" },
+      "formattedAddress": "Blvd. Ejemplo 456, Tijuana, B.C.",
+      "location": { "latitude": 32.5160, "longitude": -117.0400 }
+    }
+  ]
+}

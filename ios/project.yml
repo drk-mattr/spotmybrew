@@ -1,0 +1,59 @@
+# Proyecto generado con XcodeGen: `brew install xcodegen && xcodegen generate`
+name: SpotMyBrew
+options:
+  bundleIdPrefix: com.spotmybrew
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: es
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.10"
+    DEVELOPMENT_TEAM: ""   # pon aquí tu Team ID de Apple
+configs:
+  Debug: debug
+  Release: release
+targets:
+  SpotMyBrew:
+    type: application
+    platform: iOS
+    sources:
+      - path: SpotMyBrew
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.spotmybrew.app
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: SpotMyBrew
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Usamos tu ubicación para mostrarte las cafeterías que tienes cerca."
+        INFOPLIST_KEY_NSCameraUsageDescription: "Para tomarle foto a tu café."
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+      configs:
+        Debug:
+          API_BASE_URL: "http:/$()/localhost:3000"
+        Release:
+          API_BASE_URL: "https:/$()/api.spotmybrew.com"
+    info:
+      path: SpotMyBrew/Info.plist
+      properties:
+        API_BASE_URL: $(API_BASE_URL)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+  SpotMyBrewTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [SpotMyBrewTests]
+    dependencies:
+      - target: SpotMyBrew
+schemes:
+  SpotMyBrew:
+    build:
+      targets:
+        SpotMyBrew: all
+    test:
+      targets: [SpotMyBrewTests]

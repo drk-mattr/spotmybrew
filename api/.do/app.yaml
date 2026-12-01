@@ -1,0 +1,53 @@
+# Spec de DigitalOcean App Platform. Crear con: doctl apps create --spec .do/app.yaml
+name: spotmybrew-api
+region: sfo
+services:
+  - name: api
+    github:
+      repo: drk-mattr/spotmybrew
+      branch: mvp
+      deploy_on_push: true
+    source_dir: api
+    environment_slug: ruby-on-rails
+    build_command: bundle exec bootsnap precompile app/ lib/
+    run_command: bundle exec puma -C config/puma.rb
+    http_port: 3000
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb
+    health_check:
+      http_path: /up
+    routes:
+      - path: /
+    envs:
+      - { key: RAILS_ENV, value: production }
+      - { key: RAILS_LOG_TO_STDOUT, value: "true" }
+      - { key: SECRET_KEY_BASE, type: SECRET }
+      - { key: DATABASE_URL, type: SECRET }
+      - { key: API_HOST, value: api.spotmybrew.com }
+      - { key: APP_HOST, value: spotmybrew.com }
+      - { key: WEB_ORIGINS, value: "https://spotmybrew.com,https://www.spotmybrew.com" }
+      - { key: GOOGLE_PLACES_API_KEY, type: SECRET }
+      - { key: R2_ENDPOINT, type: SECRET }
+      - { key: R2_ACCESS_KEY_ID, type: SECRET }
+      - { key: R2_SECRET_ACCESS_KEY, type: SECRET }
+      - { key: R2_BUCKET, value: spotmybrew }
+      - { key: SMTP_ADDRESS, type: SECRET }
+      - { key: SMTP_USERNAME, type: SECRET }
+      - { key: SMTP_PASSWORD, type: SECRET }
+      - { key: MAIL_FROM, value: "SpotMyBrew <hola@spotmybrew.com>" }
+jobs:
+  - name: migrate
+    kind: PRE_DEPLOY
+    github:
+      repo: drk-mattr/spotmybrew
+      branch: mvp
+    source_dir: api
+    environment_slug: ruby-on-rails
+    run_command: bin/rails db:prepare
+    envs:
+      - { key: RAILS_ENV, value: production }
+      - { key: SECRET_KEY_BASE, type: SECRET }
+      - { key: DATABASE_URL, type: SECRET }
+domains:
+  - domain: api.spotmybrew.com
+    type: PRIMARY

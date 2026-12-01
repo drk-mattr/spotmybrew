@@ -1,0 +1,32 @@
+name: API Gemfile.lock
+
+# Genera y commitea api/Gemfile.lock (el código se escribió sin acceso a rubygems).
+on:
+  push:
+    branches: [main, mvp]
+    paths: [api/Gemfile]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3.6"
+      - run: bundle lock --add-platform x86_64-linux aarch64-linux
+      - run: |
+          if [ -n "$(git status --porcelain Gemfile.lock)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git add Gemfile.lock
+            git commit -m "api: genera Gemfile.lock"
+            git push
+          fi

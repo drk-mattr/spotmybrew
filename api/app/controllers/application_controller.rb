@@ -1,0 +1,26 @@
+class ApplicationController < ActionController::API
+  include ActionController::HttpAuthentication::Token::ControllerMethods
+  include Authentication
+
+  PAGE_SIZE = 20
+
+  rescue_from ActiveRecord::RecordNotFound, with: -> { render json: { error: "No encontrado" }, status: :not_found }
+  rescue_from ActiveRecord::RecordInvalid, with: ->(e) { render_errors(e.record) }
+  rescue_from ActionController::ParameterMissing, with: ->(e) { render json: { error: e.message }, status: :bad_request }
+
+  private
+    def paginate(scope)
+      scope = scope.where(scope.arel_table[:id].lt(params[:before].to_i)) if params[:before].present?
+      scope.reorder(id: :desc).limit(PAGE_SIZE).to_a
+    end
+
+    def render_errors(record)
+      render json: { error: record.errors.full_messages.to_sentence, errors: record.errors.to_hash }, status: :unprocessable_entity
+    end
+
+    def coords
+      lat = Float(params[:lat], exception: false)
+      lng = Float(params[:lng], exception: false)
+      lat && lng && lat.between?(-90, 90) && lng.between?(-180, 180) ? [ lat, lng ] : [ nil, nil ]
+    end
+end

@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.SpotMyBrew" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <color name="bg">#FBF7F2</color>
+</resources>

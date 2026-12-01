@@ -1,0 +1,53 @@
+export type User = {
+  id: number;
+  username: string | null;
+  display_name: string | null;
+  avatar_url?: string;
+  checkins_count: number;
+  cafes_count: number;
+  following_count: number;
+  followers_count: number;
+  following?: boolean;
+};
+
+export type Me = User & { email: string; needs_username: boolean };
+
+export type Cafe = {
+  id: number;
+  place_id: string | null;
+  name: string;
+  address: string | null;
+  lat: number;
+  lng: number;
+  city: string;
+  rating_avg: number | null;
+  checkins_count: number;
+  score: number | null;
+  distance_m: number | null;
+};
+
+// Resultado de /v1/places: puede ser una cafetería que aún no está en nuestra base (id null).
+export type Place = {
+  id: number | null;
+  place_id: string | null;
+  name: string;
+  address: string | null;
+  lat: number;
+  lng: number;
+  rating_avg: number | null;
+  checkins_count: number;
+  distance_m: number | null;
+};
+
+export type Checkin = {
+  id: number;
+  rating: number;
+  drink: string | null;
+  note: string | null;
+  photo_url?: string;
+  created_at: string;
+  user: { id: number; username: string | null; display_name: string | null; avatar_url?: string };
+  cafe: { id: number; name: string; rating_avg: number | null };
+};
+
+export type Page<T> = { items: T[]; next_before: number | null };

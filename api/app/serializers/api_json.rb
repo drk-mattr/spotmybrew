@@ -1,0 +1,78 @@
+# Formato JSON de las respuestas del API. Un solo lugar para web, iOS y Android.
+module ApiJson
+  extend self
+
+  def user(user, viewer: nil)
+    {
+      id: user.id,
+      username: user.username,
+      display_name: user.display_name,
+      avatar_url: attachment_url(user.avatar, :thumb),
+      checkins_count: user.checkins_count,
+      cafes_count: user.cafes_count,
+      following_count: user.active_follows.size,
+      followers_count: user.passive_follows.size,
+      following: viewer && viewer != user ? viewer.following?(user) : nil
+    }.compact
+  end
+
+  def me(user)
+    self.user(user).merge(email: user.email, needs_username: user.username.nil?)
+  end
+
+  def cafe(cafe, lat: nil, lng: nil)
+    {
+      id: cafe.id,
+      place_id: cafe.google_place_id,
+      name: cafe.name,
+      address: cafe.address,
+      lat: cafe.lat.to_f,
+      lng: cafe.lng.to_f,
+      city: cafe.city,
+      rating_avg: cafe.rating_avg&.to_f,
+      checkins_count: cafe.checkins_count,
+      score: cafe.score&.to_f,
+      distance_m: lat && lng ? cafe.distance_to(lat, lng) : nil
+    }
+  end
+
+  # Resultado de Google combinado con lo que ya sabemos de esa cafetería.
+  def place(place, cafe: nil, lat: nil, lng: nil)
+    {
+      id: cafe&.id,
+      place_id: place[:place_id],
+      name: cafe&.name || place[:name],
+      address: place[:address],
+      lat: place[:lat],
+      lng: place[:lng],
+      rating_avg: cafe&.rating_avg&.to_f,
+      checkins_count: cafe&.checkins_count || 0,
+      distance_m: lat && lng ? Geo.distance_m(lat, lng, place[:lat], place[:lng]) : nil
+    }
+  end
+
+  def checkin(checkin)
+    {
+      id: checkin.id,
+      rating: checkin.rating.to_f,
+      drink: checkin.drink,
+      note: checkin.note,
+      photo_url: attachment_url(checkin.photo, :display),
+      created_at: checkin.created_at.iso8601,
+      user: { id: checkin.user.id, username: checkin.user.username, display_name: checkin.user.display_name, avatar_url: attachment_url(checkin.user.avatar, :thumb) },
+      cafe: { id: checkin.cafe.id, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f }
+    }
+  end
+
+  def page(records, &block)
+    items = records.map(&block)
+    { items: items, next_before: records.size == ApplicationController::PAGE_SIZE ? records.last.id : nil }
+  end
+
+  private
+    def attachment_url(attachment, variant)
+      return unless attachment.attached?
+
+      Rails.application.routes.url_helpers.rails_representation_url(attachment.variant(variant))
+    end
+end

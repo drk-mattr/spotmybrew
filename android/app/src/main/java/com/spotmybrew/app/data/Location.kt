@@ -1,0 +1,60 @@
+package com.spotmybrew.app.data
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import kotlinx.coroutines.tasks.await
+
+data class LatLng(val lat: Double, val lng: Double)
+
+sealed interface LocationState {
+    data object Loading : LocationState
+    data object Denied : LocationState
+    data class Ready(val position: LatLng) : LocationState
+}
+
+private fun hasPermission(context: Context) =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+@SuppressLint("MissingPermission")
+private suspend fun currentPosition(context: Context): LatLng? {
+    val client = LocationServices.getFusedLocationProviderClient(context)
+    val location = client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null).await()
+        ?: client.lastLocation.await()
+    return location?.let { LatLng(it.latitude, it.longitude) }
+}
+
+/** Pide permiso y regresa la ubicación actual como estado de Compose. */
+@Composable
+fun rememberCurrentLocation(): LocationState {
+    val context = LocalContext.current
+    var state by remember { mutableStateOf<LocationState>(LocationState.Loading) }
+    var granted by remember { mutableStateOf(hasPermission(context)) }
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        granted = result.values.any { it }
+        if (!granted) state = LocationState.Denied
+    }
+
+    LaunchedEffect(granted) {
+        if (!granted) {
+            launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        } else {
+            state = runCatching { currentPosition(context) }.getOrNull()?.let { LocationState.Ready(it) } ?: LocationState.Denied
+        }
+    }
+    return state
+}

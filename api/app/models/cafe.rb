@@ -1,0 +1,73 @@
+class Cafe < ApplicationRecord
+  # Peso del promedio bayesiano: cuántas calificaciones "imaginarias" con el promedio de la ciudad.
+  BAYES_WEIGHT = 5
+  DEFAULT_MEAN = 4.0
+
+  belongs_to :created_by, class_name: "User", optional: true
+  has_many :checkins, dependent: :destroy
+
+  normalizes :city, with: ->(city) { city.strip.downcase }
+
+  validates :name, presence: true, length: { maximum: 120 }
+  validates :lat, numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 }
+  validates :lng, numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 }
+  validates :city, presence: true
+  validates :google_place_id, uniqueness: true, allow_nil: true
+
+  scope :in_city, ->(city) { where(city: city.to_s.downcase) }
+  scope :ranked, -> { where.not(score: nil).order(score: :desc, checkins_count: :desc) }
+
+  # Cafeterías dentro de un cuadro de ~radius metros. Suficiente para el fallback cuando Google falla.
+  scope :near, ->(lat, lng, radius = 1500) {
+    dlat = radius / 111_000.0
+    dlng = radius / (111_000.0 * Math.cos(lat.to_f * Math::PI / 180)).abs.clamp(1, Float::INFINITY)
+    where(lat: (lat - dlat)..(lat + dlat), lng: (lng - dlng)..(lng + dlng))
+  }
+
+  # Busca la cafetería por place_id o la crea pidiendo los detalles a Google.
+  def self.from_place!(place_id, creator: nil)
+    find_by(google_place_id: place_id) || begin
+      place = PlacesClient.new.details(place_id)
+      create!(
+        google_place_id: place[:place_id],
+        name: place[:name],
+        address: place[:address],
+        lat: place[:lat],
+        lng: place[:lng],
+        city: Rails.configuration.x.default_city,
+        created_by: creator
+      )
+    end
+  rescue ActiveRecord::RecordNotUnique
+    find_by!(google_place_id: place_id)
+  end
+
+  def self.city_mean(city)
+    Rails.cache.fetch([ "city-mean", city ], expires_in: 1.hour) do
+      Checkin.joins(:cafe).where(cafes: { city: city }).average(:rating)&.to_f || DEFAULT_MEAN
+    end
+  end
+
+  def self.bayesian_score(sum:, count:, mean:)
+    return nil if count.zero?
+
+    ((BAYES_WEIGHT * mean) + sum) / (BAYES_WEIGHT + count)
+  end
+
+  def recalculate_stats!
+    count, sum, last = checkins.pick(Arel.sql("count(*)"), Arel.sql("coalesce(sum(rating), 0)"), Arel.sql("max(created_at)"))
+    sum = sum.to_f
+    update_columns(
+      checkins_count: count,
+      ratings_sum: sum,
+      rating_avg: count.zero? ? nil : (sum / count).round(2),
+      score: self.class.bayesian_score(sum: sum, count: count, mean: self.class.city_mean(city))&.round(3),
+      last_checkin_at: last,
+      updated_at: Time.current
+    )
+  end
+
+  def distance_to(lat, lng)
+    Geo.distance_m(lat, lng, self.lat, self.lng)
+  end
+end

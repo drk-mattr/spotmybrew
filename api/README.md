@@ -1,0 +1,56 @@
+# SpotMyBrew API
+
+API JSON en Rails 8 para SpotMyBrew: calificar cafeterías como Untappd. La usan la web (`spotmybrew-web`), iOS (`spotmybrew-ios`) y Android (`spotmybrew-android`).
+
+## Arrancar en local
+
+```bash
+bundle install          # genera Gemfile.lock — hay que commitearlo
+bin/rails db:prepare
+GOOGLE_PLACES_API_KEY=... bin/rails server
+bin/rails test
+```
+
+Requiere Ruby 3.3.6, PostgreSQL 16 y libvips (para las variantes de fotos).
+
+## Variables de entorno (producción)
+
+| Variable | Para qué |
+| --- | --- |
+| `SECRET_KEY_BASE` | `bin/rails secret` |
+| `DATABASE_URL` | Base `spotmybrew` en el cluster administrado de DO |
+| `GOOGLE_PLACES_API_KEY` | Places API (New), restringida a esa API |
+| `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Fotos y avatares en Cloudflare R2 |
+| `SMTP_ADDRESS`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Correo con el código de acceso |
+| `API_HOST`, `APP_HOST`, `WEB_ORIGINS` | Dominios (`api.spotmybrew.com`, `spotmybrew.com`) |
+
+## Deploy
+
+DigitalOcean App Platform con `.do/app.yaml` (`doctl apps create --spec .do/app.yaml`). El job `migrate` corre `db:prepare` antes de cada deploy. En Cloudflare, `api.spotmybrew.com` apunta como CNAME al dominio que da App Platform.
+
+## Endpoints `/v1`
+
+Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>` (la respuesta trae `next_before`).
+
+| Método y ruta | Qué hace |
+| --- | --- |
+| `POST /v1/auth/code` `{email}` | Manda el código de 6 dígitos |
+| `POST /v1/auth/verify` `{email, code}` | Regresa `{token, user}`; `user.needs_username` si es nuevo |
+| `DELETE /v1/auth/session` | Cierra sesión |
+| `GET/PATCH /v1/me` | Perfil propio (`username`, `display_name`, `avatar` = signed_id) |
+| `GET /v1/feed?scope=friends\|city` | Feed |
+| `GET /v1/places/nearby?lat=&lng=` | Cafeterías cercanas (Google + nuestros promedios) |
+| `GET /v1/places/search?q=&lat=&lng=` | Búsqueda |
+| `POST /v1/cafes` `{cafe: {name, lat, lng, address}}` | Agregar cafetería a mano |
+| `GET /v1/cafes/:id`, `/v1/cafes/:id/checkins`, `/v1/cafes/top` | Detalle, check-ins y ranking |
+| `POST /v1/uploads` `{blob: {filename, byte_size, checksum, content_type}}` | Subida directa a R2 → `signed_id` |
+| `POST /v1/checkins` `{place_id \| cafe_id, rating, drink, note, photo}` | Crear check-in |
+| `DELETE /v1/checkins/:id` | Borrar mi check-in |
+| `GET /v1/users/:username`, `/v1/users/:username/checkins` | Perfil público e historial |
+| `POST/DELETE /v1/users/:username/follow` | Seguir / dejar de seguir |
+
+## Decisiones
+
+- Sin Redis ni workers: el recálculo de stats corre en el commit del check-in (un `SELECT` agregado + `UPDATE`), el correo sale con Active Job `:async`.
+- Ranking con promedio bayesiano: `(5 × media_ciudad + Σ) / (5 + n)`.
+- Si Google Places falla, `nearby` y `search` responden con las cafeterías de nuestra base (`source: "local"`).
