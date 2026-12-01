@@ -46,6 +46,10 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `POST /v1/uploads` `{blob: {filename, byte_size, checksum, content_type}}` | Subida directa a R2 → `signed_id` |
 | `POST /v1/checkins` `{place_id \| cafe_id, rating, drink, note, photo}` | Crear check-in |
 | `DELETE /v1/checkins/:id` | Borrar mi check-in |
+| `GET /v1/drinks/search?q=&kind=&lat=&lng=&city=` | Público. Dónde hay una bebida: `{items: [{drink, cafe}]}` (máx. 50) |
+| `GET /v1/drinks/suggest?q=&kind=` | Público. Autocompletar nombres: `{items: [{name, places_count}]}` (máx. 10) |
+| `GET /v1/cafes/:id/drinks` | Público. Menú del lugar, lo más pedido primero |
+| `POST /v1/cafes/:id/drinks` `{name}` | Agregar bebida al menú sin calificarla (idempotente: 201 nueva, 200 si ya estaba) |
 | `GET /v1/users/:username`, `/v1/users/:username/checkins` | Perfil público e historial |
 | `POST/DELETE /v1/users/:username/follow` | Seguir / dejar de seguir |
 
@@ -54,3 +58,4 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 - Sin Redis ni workers: el recálculo de stats corre en el commit del check-in (un `SELECT` agregado + `UPDATE`), el correo sale con Active Job `:async`.
 - Ranking con promedio bayesiano: `(5 × media_ciudad + Σ) / (5 + n)`.
 - Si Google Places falla, `nearby` y `search` responden con las cafeterías de nuestra base (`source: "local"`).
+- Bebidas: cada lugar tiene su menú (`drinks`) que arman los check-ins (`drink` se liga por nombre normalizado: minúsculas y sin acentos). La búsqueda es `LIKE '%palabra%'` por cada palabra sobre `normalized_name`, sin `pg_trgm`, para no pedir extensiones al usuario de la base; con pocos miles de bebidas sobra.

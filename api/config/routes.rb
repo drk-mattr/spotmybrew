@@ -16,7 +16,11 @@ Rails.application.routes.draw do
       get :top, on: :collection
       get :map, on: :collection
       get :checkins, on: :member
+      resources :drinks, only: %i[index create]
     end
+
+    get "drinks/search", to: "drinks#search"
+    get "drinks/suggest", to: "drinks#suggest"
 
     resources :checkins, only: %i[create destroy]
     resources :uploads, only: :create

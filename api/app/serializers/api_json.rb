@@ -77,11 +77,22 @@ module ApiJson
       id: checkin.id,
       rating: checkin.rating.to_f,
       drink: checkin.drink,
+      drink_id: checkin.drink_id,
       note: checkin.note,
       photo_url: attachment_url(checkin.photo, :display),
       created_at: checkin.created_at.iso8601,
       user: { id: checkin.user.id, username: checkin.user.username, display_name: checkin.user.display_name, avatar_url: attachment_url(checkin.user.avatar, :thumb) },
       cafe: { id: checkin.cafe.id, kind: checkin.cafe.kind, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f }
+    }
+  end
+
+  def drink(drink)
+    {
+      id: drink.id,
+      name: drink.name,
+      category: drink.category,
+      rating_avg: drink.rating_avg&.to_f,
+      checkins_count: drink.checkins_count
     }
   end
 

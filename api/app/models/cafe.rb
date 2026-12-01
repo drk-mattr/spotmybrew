@@ -8,6 +8,7 @@ class Cafe < ApplicationRecord
 
   belongs_to :created_by, class_name: "User", optional: true
   has_many :checkins, dependent: :destroy
+  has_many :drinks, dependent: :destroy
 
   normalizes :city, with: ->(city) { city.strip.downcase }
 

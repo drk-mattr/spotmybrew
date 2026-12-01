@@ -5,6 +5,8 @@ class Checkin < ApplicationRecord
 
   belongs_to :user
   belongs_to :cafe
+  # `drink` es el texto que escribió el usuario (se conserva); menu_drink es la bebida del menú del lugar.
+  belongs_to :menu_drink, class_name: "Drink", foreign_key: :drink_id, optional: true, inverse_of: :checkins
 
   has_one_attached :photo do |attachable|
     attachable.variant :display, resize_to_limit: [ 1200, 1200 ], format: :jpeg, saver: { quality: 82 }
@@ -17,6 +19,7 @@ class Checkin < ApplicationRecord
   validate :one_per_cafe_per_cooldown, on: :create
   validate :photo_is_an_image
 
+  before_create :link_menu_drink
   after_create :refresh_stats
   after_destroy :refresh_stats
 
@@ -48,8 +51,16 @@ class Checkin < ApplicationRecord
       errors.add(:photo, "pesa más de 10 MB") if photo.blob.byte_size > PHOTO_MAX_BYTES
     end
 
+    def link_menu_drink
+      return if menu_drink || drink.blank?
+      return unless drink.squish.length.in?(Drink::NAME_LENGTH)
+
+      self.menu_drink = Drink.find_or_add!(cafe, drink, user: user)
+    end
+
     def refresh_stats
       cafe.recalculate_stats! unless cafe.destroyed?
+      menu_drink.recalculate_stats! if menu_drink && !menu_drink.destroyed?
       user.refresh_counts! unless user.destroyed?
     end
 end
