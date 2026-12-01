@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function ShareButton({ title, path }: { title: string; path: string }) {
+export default function ShareButton({ title, path, className }: { title: string; path: string; className?: string }) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
@@ -16,7 +16,7 @@ export default function ShareButton({ title, path }: { title: string; path: stri
   }
 
   return (
-    <button type="button" className="btn secondary" onClick={share}>
+    <button type="button" className={className} onClick={share}>
       {copied ? "Link copiado" : "Compartir"}
     </button>
   );
