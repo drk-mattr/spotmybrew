@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// 2 · Inicio
 struct FeedView: View {
     @Environment(AppState.self) private var app
     @State private var friends: Bool?
@@ -9,21 +10,21 @@ struct FeedView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 12) {
-                Picker("Feed", selection: Binding(get: { friends ?? false }, set: { friends = $0 })) {
-                    Text("Amigos").tag(true)
-                    Text("Tijuana").tag(false)
-                }
-                .pickerStyle(.segmented)
-                .padding(.bottom, 4)
+            VStack(alignment: .leading, spacing: 18) {
+                header
+                PillToggle(options: [(true, "Amigos"), (false, "Tijuana")], selection: Binding(get: { friends ?? false }, set: { friends = $0 }))
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, Theme.top(60))
 
-                if let error { Text(error).foregroundStyle(.red) }
+            LazyVStack(spacing: 16) {
+                if let error { Text(error).font(AppFont.text(14)).foregroundStyle(.red) }
 
                 if items.isEmpty && error == nil && friends != nil {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 16) {
                         Text(friends == true ? "Aún no hay check-ins de la gente que sigues." : "Nadie ha calificado todavía. ¡Sé el primero!")
-                            .foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-                        Button("Calificar una cafetería") { app.tab = .calificar }
+                            .font(AppFont.text(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                        Button("Calificar una cafetería") { app.startRating() }
                             .buttonStyle(PrimaryButtonStyle())
                     }
                     .padding(.vertical, 32)
@@ -34,10 +35,11 @@ struct FeedView: View {
                         .onAppear { if checkin == items.last { Task { await load(more: true) } } }
                 }
             }
-            .padding(.horizontal, 20).padding(.bottom, 24)
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, Theme.navClearance)
         }
         .screenBackground()
-        .navigationTitle("Inicio")
         .refreshable { await load() }
         .task {
             if friends == nil {
@@ -46,7 +48,25 @@ struct FeedView: View {
                 friends = (me?.followingCount ?? 0) > 0
             }
         }
-        .task(id: friends) { if friends != nil { await load() } }
+        .task(id: LoadKey(friends: friends, publishes: app.publishes)) { if friends != nil { await load() } }
+    }
+
+    private struct LoadKey: Hashable { let friends: Bool?; let publishes: Int }
+
+    private var header: some View {
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Hola, \(app.greetingName)").font(AppFont.text(14)).foregroundStyle(Theme.muted)
+                Text("¿Qué café hoy?").display(34, tracking: -0.03, lineHeight: 1)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Spacer()
+            Button { app.select(.perfil) } label: {
+                AvatarView(name: app.displayName ?? app.username, url: nil, size: 44, style: .me)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Tu perfil")
+        }
     }
 
     private func load(more: Bool = false) async {
