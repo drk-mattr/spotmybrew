@@ -48,6 +48,9 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources: [SpotMyBrewTests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: SpotMyBrew
 schemes:

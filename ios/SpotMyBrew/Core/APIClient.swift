@@ -96,7 +96,7 @@ final class APIClient {
     }
 
     func createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photo: Data?) async throws -> CheckinResult {
-        var json: [String: Any] = ["rating": rating]
+        var body: [String: Any] = ["rating": rating]
         if let id = target.cafeId { body["cafe_id"] = id } else if let place = target.placeId { body["place_id"] = place }
         if let drink { body["drink"] = drink }
         if let note, !note.isEmpty { body["note"] = note }
