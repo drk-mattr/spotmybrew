@@ -40,13 +40,19 @@ class PlacesTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
-  test "top ordena por score" do
+  test "top: una sola calificación de 5 no le gana a muchas buenas" do
     good = create_cafe(name: "Muchas buenas", place_id: "a")
     lucky = create_cafe(name: "Una de cinco", place_id: "b")
+    meh = create_cafe(name: "Regular", place_id: "c")
     6.times { |i| Checkin.create!(user: create_user(email: "u#{i}@example.com", username: "user#{i}"), cafe: good, rating: 4.5) }
+    6.times { |i| Checkin.create!(user: create_user(email: "m#{i}@example.com", username: "meh#{i}"), cafe: meh, rating: 3) }
     Checkin.create!(user: create_user(email: "x@example.com", username: "xuser"), cafe: lucky, rating: 5)
 
+    # El promedio de la ciudad se cachea; lo recalculamos con todos los check-ins ya creados.
+    Rails.cache.clear
+    [ good, lucky, meh ].each(&:recalculate_stats!)
+
     get "/v1/cafes/top", headers: @headers
-    assert_equal [ "Muchas buenas", "Una de cinco" ], response.parsed_body["items"].map { _1["name"] }
+    assert_equal [ "Muchas buenas", "Una de cinco", "Regular" ], response.parsed_body["items"].map { _1["name"] }
   end
 end
