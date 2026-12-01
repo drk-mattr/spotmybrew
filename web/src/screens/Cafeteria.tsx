@@ -1,0 +1,81 @@
+import Link from "next/link";
+import type { Cafe, Checkin, Page } from "@/lib/types";
+import { calificaciones, rating } from "@/lib/format";
+import Avatar from "@/components/Avatar";
+import Distance from "@/components/Distance";
+import Stars from "@/components/Stars";
+import { Back, Pin } from "@/components/Icons";
+
+export default function Cafeteria({ cafe, checkins }: { cafe: Cafe; checkins: Page<Checkin> }) {
+  const rateQs = new URLSearchParams({ name: cafe.name, cafe_id: String(cafe.id), ...(cafe.address ? { address: cafe.address } : {}) });
+  const maps = `https://www.google.com/maps/dir/?api=1&destination=${cafe.lat},${cafe.lng}${cafe.place_id ? `&destination_place_id=${cafe.place_id}` : ""}`;
+  const photo = cafe.photo_url ?? checkins.items.find((c) => c.photo_url)?.photo_url;
+
+  return (
+    <main>
+      <div className="cafe-hero">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {photo && <img src={photo} alt={`Foto de ${cafe.name}`} />}
+        <Link href="/explorar" aria-label="Regresar" className="circle back">
+          <Back />
+        </Link>
+        {cafe.rank != null && <span className="rank-chip">#{cafe.rank} EN TIJUANA</span>}
+      </div>
+
+      <div className="cafe-sheet">
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <h1 className="h1" style={{ fontSize: 38, lineHeight: 0.95 }}>
+            {cafe.name}
+          </h1>
+          <span style={{ fontSize: 14, color: "var(--muted)" }}>
+            {cafe.address}
+            <Distance to={{ lat: cafe.lat, lng: cafe.lng }} known={cafe.distance_m} prefix={cafe.address ? " · a " : "a "} suffix=" de ti" />
+          </span>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <span className="d" style={{ fontSize: 56, lineHeight: 0.9, letterSpacing: "-0.04em", color: "var(--star)" }}>
+            {rating(cafe.rating_avg)}
+          </span>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <Stars value={cafe.rating_avg} />
+            <span style={{ fontSize: 13, color: "var(--muted)" }}>{calificaciones(cafe.checkins_count)}</span>
+          </div>
+        </div>
+
+        <div className="cafe-actions">
+          <Link href={`/calificar/estrellas?${rateQs}`} style={{ background: "var(--accent)", color: "var(--on-accent)", fontWeight: 700 }}>
+            Calificar aquí
+          </Link>
+          <a href={maps} target="_blank" rel="noreferrer" style={{ background: "var(--card)", color: "var(--ink)", fontWeight: 600 }}>
+            <Pin />
+            Ir
+          </a>
+        </div>
+
+        <span className="eyebrow" style={{ marginTop: 4 }}>
+          LO QUE DICE LA GENTE
+        </span>
+        {checkins.items.length === 0 ? (
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+            Nadie la ha calificado todavía.
+          </p>
+        ) : (
+          checkins.items.map((c) => (
+            <div key={c.id} className="review">
+              <Avatar user={c.user} size={36} />
+              <div className="review-main">
+                <span className="review-line">
+                  {c.user.username ? <Link href={`/u/${c.user.username}`}>@{c.user.username}</Link> : <strong>Alguien</strong>}{" "}
+                  <span style={{ color: "var(--star)", fontWeight: 700 }}>★ {rating(c.rating)}</span>
+                  {c.drink && <span style={{ color: "var(--muted)" }}> · {c.drink}</span>}
+                </span>
+                {c.note && <span className="review-note">{c.note}</span>}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </main>
+  );
+}
