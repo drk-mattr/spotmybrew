@@ -17,8 +17,8 @@ class Checkin < ApplicationRecord
   validate :one_per_cafe_per_cooldown, on: :create
   validate :photo_is_an_image
 
-  after_create_commit :refresh_stats
-  after_destroy_commit :refresh_stats
+  after_create :refresh_stats
+  after_destroy :refresh_stats
 
   scope :newest_first, -> { order(id: :desc) }
   scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, photo_attachment: :blob) }
