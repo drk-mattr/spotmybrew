@@ -11,7 +11,7 @@ GOOGLE_PLACES_API_KEY=... bin/rails server
 bin/rails test
 ```
 
-Requiere Ruby 3.3.6, PostgreSQL 16 y libvips (para las variantes de fotos).
+Requiere Ruby 3.4, PostgreSQL 16 y libvips (para las variantes de fotos).
 
 ## Variables de entorno (producción)
 

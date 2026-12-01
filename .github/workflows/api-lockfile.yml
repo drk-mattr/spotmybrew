@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.3.6"
+          ruby-version: "3.4"
       - run: bundle lock --add-platform x86_64-linux aarch64-linux
       - run: |
           if [ -n "$(git status --porcelain Gemfile.lock)" ]; then
