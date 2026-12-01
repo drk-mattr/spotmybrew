@@ -27,5 +27,8 @@
     "eslint-config-next": "16.4.6",
     "typescript": "^5",
     "wrangler": "^4.169.1"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
