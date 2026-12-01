@@ -1,0 +1,181 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { clientApi } from "@/lib/client";
+import type { Me } from "@/lib/types";
+import { Arrow, LatteArt } from "@/components/Icons";
+
+type Step = "email" | "code" | "username";
+const EMPTY = ["", "", "", "", "", ""];
+
+// Email → código de 6 dígitos → @usuario la primera vez. `initial` solo lo usa la ruta de desarrollo.
+export default function Entrar({ initial }: { initial?: { step: Step; email?: string; code?: string } }) {
+  const router = useRouter();
+  const [step, setStep] = useState<Step>(initial?.step ?? "email");
+  const [email, setEmail] = useState(initial?.email ?? "");
+  const [digits, setDigits] = useState<string[]>(() => EMPTY.map((_, i) => initial?.code?.[i] ?? ""));
+  const [username, setUsername] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const boxes = useRef<(HTMLInputElement | null)[]>([]);
+  const code = digits.join("");
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Algo salió mal");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const sendCode = () =>
+    run(async () => {
+      await clientApi("/auth/code", { method: "POST", body: JSON.stringify({ email }) });
+      setDigits(EMPTY);
+      setStep("code");
+      requestAnimationFrame(() => boxes.current[0]?.focus());
+    });
+
+  const verify = (value: string) =>
+    run(async () => {
+      const res = await fetch("/api/session", { method: "POST", body: JSON.stringify({ email, code: value }) });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? "Código incorrecto");
+      if ((body.user as Me).needs_username) setStep("username");
+      else router.replace("/inicio");
+    });
+
+  const saveUsername = () =>
+    run(async () => {
+      await clientApi("/me", { method: "PATCH", body: JSON.stringify({ username }) });
+      router.replace("/inicio");
+    });
+
+  function typeDigits(index: number, raw: string) {
+    const typed = raw.replace(/\D/g, "");
+    const next = [...digits];
+    if (!typed) next[index] = "";
+    // Si pegan o el teclado autocompleta el código, se reparte en las casillas.
+    for (let i = 0; i < typed.length && index + i < 6; i++) next[index + i] = typed[i];
+    setDigits(next);
+    const focus = Math.min(5, index + Math.max(typed.length, 0));
+    if (typed) boxes.current[focus]?.focus();
+    const value = next.join("");
+    if (value.length === 6 && !busy) verify(value);
+  }
+
+  function submit() {
+    if (step === "email") sendCode();
+    else if (step === "code") verify(code);
+    else saveUsername();
+  }
+
+  const canSubmit =
+    !busy && (step === "email" ? /.+@.+\..+/.test(email) : step === "code" ? code.length === 6 : username.length >= 3);
+
+  return (
+    <main style={{ minHeight: "100dvh", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" }}>
+      <div style={{ position: "absolute", top: -190, right: -150, width: 440, height: 440 }}>
+        <LatteArt />
+      </div>
+      <div style={{ padding: "max(64px, calc(env(safe-area-inset-top) + 20px)) 28px 0", display: "flex", alignItems: "center", gap: 10, position: "relative" }}>
+        <span style={{ width: 12, height: 12, borderRadius: 6, background: "var(--accent)" }} />
+        <span className="d" style={{ fontSize: 20, letterSpacing: "-0.02em" }}>
+          SpotMyBrew
+        </span>
+      </div>
+
+      <div style={{ marginTop: "auto", padding: "48px 28px calc(40px + env(safe-area-inset-bottom))", display: "flex", flexDirection: "column", gap: 24, position: "relative" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <h1 className="h1" style={{ fontSize: 52, lineHeight: 0.95 }}>
+            Tu próximo café favorito está a la vuelta.
+          </h1>
+          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "var(--muted)" }}>Califica cada taza. Descubre lo mejor de Tijuana.</p>
+        </div>
+
+        <form
+          id="entrar"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (canSubmit) submit();
+          }}
+          style={{ display: "flex", flexDirection: "column", gap: 12 }}
+        >
+          {step === "username" ? (
+            <label className="field">
+              Elige tu @usuario
+              <input
+                className="input"
+                autoCapitalize="none"
+                autoCorrect="off"
+                autoFocus
+                placeholder="tu_usuario"
+                value={username}
+                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20))}
+              />
+            </label>
+          ) : (
+            <label className="field">
+              Tu email
+              <input
+                className="input"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (step === "code") setStep("email");
+                }}
+              />
+            </label>
+          )}
+
+          {step === "code" && (
+            <div role="group" aria-label="Código de 6 dígitos" style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 8 }}>
+              {digits.map((d, i) => (
+                <input
+                  key={i}
+                  ref={(el) => {
+                    boxes.current[i] = el;
+                  }}
+                  aria-label={`Dígito ${i + 1}`}
+                  inputMode="numeric"
+                  autoComplete={i === 0 ? "one-time-code" : "off"}
+                  value={d}
+                  onChange={(e) => typeDigits(i, e.target.value)}
+                  onFocus={(e) => e.target.select()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Backspace" && !d && i > 0) {
+                      e.preventDefault();
+                      const next = [...digits];
+                      next[i - 1] = "";
+                      setDigits(next);
+                      boxes.current[i - 1]?.focus();
+                    }
+                  }}
+                  className={d ? "digit filled" : "digit"}
+                />
+              ))}
+            </div>
+          )}
+          {error && <p className="error">{error}</p>}
+        </form>
+
+        <button type="submit" form="entrar" className="btn" disabled={!canSubmit}>
+          {busy ? (step === "email" ? "Enviando…" : "Entrando…") : "Entrar"}
+          {!busy && <Arrow />}
+        </button>
+        <p style={{ margin: 0, fontSize: 13, textAlign: "center", color: "var(--muted)" }}>
+          {step === "username" ? "De 3 a 20 letras, números o guion bajo." : "Sin contraseñas. Te mandamos un código al correo."}
+        </p>
+      </div>
+    </main>
+  );
+}
