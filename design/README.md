@@ -45,3 +45,35 @@ Las fotos son placeholders `[FOTO: nombre.jpg]`. Cuando lleguen las imágenes re
 `hero-latte.jpg`, `feed-latte.jpg`, `feed-coldbrew.jpg`, `listo-cup.jpg`, `cafe-tostador-norte.jpg`, `cafe-la-mesa.jpg`, `cafe-barra-664.jpg`, `cafe-grano-fino.jpg`, `cafe-checkin-1.jpg`, `avatar-ana.jpg`, `avatar-luis.jpg`, `avatar-misa.jpg`, `avatar-rafa.jpg`, `texture-beans.jpg`.
 
 Los nombres de cafeterías y usuarios en los mockups son de ejemplo; en la app salen del API.
+
+## Contrato del API — Bebidas
+
+"¿Dónde hay Honey Cinnamon Latte?" Cada lugar tiene su menú de bebidas; se llena solo con el texto `drink` de los check-ins (se agrupa por nombre sin mayúsculas ni acentos: "Latte", "latté" y " LATTE " son la misma bebida en un lugar) o a mano con `POST /v1/cafes/:id/drinks`. Las calificaciones de una bebida son las de los check-ins que la mencionan en ese lugar.
+
+Bebida (`drink`):
+
+```json
+{ "id": 12, "name": "Honey Cinnamon Latte", "category": "coffee", "rating_avg": 4.25, "checkins_count": 2 }
+```
+
+`category` es `coffee` o `beer` (el `kind` del lugar). `rating_avg` es `null` si nadie la ha calificado. `name` es como la escribió la primera persona.
+
+- `GET /v1/drinks/search?q=honey cinnamon&kind=coffee&lat=32.52&lng=-117.03&city=tijuana` — público. Encuentra las bebidas cuyo nombre contiene todas las palabras de `q` en cualquier orden ("honey cinnamon", "cinnamon latte" y "CINNAMON látte" encuentran "Honey Cinnamon Latte"). `kind`, `lat`/`lng` y `city` (default `tijuana`) son opcionales. Orden: nombre exacto, luego empieza con la frase, luego la contiene, luego solo tiene las palabras; después `rating_avg` y `checkins_count` de la bebida (mayor primero) y al final la distancia si mandas `lat`/`lng`. Máximo 50. Sin `q` regresa `items: []`.
+
+  ```json
+  { "items": [ { "drink": { "id": 12, "name": "Honey Cinnamon Latte", "category": "coffee", "rating_avg": 4.25, "checkins_count": 2 },
+                 "cafe": { "id": 3, "kind": "coffee", "place_id": "ChIJ…", "name": "Milo & Rocco", "address": "…", "lat": 32.52, "lng": -117.03, "city": "tijuana",
+                           "rating_avg": 4.4, "checkins_count": 9, "score": 4.21, "distance_m": 350, "rank": null, "photo_url": "https://…" } } ] }
+  ```
+
+  `cafe` es el mismo objeto de `GET /v1/cafes/:id`, con `distance_m` cuando hay `lat`/`lng` y `rank` siempre `null` aquí.
+- `GET /v1/drinks/suggest?q=cinn&kind=coffee` — público, para autocompletar mientras se escribe. Nombres distintos en todos los lugares, con en cuántos lugares hay; máximo 10. Sin `q` regresa los más comunes.
+
+  ```json
+  { "items": [ { "name": "Honey Cinnamon Latte", "places_count": 3 }, { "name": "Cinnamon Roll Latte", "places_count": 1 } ] }
+  ```
+- `GET /v1/cafes/:id/drinks` — público. El menú del lugar, más pedidas primero: `{ "items": [ <drink>, … ] }`.
+- `POST /v1/cafes/:id/drinks` `{ "name": "Americano" }` — con sesión. Agrega una bebida al menú sin calificarla. Idempotente por nombre normalizado: `201` con la bebida nueva, `200` con la que ya estaba. Nombre de 2 a 60 caracteres (si no, `422`).
+- Check-in: `POST /v1/checkins` sigue recibiendo `drink` como texto libre; el check-in en JSON trae además `drink_id` (la bebida del menú a la que se ligó, `null` si no hay bebida o tiene menos de 2 caracteres).
+
+Los endpoints públicos tienen límite por IP (120/min búsqueda y autocompletar, 300/min menú); al pasarse regresan `429`. Ninguno expone emails.
