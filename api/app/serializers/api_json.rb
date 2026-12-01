@@ -39,6 +39,21 @@ module ApiJson
     }
   end
 
+  # Versión ligera para el mapa público: solo lo que pinta el pin, la lista y la tarjeta.
+  def map_cafe(cafe, rank:, photo: nil)
+    {
+      id: cafe.id,
+      name: cafe.name,
+      address: cafe.address,
+      lat: cafe.lat.to_f,
+      lng: cafe.lng.to_f,
+      rating_avg: cafe.rating_avg&.to_f,
+      checkins_count: cafe.checkins_count,
+      rank: rank,
+      photo_url: photo && attachment_url(photo, :display)
+    }
+  end
+
   # Resultado de Google combinado con lo que ya sabemos de esa cafetería.
   def place(place, cafe: nil, lat: nil, lng: nil)
     {

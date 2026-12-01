@@ -14,6 +14,7 @@ Rails.application.routes.draw do
 
     resources :cafes, only: %i[show create] do
       get :top, on: :collection
+      get :map, on: :collection
       get :checkins, on: :member
     end
 

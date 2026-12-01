@@ -1,7 +1,13 @@
 module V1
   class FeedController < ApplicationController
+    # scope=city es público (la portada lo muestra); scope=friends necesita sesión.
+    allow_public_access only: :index
+    public_rate_limit to: 300, only: :index
+
     # GET /v1/feed?scope=friends|city&city=tijuana&before=<id>
     def index
+      return require_authentication if params[:scope] == "friends" && current_user.nil?
+
       scope = Checkin.with_includes
 
       scope =
