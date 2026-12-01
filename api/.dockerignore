@@ -1,0 +1,9 @@
+/.git
+/.bundle
+/.do
+/log/*
+/tmp/*
+/storage/*
+/test
+/config/master.key
+.env*
