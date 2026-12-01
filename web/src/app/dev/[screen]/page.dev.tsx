@@ -20,7 +20,7 @@ const misa = { id: 3, username: "misa", display_name: "Misa" };
 const PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#2B1C12"/></svg>');
 
 const cafe = (id: number, name: string, avg: number, n: number, d: number, rank: number | null): Cafe => ({
-  id, place_id: null, name, address: "Av. Revolución 1234", lat: 32.53, lng: -117.03, city: "tijuana", rating_avg: avg, checkins_count: n, score: avg, distance_m: d, rank, photo_url: null,
+  id, kind: "coffee", place_id: null, name, address: "Av. Revolución 1234", lat: 32.53, lng: -117.03, city: "tijuana", rating_avg: avg, checkins_count: n, score: avg, distance_m: d, rank, photo_url: null,
 });
 const top = [cafe(2, "Café La Mesa", 4.8, 21, 220, 1), cafe(1, "Tostador Norte", 4.6, 39, 40, 2), cafe(3, "Barra 664", 4.3, 9, 350, 3), cafe(4, "Grano Fino", 4.1, 6, 600, 4)];
 const ck = (id: number, user: Checkin["user"], c: Cafe, r: number, drink: string | null, note: string | null, min: number, photo?: string): Checkin => ({
@@ -31,7 +31,7 @@ const feed = [
   ck(2, luis, top[0], 5, "Cold brew", null, 40),
   ck(3, misa, top[2], 4, "Americano", "Buen café, se llena a la hora de la comida.", 90),
 ];
-const place = (c: Cafe): Place => ({ id: c.id, place_id: null, name: c.name, address: c.address, lat: c.lat, lng: c.lng, rating_avg: c.rating_avg, checkins_count: c.checkins_count, distance_m: c.distance_m });
+const place = (c: Cafe): Place => ({ id: c.id, kind: c.kind, place_id: null, name: c.name, address: c.address, lat: c.lat, lng: c.lng, rating_avg: c.rating_avg, checkins_count: c.checkins_count, distance_m: c.distance_m });
 const places = [place(top[1]), place(top[0]), place(top[2]), { ...place(top[3]), id: null, place_id: "x", rating_avg: null, checkins_count: 0 }];
 
 export default async function DevScreen({ params }: { params: Promise<{ screen: string }> }) {

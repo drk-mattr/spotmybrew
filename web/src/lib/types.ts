@@ -1,3 +1,5 @@
+import type { Kind } from "@/lib/kinds";
+
 export type User = {
   id: number;
   username: string | null;
@@ -14,6 +16,7 @@ export type Me = User & { email: string; needs_username: boolean };
 
 export type Cafe = {
   id: number;
+  kind: Kind;
   place_id: string | null;
   name: string;
   address: string | null;
@@ -28,9 +31,10 @@ export type Cafe = {
   photo_url?: string | null;
 };
 
-// Resultado de /v1/places: puede ser una cafetería que aún no está en nuestra base (id null).
+// Resultado de /v1/places: puede ser un lugar que aún no está en nuestra base (id null).
 export type Place = {
   id: number | null;
+  kind: Kind;
   place_id: string | null;
   name: string;
   address: string | null;
@@ -49,7 +53,21 @@ export type Checkin = {
   photo_url?: string;
   created_at: string;
   user: { id: number; username: string | null; display_name: string | null; avatar_url?: string };
-  cafe: { id: number; name: string; rating_avg: number | null };
+  cafe: { id: number; kind?: Kind; name: string; rating_avg: number | null };
 };
 
 export type Page<T> = { items: T[]; next_before: number | null };
+
+// GET /v1/cafes/map: versión ligera para el mapa público. rank es la posición dentro de su kind.
+export type MapCafe = {
+  id: number;
+  kind: Kind;
+  name: string;
+  address: string | null;
+  lat: number;
+  lng: number;
+  rating_avg: number | null;
+  checkins_count: number;
+  rank: number;
+  photo_url: string | null;
+};

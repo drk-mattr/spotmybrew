@@ -37,3 +37,24 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
+
+// Lectura pública desde Server Components: manda el token si hay, pero nunca redirige.
+// Regresa null si el API falla (la página se pinta con lo que haya).
+export async function publicApi<T>(path: string): Promise<T | null> {
+  const token = await getToken();
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      cache: "no-store",
+      headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+    return res.ok ? ((await res.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Solo rutas internas para regresar después de entrar (evita redirecciones a otros sitios).
+export function safeNext(value: string | string[] | undefined) {
+  const next = Array.isArray(value) ? value[0] : value;
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : null;
+}
