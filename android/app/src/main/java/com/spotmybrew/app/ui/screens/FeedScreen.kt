@@ -1,11 +1,13 @@
 package com.spotmybrew.app.ui.screens
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,15 +17,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Checkin
+import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.PrimaryButton
+import com.spotmybrew.app.ui.components.Avatar
 import com.spotmybrew.app.ui.components.CheckinCard
+import com.spotmybrew.app.ui.components.PillToggle
 
 /** 2 · Inicio (feed Amigos / Tijuana). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedScreen(session: Session, nav: Nav) {
     var friends by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -54,20 +66,27 @@ fun FeedScreen(session: Session, nav: Nav) {
     }
     LaunchedEffect(friends) { load() }
 
-    ScreenList {
-        item { ScreenTitle("Inicio") }
+    ScreenList(spacing = 16.dp) {
         item {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(true to "Amigos", false to "Tijuana").forEachIndexed { i, (value, label) ->
-                    SegmentedButton(
-                        selected = friends == value,
-                        onClick = { friends = value },
-                        shape = SegmentedButtonDefaults.itemShape(i, 2),
-                    ) { Text(label) }
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        session.greetingName?.let { Text("Hola, $it", fontSize = 14.sp, color = Brand.Muted) }
+                        Text("¿Qué café hoy?", style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
+                    }
+                    Box(
+                        Modifier
+                            .clip(CircleShape)
+                            .clickable { nav.tab("perfil") }
+                            .semantics { contentDescription = "Tu perfil"; role = Role.Button },
+                    ) {
+                        Avatar(session.greetingName, null, size = 44.dp, own = true)
+                    }
                 }
+                PillToggle(listOf("Amigos", "Tijuana"), if (friends == false) 1 else 0) { friends = it == 0 }
             }
         }
-        item { ErrorText(error) }
+        error?.let { item { ErrorText(it) } }
         if (loaded && checkins.isEmpty() && error == null) {
             item { MutedText(if (friends == true) "Aún no hay check-ins de la gente que sigues." else "Nadie ha calificado todavía. ¡Sé el primero!") }
             item { PrimaryButton("Calificar una cafetería") { nav.tab("calificar") } }
