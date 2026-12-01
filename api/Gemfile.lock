@@ -138,7 +138,7 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     jmespath (1.6.2)
-    json (3.2.0)
+    json (2.21.2)
     language_server-protocol (3.17.0.6)
     lint_roller (1.1.0)
     logger (1.7.0)
@@ -330,6 +330,7 @@ PLATFORMS
   arm-linux-musl
   arm64-darwin
   x86_64-darwin
+  x86_64-linux
   x86_64-linux-gnu
   x86_64-linux-musl
 
@@ -339,6 +340,7 @@ DEPENDENCIES
   bootsnap
   debug
   image_processing (~> 1.2)
+  json (~> 2.10)
   pg (~> 1.5)
   puma (>= 6.0)
   rack-cors
