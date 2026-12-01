@@ -18,6 +18,11 @@ class ApplicationController < ActionController::API
       render json: { error: record.errors.full_messages.to_sentence, errors: record.errors.to_hash }, status: :unprocessable_entity
     end
 
+    # `kind=coffee|beer`; cualquier otro valor se ignora (nil = todos los tipos).
+    def kind_param
+      params[:kind].to_s.presence_in(Cafe::KINDS)
+    end
+
     def coords
       lat = Float(params[:lat], exception: false)
       lng = Float(params[:lng], exception: false)

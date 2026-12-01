@@ -24,6 +24,7 @@ module ApiJson
   def cafe(cafe, lat: nil, lng: nil, rank: nil, photo: nil)
     {
       id: cafe.id,
+      kind: cafe.kind,
       place_id: cafe.google_place_id,
       name: cafe.name,
       address: cafe.address,
@@ -43,6 +44,7 @@ module ApiJson
   def map_cafe(cafe, rank:, photo: nil)
     {
       id: cafe.id,
+      kind: cafe.kind,
       name: cafe.name,
       address: cafe.address,
       lat: cafe.lat.to_f,
@@ -58,6 +60,7 @@ module ApiJson
   def place(place, cafe: nil, lat: nil, lng: nil)
     {
       id: cafe&.id,
+      kind: cafe&.kind || place[:kind] || Cafe::DEFAULT_KIND,
       place_id: place[:place_id],
       name: cafe&.name || place[:name],
       address: place[:address],
@@ -78,7 +81,7 @@ module ApiJson
       photo_url: attachment_url(checkin.photo, :display),
       created_at: checkin.created_at.iso8601,
       user: { id: checkin.user.id, username: checkin.user.username, display_name: checkin.user.display_name, avatar_url: attachment_url(checkin.user.avatar, :thumb) },
-      cafe: { id: checkin.cafe.id, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f }
+      cafe: { id: checkin.cafe.id, kind: checkin.cafe.kind, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f }
     }
   end
 

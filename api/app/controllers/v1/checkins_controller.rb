@@ -15,7 +15,7 @@ module V1
         render_errors(checkin)
       end
     rescue PlacesClient::Error
-      render json: { error: "No pudimos encontrar esa cafetería. Intenta de nuevo." }, status: :bad_gateway
+      render json: { error: "No pudimos encontrar ese lugar. Intenta de nuevo." }, status: :bad_gateway
     end
 
     # DELETE /v1/checkins/:id

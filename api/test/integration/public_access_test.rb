@@ -36,7 +36,7 @@ class PublicAccessTest < ActionDispatch::IntegrationTest
     items = response.parsed_body["items"]
     assert_equal [ @norte.id, @sur.id ], items.map { _1["id"] }
     assert_equal [ 1, 2 ], items.map { _1["rank"] }
-    assert_equal %w[address checkins_count id lat lng name photo_url rank rating_avg], items.first.keys.sort
+    assert_equal %w[address checkins_count id kind lat lng name photo_url rank rating_avg], items.first.keys.sort
     assert_equal 4.75, items.first["rating_avg"]
     assert_equal 2, items.first["checkins_count"]
     assert_in_delta 32.5149, items.first["lat"]

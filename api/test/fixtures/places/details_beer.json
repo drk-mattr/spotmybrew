@@ -1,0 +1,8 @@
+{
+  "id": "place_norte_tap",
+  "displayName": { "text": "Taproom del Norte", "languageCode": "es" },
+  "formattedAddress": "Calle Sexta 456, Tijuana, B.C.",
+  "location": { "latitude": 32.5330, "longitude": -117.0370 },
+  "primaryType": "brewpub",
+  "types": ["brewpub", "bar", "restaurant", "food", "point_of_interest", "establishment"]
+}

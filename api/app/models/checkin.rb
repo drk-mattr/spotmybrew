@@ -37,7 +37,7 @@ class Checkin < ApplicationRecord
       return unless user && cafe
 
       if Checkin.where(user: user, cafe: cafe).where("created_at > ?", COOLDOWN.ago).exists?
-        errors.add(:base, "Ya calificaste esta cafetería hace menos de una hora")
+        errors.add(:base, "Ya calificaste este lugar hace menos de una hora")
       end
     end
 

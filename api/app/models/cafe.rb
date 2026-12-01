@@ -2,6 +2,9 @@ class Cafe < ApplicationRecord
   # Peso del promedio bayesiano: cuántas calificaciones "imaginarias" con el promedio de la ciudad.
   BAYES_WEIGHT = 5
   DEFAULT_MEAN = 4.0
+  # Tipo de lugar. Cada tipo tiene su propio ranking por ciudad.
+  KINDS = %w[coffee beer].freeze
+  DEFAULT_KIND = "coffee"
 
   belongs_to :created_by, class_name: "User", optional: true
   has_many :checkins, dependent: :destroy
@@ -13,8 +16,10 @@ class Cafe < ApplicationRecord
   validates :lng, numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 }
   validates :city, presence: true
   validates :google_place_id, uniqueness: true, allow_nil: true
+  validates :kind, inclusion: { in: KINDS }
 
   scope :in_city, ->(city) { where(city: city.to_s.downcase) }
+  scope :of_kind, ->(kind) { kind.present? ? where(kind: kind) : all }
   # El id desempata para que el orden (y el rank) sea estable.
   scope :ranked, -> { where.not(score: nil).order(score: :desc, checkins_count: :desc, id: :asc) }
 
@@ -36,6 +41,7 @@ class Cafe < ApplicationRecord
         lat: place[:lat],
         lng: place[:lng],
         city: Rails.configuration.x.default_city,
+        kind: place[:kind] || DEFAULT_KIND,
         created_by: creator
       )
     end
@@ -43,9 +49,10 @@ class Cafe < ApplicationRecord
     find_by!(google_place_id: place_id)
   end
 
-  def self.city_mean(city)
-    Rails.cache.fetch([ "city-mean", city ], expires_in: 1.hour) do
-      Checkin.joins(:cafe).where(cafes: { city: city }).average(:rating)&.to_f || DEFAULT_MEAN
+  # Promedio de la ciudad para ese tipo de lugar (el café y la cerveza no se califican igual).
+  def self.city_mean(city, kind = DEFAULT_KIND)
+    Rails.cache.fetch([ "city-mean", city, kind ], expires_in: 1.hour) do
+      Checkin.joins(:cafe).where(cafes: { city: city, kind: kind }).average(:rating)&.to_f || DEFAULT_MEAN
     end
   end
 
@@ -62,17 +69,17 @@ class Cafe < ApplicationRecord
       checkins_count: count,
       ratings_sum: sum,
       rating_avg: count.zero? ? nil : (sum / count).round(2),
-      score: self.class.bayesian_score(sum: sum, count: count, mean: self.class.city_mean(city))&.round(3),
+      score: self.class.bayesian_score(sum: sum, count: count, mean: self.class.city_mean(city, kind))&.round(3),
       last_checkin_at: last,
       updated_at: Time.current
     )
   end
 
-  # Posición en el ranking de su ciudad (mismo orden que `ranked`); nil si aún no tiene score.
+  # Posición en el ranking de su ciudad y tipo (mismo orden que `ranked`); nil si aún no tiene score.
   def rank
     return if score.nil?
 
-    ahead = self.class.in_city(city).where.not(score: nil)
+    ahead = self.class.in_city(city).where(kind: kind).where.not(score: nil)
       .where("(score, checkins_count, -id) > (?, ?, ?)", score, checkins_count, -id)
     ahead.count + 1
   end
@@ -88,6 +95,12 @@ class Cafe < ApplicationRecord
       .select("DISTINCT ON (checkins.cafe_id) checkins.*").order(:cafe_id, id: :desc)
       .includes(photo_attachment: :blob)
       .to_h { [ _1.cafe_id, _1.photo ] }
+  end
+
+  # Recorre cafeterías ya ordenadas con `ranked` y regresa el rank de cada una dentro de su tipo.
+  def self.ranks_by_kind(cafes)
+    counters = Hash.new(0)
+    cafes.to_h { [ _1.id, counters[_1.kind] += 1 ] }
   end
 
   def distance_to(lat, lng)

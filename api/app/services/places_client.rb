@@ -6,8 +6,18 @@ class PlacesClient
   class Error < StandardError; end
 
   BASE_URL = "https://places.googleapis.com/v1"
-  FIELDS = %w[id displayName formattedAddress location].freeze
-  CAFE_TYPES = %w[cafe coffee_shop].freeze
+  # primaryType y types están en el mismo SKU (Pro) que displayName/location: no suben el costo.
+  FIELDS = %w[id displayName formattedAddress location primaryType types].freeze
+
+  # Tipos de Places API (New), Tabla A → nuestro `kind`. Verificados en
+  # https://developers.google.com/maps/documentation/places/web-service/place-types
+  # Manda primaryType; si no viene, el primer tipo de `types` que reconozcamos.
+  KIND_TYPES = {
+    "beer" => %w[brewery brewpub beer_garden pub gastropub irish_pub bar],
+    "coffee" => %w[coffee_shop coffee_roastery coffee_stand cafe]
+  }.freeze
+  # Text Search solo acepta un includedType: con él sesgamos la búsqueda cuando piden un tipo.
+  SEARCH_TYPE = { "coffee" => "cafe", "beer" => "bar" }.freeze
   NEARBY_RADIUS_M = 1500.0
   SEARCH_RADIUS_M = 10_000.0
   CACHE_TTL = 10.minutes
@@ -16,26 +26,41 @@ class PlacesClient
     @api_key = api_key
   end
 
-  def nearby(lat:, lng:)
-    Rails.cache.fetch([ "places-nearby", lat.to_f.round(3), lng.to_f.round(3) ], expires_in: CACHE_TTL) do
+  # Tipo de lugar según los tipos de Google; nil si no es café ni cerveza.
+  def self.kind_for(primary_type, types = [])
+    [ primary_type, *types ].compact.each do |type|
+      KIND_TYPES.each { |kind, list| return kind if list.include?(type) }
+    end
+    nil
+  end
+
+  # Una sola llamada con todos los tipos pedidos (includedTypes acepta una lista).
+  def nearby(lat:, lng:, kind: nil)
+    Rails.cache.fetch([ "places-nearby", lat.to_f.round(3), lng.to_f.round(3), kind ], expires_in: CACHE_TTL) do
+      kinds = kind ? [ kind ] : KIND_TYPES.keys
       body = {
-        includedTypes: CAFE_TYPES,
+        includedTypes: kinds.flat_map { KIND_TYPES[_1] },
         maxResultCount: 20,
         rankPreference: "DISTANCE",
         locationRestriction: { circle: { center: { latitude: lat.to_f, longitude: lng.to_f }, radius: NEARBY_RADIUS_M } }
       }
-      post("/places:searchNearby", body, field_mask: places_mask).fetch("places", []).map { normalize(_1) }
+      # includedTypes ya filtra: lo que llegue sin tipo reconocido es del tipo pedido (o café).
+      results = post("/places:searchNearby", body, field_mask: places_mask).fetch("places", []).map { normalize(_1) }
+      results.map { _1[:kind] ? _1 : _1.merge(kind: kind || Cafe::DEFAULT_KIND) }.then { only_kinds(_1, kind) }
     end
   end
 
-  def search(query:, lat: nil, lng: nil)
-    key = [ "places-search", query.to_s.downcase.squish, lat&.to_f&.round(2), lng&.to_f&.round(2) ]
+  # Sin kind no mandamos includedType; en ambos casos descartamos lo que no sea café ni cerveza.
+  def search(query:, lat: nil, lng: nil, kind: nil)
+    key = [ "places-search", query.to_s.downcase.squish, lat&.to_f&.round(2), lng&.to_f&.round(2), kind ]
     Rails.cache.fetch(key, expires_in: CACHE_TTL) do
-      body = { textQuery: query, includedType: "cafe", pageSize: 20 }
+      body = { textQuery: query, pageSize: 20 }
+      body[:includedType] = SEARCH_TYPE[kind] if kind
       if lat && lng
         body[:locationBias] = { circle: { center: { latitude: lat.to_f, longitude: lng.to_f }, radius: SEARCH_RADIUS_M } }
       end
-      post("/places:searchText", body, field_mask: places_mask).fetch("places", []).map { normalize(_1) }
+      results = post("/places:searchText", body, field_mask: places_mask).fetch("places", []).map { normalize(_1) }
+      only_kinds(results, kind)
     end
   end
 
@@ -50,9 +75,15 @@ class PlacesClient
       FIELDS.map { "places.#{_1}" }.join(",")
     end
 
+    # Solo lugares que reconocemos como café o cerveza (y del kind pedido, si hay).
+    def only_kinds(results, kind)
+      results.select { _1[:kind] && (kind.nil? || _1[:kind] == kind) }
+    end
+
     def normalize(place)
       {
         place_id: place["id"],
+        kind: self.class.kind_for(place["primaryType"], place["types"] || []),
         name: place.dig("displayName", "text"),
         address: place["formattedAddress"],
         lat: place.dig("location", "latitude"),
