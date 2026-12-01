@@ -20,7 +20,8 @@ module ApiJson
     self.user(user).merge(email: user.email, needs_username: user.username.nil?)
   end
 
-  def cafe(cafe, lat: nil, lng: nil)
+  # rank y photo (attachment) los calcula quien llama para evitar consultas por fila.
+  def cafe(cafe, lat: nil, lng: nil, rank: nil, photo: nil)
     {
       id: cafe.id,
       place_id: cafe.google_place_id,
@@ -32,7 +33,9 @@ module ApiJson
       rating_avg: cafe.rating_avg&.to_f,
       checkins_count: cafe.checkins_count,
       score: cafe.score&.to_f,
-      distance_m: lat && lng ? cafe.distance_to(lat, lng) : nil
+      distance_m: lat && lng ? cafe.distance_to(lat, lng) : nil,
+      rank: rank,
+      photo_url: photo && attachment_url(photo, :display)
     }
   end
 

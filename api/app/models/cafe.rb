@@ -15,7 +15,8 @@ class Cafe < ApplicationRecord
   validates :google_place_id, uniqueness: true, allow_nil: true
 
   scope :in_city, ->(city) { where(city: city.to_s.downcase) }
-  scope :ranked, -> { where.not(score: nil).order(score: :desc, checkins_count: :desc) }
+  # El id desempata para que el orden (y el rank) sea estable.
+  scope :ranked, -> { where.not(score: nil).order(score: :desc, checkins_count: :desc, id: :asc) }
 
   # Cafeterías dentro de un cuadro de ~radius metros. Suficiente para el fallback cuando Google falla.
   scope :near, ->(lat, lng, radius = 1500) {
@@ -65,6 +66,28 @@ class Cafe < ApplicationRecord
       last_checkin_at: last,
       updated_at: Time.current
     )
+  end
+
+  # Posición en el ranking de su ciudad (mismo orden que `ranked`); nil si aún no tiene score.
+  def rank
+    return if score.nil?
+
+    ahead = self.class.in_city(city).where.not(score: nil)
+      .where("(score, checkins_count, -id) > (?, ?, ?)", score, checkins_count, -id)
+    ahead.count + 1
+  end
+
+  # Foto del check-in más reciente de esta cafetería.
+  def latest_photo
+    self.class.latest_photos([ id ])[id]
+  end
+
+  # { cafe_id => attachment } con la foto más reciente de cada cafetería, en una sola consulta.
+  def self.latest_photos(cafe_ids)
+    Checkin.joins(:photo_attachment).where(cafe_id: cafe_ids)
+      .select("DISTINCT ON (checkins.cafe_id) checkins.*").order(:cafe_id, id: :desc)
+      .includes(photo_attachment: :blob)
+      .to_h { [ _1.cafe_id, _1.photo ] }
   end
 
   def distance_to(lat, lng)

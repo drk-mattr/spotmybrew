@@ -1,16 +1,19 @@
 module V1
   class CafesController < ApplicationController
-    # GET /v1/cafes/:id
+    # GET /v1/cafes/:id?lat=&lng=
     def show
       lat, lng = coords
-      render json: ApiJson.cafe(Cafe.find(params[:id]), lat: lat, lng: lng)
+      cafe = Cafe.find(params[:id])
+      render json: ApiJson.cafe(cafe, lat: lat, lng: lng, rank: cafe.rank, photo: cafe.latest_photo)
     end
 
-    # GET /v1/cafes/top?city=tijuana
+    # GET /v1/cafes/top?city=tijuana&lat=&lng=
     def top
       lat, lng = coords
-      cafes = Cafe.in_city(params.fetch(:city, Rails.configuration.x.default_city)).ranked.limit(50)
-      render json: { items: cafes.map { ApiJson.cafe(_1, lat: lat, lng: lng) } }
+      cafes = Cafe.in_city(params.fetch(:city, Rails.configuration.x.default_city)).ranked.limit(50).to_a
+      photos = Cafe.latest_photos(cafes.map(&:id))
+      items = cafes.each_with_index.map { |cafe, i| ApiJson.cafe(cafe, lat: lat, lng: lng, rank: i + 1, photo: photos[cafe.id]) }
+      render json: { items: items }
     end
 
     # GET /v1/cafes/:id/checkins?before=<id>
