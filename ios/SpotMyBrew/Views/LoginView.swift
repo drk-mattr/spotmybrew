@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// 1 · Entrar
 struct LoginView: View {
     @Environment(AppState.self) private var app
     @State private var email = ""
@@ -7,70 +8,133 @@ struct LoginView: View {
     @State private var sent = false
     @State private var busy = false
     @State private var error: String?
+    @FocusState private var focus: Field?
+
+    private enum Field { case email, code }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 16) {
-                    Image(systemName: "cup.and.saucer.fill")
-                        .font(.system(size: 30)).foregroundStyle(Theme.onAccent)
-                        .frame(width: 64, height: 64)
-                        .background(Theme.accent, in: RoundedRectangle(cornerRadius: 18))
-                    Text("SpotMyBrew").font(Theme.display(22)).foregroundStyle(Theme.accent)
-                    Text("Califica cada café que te tomas").font(Theme.display(34))
-                    Text(sent ? "Te mandamos un código de 6 dígitos a \(email)." : "Entra con tu email. Te mandamos un código, sin contraseñas.")
-                        .foregroundStyle(Theme.muted)
-                }
-
-                if !sent {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Tu email").font(.subheadline.weight(.semibold))
-                        TextField("", text: $email)
-                            .keyboardType(.emailAddress).textContentType(.emailAddress)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .fieldStyle()
+        GeometryReader { geo in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 10) {
+                        Circle().fill(Theme.accent).frame(width: 12, height: 12)
+                        Text("SpotMyBrew").display(20, tracking: -0.02)
                     }
-                } else {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Código de 6 dígitos").font(.subheadline.weight(.semibold))
-                        TextField("", text: $code)
-                            .keyboardType(.numberPad).textContentType(.oneTimeCode)
-                            .font(.system(size: 24, weight: .semibold, design: .monospaced))
-                            .multilineTextAlignment(.center)
-                            .fieldStyle()
-                            .onChange(of: code) { _, value in
-                                code = String(value.filter(\.isNumber).prefix(6))
-                                if code.count == 6 { Task { await verify() } }
+                    .padding(.top, Theme.top(64))
+
+                    Spacer(minLength: 32)
+
+                    VStack(alignment: .leading, spacing: 24) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            TightTitle(text: "Tu próximo café favorito está a la vuelta.", size: 52, lineHeight: 0.95, tracking: -0.035)
+                            Text("Califica cada taza. Descubre lo mejor de Tijuana.")
+                                .font(AppFont.text(16)).lineSpacing(16 * 0.3)
+                                .foregroundStyle(Theme.muted)
+                        }
+
+                        VStack(alignment: .leading, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Tu email").font(AppFont.text(13, .semibold)).foregroundStyle(Theme.muted)
+                                TextField("", text: $email)
+                                    .keyboardType(.emailAddress).textContentType(.emailAddress)
+                                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                                    .submitLabel(.send)
+                                    .focused($focus, equals: .email)
+                                    .onSubmit { Task { await primary() } }
+                                    .fieldStyle()
+                                    .accessibilityLabel("Tu email")
+                                    .onChange(of: email) { _, _ in
+                                        // Cambiar el email invalida el código que ya mandamos.
+                                        if sent { sent = false; code = "" }
+                                    }
                             }
-                        Button("Cambiar email o reenviar código") { sent = false; code = "" }
-                            .font(.subheadline.weight(.semibold))
-                    }
-                }
+                            if sent { codeBoxes }
+                        }
 
-                if let error { Text(error).foregroundStyle(.red).font(.footnote) }
+                        if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
 
-                Button(busy ? "Un momento…" : (sent ? "Entrar" : "Mandarme el código")) {
-                    Task {
-                        if sent { await verify() } else { await sendCode() }
+                        Button { Task { await primary() } } label: {
+                            HStack(spacing: 10) {
+                                Text(busy ? "Un momento…" : "Entrar")
+                                if !busy { Icon(name: .arrow, size: 20, lineWidth: 2.4) }
+                            }
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(busy || (sent ? code.count != 6 : !email.contains("@")))
+
+                        Text("Sin contraseñas. Te mandamos un código al correo.")
+                            .font(AppFont.text(13)).foregroundStyle(Theme.muted)
+                            .frame(maxWidth: .infinity)
+                            .multilineTextAlignment(.center)
                     }
+                    .padding(.bottom, 40)
                 }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(busy || (sent ? code.count != 6 : !email.contains("@")))
+                .padding(.horizontal, 28)
+                .frame(minHeight: geo.size.height, alignment: .top)
             }
-            .padding(.horizontal, 28).padding(.top, 72)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
         }
-        .background(Theme.bg)
+        .background {
+            // Latte art: 440×440 a −190 arriba y −150 a la derecha, medido desde el borde de la pantalla.
+            ZStack(alignment: .topTrailing) {
+                Theme.bg
+                LatteArt()
+                    .frame(width: 440, height: 440)
+                    .offset(x: 150, y: -190)
+            }
+            .ignoresSafeArea()
+        }
+    }
+
+    /// 6 cuadros; el TextField de verdad va invisible encima para pegar el código del correo.
+    private var codeBoxes: some View {
+        let digits = Array(code)
+        return ZStack {
+            HStack(spacing: 8) {
+                ForEach(0..<6, id: \.self) { i in
+                    let filled = i < digits.count
+                    Text(filled ? String(digits[i]) : "")
+                        .font(AppFont.text(22, .bold))
+                        .foregroundStyle(Theme.ink)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(filled ? Theme.accent : Theme.line, lineWidth: filled ? 1.5 : 1)
+                        )
+                }
+            }
+            .accessibilityHidden(true)
+            TextField("", text: $code)
+                .keyboardType(.numberPad).textContentType(.oneTimeCode)
+                .focused($focus, equals: .code)
+                .foregroundStyle(.clear).tint(.clear)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .accessibilityLabel("Código de 6 dígitos")
+                .onChange(of: code) { _, value in
+                    let clean = String(value.filter(\.isNumber).prefix(6))
+                    if clean != value { code = clean }
+                    if clean.count == 6 { Task { await verify() } }
+                }
+        }
+    }
+
+    private func primary() async {
+        if sent { await verify() } else { await sendCode() }
     }
 
     private func sendCode() async {
+        guard email.contains("@") else { return }
         await run {
             try await app.api.requestCode(email: email.trimmingCharacters(in: .whitespaces))
             sent = true
+            focus = .code
         }
     }
 
     private func verify() async {
-        guard !busy else { return }
+        guard !busy, code.count == 6 else { return }
         await run {
             let me = try await app.api.verify(email: email.trimmingCharacters(in: .whitespaces), code: code)
             app.signedIn(as: me)
@@ -85,6 +149,7 @@ struct LoginView: View {
     }
 }
 
+/// La primera vez: elegir @usuario.
 struct UsernameView: View {
     @Environment(AppState.self) private var app
     @State private var username = ""
@@ -93,16 +158,10 @@ struct UsernameView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Elige tu @usuario").font(Theme.display(34))
-            Text("Así te van a encontrar tus amigos.").foregroundStyle(Theme.muted)
-            TextField("tu_usuario", text: $username)
-                .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .fieldStyle()
-                .onChange(of: username) { _, value in
-                    username = String(value.lowercased().filter { $0.isLetter && $0.isASCII || $0.isNumber || $0 == "_" }.prefix(20))
-                }
-            Text("De 3 a 20 letras, números o guion bajo.").font(.footnote).foregroundStyle(Theme.muted)
-            if let error { Text(error).foregroundStyle(.red).font(.footnote) }
+            Text("Elige tu @usuario").display(40, tracking: -0.035, lineHeight: 1)
+            Text("Así te van a encontrar tus amigos.").font(AppFont.text(16)).foregroundStyle(Theme.muted)
+            UsernameField(username: $username)
+            if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
             Spacer()
             Button(busy ? "Guardando…" : "Listo") {
                 Task {
@@ -117,7 +176,29 @@ struct UsernameView: View {
             .buttonStyle(PrimaryButtonStyle())
             .disabled(busy || username.count < 3)
         }
-        .padding(28).padding(.top, 48)
-        .background(Theme.bg)
+        .padding(.horizontal, 28).padding(.top, Theme.top(64)).padding(.bottom, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Theme.bg.ignoresSafeArea())
+    }
+}
+
+/// Campo de @usuario con las reglas del API (3–20, minúsculas, números y guion bajo).
+struct UsernameField: View {
+    @Binding var username: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 2) {
+                Text("@").foregroundStyle(Theme.muted)
+                TextField("tu_usuario", text: $username)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .onChange(of: username) { _, value in
+                        let clean = String(value.lowercased().filter { ($0.isLetter && $0.isASCII) || $0.isNumber || $0 == "_" }.prefix(20))
+                        if clean != value { username = clean }
+                    }
+            }
+            .fieldStyle()
+            Text("De 3 a 20 letras, números o guion bajo.").font(AppFont.text(13)).foregroundStyle(Theme.muted)
+        }
     }
 }
