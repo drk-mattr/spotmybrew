@@ -21,7 +21,7 @@ export default function FollowButton({ username, initial }: { username: string; 
   }
 
   return (
-    <button type="button" className={following ? "btn small secondary" : "btn small"} disabled={busy} onClick={toggle}>
+    <button type="button" className={following ? "pill" : "pill on"} disabled={busy} onClick={toggle}>
       {following ? "Siguiendo" : "Seguir"}
     </button>
   );
