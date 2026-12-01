@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { clientApi, getPosition } from "@/lib/client";
 import { calificaciones, distance, rating } from "@/lib/format";
-import type { Cafe, Place } from "@/lib/types";
+import type { Place } from "@/lib/types";
 import { Arrow, Close, Plus, Search } from "@/components/Icons";
 import KindIcon from "@/components/KindIcon";
-import { KIND, KINDS, kindOf, type Kind } from "@/lib/kinds";
+import AddPlace from "@/components/AddPlace";
+import { KIND, kindOf, type Kind } from "@/lib/kinds";
 
 type Pos = { lat: number; lng: number };
 
@@ -98,8 +99,6 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newKind, setNewKind] = useState<Kind>("coffee");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
@@ -133,19 +132,6 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
         setError(e instanceof Error ? e.message : "No se pudo buscar");
       }
     }, 300);
-  }
-
-  async function addCafe() {
-    if (!pos) return setError("Necesitamos tu ubicación para agregar el lugar");
-    try {
-      const cafe = await clientApi<Cafe>("/cafes", {
-        method: "POST",
-        body: JSON.stringify({ cafe: { name: newName.trim(), lat: pos.lat, lng: pos.lng, kind: newKind } }),
-      });
-      router.push(rateHref({ ...cafe, distance_m: 0 }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo agregar");
-    }
   }
 
   const searching = query.trim().length >= 2;
@@ -182,34 +168,7 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
         ))}
 
         {adding ? (
-          <form
-            className="sheet-card"
-            onSubmit={(e) => {
-              e.preventDefault();
-              addCafe();
-            }}
-          >
-            <div className="field" role="group" aria-label="¿Qué es?">
-              ¿Qué es?
-              <div className="chips">
-                {KINDS.map((k) => (
-                  <button key={k} type="button" className="chip" aria-pressed={newKind === k} onClick={() => setNewKind(k)}>
-                    {KIND[k].label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label className="field">
-              Nombre del lugar
-              <input className="input" style={{ background: "var(--bg)" }} autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={120} />
-            </label>
-            <span className="muted" style={{ fontSize: 13 }}>
-              La guardamos en tu ubicación actual.
-            </span>
-            <button className="btn" disabled={newName.trim().length < 2}>
-              Agregar y calificar
-            </button>
-          </form>
+          <AddPlace onCancel={() => setAdding(false)} onCreated={(cafe) => router.push(rateHref({ ...cafe, distance_m: 0 }))} />
         ) : (
           <button type="button" className="add-btn" onClick={() => setAdding(true)}>
             <Plus />

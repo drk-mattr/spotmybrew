@@ -25,3 +25,6 @@ export function kindOf(value: string | null | undefined): Kind {
 export function parseKind(value: string | null | undefined): Kind | null {
   return value === "coffee" || value === "beer" ? value : null;
 }
+
+// Alta manual: hasta dónde puedes mover el pin desde tu ubicación (el API acepta hasta 300 m).
+export const ADD_RADIUS_M = 150;
