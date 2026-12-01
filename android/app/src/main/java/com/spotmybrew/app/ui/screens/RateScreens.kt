@@ -1,5 +1,6 @@
 package com.spotmybrew.app.ui.screens
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -8,7 +9,10 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,61 +20,89 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Cafe
+import com.spotmybrew.app.data.LatLng
 import com.spotmybrew.app.data.LocationState
 import com.spotmybrew.app.data.Place
 import com.spotmybrew.app.data.RateTarget
 import com.spotmybrew.app.data.rememberCurrentLocation
 import com.spotmybrew.app.data.toTarget
+import com.spotmybrew.app.ui.Bricolage
 import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Format
+import com.spotmybrew.app.ui.Inter
 import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.PrimaryButton
-import com.spotmybrew.app.ui.SecondaryButton
+import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.CafeRow
-import com.spotmybrew.app.ui.components.SectionLabel
+import com.spotmybrew.app.ui.components.NewBadge
 import com.spotmybrew.app.ui.components.StarPicker
-import com.spotmybrew.app.ui.components.card
+import com.spotmybrew.app.ui.components.StepHeader
+import com.spotmybrew.app.ui.components.dashedBorder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.ByteArrayOutputStream
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.cos
 
-/** 3 · ¿Dónde estás? */
+/** 3 · ¿Dónde estás? (paso 1 de 2) */
 @Composable
 fun WhereScreen(session: Session, nav: Nav) {
     val scope = rememberCoroutineScope()
@@ -81,6 +113,7 @@ fun WhereScreen(session: Session, nav: Nav) {
     var error by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
+    val searching = query.trim().length >= 2
 
     LaunchedEffect(location) {
         if (location is LocationState.Denied) {
@@ -102,36 +135,44 @@ fun WhereScreen(session: Session, nav: Nav) {
         }.onSuccess { result -> if (result != null) places = result }.onFailure { error = it.message }
     }
 
-    ScreenList {
-        item { ScreenTitle("¿Dónde estás?") }
+    ScreenList(top = 12.dp, bottom = 32.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), spacing = 10.dp) {
         item {
-            OutlinedTextField(
-                value = query, onValueChange = { query = it }, singleLine = true,
-                placeholder = { Text("Buscar cafetería") }, modifier = Modifier.fillMaxWidth(),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                StepHeader("Paso 1 de 2", AppIcons.Close, "Cerrar") { nav.back() }
+                ScreenTitle("¿Dónde estás?")
+                SearchPill(query) { query = it }
+            }
         }
-        item { SectionLabel(if (query.trim().length >= 2) "Resultados" else "Cerca de ti") }
-        item { ErrorText(error) }
+        if (!searching) {
+            item { MiniMap(position, places.orEmpty(), Modifier.padding(top = 8.dp, bottom = 8.dp)) }
+        }
+        error?.let { item { ErrorText(it) } }
         if (places == null && error == null) item { MutedText("Buscando cafeterías cerca…") }
         itemsIndexed(places.orEmpty(), key = { _, p -> p.key }) { index, place ->
-            val rating = if (place.checkinsCount > 0) "★ ${Format.rating(place.ratingAvg)} · ${place.checkinsCount} calificaciones" else "Sin calificaciones aún"
-            CafeRow(
-                name = place.name,
-                subtitle = listOf(Format.distance(place.distanceM), rating).filter { it.isNotEmpty() }.joinToString(" · "),
-                rating = null,
-                featured = index == 0 && query.isBlank(),
-            ) { nav.rate(place.toTarget()) }
+            if (index == 0 && !searching) {
+                NearestCard(place) { nav.rate(place.toTarget()) }
+            } else {
+                val rated = place.checkinsCount > 0
+                CafeRow(
+                    name = place.name,
+                    subtitle = listOf(Format.distance(place.distanceM), if (rated) Format.ratings(place.checkinsCount) else "Sé el primero")
+                        .filter { it.isNotEmpty() }.joinToString(" · "),
+                    rating = place.ratingAvg.takeIf { rated },
+                    trailing = if (rated) null else ({ NewBadge() }),
+                ) { nav.rate(place.toTarget()) }
+            }
         }
-        item { SecondaryButton("¿No está? Agrégala") { adding = true } }
+        item { AddCafeButton { adding = true } }
     }
 
     if (adding) {
         AlertDialog(
             onDismissRequest = { adding = false },
-            title = { Text("Agregar cafetería") },
+            containerColor = Brand.Card,
+            title = { Text("Agregar cafetería", style = Brand.display(24, tracking = -0.02, lineHeight = 1.0)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = newName, onValueChange = { newName = it.take(120) }, label = { Text("Nombre") }, singleLine = true)
+                    PillField(newName, "Nombre de la cafetería") { newName = it.take(120) }
                     Text("La guardamos en tu ubicación actual.", color = Brand.Muted, fontSize = 13.sp)
                 }
             },
@@ -151,89 +192,290 @@ fun WhereScreen(session: Session, nav: Nav) {
                             nav.rate(cafe.toTarget())
                         }.onFailure { error = it.message; adding = false }
                     }
-                }) { Text("Agregar y calificar") }
+                }) { Text("Agregar y calificar", color = Brand.Accent, fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancelar", color = Brand.Muted) } },
         )
+    }
+}
+
+/** Buscador en píldora de 52 dp. */
+@Composable
+private fun SearchPill(value: String, onChange: (String) -> Unit) {
+    PillField(value, "Buscar cafetería", leading = true, onChange = onChange)
+}
+
+@Composable
+private fun PillField(value: String, placeholder: String, leading: Boolean = false, onChange: (String) -> Unit) {
+    BasicTextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = true,
+        textStyle = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Brand.Ink),
+        cursorBrush = SolidColor(Brand.Accent),
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder },
+        decorationBox = { inner ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .background(Brand.Card, RoundedCornerShape(26.dp))
+                    .border(1.dp, Brand.Line, RoundedCornerShape(26.dp))
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (leading) Icon(AppIcons.Search, null, tint = Brand.Muted, modifier = Modifier.size(20.dp))
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) Text(placeholder, fontSize = 16.sp, color = Brand.Muted)
+                    inner()
+                }
+            }
+        },
+    )
+}
+
+/**
+ * Mini mapa ilustrado de 120 dp: calles decorativas, tu ubicación al centro
+ * y las cafeterías proyectadas por lat/lng (la más cercana en amarillo).
+ */
+@Composable
+private fun MiniMap(user: LatLng?, places: List<Place>, modifier: Modifier = Modifier) {
+    val shown = places.take(8)
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(120.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Brand.Map)
+            .semantics { contentDescription = "Mapa con tu ubicación y cafeterías cercanas" },
+    ) {
+        val sx = size.width / 350f
+        val sy = size.height / 120f
+        val street = 10.dp.toPx()
+        listOf(40f, 92f).forEach { y -> drawLine(Brand.MapStreet, Offset(0f, y * sy), Offset(size.width, y * sy), street) }
+        listOf(70f, 190f, 290f).forEach { x -> drawLine(Brand.MapStreet, Offset(x * sx, 0f), Offset(x * sx, size.height), street) }
+        drawLine(Brand.MapStreet, Offset(0f, size.height), Offset(140f * sx, 0f), street)
+
+        val center = user ?: shown.takeIf { it.isNotEmpty() }?.let { ps -> LatLng(ps.map { it.lat }.average(), ps.map { it.lng }.average()) }
+        val origin = Offset(size.width / 2, size.height / 2)
+        if (center != null && shown.isNotEmpty()) {
+            val metersPerLng = 111_320.0 * cos(Math.toRadians(center.lat))
+            val points = shown.map { p -> ((p.lng - center.lng) * metersPerLng) to ((p.lat - center.lat) * 111_320.0) }
+            val maxX = points.maxOf { abs(it.first) }.coerceAtLeast(1.0)
+            val maxY = points.maxOf { abs(it.second) }.coerceAtLeast(1.0)
+            val pad = 14.dp.toPx()
+            val scale = minOf((size.width / 2 - pad) / maxX, (size.height / 2 - pad) / maxY)
+            points.asReversed().forEachIndexed { i, (dx, dy) ->
+                val nearest = i == points.lastIndex
+                val at = Offset(origin.x + (dx * scale).toFloat(), origin.y - (dy * scale).toFloat())
+                drawCircle(if (nearest) Brand.Star else Brand.Ink, 6.dp.toPx(), at)
+            }
+        }
+        if (user != null) {
+            drawCircle(Brand.Accent.copy(alpha = 0.18f), 22.dp.toPx(), origin)
+            drawCircle(Brand.Accent, 8.dp.toPx(), origin)
+            drawCircle(Brand.Bg, 8.dp.toPx(), origin, style = Stroke(3.dp.toPx()))
+        }
+    }
+}
+
+/** La más cercana: tarjeta naranja con flecha en círculo oscuro. */
+@Composable
+private fun NearestCard(place: Place, onClick: () -> Unit) {
+    val label = listOfNotNull("MÁS CERCANA", Format.distance(place.distanceM).takeIf { it.isNotEmpty() }?.uppercase(Locale.ROOT))
+        .joinToString(" · ")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(Brand.Accent)
+            .clickable(onClick = onClick)
+            .padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.08.em, color = Brand.OnAccent)
+            Text(
+                place.name, style = Brand.display(24, tracking = -0.02, lineHeight = 1.05, color = Brand.OnAccent),
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                if (place.checkinsCount > 0) "★ ${Format.rating(place.ratingAvg)} · ${Format.ratings(place.checkinsCount)}" else "Sé el primero",
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.OnAccent,
+            )
+        }
+        Box(Modifier.size(44.dp).background(Brand.Bg, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(AppIcons.Arrow, null, tint = Brand.Accent, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** "¿No está? Agrégala" con borde punteado. */
+@Composable
+private fun AddCafeButton(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(RoundedCornerShape(26.dp))
+            .dashedBorder(Brand.Dashed, 26.dp)
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(AppIcons.PlusThin, null, tint = Brand.Ink, modifier = Modifier.size(18.dp))
+        Text("¿No está? Agrégala", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 private val DRINKS = listOf("Americano", "Latte", "Cappuccino", "Cold brew", "Otro")
 
-/** 4 · Estrellas */
+/** 4 · Estrellas (paso 2 de 2) */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var value by remember { mutableStateOf(0.0) }
+    var value by remember { mutableDoubleStateOf(0.0) }
     var drink by remember { mutableStateOf<String?>(null) }
-    var extras by remember { mutableStateOf(false) }
+    var showNote by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var photo by remember { mutableStateOf<ByteArray?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) photo = compressPhoto(context, uri)
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        TextButton(onClick = { nav.back() }) { Text("‹ Cambiar cafetería", color = Brand.Accent, fontWeight = FontWeight.SemiBold) }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(target.name, style = Brand.display(30))
-            target.address?.let { Text(it, color = Brand.Muted, fontSize = 13.sp) }
-        }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).imePadding()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = status + 12.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            StepHeader("Paso 2 de 2", AppIcons.Back, "Cambiar cafetería") { nav.back() }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Estás en", fontSize = 14.sp, color = Brand.Muted)
+                Text(target.name, style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
+            }
 
-        Column(Modifier.card(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("¿Qué tal estuvo?", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            StarPicker(value) { value = it }
-            Text(if (value > 0) Format.rating(value) else "—", style = Brand.display(28))
-            Text("Toca o arrastra. Se vale media estrella.", color = Brand.Muted, fontSize = 13.sp)
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("¿Qué tomaste? (opcional)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DRINKS.forEach { option ->
-                    FilterChip(
-                        selected = drink == option,
-                        onClick = { drink = if (drink == option) null else option },
-                        label = { Text(option, fontSize = 15.sp) },
-                        modifier = Modifier.height(44.dp),
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Brand.Accent, selectedLabelColor = Brand.OnAccent),
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brand.Card).padding(start = 16.dp, end = 16.dp, top = 26.dp, bottom = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val chosen = value > 0
+                // El número aparece hasta que eliges; el espacio se reserva para que nada brinque.
+                Row(Modifier.alpha(if (chosen) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        Format.rating(value.takeIf { chosen } ?: 0.0),
+                        style = Brand.display(96, tracking = -0.05, lineHeight = 0.9, color = Brand.Star),
+                        modifier = Modifier.alignByBaseline(),
                     )
+                    Text("/ 5", fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = Brand.Muted, modifier = Modifier.alignByBaseline())
+                }
+                Text(
+                    if (chosen) Format.ratingWord(value) else "¿Qué tal estuvo?",
+                    style = Brand.display(24, tracking = -0.02, lineHeight = 1.1, color = if (chosen) Brand.Ink else Brand.Muted),
+                )
+                Box(Modifier.padding(top = 6.dp)) { StarPicker(value) { value = it } }
+                Text("Toca o arrastra. Se vale media estrella.", fontSize = 12.sp, color = Brand.Muted, modifier = Modifier.padding(top = 4.dp))
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row {
+                    Text("¿Qué tomaste? ", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("opcional", fontSize = 14.sp, color = Brand.Muted)
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DRINKS.forEach { option ->
+                        val on = drink == option
+                        Box(
+                            Modifier
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(if (on) Brand.Accent else Brand.Card)
+                                .border(1.dp, if (on) Brand.Accent else Brand.Line, RoundedCornerShape(22.dp))
+                                .clickable { drink = if (on) null else option }
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(option, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (on) Brand.OnAccent else Brand.Ink)
+                        }
+                    }
                 }
             }
-        }
 
-        if (extras) {
-            OutlinedTextField(
-                value = note, onValueChange = { note = it.take(500) }, label = { Text("¿Qué te gustó?") },
-                minLines = 3, modifier = Modifier.fillMaxWidth(),
-            )
-            SecondaryButton(if (photo == null) "Agregar foto" else "Foto lista ✓") {
-                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ExtraButton(if (photo == null) "Foto" else "Foto ✓", AppIcons.Camera, active = photo != null, modifier = Modifier.weight(1f)) {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                ExtraButton("Nota", AppIcons.Pencil, active = showNote, modifier = Modifier.weight(1f)) { showNote = !showNote }
             }
-        } else {
-            TextButton(onClick = { extras = true }) { Text("+ Agregar nota o foto", color = Brand.Accent, fontWeight = FontWeight.SemiBold) }
+
+            if (showNote) {
+                BasicTextField(
+                    value = note,
+                    onValueChange = { note = it.take(500) },
+                    textStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Brand.Ink),
+                    cursorBrush = SolidColor(Brand.Accent),
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Nota" },
+                    decorationBox = { inner ->
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(Brand.Card, RoundedCornerShape(20.dp))
+                                .border(1.dp, Brand.Line, RoundedCornerShape(20.dp))
+                                .padding(16.dp),
+                        ) {
+                            if (note.isEmpty()) Text("¿Qué te gustó?", fontSize = 15.sp, color = Brand.Muted)
+                            inner()
+                        }
+                    },
+                )
+            }
+
+            ErrorText(error)
         }
 
-        ErrorText(error)
-
-        PrimaryButton(if (busy) "Publicando…" else "Publicar", enabled = value > 0 && !busy) {
+        PrimaryButton(
+            if (busy) "Publicando…" else "Publicar calificación",
+            enabled = value > 0 && !busy,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
+        ) {
             scope.launch {
                 busy = true
                 error = null
-                runCatching { session.client.createCheckin(target, value, drink, if (extras) note else null, photo) }
-                    .onSuccess { nav.done(it.checkin.cafe.id, it.cafesCount) }
+                runCatching { session.client.createCheckin(target, value, drink, note.takeIf { showNote }, photo) }
+                    .onSuccess { nav.done(it.checkin.cafe.id, it.cafesCount, it.checkin.rating) }
                     .onFailure { error = it.message }
                 busy = false
             }
         }
+    }
+}
+
+@Composable
+private fun ExtraButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .height(56.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brand.Card)
+            .border(1.dp, if (active) Brand.Accent else Brand.Line, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(icon, null, tint = Brand.Ink, modifier = Modifier.size(20.dp))
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -248,44 +490,106 @@ private fun compressPhoto(context: Context, uri: Uri): ByteArray? = runCatching 
     }
 }.getOrNull()
 
-/** 5 · Listo */
+/** 5 · Listo: pantalla naranja completa con el sello de cafeterías. */
 @Composable
-fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int) {
+fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Double) {
     val context = LocalContext.current
     var cafe by remember { mutableStateOf<Cafe?>(null) }
     LaunchedEffect(cafeId) { cafe = runCatching { session.client.api.cafe(cafeId) }.getOrNull() }
 
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        Spacer(Modifier.height(48.dp))
-        Box(Modifier.size(96.dp).background(Brand.Accent, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Check, null, tint = Brand.OnAccent, modifier = Modifier.size(48.dp))
-        }
-        Text("¡Listo!", style = Brand.display(34))
-        Text("Calificaste tu cafetería número $count", color = Brand.Muted, fontSize = 17.sp)
-        cafe?.let { c ->
-            Row(Modifier.card(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(c.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Promedio de ${c.checkinsCount} calificaciones", color = Brand.Muted, fontSize = 13.sp)
-                }
-                Text("★ ${Format.rating(c.ratingAvg)}", style = Brand.display(24))
+    // Íconos oscuros en la barra de estado mientras el fondo es naranja.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = true
+        onDispose { controller?.isAppearanceLightStatusBars = false }
+    }
+
+    val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(Modifier.fillMaxSize().background(Brand.Accent)) {
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 60.dp, y = 270.dp)
+                .requiredSize(260.dp)
+                .rotate(-12f)
+                .dashedBorder(Brand.OnAccent, 130.dp, width = 3.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("#$count", style = Brand.display(96, tracking = -0.05, lineHeight = 0.9, color = Brand.OnAccent))
+                Text(if (count == 1) "CAFETERÍA" else "CAFETERÍAS", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.12.em, color = Brand.OnAccent)
             }
         }
-        Spacer(Modifier.weight(1f))
-        PrimaryButton("Ver cafetería") { nav.cafe(cafeId) }
-        cafe?.let { c ->
-            SecondaryButton("Compartir") {
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "Califiqué ${c.name} en SpotMyBrew https://spotmybrew.com/cafeterias/${c.id}")
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(start = 24.dp, end = 24.dp, top = status + 24.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            Text("CALIFICACIÓN PUBLICADA", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.1.em, color = Brand.OnAccent)
+            Text("¡Listo!", style = Brand.display(88, tracking = -0.05, lineHeight = 0.85, color = Brand.OnAccent))
+            Text(
+                "Ya llevas ${Format.cafes(count)} en Tijuana.",
+                fontSize = 20.sp, lineHeight = 1.35.em, fontWeight = FontWeight.SemiBold, color = Brand.OnAccent,
+                modifier = Modifier.widthIn(max = 200.dp),
+            )
+            Spacer(Modifier.weight(1f))
+
+            cafe?.let { c ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brand.Bg).padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(c.name, style = Brand.display(22, tracking = 0.0, lineHeight = 1.05), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        val mine = if (myRating > 0) "Tu ${Format.rating(myRating)} · " else ""
+                        Text("${mine}promedio de ${Format.ratings(c.checkinsCount)}", fontSize = 13.sp, color = Brand.Muted)
+                    }
+                    Text(Format.rating(c.ratingAvg), style = Brand.display(34, tracking = 0.0, lineHeight = 1.0, color = Brand.Star))
                 }
-                context.startActivity(Intent.createChooser(send, "Compartir"))
             }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(29.dp)).background(Brand.Bg).clickable { nav.cafeAfterRating(cafeId) },
+                    contentAlignment = Alignment.Center,
+                ) { Text("Ver cafetería", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.Ink) }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(58.dp)
+                        .clip(RoundedCornerShape(29.dp))
+                        .border(2.dp, Brand.OnAccent, RoundedCornerShape(29.dp))
+                        .clickable {
+                            val name = cafe?.name ?: "una cafetería"
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, "Califiqué $name en SpotMyBrew https://spotmybrew.com/cafeterias/$cafeId")
+                            }
+                            context.startActivity(Intent.createChooser(send, "Compartir"))
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { Text("Compartir", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent) }
+            }
+
+            Text(
+                "Volver al inicio",
+                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { nav.home() }
+                    .padding(10.dp)
+                    .drawBehind {
+                        val y = size.height + 4.dp.toPx()
+                        drawLine(Brand.OnAccent, Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx())
+                    },
+            )
         }
-        TextButton(onClick = { nav.home() }) { Text("Volver al inicio", color = Brand.Accent, fontWeight = FontWeight.SemiBold) }
     }
 }
