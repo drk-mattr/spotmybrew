@@ -41,9 +41,25 @@ module V1
       render json: ApiJson.page(paginate(cafe.checkins.with_includes)) { ApiJson.checkin(_1) }
     end
 
-    # POST /v1/cafes { cafe: { name, lat, lng, address, kind } } — para lugares que Google no tiene. kind default coffee.
+    # Qué tan lejos de ti puede quedar un lugar que das de alta a mano.
+    MAX_ADD_DISTANCE_M = 300
+
+    # POST /v1/cafes { cafe: { name, lat, lng, address, kind }, user_lat, user_lng }
+    # Para lugares que Google no tiene. kind default coffee. Hay que estar ahí: user_lat/user_lng (tu ubicación
+    # actual) son obligatorios y el lugar no puede quedar a más de MAX_ADD_DISTANCE_M de ti.
     def create
       attrs = params.require(:cafe).permit(:name, :lat, :lng, :address, :kind).with_defaults(kind: Cafe::DEFAULT_KIND)
+      user_lat = Float(params[:user_lat], exception: false)
+      user_lng = Float(params[:user_lng], exception: false)
+      unless user_lat&.between?(-90, 90) && user_lng&.between?(-180, 180)
+        return render json: { error: "Necesitamos tu ubicación para dar de alta un lugar" }, status: :unprocessable_entity
+      end
+      lat = Float(attrs[:lat], exception: false)
+      lng = Float(attrs[:lng], exception: false)
+      if lat && lng && Geo.distance_m(user_lat, user_lng, lat, lng) > MAX_ADD_DISTANCE_M
+        return render json: { error: "El lugar tiene que estar a menos de #{MAX_ADD_DISTANCE_M} m de ti. Ve al lugar para darlo de alta." }, status: :unprocessable_entity
+      end
+
       cafe = Cafe.create!(attrs.merge(city: Rails.configuration.x.default_city, created_by: current_user))
       render json: ApiJson.cafe(cafe), status: :created
     end

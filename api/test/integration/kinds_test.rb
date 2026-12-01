@@ -51,15 +51,37 @@ class KindsTest < ActionDispatch::IntegrationTest
   end
 
   test "alta manual acepta kind y por defecto es coffee" do
-    post "/v1/cafes", params: { cafe: { name: "Bodega 664", lat: 32.52, lng: -117.03, kind: "beer" } }, headers: @headers, as: :json
+    post "/v1/cafes", params: { cafe: { name: "Bodega 664", lat: 32.52, lng: -117.03, kind: "beer" }, user_lat: 32.52, user_lng: -117.03 }, headers: @headers, as: :json
     assert_response :created
     assert_equal "beer", response.parsed_body["kind"]
 
-    post "/v1/cafes", params: { cafe: { name: "Café Nuevo", lat: 32.52, lng: -117.03 } }, headers: @headers, as: :json
+    post "/v1/cafes", params: { cafe: { name: "Café Nuevo", lat: 32.52, lng: -117.03 }, user_lat: 32.5201, user_lng: -117.0301 }, headers: @headers, as: :json
     assert_equal "coffee", response.parsed_body["kind"]
 
-    post "/v1/cafes", params: { cafe: { name: "Vinos", lat: 32.52, lng: -117.03, kind: "wine" } }, headers: @headers, as: :json
+    post "/v1/cafes", params: { cafe: { name: "Vinos", lat: 32.52, lng: -117.03, kind: "wine" }, user_lat: 32.52, user_lng: -117.03 }, headers: @headers, as: :json
     assert_response :unprocessable_entity
+  end
+
+  test "alta manual exige tu ubicación y que el lugar esté cerca de ti" do
+    cafe = { name: "Barra Nueva", lat: 32.52, lng: -117.03 }
+
+    assert_no_difference -> { Cafe.count } do
+      post "/v1/cafes", params: { cafe: cafe }, headers: @headers, as: :json
+      assert_response :unprocessable_entity
+      assert_match "ubicación", response.parsed_body["error"]
+
+      post "/v1/cafes", params: { cafe: cafe, user_lat: "abc", user_lng: -117.03 }, headers: @headers, as: :json
+      assert_response :unprocessable_entity
+
+      # ~1.1 km al norte
+      post "/v1/cafes", params: { cafe: cafe, user_lat: 32.53, user_lng: -117.03 }, headers: @headers, as: :json
+      assert_response :unprocessable_entity
+      assert_match "300 m", response.parsed_body["error"]
+    end
+
+    # ~150 m
+    post "/v1/cafes", params: { cafe: cafe, user_lat: 32.52135, user_lng: -117.03 }, headers: @headers, as: :json
+    assert_response :created
   end
 
   test "el check-in trae el kind del lugar" do
