@@ -26,6 +26,17 @@ Antes de correr en un iPhone, pon tu Team ID en `DEVELOPMENT_TEAM` dentro de `pr
 | `Core/` | `APIClient` (/v1, bearer token en Keychain, subida directa de fotos), modelos, ubicación, formato y tema |
 | `Components/` | Estrellas, selector de estrellas con medias, tarjetas, filas |
 | `Views/` | Las 8 pantallas: Entrar, Inicio, ¿Dónde estás?, Estrellas, Listo, Cafetería, Explorar y Perfil |
+| `Resources/Fonts/` | Bricolage Grotesque e Inter (OFL), cortes estáticos instanciados de las variables de Google Fonts |
+
+El diseño sigue `design/` (V2 "Night Roast"). Los mockups miden desde una pantalla de 844 pt; `Theme.top(_:)` convierte esas distancias a "debajo del área segura".
+
+## Ver pantallas sin backend (solo Debug)
+
+```bash
+xcrun simctl launch booted com.spotmybrew.app -mock YES -screen cafe
+```
+
+Pantallas: `login`, `feed`, `explore`, `profile`, `where`, `rate` (`-rating 4` para preseleccionar), `done`, `cafe`. Los datos de ejemplo viven en `App/DebugLaunch.swift`, que no se compila en Release.
 
 ## A TestFlight
 
