@@ -72,7 +72,7 @@ fun FeedScreen(session: Session, nav: Nav) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         session.greetingName?.let { Text("Hola, $it", fontSize = 14.sp, color = Brand.Muted) }
-                        Text("¿Qué café hoy?", style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
+                        Text("¿Qué tomamos hoy?", style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
                     }
                     Box(
                         Modifier
@@ -89,7 +89,7 @@ fun FeedScreen(session: Session, nav: Nav) {
         error?.let { item { ErrorText(it) } }
         if (loaded && checkins.isEmpty() && error == null) {
             item { MutedText(if (friends == true) "Aún no hay check-ins de la gente que sigues." else "Nadie ha calificado todavía. ¡Sé el primero!") }
-            item { PrimaryButton("Calificar una cafetería") { nav.tab("calificar") } }
+            item { PrimaryButton("Calificar un lugar") { nav.tab("calificar") } }
         }
         items(checkins, key = { it.id }) { checkin ->
             CheckinCard(checkin, onUser = nav::user, onCafe = nav::cafe)

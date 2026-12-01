@@ -25,8 +25,8 @@ object Format {
     /** "1 calificación", "21 calificaciones". */
     fun ratings(count: Int): String = if (count == 1) "1 calificación" else "$count calificaciones"
 
-    /** "1 cafetería", "12 cafeterías". */
-    fun cafes(count: Int): String = if (count == 1) "1 cafetería" else "$count cafeterías"
+    /** "1 lugar", "12 lugares" (café y cerveza). */
+    fun places(count: Int): String = if (count == 1) "1 lugar" else "$count lugares"
 
     fun timeAgo(iso: String, now: Instant = Instant.now()): String {
         val then = runCatching { Instant.parse(iso) }.getOrNull() ?: return ""

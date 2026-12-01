@@ -48,6 +48,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.spotmybrew.app.Session
+import com.spotmybrew.app.data.Kind
 import com.spotmybrew.app.data.RateTarget
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.screens.CafeScreen
@@ -79,7 +80,7 @@ class Nav(val controller: NavHostController) {
     fun user(username: String) = controller.navigate("user/${Uri.encode(username)}")
     fun rate(target: RateTarget) = controller.navigate(
         "rate?name=${Uri.encode(target.name)}&address=${Uri.encode(target.address ?: "")}" +
-            "&cafeId=${target.cafeId ?: -1}&placeId=${Uri.encode(target.placeId ?: "")}"
+            "&cafeId=${target.cafeId ?: -1}&placeId=${Uri.encode(target.placeId ?: "")}&kind=${target.kind.api}"
     )
     fun done(cafeId: Int, count: Int, rating: Double) = controller.navigate("done/$cafeId/$count?rating=$rating")
     fun tab(route: String) = controller.navigate(route) {
@@ -126,12 +127,13 @@ private fun MainNav(session: Session) {
             }
             composable("user/{username}") { ProfileScreen(session, nav, it.arguments?.getString("username")) }
             composable(
-                "rate?name={name}&address={address}&cafeId={cafeId}&placeId={placeId}",
+                "rate?name={name}&address={address}&cafeId={cafeId}&placeId={placeId}&kind={kind}",
                 listOf(
                     navArgument("name") { defaultValue = "" },
                     navArgument("address") { defaultValue = "" },
                     navArgument("cafeId") { type = NavType.IntType; defaultValue = -1 },
                     navArgument("placeId") { defaultValue = "" },
+                    navArgument("kind") { defaultValue = "coffee" },
                 ),
             ) {
                 val args = it.arguments!!
@@ -140,6 +142,7 @@ private fun MainNav(session: Session) {
                     address = args.getString("address")?.ifBlank { null },
                     cafeId = args.getInt("cafeId").takeIf { id -> id > 0 },
                     placeId = args.getString("placeId")?.ifBlank { null },
+                    kind = Kind.of(args.getString("kind")),
                 )
                 RateScreen(session, nav, target)
             }

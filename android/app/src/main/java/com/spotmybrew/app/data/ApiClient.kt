@@ -34,12 +34,13 @@ interface SpotMyBrewApi {
     @GET("v1/me") suspend fun me(): Me
     @PATCH("v1/me") suspend fun updateMe(@Body body: JsonObject): Me
     @GET("v1/feed") suspend fun feed(@Query("scope") scope: String, @Query("before") before: Int?): Page<Checkin>
-    @GET("v1/places/nearby") suspend fun nearby(@Query("lat") lat: Double, @Query("lng") lng: Double): Items<Place>
-    @GET("v1/places/search") suspend fun search(@Query("q") q: String, @Query("lat") lat: Double?, @Query("lng") lng: Double?): Items<Place>
+    @GET("v1/places/nearby") suspend fun nearby(@Query("lat") lat: Double, @Query("lng") lng: Double, @Query("kind") kind: String? = null): Items<Place>
+    @GET("v1/places/search") suspend fun search(@Query("q") q: String, @Query("lat") lat: Double?, @Query("lng") lng: Double?, @Query("kind") kind: String? = null): Items<Place>
     @POST("v1/cafes") suspend fun addCafe(@Body body: JsonObject): Cafe
     @GET("v1/cafes/{id}") suspend fun cafe(@Path("id") id: Int, @Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): Cafe
     @GET("v1/cafes/{id}/checkins") suspend fun cafeCheckins(@Path("id") id: Int): Page<Checkin>
-    @GET("v1/cafes/top") suspend fun top(@Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): Items<Cafe>
+    /** Ranking por tipo; sin `kind` el API regresa café. */
+    @GET("v1/cafes/top") suspend fun top(@Query("kind") kind: String, @Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): Items<Cafe>
     @GET("v1/users/{username}") suspend fun user(@Path("username") username: String): User
     @GET("v1/users/{username}/checkins") suspend fun userCheckins(@Path("username") username: String): Page<Checkin>
     @POST("v1/users/{username}/follow") suspend fun follow(@Path("username") username: String): User
@@ -52,6 +53,8 @@ interface SpotMyBrewApi {
 val apiJson = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
+    // `kind` desconocido (o null) cae en el default: café.
+    coerceInputValues = true
     namingStrategy = JsonNamingStrategy.SnakeCase
 }
 

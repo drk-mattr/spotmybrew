@@ -42,8 +42,8 @@ class FormatTest {
     @Test fun plurals() {
         assertEquals("1 calificación", Format.ratings(1))
         assertEquals("21 calificaciones", Format.ratings(21))
-        assertEquals("1 cafetería", Format.cafes(1))
-        assertEquals("12 cafeterías", Format.cafes(12))
+        assertEquals("1 lugar", Format.places(1))
+        assertEquals("12 lugares", Format.places(12))
     }
 
     @Test fun historyDay() {

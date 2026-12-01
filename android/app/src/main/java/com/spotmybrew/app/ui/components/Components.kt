@@ -56,9 +56,11 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.spotmybrew.app.data.Checkin
+import com.spotmybrew.app.data.Kind
 import com.spotmybrew.app.ui.Bricolage
 import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Format
+import com.spotmybrew.app.ui.color
 import kotlin.math.floor
 
 /** Estrellas de solo lectura: se encienden por piso (4.6 → 4). */
@@ -196,6 +198,7 @@ fun CafeRow(
     name: String,
     subtitle: String,
     rating: Double?,
+    kind: Kind? = null,
     ratingSize: Int = 18,
     trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
@@ -212,7 +215,7 @@ fun CafeRow(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(name, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, fontSize = 13.sp, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            KindSubtitle(kind, subtitle)
         }
         when {
             trailing != null -> trailing()
@@ -223,7 +226,7 @@ fun CafeRow(
 
 /** Fila del ranking: cuadro de 56 dp con el número naranja. */
 @Composable
-fun RankRow(rank: Int, name: String, subtitle: String, rating: Double?, onClick: () -> Unit) {
+fun RankRow(rank: Int, name: String, subtitle: String, rating: Double?, kind: Kind? = null, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -239,17 +242,56 @@ fun RankRow(rank: Int, name: String, subtitle: String, rating: Double?, onClick:
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, fontSize = 13.sp, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            KindSubtitle(kind, subtitle)
         }
         rating?.let { RatingNumber(it, 20) }
     }
 }
 
-/** Badge amarillo "NUEVA" para lugares sin calificaciones. */
+/** Subtítulo de fila con el ícono del tipo de lugar al inicio (si se conoce). */
+@Composable
+private fun KindSubtitle(kind: Kind?, subtitle: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (kind != null) {
+            Icon(AppIcons.kind(kind), null, tint = kind.color, modifier = Modifier.size(15.dp).semantics { contentDescription = kind.label })
+        }
+        Text(subtitle, fontSize = 13.sp, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Etiqueta del tipo de lugar: ícono + "Café" / "Cerveza" en su color sobre un tinte. */
+@Composable
+fun KindBadge(kind: Kind, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .height(28.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(kind.color.copy(alpha = 0.14f))
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(AppIcons.kind(kind), null, tint = kind.color, modifier = Modifier.size(15.dp))
+        Text(kind.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = kind.color)
+    }
+}
+
+/** Cuadro con el ícono del tipo de lugar (cuando no hay foto). */
+@Composable
+fun KindTile(kind: Kind, size: Dp, iconSize: Dp, radius: Dp = 18.dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(size).clip(RoundedCornerShape(radius)).background(kind.color.copy(alpha = 0.12f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(AppIcons.kind(kind), kind.label, tint = kind.color, modifier = Modifier.size(iconSize))
+    }
+}
+
+/** Badge amarillo "NUEVO" para lugares sin calificaciones. */
 @Composable
 fun NewBadge() {
     Text(
-        "NUEVA",
+        "NUEVO",
         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent,
         modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Brand.Star).padding(horizontal = 8.dp, vertical = 4.dp),
     )
@@ -340,13 +382,12 @@ private fun PhotoCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe:
 
 @Composable
 private fun CompactCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit) {
-    val cold = checkin.drink?.contains("cold", ignoreCase = true) == true
     Row(
         Modifier.card(padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        DrinkThumb(cold)
+        DrinkThumb(checkin.cafe.kind, checkin.drink)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             CheckinHeadline(checkin, underline = false, onUser = onUser, onCafe = onCafe)
             Text(
@@ -359,9 +400,11 @@ private fun CompactCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCaf
     }
 }
 
-/** Miniatura ilustrada de la bebida: vaso azul para cold brew, taza para lo demás. */
+/** Miniatura ilustrada de la bebida: tarro para cerveza, vaso azul para cold brew, taza para lo demás. */
 @Composable
-private fun DrinkThumb(cold: Boolean) {
+private fun DrinkThumb(kind: Kind, drink: String?) {
+    if (kind == Kind.Beer) return KindTile(kind, 64.dp, 34.dp)
+    val cold = drink?.contains("cold", ignoreCase = true) == true
     Box(
         Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(if (cold) Color(0xFF26313A) else Brand.Tint),
         contentAlignment = Alignment.Center,

@@ -1,8 +1,23 @@
 package com.spotmybrew.app.data
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // El API responde en snake_case; el Json del ApiClient convierte a camelCase.
+
+/**
+ * Tipo de lugar (`kind` del API). Un valor desconocido o ausente cuenta como café
+ * (el Json del ApiClient usa coerceInputValues para caer en el default).
+ */
+@Serializable
+enum class Kind(val api: String, val label: String, val noun: String, val drinks: List<String>) {
+    @SerialName("coffee") Coffee("coffee", "Café", "cafetería", listOf("Americano", "Latte", "Cappuccino", "Cold brew", "Otro")),
+    @SerialName("beer") Beer("beer", "Cerveza", "cervecería", listOf("IPA", "Lager", "Stout", "Pale Ale", "Sour", "Otro"));
+
+    companion object {
+        fun of(value: String?): Kind = if (value == "beer") Beer else Coffee
+    }
+}
 
 @Serializable
 data class User(
@@ -32,6 +47,7 @@ data class Me(
 @Serializable
 data class Cafe(
     val id: Int,
+    val kind: Kind = Kind.Coffee,
     val placeId: String? = null,
     val name: String,
     val address: String? = null,
@@ -43,12 +59,14 @@ data class Cafe(
     /** Lugar en el ranking de Tijuana (null si todavía no entra). */
     val rank: Int? = null,
     val photoUrl: String? = null,
+    val score: Double? = null,
 )
 
 /** Resultado de /v1/places. `id` es null si la cafetería todavía no está en nuestra base. */
 @Serializable
 data class Place(
     val id: Int? = null,
+    val kind: Kind = Kind.Coffee,
     val placeId: String? = null,
     val name: String,
     val address: String? = null,
@@ -65,13 +83,14 @@ data class Place(
 data class CheckinUser(val id: Int, val username: String? = null, val displayName: String? = null, val avatarUrl: String? = null)
 
 @Serializable
-data class CheckinCafe(val id: Int, val name: String, val ratingAvg: Double? = null)
+data class CheckinCafe(val id: Int, val name: String, val ratingAvg: Double? = null, val kind: Kind = Kind.Coffee)
 
 @Serializable
 data class Checkin(
     val id: Int,
     val rating: Double,
     val drink: String? = null,
+    val drinkId: Int? = null,
     val note: String? = null,
     val photoUrl: String? = null,
     val createdAt: String,
@@ -100,8 +119,26 @@ data class UploadResponse(val signedId: String, val directUpload: DirectUpload)
 @Serializable
 data class ApiErrorBody(val error: String? = null)
 
-/** Lo que necesita la pantalla de estrellas: una cafetería nuestra o un lugar de Google. */
-data class RateTarget(val name: String, val address: String?, val cafeId: Int?, val placeId: String?)
+/** Bebida del menú de un lugar. `category` es el `kind` del lugar. */
+@Serializable
+data class Drink(
+    val id: Int,
+    val name: String,
+    val category: Kind = Kind.Coffee,
+    val ratingAvg: Double? = null,
+    val checkinsCount: Int = 0,
+)
 
-fun Place.toTarget() = RateTarget(name, address, id, placeId)
-fun Cafe.toTarget() = RateTarget(name, address, id, placeId)
+/** Resultado de /v1/drinks/search: la bebida y el lugar donde la sirven. */
+@Serializable
+data class DrinkHit(val drink: Drink, val cafe: Cafe)
+
+/** Resultado de /v1/drinks/suggest (autocompletar). */
+@Serializable
+data class DrinkSuggestion(val name: String, val placesCount: Int = 0)
+
+/** Lo que necesita la pantalla de estrellas: un lugar nuestro o uno de Google. */
+data class RateTarget(val name: String, val address: String?, val cafeId: Int?, val placeId: String?, val kind: Kind = Kind.Coffee)
+
+fun Place.toTarget() = RateTarget(name, address, id, placeId, kind)
+fun Cafe.toTarget() = RateTarget(name, address, id, placeId, kind)

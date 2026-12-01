@@ -29,6 +29,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import com.spotmybrew.app.data.Kind
+import com.spotmybrew.app.ui.color
+import com.spotmybrew.app.ui.components.AppIcons
+import com.spotmybrew.app.ui.components.KindBadge
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Cafe
 import com.spotmybrew.app.data.LocationState
@@ -45,10 +60,19 @@ import com.spotmybrew.app.ui.components.RankRow
 
 private fun Cafe.subtitle() = listOf(Format.ratings(checkinsCount), Format.distance(distanceM)).filter { it.isNotEmpty() }.joinToString(" · ")
 
+/** Filtro de tipo: null = Todo. */
+private val KIND_FILTERS: List<Kind?> = listOf(null, Kind.Coffee, Kind.Beer)
+
+/** Junta los rankings de café y cerveza por score (el ranking del API siempre es por tipo). */
+internal fun mergeTops(coffee: List<Cafe>, beer: List<Cafe>): List<Cafe> =
+    (coffee + beer).sortedWith(compareByDescending<Cafe> { it.score ?: it.ratingAvg ?: 0.0 }.thenByDescending { it.checkinsCount })
+
 /** 7 · Explorar: "Lo mejor de TJ" */
 @Composable
 fun ExploreScreen(session: Session, nav: Nav) {
     var showTop by rememberSaveable { mutableStateOf(true) }
+    var kindIndex by rememberSaveable { mutableIntStateOf(0) }
+    val kind = KIND_FILTERS[kindIndex]
     // Para las distancias del ranking usamos la ubicación solo si ya hay permiso.
     val location = rememberCurrentLocation(prompt = false)
     val position = (location as? LocationState.Ready)?.position
@@ -56,9 +80,19 @@ fun ExploreScreen(session: Session, nav: Nav) {
     var error by remember { mutableStateOf<String?>(null) }
 
     // Carga de inmediato; cuando llega la ubicación, recarga con distancias.
-    LaunchedEffect(position) {
-        runCatching { session.client.call { session.client.api.top(position?.lat, position?.lng).items } }
-            .onSuccess { top = it; error = null }.onFailure { error = it.message }
+    LaunchedEffect(position, kind) {
+        runCatching {
+            session.client.call {
+                val api = session.client.api
+                if (kind != null) {
+                    api.top(kind.api, position?.lat, position?.lng).items
+                } else coroutineScope {
+                    val coffee = async { api.top(Kind.Coffee.api, position?.lat, position?.lng).items }
+                    val beer = async { api.top(Kind.Beer.api, position?.lat, position?.lng).items }
+                    mergeTops(coffee.await(), beer.await())
+                }
+            }
+        }.onSuccess { top = it; error = null }.onFailure { error = it.message }
     }
 
     ScreenList(spacing = 10.dp) {
@@ -66,15 +100,18 @@ fun ExploreScreen(session: Session, nav: Nav) {
             Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 ScreenTitle("Lo mejor de TJ")
                 PillToggle(listOf("Top Tijuana", "Cerca de ti"), if (showTop) 0 else 1) { showTop = it == 0 }
+                KindChips(kind) { kindIndex = KIND_FILTERS.indexOf(it) }
             }
         }
         if (showTop) {
             error?.let { item { ErrorText(it) } }
-            if (top?.isEmpty() == true) item { MutedText("Todavía no hay cafeterías calificadas.") }
+            if (top?.isEmpty() == true) item { MutedText("Todavía no hay lugares calificados.") }
+            // En "Todo" el número es la posición en la lista mezclada y cada fila dice su tipo.
+            val mixed = kind == null
             itemsIndexed(top.orEmpty(), key = { _, c -> c.id }) { i, cafe ->
-                val rank = cafe.rank ?: (i + 1)
-                if (i == 0) TopCafeCard(cafe, rank) { nav.cafe(cafe.id) }
-                else RankRow(rank, cafe.name, cafe.subtitle(), cafe.ratingAvg) { nav.cafe(cafe.id) }
+                val rank = if (mixed) i + 1 else cafe.rank ?: (i + 1)
+                if (i == 0) TopCafeCard(cafe, rank, showKind = mixed) { nav.cafe(cafe.id) }
+                else RankRow(rank, cafe.name, cafe.subtitle(), cafe.ratingAvg, kind = cafe.kind.takeIf { mixed }) { nav.cafe(cafe.id) }
             }
             if (top?.isNotEmpty() == true) item {
                 Text(
@@ -84,14 +121,40 @@ fun ExploreScreen(session: Session, nav: Nav) {
                 )
             }
         } else {
-            item { NearbyList(session, nav) }
+            item(key = "nearby-$kindIndex") { NearbyList(session, nav, kind) }
+        }
+    }
+}
+
+/** Chips "Todo · Café · Cerveza": el activo se pinta con el color de su tipo. */
+@Composable
+fun KindChips(selected: Kind?, onSelect: (Kind?) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        KIND_FILTERS.forEach { k ->
+            val on = k == selected
+            val color = k?.color ?: Brand.Ink
+            Row(
+                Modifier
+                    .height(38.dp)
+                    .clip(RoundedCornerShape(19.dp))
+                    .background(if (on) color else Brand.Card)
+                    .border(1.dp, if (on) color else Brand.Line, RoundedCornerShape(19.dp))
+                    .clickable { onSelect(k) }
+                    .semantics { role = Role.Tab; this.selected = on }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (k != null) Icon(AppIcons.kind(k), null, tint = if (on) Brand.OnAccent else k.color, modifier = Modifier.size(16.dp))
+                Text(k?.label ?: "Todo", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) Brand.OnAccent else Brand.Ink)
+            }
         }
     }
 }
 
 /** El #1: tarjeta de 200 dp con foto, número naranja gigante y franja oscura abajo. */
 @Composable
-private fun TopCafeCard(cafe: Cafe, rank: Int, onClick: () -> Unit) {
+private fun TopCafeCard(cafe: Cafe, rank: Int, showKind: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -100,9 +163,15 @@ private fun TopCafeCard(cafe: Cafe, rank: Int, onClick: () -> Unit) {
             .background(Brand.Tint)
             .clickable(onClick = onClick),
     ) {
-        cafe.photoUrl?.let {
-            AsyncImage(model = it, contentDescription = cafe.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (cafe.photoUrl != null) {
+            AsyncImage(model = cafe.photoUrl, contentDescription = cafe.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            Icon(
+                AppIcons.kind(cafe.kind), null, tint = cafe.kind.color.copy(alpha = 0.55f),
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 26.dp).size(76.dp),
+            )
         }
+        if (showKind) KindBadge(cafe.kind, Modifier.align(Alignment.TopEnd).padding(14.dp))
         Text(
             "$rank",
             style = Brand.display(96, tracking = -0.06, lineHeight = 1.0, color = Brand.Accent),
@@ -126,23 +195,24 @@ private fun TopCafeCard(cafe: Cafe, rank: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NearbyList(session: Session, nav: Nav) {
+private fun NearbyList(session: Session, nav: Nav, kind: Kind?) {
     val location = rememberCurrentLocation()
     var places by remember { mutableStateOf<List<Place>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(location) {
         when (location) {
-            is LocationState.Ready -> runCatching { session.client.call { session.client.api.nearby(location.position.lat, location.position.lng).items } }
+            is LocationState.Ready -> runCatching { session.client.call { session.client.api.nearby(location.position.lat, location.position.lng, kind?.api).items } }
                 .onSuccess { places = it }.onFailure { error = it.message }
-            LocationState.Denied -> error = "Activa la ubicación para ver cafeterías cerca."
+            LocationState.Denied -> error = "Activa la ubicación para ver lugares cerca."
             LocationState.Loading -> Unit
         }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ErrorText(error)
-        if (places == null && error == null) MutedText("Buscando cafeterías cerca…")
+        if (places == null && error == null) MutedText("Buscando lugares cerca…")
+        if (places?.isEmpty() == true) MutedText("No encontramos lugares cerca.")
         places.orEmpty().forEach { p ->
             val rated = p.checkinsCount > 0
             CafeRow(
@@ -150,6 +220,7 @@ private fun NearbyList(session: Session, nav: Nav) {
                 subtitle = listOf(Format.distance(p.distanceM), if (rated) Format.ratings(p.checkinsCount) else "Sé el primero")
                     .filter { it.isNotEmpty() }.joinToString(" · "),
                 rating = p.ratingAvg.takeIf { rated },
+                kind = p.kind,
                 ratingSize = 20,
                 trailing = if (rated) null else ({ NewBadge() }),
             ) { p.id?.let(nav::cafe) ?: nav.rate(p.toTarget()) }

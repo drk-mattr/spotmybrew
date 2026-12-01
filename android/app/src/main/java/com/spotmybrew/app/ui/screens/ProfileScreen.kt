@@ -93,7 +93,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         }
         item { StatsCard(u) }
         item { SectionLabel(if (isMe) "Tu historial" else "Historial") }
-        if (history.isEmpty()) item { MutedText(if (isMe) "Aún no calificas ninguna cafetería." else "Aún no tiene check-ins.") }
+        if (history.isEmpty()) item { MutedText(if (isMe) "Aún no calificas ningún lugar." else "Aún no tiene check-ins.") }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 history.forEach { c ->
@@ -101,6 +101,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                         name = c.cafe.name,
                         subtitle = listOfNotNull(Format.day(c.createdAt), c.drink).joinToString(" · "),
                         rating = c.rating,
+                        kind = c.cafe.kind,
                         ratingSize = 20,
                     ) { nav.cafe(c.cafe.id) }
                 }
@@ -122,7 +123,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
     }
 }
 
-/** Tarjeta de stats: cafeterías descubiertas en grande + check-ins, siguiendo y seguidores. */
+/** Tarjeta de stats: lugares descubiertos en grande + check-ins, siguiendo y seguidores. */
 @Composable
 private fun StatsCard(u: User) {
     Column(
@@ -132,7 +133,7 @@ private fun StatsCard(u: User) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("${u.cafesCount}", style = Brand.display(72, tracking = -0.05, lineHeight = 0.85, color = Brand.Accent))
             Text(
-                if (u.cafesCount == 1) "cafetería\ndescubierta" else "cafeterías\ndescubiertas",
+                if (u.cafesCount == 1) "lugar\ndescubierto" else "lugares\ndescubiertos",
                 style = Brand.display(20, tracking = 0.0, lineHeight = 1.1),
             )
         }

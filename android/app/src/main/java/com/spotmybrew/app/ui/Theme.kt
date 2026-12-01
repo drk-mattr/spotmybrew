@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.spotmybrew.app.R
+import com.spotmybrew.app.data.Kind
 
 /** Bricolage Grotesque: títulos y números (800). Instancias estáticas del variable de Google Fonts (OFL). */
 val Bricolage = FontFamily(
@@ -67,6 +68,10 @@ object Brand {
     val AvatarBg = Color(0xFFF3D9C6)
     val AvatarInk = Color(0xFF5A2F17)
 
+    /** Color de cada tipo de lugar (pin, badge, ícono). */
+    val Coffee = Color(0xFFFF6A2B)
+    val Beer = Color(0xFFF2A93B)
+
     /** Rojo claro con contraste AA (≈7:1) sobre el fondo #120E0B. */
     val Error = Color(0xFFFF8A75)
 
@@ -80,6 +85,8 @@ object Brand {
         lineHeight = lineHeight.em,
     )
 }
+
+val Kind.color: Color get() = if (this == Kind.Beer) Brand.Beer else Brand.Coffee
 
 private val BaseType = Typography()
 

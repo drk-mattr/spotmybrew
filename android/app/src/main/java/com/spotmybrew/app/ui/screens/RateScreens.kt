@@ -117,7 +117,7 @@ fun WhereScreen(session: Session, nav: Nav) {
 
     LaunchedEffect(location) {
         if (location is LocationState.Denied) {
-            error = "Activa la ubicación para ver cafeterías cerca."
+            error = "Activa la ubicación para ver lugares cerca."
             places = places ?: emptyList()
         }
     }
@@ -147,7 +147,7 @@ fun WhereScreen(session: Session, nav: Nav) {
             item { MiniMap(position, places.orEmpty(), Modifier.padding(top = 8.dp, bottom = 8.dp)) }
         }
         error?.let { item { ErrorText(it) } }
-        if (places == null && error == null) item { MutedText("Buscando cafeterías cerca…") }
+        if (places == null && error == null) item { MutedText("Buscando lugares cerca…") }
         itemsIndexed(places.orEmpty(), key = { _, p -> p.key }) { index, place ->
             if (index == 0 && !searching) {
                 NearestCard(place) { nav.rate(place.toTarget()) }
@@ -158,6 +158,7 @@ fun WhereScreen(session: Session, nav: Nav) {
                     subtitle = listOf(Format.distance(place.distanceM), if (rated) Format.ratings(place.checkinsCount) else "Sé el primero")
                         .filter { it.isNotEmpty() }.joinToString(" · "),
                     rating = place.ratingAvg.takeIf { rated },
+                    kind = place.kind,
                     trailing = if (rated) null else ({ NewBadge() }),
                 ) { nav.rate(place.toTarget()) }
             }
@@ -169,10 +170,10 @@ fun WhereScreen(session: Session, nav: Nav) {
         AlertDialog(
             onDismissRequest = { adding = false },
             containerColor = Brand.Card,
-            title = { Text("Agregar cafetería", style = Brand.display(24, tracking = -0.02, lineHeight = 1.0)) },
+            title = { Text("Agregar lugar", style = Brand.display(24, tracking = -0.02, lineHeight = 1.0)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillField(newName, "Nombre de la cafetería") { newName = it.take(120) }
+                    PillField(newName, "Nombre del lugar") { newName = it.take(120) }
                     Text("La guardamos en tu ubicación actual.", color = Brand.Muted, fontSize = 13.sp)
                 }
             },
@@ -202,7 +203,7 @@ fun WhereScreen(session: Session, nav: Nav) {
 /** Buscador en píldora de 52 dp. */
 @Composable
 private fun SearchPill(value: String, onChange: (String) -> Unit) {
-    PillField(value, "Buscar cafetería", leading = true, onChange = onChange)
+    PillField(value, "Buscar café o cerveza", leading = true, onChange = onChange)
 }
 
 @Composable
@@ -248,7 +249,7 @@ private fun MiniMap(user: LatLng?, places: List<Place>, modifier: Modifier = Mod
             .height(120.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Brand.Map)
-            .semantics { contentDescription = "Mapa con tu ubicación y cafeterías cercanas" },
+            .semantics { contentDescription = "Mapa con tu ubicación y lugares cercanos" },
     ) {
         val sx = size.width / 350f
         val sy = size.height / 120f
@@ -301,6 +302,10 @@ private fun NearestCard(place: Place, onClick: () -> Unit) {
                 place.name, style = Brand.display(24, tracking = -0.02, lineHeight = 1.05, color = Brand.OnAccent),
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Icon(AppIcons.kind(place.kind), null, tint = Brand.OnAccent, modifier = Modifier.size(14.dp))
+                Text(place.kind.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent)
+            }
             Text(
                 if (place.checkinsCount > 0) "★ ${Format.rating(place.ratingAvg)} · ${Format.ratings(place.checkinsCount)}" else "Sé el primero",
                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.OnAccent,
@@ -330,8 +335,6 @@ private fun AddCafeButton(onClick: () -> Unit) {
     }
 }
 
-private val DRINKS = listOf("Americano", "Latte", "Cappuccino", "Cold brew", "Otro")
-
 /** 4 · Estrellas (paso 2 de 2) */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -359,7 +362,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                 .padding(start = 20.dp, end = 20.dp, top = status + 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
-            StepHeader("Paso 2 de 2", AppIcons.Back, "Cambiar cafetería") { nav.back() }
+            StepHeader("Paso 2 de 2", AppIcons.Back, "Cambiar lugar") { nav.back() }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Estás en", fontSize = 14.sp, color = Brand.Muted)
                 Text(target.name, style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
@@ -394,7 +397,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                     Text("opcional", fontSize = 14.sp, color = Brand.Muted)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DRINKS.forEach { option ->
+                    target.kind.drinks.forEach { option ->
                         val on = drink == option
                         Box(
                             Modifier
@@ -490,7 +493,7 @@ private fun compressPhoto(context: Context, uri: Uri): ByteArray? = runCatching 
     }
 }.getOrNull()
 
-/** 5 · Listo: pantalla naranja completa con el sello de cafeterías. */
+/** 5 · Listo: pantalla naranja completa con el sello de lugares. */
 @Composable
 fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Double) {
     val context = LocalContext.current
@@ -519,7 +522,7 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("#$count", style = Brand.display(96, tracking = -0.05, lineHeight = 0.9, color = Brand.OnAccent))
-                Text(if (count == 1) "CAFETERÍA" else "CAFETERÍAS", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.12.em, color = Brand.OnAccent)
+                Text(if (count == 1) "LUGAR" else "LUGARES", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.12.em, color = Brand.OnAccent)
             }
         }
 
@@ -533,7 +536,7 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
             Text("CALIFICACIÓN PUBLICADA", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.1.em, color = Brand.OnAccent)
             Text("¡Listo!", style = Brand.display(88, tracking = -0.05, lineHeight = 0.85, color = Brand.OnAccent))
             Text(
-                "Ya llevas ${Format.cafes(count)} en Tijuana.",
+                "Ya llevas ${Format.places(count)} en Tijuana.",
                 fontSize = 20.sp, lineHeight = 1.35.em, fontWeight = FontWeight.SemiBold, color = Brand.OnAccent,
                 modifier = Modifier.widthIn(max = 200.dp),
             )
@@ -558,7 +561,7 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
                 Box(
                     Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(29.dp)).background(Brand.Bg).clickable { nav.cafeAfterRating(cafeId) },
                     contentAlignment = Alignment.Center,
-                ) { Text("Ver cafetería", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.Ink) }
+                ) { Text("Ver lugar", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.Ink) }
                 Box(
                     Modifier
                         .weight(1f)
@@ -566,7 +569,7 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
                         .clip(RoundedCornerShape(29.dp))
                         .border(2.dp, Brand.OnAccent, RoundedCornerShape(29.dp))
                         .clickable {
-                            val name = cafe?.name ?: "una cafetería"
+                            val name = cafe?.name ?: "un lugar"
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, "Califiqué $name en SpotMyBrew https://spotmybrew.com/cafeterias/$cafeId")

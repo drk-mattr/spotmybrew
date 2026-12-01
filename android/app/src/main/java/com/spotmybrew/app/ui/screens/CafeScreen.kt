@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +47,9 @@ import com.spotmybrew.app.ui.Format
 import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.PrimaryButton
 import com.spotmybrew.app.ui.SecondaryButton
+import com.spotmybrew.app.ui.color
 import com.spotmybrew.app.ui.components.AppIcons
+import com.spotmybrew.app.ui.components.KindBadge
 import com.spotmybrew.app.ui.components.ReviewRow
 import com.spotmybrew.app.ui.components.RoundIconButton
 import com.spotmybrew.app.ui.components.SectionLabel
@@ -81,6 +85,12 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                 val photo = c?.photoUrl ?: checkins.firstOrNull { it.photoUrl != null }?.photoUrl
                 if (photo != null) {
                     AsyncImage(model = photo, contentDescription = c?.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                } else if (c != null) {
+                    // Sin foto: el ícono del tipo de lugar en grande sobre el tinte.
+                    Icon(
+                        AppIcons.kind(c.kind), null, tint = c.kind.color.copy(alpha = 0.6f),
+                        modifier = Modifier.align(Alignment.Center).offset(y = (-12).dp).size(88.dp),
+                    )
                 }
                 c?.rank?.let { rank ->
                     Box(
@@ -110,6 +120,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                 ErrorText(error)
                 if (c == null) return@Column
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    KindBadge(c.kind, Modifier.padding(bottom = 4.dp))
                     Text(c.name, style = Brand.display(38, tracking = -0.035))
                     val meta = listOfNotNull(c.address, c.distanceM?.let { "a ${Format.distance(it)} de ti" }).joinToString(" · ")
                     if (meta.isNotEmpty()) Text(meta, fontSize = 14.sp, color = Brand.Muted)
@@ -129,7 +140,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                     }
                 }
                 SectionLabel("Lo que dice la gente", Modifier.padding(top = 4.dp))
-                if (checkins.isEmpty()) MutedText("Nadie la ha calificado todavía.")
+                if (checkins.isEmpty()) MutedText("Nadie lo ha calificado todavía.")
                 checkins.forEach { ReviewRow(it, onUser = nav::user) }
             }
         }

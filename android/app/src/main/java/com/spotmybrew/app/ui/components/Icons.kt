@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
+import com.spotmybrew.app.data.Kind
 
 /**
  * Íconos de trazo copiados de los SVG de los mockups (viewBox 24×24).
@@ -42,5 +43,17 @@ object AppIcons {
     val Pencil = icon("pencil", 2f, "M4 20h4L19 9l-4-4L4 16z")
     val Pin = icon("pin", 2f, "M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z", circle(12f, 9f, 2.5f))
     val Glass = icon("glass", 1.8f, "M6 4h12l-1.5 16h-9z", "M6.5 9h11", "M10 13l1 3M14 12l-1 4")
+    /** Taza (café) y tarro (cerveza): los mismos trazos que KindIcon de la web. */
+    val Coffee = icon(
+        "coffee", 2.2f,
+        "M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z", "M16 11h1.5a2.5 2.5 0 0 1 0 5H16", "M8 3c-.6.8-.6 1.7 0 2.5M12 3c-.6.8-.6 1.7 0 2.5",
+    )
+    val Beer = icon(
+        "beer", 2.2f,
+        "M6 8h9v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z", "M15 11h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2",
+        "M6 8a2.5 2.5 0 0 1 1.5-4.5A3 3 0 0 1 12 3a2.8 2.8 0 0 1 3 3v2", "M9.5 12v5M12 12v5",
+    )
     val Cup = icon("cup", 1.8f, "M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z", "M16 10h1.5a2.5 2.5 0 0 1 0 5H16", "M9 3v2M12 3v2")
+
+    fun kind(kind: Kind): ImageVector = if (kind == Kind.Beer) Beer else Coffee
 }
