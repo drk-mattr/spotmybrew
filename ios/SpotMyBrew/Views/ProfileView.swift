@@ -3,82 +3,129 @@ import SwiftUI
 /// 8 · Perfil (propio si `username` es nil)
 struct ProfileView: View {
     @Environment(AppState.self) private var app
+    @Environment(\.dismiss) private var dismiss
     let username: String?
     @State private var user: User?
     @State private var history: [Checkin] = []
     @State private var error: String?
+    @State private var editing = false
 
     private var resolved: String? { username ?? app.username }
     private var isMe: Bool { resolved == app.username }
 
     var body: some View {
         ScrollView {
-            if let user {
-                VStack(alignment: .leading, spacing: 20) {
-                    HStack(spacing: 16) {
-                        AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 72)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(user.displayName ?? user.username ?? "").font(Theme.display(26))
-                            Text(user.handle).foregroundStyle(Theme.muted)
-                        }
-                        Spacer()
-                        if isMe {
-                            Button("Salir") { Task { await app.logout() } }
-                                .font(.subheadline.weight(.semibold))
-                        } else {
-                            Button(user.following == true ? "Siguiendo" : "Seguir") { Task { await toggleFollow(user) } }
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, 14).frame(minHeight: 40)
-                                .foregroundStyle(user.following == true ? Theme.ink : Theme.onAccent)
-                                .background(user.following == true ? Theme.card : Theme.accent, in: RoundedRectangle(cornerRadius: 12))
-                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.field, lineWidth: user.following == true ? 1.5 : 0))
-                        }
-                    }
-
-                    HStack {
-                        stat(user.checkinsCount, "Check-ins")
-                        stat(user.cafesCount, "Cafeterías")
-                        stat(user.followingCount, "Siguiendo")
-                        stat(user.followersCount, "Seguidores")
-                    }
-                    .padding(.vertical, 16)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
-                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.line))
-
-                    Text("HISTORIAL").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                    if history.isEmpty {
-                        Text(isMe ? "Aún no calificas ninguna cafetería." : "Aún no tiene check-ins.").foregroundStyle(Theme.muted)
-                    }
-                    ForEach(history) { checkin in
-                        NavigationLink(value: Route.cafe(checkin.cafe.id)) {
-                            CafeRow(
-                                name: checkin.cafe.name,
-                                subtitle: [Format.timeAgo(checkin.createdAt), checkin.drink].compactMap { $0 }.joined(separator: " · "),
-                                rating: checkin.rating
-                            )
-                        }
-                    }
+            VStack(alignment: .leading, spacing: 20) {
+                if username != nil {
+                    CircleIconButton(icon: .back, label: "Regresar") { dismiss() }
                 }
-                .padding(.horizontal, 20).padding(.bottom, 24)
-            } else if let error {
-                Text(error).foregroundStyle(.red).padding()
-            } else {
-                ProgressView().padding(.top, 80)
+                if let user {
+                    header(user)
+                    stats(user)
+                    SectionLabel(text: isMe ? "TU HISTORIAL" : "HISTORIAL")
+                    VStack(spacing: 8) {
+                        if history.isEmpty {
+                            Text(isMe ? "Aún no calificas ninguna cafetería." : "Aún no tiene check-ins.")
+                                .font(AppFont.text(15)).foregroundStyle(Theme.muted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        ForEach(history) { checkin in
+                            NavigationLink(value: Route.cafe(checkin.cafe.id)) {
+                                CafeListRow(
+                                    name: checkin.cafe.name,
+                                    subtitle: Format.dot(Format.day(checkin.createdAt), checkin.drink),
+                                    rating: checkin.rating,
+                                    ratingSize: 20
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else if let error {
+                    Text(error).font(AppFont.text(14)).foregroundStyle(.red)
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
+                }
             }
+            .padding(.horizontal, 20)
+            .padding(.top, Theme.top(60))
+            .padding(.bottom, Theme.navClearance)
         }
         .screenBackground()
-        .navigationTitle(isMe ? "Perfil" : "")
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: resolved) { await load() }
+        .task(id: LoadKey(name: resolved, publishes: app.publishes)) { await load() }
         .refreshable { await load() }
+        .sheet(isPresented: $editing) {
+            EditProfileSheet { await load() }
+                .presentationDetents([.medium])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
+    }
+
+    private struct LoadKey: Hashable { let name: String?; let publishes: Int }
+
+    private func header(_ user: User) -> some View {
+        HStack(spacing: 16) {
+            AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 76, style: .me)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(user.displayName ?? user.username ?? "")
+                    .display(30, tracking: -0.03, lineHeight: 1)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                Text(user.handle).font(AppFont.text(15)).foregroundStyle(Theme.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if isMe {
+                pill("Editar", filled: false) { editing = true }
+            } else {
+                let following = user.following == true
+                pill(following ? "Siguiendo" : "Seguir", filled: !following) { Task { await toggleFollow(user) } }
+            }
+        }
+    }
+
+    private func pill(_ title: String, filled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(AppFont.text(14, .semibold))
+                .foregroundStyle(filled ? Theme.onAccent : Theme.ink)
+                .padding(.horizontal, 16).frame(minHeight: 40)
+                .background(filled ? Theme.accent : Theme.card, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func stats(_ user: User) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("\(user.cafesCount)")
+                    .display(72, tracking: -0.05, lineHeight: 0.85)
+                    .foregroundStyle(Theme.accent)
+                Text(user.cafesCount == 1 ? "cafetería\ndescubierta" : "cafeterías\ndescubiertas")
+                    .font(AppFont.display(20))
+                    .lineSpacing(20 * (1.1 - 1.2))
+            }
+            .accessibilityElement(children: .combine)
+            HStack(alignment: .top, spacing: 8) {
+                stat(user.checkinsCount, "Check-ins")
+                stat(user.followingCount, "Siguiendo")
+                stat(user.followersCount, "Seguidores")
+            }
+            .padding(.top, 14)
+            .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardStyle()
     }
 
     private func stat(_ n: Int, _ label: String) -> some View {
-        VStack(spacing: 2) {
-            Text("\(n)").font(Theme.display(22))
-            Text(label).font(.caption).foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: 2) {
+            Text("\(n)").font(AppFont.display(24))
+            Text(label).font(AppFont.text(12)).foregroundStyle(Theme.muted)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private func load() async {
@@ -88,6 +135,7 @@ struct ProfileView: View {
             async let h = app.api.userCheckins(name)
             user = try await u
             history = try await h.items
+            error = nil
         } catch {
             self.error = error.localizedDescription
         }
@@ -98,5 +146,48 @@ struct ProfileView: View {
         if let updated = try? await app.api.follow(name, current.following != true) {
             user = updated
         }
+    }
+}
+
+/// "Editar": cambiar @usuario y cerrar sesión.
+struct EditProfileSheet: View {
+    @Environment(AppState.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    var onSaved: () async -> Void
+    @State private var username = ""
+    @State private var busy = false
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Editar perfil").display(30, tracking: -0.03, lineHeight: 1)
+            UsernameField(username: $username)
+            if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
+            Button(busy ? "Guardando…" : "Guardar") { Task { await save() } }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(busy || username.count < 3 || username == app.username)
+            Button("Cerrar sesión") {
+                dismiss()
+                Task { await app.logout() }
+            }
+            .buttonStyle(SecondaryButtonStyle(height: 60))
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20).padding(.top, 28)
+        .onAppear { username = app.username ?? "" }
+    }
+
+    private func save() async {
+        busy = true
+        error = nil
+        do {
+            let me = try await app.api.setUsername(username)
+            app.apply(me)
+            await onSaved()
+            dismiss()
+        } catch {
+            self.error = error.localizedDescription
+        }
+        busy = false
     }
 }
