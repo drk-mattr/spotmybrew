@@ -78,12 +78,15 @@ final class APIClient {
         try await request("POST", "/v1/cafes", json: ["cafe": ["name": name, "lat": "\(lat)", "lng": "\(lng)"]])
     }
 
-    func cafe(_ id: Int) async throws -> Cafe { try await request("GET", "/v1/cafes/\(id)") }
+    /// Con `lat`/`lng` el API también regresa `distance_m`.
+    func cafe(_ id: Int, lat: Double? = nil, lng: Double? = nil) async throws -> Cafe {
+        try await request("GET", "/v1/cafes/\(id)", query: ["lat": lat.map { "\($0)" }, "lng": lng.map { "\($0)" }])
+    }
 
     func cafeCheckins(_ id: Int) async throws -> Page<Checkin> { try await request("GET", "/v1/cafes/\(id)/checkins") }
 
-    func top() async throws -> [Cafe] {
-        let res: Items<Cafe> = try await request("GET", "/v1/cafes/top")
+    func top(lat: Double? = nil, lng: Double? = nil) async throws -> [Cafe] {
+        let res: Items<Cafe> = try await request("GET", "/v1/cafes/top", query: ["lat": lat.map { "\($0)" }, "lng": lng.map { "\($0)" }])
         return res.items
     }
 

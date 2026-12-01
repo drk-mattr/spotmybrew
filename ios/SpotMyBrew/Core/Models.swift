@@ -33,6 +33,9 @@ struct Cafe: Codable, Identifiable, Hashable {
     let ratingAvg: Double?
     let checkinsCount: Int
     let distanceM: Int?
+    /// Lugar en el ranking de Tijuana (opcional: el API lo manda cuando lo conoce).
+    let rank: Int?
+    let photoUrl: URL?
 }
 
 /// Resultado de /v1/places. `id` es nil si la cafetería todavía no está en nuestra base.
@@ -102,4 +105,20 @@ struct RateTarget: Hashable {
 struct CheckinResult: Codable, Hashable {
     let checkin: Checkin
     let cafesCount: Int
+}
+
+/// Lo que necesita la pantalla de Listo.
+struct DoneInfo: Hashable {
+    let cafeId: Int
+    let cafeName: String
+    let count: Int
+    let myRating: Double
+
+    init(cafeId: Int, cafeName: String, count: Int, myRating: Double) {
+        self.cafeId = cafeId; self.cafeName = cafeName; self.count = count; self.myRating = myRating
+    }
+
+    init(result: CheckinResult) {
+        self.init(cafeId: result.checkin.cafe.id, cafeName: result.checkin.cafe.name, count: result.cafesCount, myRating: result.checkin.rating)
+    }
 }

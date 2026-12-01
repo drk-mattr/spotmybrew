@@ -30,6 +30,14 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Ubicación sin pedir permiso: nil si el usuario no la ha autorizado o falla.
+    func currentIfAuthorized() async -> CLLocationCoordinate2D? {
+        switch manager.authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways: return try? await current()
+        default: return nil
+        }
+    }
+
     private func finish(_ result: Result<CLLocationCoordinate2D, Error>) {
         continuation?.resume(with: result)
         continuation = nil
