@@ -43,8 +43,8 @@ class PlacesTest < ActionDispatch::IntegrationTest
   test "top ordena por score" do
     good = create_cafe(name: "Muchas buenas", place_id: "a")
     lucky = create_cafe(name: "Una de cinco", place_id: "b")
-    6.times { |i| Checkin.create!(user: create_user(email: "u#{i}@example.com", username: "u#{i}"), cafe: good, rating: 4.5) }
-    Checkin.create!(user: create_user(email: "x@example.com", username: "x"), cafe: lucky, rating: 5)
+    6.times { |i| Checkin.create!(user: create_user(email: "u#{i}@example.com", username: "user#{i}"), cafe: good, rating: 4.5) }
+    Checkin.create!(user: create_user(email: "x@example.com", username: "xuser"), cafe: lucky, rating: 5)
 
     get "/v1/cafes/top", headers: @headers
     assert_equal [ "Muchas buenas", "Una de cinco" ], response.parsed_body["items"].map { _1["name"] }
