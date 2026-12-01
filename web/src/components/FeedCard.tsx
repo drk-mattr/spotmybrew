@@ -1,0 +1,67 @@
+import Link from "next/link";
+import type { Checkin } from "@/lib/types";
+import { rating, timeAgo } from "@/lib/format";
+import Avatar from "./Avatar";
+import { ColdBrew, Cup } from "./Icons";
+
+function Who({ checkin }: { checkin: Checkin }) {
+  const { user, cafe } = checkin;
+  return (
+    <span className="post-line">
+      {user.username ? (
+        <Link href={`/u/${user.username}`} className="user">
+          @{user.username}
+        </Link>
+      ) : (
+        <strong>Alguien</strong>
+      )}
+      {" en "}
+      <Link href={`/cafeterias/${cafe.id}`} className="cafe">
+        {cafe.name}
+      </Link>
+    </span>
+  );
+}
+
+// Tarjeta del feed: grande con foto, badge naranja y chip de bebida; compacta si no hay foto.
+export default function FeedCard({ checkin }: { checkin: Checkin }) {
+  if (!checkin.photo_url) {
+    const cold = checkin.drink?.toLowerCase() === "cold brew";
+    return (
+      <article className="post compact">
+        <div className="post-head">
+          <div className="post-tile" style={{ background: cold ? "#26313A" : "var(--photo)" }}>
+            {cold ? <ColdBrew /> : <Cup />}
+          </div>
+          <div className="row-main">
+            <Who checkin={checkin} />
+            <span className="row-sub">{[checkin.drink, timeAgo(checkin.created_at)].filter(Boolean).join(" · ")}</span>
+          </div>
+          <span className="post-rate">{rating(checkin.rating)}</span>
+        </div>
+        {checkin.note && <p className="post-note">{checkin.note}</p>}
+      </article>
+    );
+  }
+
+  return (
+    <article className="post">
+      <div className="post-photo">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={checkin.photo_url} alt={`Foto en ${checkin.cafe.name}`} loading="lazy" />
+        <span className="post-badge">★ {rating(checkin.rating)}</span>
+        {checkin.drink && <span className="post-drink">{checkin.drink}</span>}
+      </div>
+      <div className="post-body">
+        <div className="post-who">
+          <Avatar user={checkin.user} size={34} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 1, flex: 1, minWidth: 0 }}>
+            <Who checkin={checkin} />
+            <span style={{ fontSize: 12, color: "var(--muted)" }}>{timeAgo(checkin.created_at)}</span>
+          </div>
+        </div>
+        {checkin.note && <p className="post-note">{checkin.note}</p>}
+      </div>
+    </article>
+  );
+}
