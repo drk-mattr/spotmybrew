@@ -4,69 +4,119 @@ import SwiftUI
 /// 6 · Cafetería
 struct CafeView: View {
     @Environment(AppState.self) private var app
+    @Environment(\.dismiss) private var dismiss
     let cafeId: Int
     @State private var cafe: Cafe?
     @State private var checkins: [Checkin] = []
     @State private var error: String?
+    @State private var location = LocationProvider()
 
     var body: some View {
-        ScrollView {
-            if let cafe {
-                VStack(alignment: .leading, spacing: 18) {
-                    ZStack {
-                        Theme.tint
-                        if let url = checkins.first(where: { $0.photoUrl != nil })?.photoUrl {
-                            AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
-                        }
-                    }
-                    .frame(height: 200).clipped()
-                    .padding(.horizontal, -20)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(cafe.name).font(Theme.display(30))
-                        if let address = cafe.address { Text(address).font(.footnote).foregroundStyle(Theme.muted) }
-                    }
-
-                    HStack(spacing: 12) {
-                        Text(Format.rating(cafe.ratingAvg)).font(Theme.display(40))
-                        VStack(alignment: .leading, spacing: 2) {
-                            StarsView(value: cafe.ratingAvg)
-                            Text("\(cafe.checkinsCount) calificaciones").font(.footnote).foregroundStyle(Theme.muted)
-                        }
-                    }
-
-                    HStack(spacing: 10) {
-                        NavigationLink("Calificar aquí", value: Route.rate(RateTarget(cafe: cafe)))
-                            .buttonStyle(PrimaryButtonStyle())
-                        Button("Cómo llegar") { openMaps(cafe) }
-                            .buttonStyle(PrimaryButtonStyle(secondary: true))
-                    }
-
-                    Text("CHECK-INS RECIENTES").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                    if checkins.isEmpty {
-                        Text("Nadie la ha calificado todavía.").foregroundStyle(Theme.muted)
-                    }
-                    ForEach(checkins) { CheckinCard(checkin: $0, showCafe: false) }
+        GeometryReader { geo in
+            let safeTop = geo.safeAreaInsets.top
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    hero(safeTop: safeTop)
+                    sheet
+                        .padding(.top, -36)
                 }
-                .padding(.horizontal, 20).padding(.bottom, 24)
-            } else if let error {
-                Text(error).foregroundStyle(.red).padding()
-            } else {
-                ProgressView().padding(.top, 80)
+            }
+            .ignoresSafeArea(edges: .top)
+            .overlay(alignment: .topLeading) {
+                CircleIconButton(icon: .back, label: "Regresar", background: Theme.bg) { dismiss() }
+                    .padding(.leading, 16)
+                    .padding(.top, Theme.top(52))
             }
         }
         .screenBackground()
-        .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await load() }
     }
 
+    private func hero(safeTop: CGFloat) -> some View {
+        PhotoBlock(url: cafe?.photoUrl ?? checkins.first(where: { $0.photoUrl != nil })?.photoUrl)
+            .frame(height: 300 - 47 + safeTop)
+            .overlay(alignment: .topTrailing) {
+                if let rank = cafe?.rank {
+                    Text("#\(rank) EN TIJUANA")
+                        .font(AppFont.text(13, .heavy))
+                        .foregroundStyle(Theme.onAccent)
+                        .padding(.horizontal, 12).frame(height: 34)
+                        .background(Theme.star, in: Capsule())
+                        .padding(.trailing, 16)
+                        .padding(.top, safeTop + Theme.top(56))
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var sheet: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if let cafe {
+                VStack(alignment: .leading, spacing: 6) {
+                    TightTitle(text: cafe.name, size: 38, lineHeight: 0.95, tracking: -0.035)
+                    let place = Format.dot(cafe.address, cafe.distanceM.map { "a \(Format.distance($0)) de ti" })
+                    if !place.isEmpty {
+                        Text(place).font(AppFont.text(14)).foregroundStyle(Theme.muted)
+                    }
+                }
+
+                HStack(spacing: 14) {
+                    Text(Format.rating(cafe.ratingAvg))
+                        .display(56, tracking: -0.04, lineHeight: 0.9)
+                        .foregroundStyle(Theme.star)
+                    VStack(alignment: .leading, spacing: 2) {
+                        StarsView(value: cafe.ratingAvg, size: 18)
+                        Text(Format.ratings(cafe.checkinsCount)).font(AppFont.text(13)).foregroundStyle(Theme.muted)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+
+                GeometryReader { g in
+                    let unit = (g.size.width - 10) / 5
+                    HStack(spacing: 10) {
+                        Button("Calificar aquí") { app.startRating(RateTarget(cafe: cafe)) }
+                            .buttonStyle(PrimaryButtonStyle(height: 56, size: 16))
+                            .frame(width: unit * 3)
+                        Button { openMaps(cafe) } label: {
+                            HStack(spacing: 6) {
+                                Icon(name: .pin, size: 18)
+                                Text("Ir")
+                            }
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .frame(width: unit * 2)
+                        .accessibilityLabel("Ir: abrir en Mapas")
+                    }
+                }
+                .frame(height: 56)
+
+                SectionLabel(text: "LO QUE DICE LA GENTE").padding(.top, 4)
+                if checkins.isEmpty {
+                    Text("Nadie la ha calificado todavía.").font(AppFont.text(14)).foregroundStyle(Theme.muted)
+                }
+                ForEach(checkins) { ReviewRow(checkin: $0) }
+            } else if let error {
+                Text(error).font(AppFont.text(14)).foregroundStyle(.red)
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .padding(.bottom, Theme.navClearance)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.bg, in: UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous))
+    }
+
     private func load() async {
+        let here = await location.currentIfAuthorized()
         do {
-            async let c = app.api.cafe(cafeId)
+            async let c = app.api.cafe(cafeId, lat: here?.latitude, lng: here?.longitude)
             async let list = app.api.cafeCheckins(cafeId)
             cafe = try await c
             checkins = try await list.items
+            error = nil
         } catch {
             self.error = error.localizedDescription
         }
