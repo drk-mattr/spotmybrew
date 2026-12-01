@@ -42,7 +42,7 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `GET /v1/places/nearby?lat=&lng=` | Cafeterías cercanas (Google + nuestros promedios) |
 | `GET /v1/places/search?q=&lat=&lng=` | Búsqueda |
 | `POST /v1/cafes` `{cafe: {name, lat, lng, address}}` | Agregar cafetería a mano |
-| `GET /v1/cafes/:id`, `/v1/cafes/:id/checkins`, `/v1/cafes/top` | Detalle, check-ins y ranking |
+| `GET /v1/cafes/:id?lat&lng`, `/v1/cafes/:id/checkins`, `/v1/cafes/top?city&lat&lng` | Detalle, check-ins y ranking. La cafetería trae `rank` (posición en el top de su ciudad, `null` sin calificaciones), `photo_url` (foto del check-in más reciente) y `distance_m` si mandas `lat`/`lng` |
 | `POST /v1/uploads` `{blob: {filename, byte_size, checksum, content_type}}` | Subida directa a R2 → `signed_id` |
 | `POST /v1/checkins` `{place_id \| cafe_id, rating, drink, note, photo}` | Crear check-in |
 | `DELETE /v1/checkins/:id` | Borrar mi check-in |
