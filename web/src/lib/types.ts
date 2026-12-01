@@ -24,6 +24,8 @@ export type Cafe = {
   checkins_count: number;
   score: number | null;
   distance_m: number | null;
+  rank?: number | null;
+  photo_url?: string | null;
 };
 
 // Resultado de /v1/places: puede ser una cafetería que aún no está en nuestra base (id null).

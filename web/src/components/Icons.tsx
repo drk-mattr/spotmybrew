@@ -1,0 +1,62 @@
+// Íconos de los mockups Night Roast (trazos de 24×24).
+type P = { size?: number; color?: string; width?: number };
+
+const base = (size: number, color: string, width: number) => ({
+  width: size,
+  height: size,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: color,
+  strokeWidth: width,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+});
+
+export const Arrow = ({ size = 20, color = "currentColor", width = 2.4 }: P) => (
+  <svg {...base(size, color, width)}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+);
+export const Back = ({ size = 20, color = "currentColor", width = 2.2 }: P) => (
+  <svg {...base(size, color, width)}><path d="m15 6-6 6 6 6" /></svg>
+);
+export const Close = ({ size = 20, color = "currentColor", width = 2.2 }: P) => (
+  <svg {...base(size, color, width)}><path d="M6 6l12 12M18 6 6 18" /></svg>
+);
+export const Plus = ({ size = 18, color = "currentColor", width = 2.2 }: P) => (
+  <svg {...base(size, color, width)}><path d="M12 5v14M5 12h14" /></svg>
+);
+export const Search = ({ size = 20, color = "var(--muted)", width = 2 }: P) => (
+  <svg {...base(size, color, width)}><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+);
+export const Camera = ({ size = 20, color = "currentColor", width = 2 }: P) => (
+  <svg {...base(size, color, width)}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+);
+export const Pencil = ({ size = 20, color = "currentColor", width = 2 }: P) => (
+  <svg {...base(size, color, width)}><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
+);
+export const Check = ({ size = 20, color = "currentColor", width = 2.4 }: P) => (
+  <svg {...base(size, color, width)}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+);
+export const Pin = ({ size = 18, color = "currentColor", width = 2 }: P) => (
+  <svg {...base(size, color, width)}><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z" /><circle cx="12" cy="9" r="2.5" /></svg>
+);
+export const ColdBrew = ({ size = 34, color = "#9FC3D9", width = 1.8 }: P) => (
+  <svg {...base(size, color, width)}><path d="M6 4h12l-1.5 16h-9z" /><path d="M6.5 9h11" /><path d="M10 13l1 3M14 12l-1 4" /></svg>
+);
+export const Cup = ({ size = 34, color = "#F3D9C6", width = 1.8 }: P) => (
+  <svg {...base(size, color, width)}><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" /><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17" /><path d="M8 3c-.8 1.2.8 2.3 0 3.5M12 3c-.8 1.2.8 2.3 0 3.5" /></svg>
+);
+
+// Latte con corazón (hero de Entrar).
+export function LatteArt({ size = 440 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 200 200" width={size} height={size} aria-hidden="true">
+      <circle cx="100" cy="100" r="98" fill="#2A211B" />
+      <circle cx="100" cy="100" r="86" fill="#E9DCCB" />
+      <circle cx="100" cy="100" r="72" fill="#5A2F17" />
+      <circle cx="100" cy="100" r="66" fill="#9A5A2B" />
+      <path d="M100 146C56 116 58 76 82 73c11-1 18 8 18 15 0-7 7-16 18-15 24 3 26 43-18 73z" fill="#F3E3CC" />
+      <path d="M100 128c-24-17-23-38-10-40 6 0 10 5 10 9 0-4 4-9 10-9 13 2 14 23-10 40z" fill="#9A5A2B" />
+    </svg>
+  );
+}
