@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Cafe } from "@/lib/types";
 import { calificaciones, rating } from "@/lib/format";
 import Distance from "@/components/Distance";
+import KindIcon from "@/components/KindIcon";
+import { KIND, KINDS, type Kind } from "@/lib/kinds";
 
 export type ExplorarTab = "top" | "cerca";
 
@@ -14,26 +16,36 @@ function Sub({ cafe }: { cafe: Cafe }) {
   );
 }
 
-export function Tabs({ tab }: { tab: ExplorarTab }) {
+// Toggle Top/Cerca y debajo los chips de tipo. El ranking siempre es por tipo (café o cerveza).
+export function Tabs({ tab, kind = "coffee" }: { tab: ExplorarTab; kind?: Kind }) {
+  const href = (t: ExplorarTab, k: Kind) => `/explorar?tab=${t}&kind=${k}`;
   return (
     <div className="page">
       <h1 className="h1" style={{ fontSize: 40 }}>
         Lo mejor de TJ
       </h1>
       <nav className="pills" aria-label="Explorar">
-        <Link href="/explorar?tab=top" aria-current={tab === "top" ? "page" : undefined}>
+        <Link href={href("top", kind)} aria-current={tab === "top" ? "page" : undefined}>
           Top Tijuana
         </Link>
-        <Link href="/explorar?tab=cerca" aria-current={tab === "cerca" ? "page" : undefined}>
+        <Link href={href("cerca", kind)} aria-current={tab === "cerca" ? "page" : undefined}>
           Cerca de ti
         </Link>
+      </nav>
+      <nav className="kind-chips" aria-label="Tipo de lugar">
+        {KINDS.map((k) => (
+          <Link key={k} href={href(tab, k)} className="kind-chip" aria-current={kind === k ? "page" : undefined} style={{ ["--k" as string]: KIND[k].color }}>
+            <KindIcon kind={k} size={15} />
+            {KIND[k].label}
+          </Link>
+        ))}
       </nav>
     </div>
   );
 }
 
 export function TopList({ items }: { items: Cafe[] }) {
-  if (items.length === 0) return <p className="empty">Todavía no hay cafeterías calificadas.</p>;
+  if (items.length === 0) return <p className="empty">Todavía no hay lugares calificados.</p>;
   const [first, ...rest] = items;
 
   return (

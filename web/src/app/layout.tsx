@@ -8,7 +8,7 @@ const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap
 
 export const metadata: Metadata = {
   title: "SpotMyBrew",
-  description: "Califica cada café que te tomas y descubre las mejores cafeterías de Tijuana.",
+  description: "Califica cada café y cada cerveza que te tomas y descubre los mejores lugares de Tijuana.",
   appleWebApp: { capable: true, title: "SpotMyBrew", statusBarStyle: "black-translucent" },
   icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
 };

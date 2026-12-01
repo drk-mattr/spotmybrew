@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SpotMyBrew",
     short_name: "SpotMyBrew",
-    description: "Califica cada café que te tomas.",
+    description: "Califica cada café y cada cerveza que te tomas.",
     start_url: "/inicio",
     display: "standalone",
     background_color: "#120e0b",

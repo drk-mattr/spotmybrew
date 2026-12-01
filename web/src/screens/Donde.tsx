@@ -7,21 +7,33 @@ import { clientApi, getPosition } from "@/lib/client";
 import { calificaciones, distance, rating } from "@/lib/format";
 import type { Cafe, Place } from "@/lib/types";
 import { Arrow, Close, Plus, Search } from "@/components/Icons";
+import KindIcon from "@/components/KindIcon";
+import { KIND, KINDS, kindOf, type Kind } from "@/lib/kinds";
 
 type Pos = { lat: number; lng: number };
 
 function rateHref(p: Place) {
-  const qs = new URLSearchParams({ name: p.name });
+  const qs = new URLSearchParams({ name: p.name, kind: kindOf(p.kind) });
   if (p.id) qs.set("cafe_id", String(p.id));
   else if (p.place_id) qs.set("place_id", p.place_id);
   if (p.address) qs.set("address", p.address);
   return `/calificar/estrellas?${qs}`;
 }
 
-// Mini mapa ilustrado: tú al centro y puntos de cafeterías alrededor.
+// Badge chico con el tipo de lugar (café o cerveza).
+function KindBadge({ kind }: { kind: Kind }) {
+  return (
+    <span className="kind-tag" style={{ ["--k" as string]: KIND[kind].color }}>
+      <KindIcon kind={kind} size={12} width={2.4} />
+      {KIND[kind].label}
+    </span>
+  );
+}
+
+// Mini mapa ilustrado: tú al centro y puntos de lugares alrededor.
 function MiniMap() {
   return (
-    <div className="minimap" role="img" aria-label="Mapa con tu ubicación y cafeterías cercanas">
+    <div className="minimap" role="img" aria-label="Mapa con tu ubicación y lugares cercanos">
       <svg viewBox="0 0 350 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <path d="M0 40h350M0 92h350M70 0v120M190 0v120M290 0v120M0 120 140 0" stroke="#2C241E" strokeWidth="10" />
         <circle cx="175" cy="62" r="22" fill="#FF6A2B" fillOpacity="0.18" />
@@ -42,6 +54,10 @@ function Nearest({ p }: { p: Place }) {
       <div className="row-main" style={{ gap: 4 }}>
         <span className="nearest-tag">MÁS CERCANA{d && ` · ${d.toUpperCase()}`}</span>
         <span className="nearest-name">{p.name}</span>
+        <span className="nearest-kind">
+          <KindIcon kind={kindOf(p.kind)} size={13} width={2.4} />
+          {KIND[kindOf(p.kind)].label}
+        </span>
         <span className="nearest-sub">
           {p.checkins_count > 0 ? `★ ${rating(p.rating_avg)} · ${calificaciones(p.checkins_count)}` : "Sé el primero"}
         </span>
@@ -59,14 +75,16 @@ function PlaceRow({ p }: { p: Place }) {
     <Link href={rateHref(p)} className="row">
       <div className="row-main">
         <span className="row-name">{p.name}</span>
-        <span className="row-sub">{[distance(p.distance_m), rated ? calificaciones(p.checkins_count) : "Sé el primero"].filter(Boolean).join(" · ")}</span>
+        <span className="row-sub">
+          <KindBadge kind={kindOf(p.kind)} /> {[distance(p.distance_m), rated ? calificaciones(p.checkins_count) : "Sé el primero"].filter(Boolean).join(" · ")}
+        </span>
       </div>
       {rated ? (
         <span className="row-rate" style={{ fontSize: 18 }}>
           {rating(p.rating_avg)}
         </span>
       ) : (
-        <span className="new-badge">NUEVA</span>
+        <span className="new-badge">NUEVO</span>
       )}
     </Link>
   );
@@ -81,6 +99,7 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newKind, setNewKind] = useState<Kind>("coffee");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
@@ -117,11 +136,11 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
   }
 
   async function addCafe() {
-    if (!pos) return setError("Necesitamos tu ubicación para agregar la cafetería");
+    if (!pos) return setError("Necesitamos tu ubicación para agregar el lugar");
     try {
       const cafe = await clientApi<Cafe>("/cafes", {
         method: "POST",
-        body: JSON.stringify({ cafe: { name: newName.trim(), lat: pos.lat, lng: pos.lng } }),
+        body: JSON.stringify({ cafe: { name: newName.trim(), lat: pos.lat, lng: pos.lng, kind: newKind } }),
       });
       router.push(rateHref({ ...cafe, distance_m: 0 }));
     } catch (e) {
@@ -148,7 +167,7 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
         </h1>
         <label className="search">
           <Search />
-          <input type="search" placeholder="Buscar cafetería" aria-label="Buscar cafetería" value={query} onChange={(e) => search(e.target.value)} />
+          <input type="search" placeholder="Buscar café o cerveza" aria-label="Buscar café o cerveza" value={query} onChange={(e) => search(e.target.value)} />
         </label>
       </div>
 
@@ -156,7 +175,7 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
 
       <div style={{ paddingTop: 18, display: "flex", flexDirection: "column", gap: 10 }}>
         {error && <p className="error">{error}</p>}
-        {places === null && <p className="muted" style={{ margin: 0 }}>Buscando cafeterías cerca…</p>}
+        {places === null && <p className="muted" style={{ margin: 0 }}>Buscando lugares cerca…</p>}
         {featured && <Nearest p={featured} />}
         {(featured ? rest : (places ?? [])).map((p) => (
           <PlaceRow key={p.place_id ?? `cafe-${p.id}`} p={p} />
@@ -170,8 +189,18 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
               addCafe();
             }}
           >
+            <div className="field" role="group" aria-label="¿Qué es?">
+              ¿Qué es?
+              <div className="chips">
+                {KINDS.map((k) => (
+                  <button key={k} type="button" className="chip" aria-pressed={newKind === k} onClick={() => setNewKind(k)}>
+                    {KIND[k].label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <label className="field">
-              Nombre de la cafetería
+              Nombre del lugar
               <input className="input" style={{ background: "var(--bg)" }} autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={120} />
             </label>
             <span className="muted" style={{ fontSize: 13 }}>

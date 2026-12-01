@@ -9,14 +9,16 @@ import type { Checkin } from "@/lib/types";
 import StarPicker from "@/components/StarPicker";
 import { Back, Camera, Check, Pencil } from "@/components/Icons";
 
-const DRINKS = ["Americano", "Latte", "Cappuccino", "Cold brew", "Otro"];
+import { KIND, kindOf } from "@/lib/kinds";
 
-export type RateTarget = { name?: string; cafe_id?: string; place_id?: string; address?: string };
+export type RateTarget = { name?: string; cafe_id?: string; place_id?: string; address?: string; kind?: string };
 
 // Paso 2 de 2. `initial` solo lo usa la ruta de desarrollo.
 export default function Estrellas({ target, initial }: { target: RateTarget; initial?: { value: number; drink: string | null } }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
+  // Las bebidas dependen del tipo de lugar (café o cerveza). El API guarda texto libre.
+  const drinks = KIND[kindOf(target.kind)].drinks;
   const [value, setValue] = useState(initial?.value ?? 0);
   const [drink, setDrink] = useState<string | null>(initial?.drink ?? null);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -50,7 +52,7 @@ export default function Estrellas({ target, initial }: { target: RateTarget; ini
 
   const header = (
     <div className="flow-head">
-      <Link href="/calificar" aria-label="Cambiar cafetería" className="circle">
+      <Link href="/calificar" aria-label="Cambiar lugar" className="circle">
         <Back />
       </Link>
       <span className="eyebrow">PASO 2 DE 2</span>
@@ -62,9 +64,9 @@ export default function Estrellas({ target, initial }: { target: RateTarget; ini
     return (
       <main className="flow" style={{ gap: 22 }}>
         {header}
-        <p style={{ margin: 0 }}>Elige primero una cafetería.</p>
+        <p style={{ margin: 0 }}>Elige primero un lugar.</p>
         <Link href="/calificar" className="btn">
-          Elegir cafetería
+          Elegir lugar
         </Link>
       </main>
     );
@@ -96,7 +98,7 @@ export default function Estrellas({ target, initial }: { target: RateTarget; ini
           ¿Qué tomaste? <span style={{ fontWeight: 400, color: "var(--muted)" }}>opcional</span>
         </span>
         <div className="chips">
-          {DRINKS.map((d) => (
+          {drinks.map((d) => (
             <button key={d} type="button" className="chip" aria-pressed={drink === d} onClick={() => setDrink(drink === d ? null : d)}>
               {d}
             </button>

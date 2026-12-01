@@ -46,7 +46,7 @@ export function getPosition(): Promise<{ lat: number; lng: number }> {
     if (!navigator.geolocation) return reject(new Error("Tu navegador no comparte ubicación"));
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      () => reject(new Error("Activa la ubicación para ver cafeterías cerca")),
+      () => reject(new Error("Activa la ubicación para ver lugares cerca")),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   });

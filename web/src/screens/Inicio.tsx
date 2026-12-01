@@ -13,9 +13,13 @@ export default function Inicio({ me, tab, feed }: { me: Me; tab: FeedTab; feed: 
       <div className="page" style={{ gap: 18 }}>
         <div className="greet">
           <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+            <Link href="/" className="app-brand" aria-label="SpotMyBrew, ver el mapa">
+              <span className="app-brand-dot" aria-hidden="true" />
+              SpotMyBrew
+            </Link>
             {name && <span style={{ fontSize: 14, color: "var(--muted)" }}>Hola, {name}</span>}
             <h1 className="h1" style={{ fontSize: 34, letterSpacing: "-0.03em" }}>
-              ¿Qué café hoy?
+              ¿Qué tomamos hoy?
             </h1>
           </div>
           <Link href="/perfil" aria-label="Tu perfil" style={{ textDecoration: "none" }}>
@@ -44,7 +48,7 @@ export default function Inicio({ me, tab, feed }: { me: Me; tab: FeedTab; feed: 
               <>
                 <p>Nadie ha calificado todavía. ¡Sé el primero!</p>
                 <Link href="/calificar" className="btn">
-                  Calificar una cafetería
+                  Calificar un lugar
                 </Link>
               </>
             )}

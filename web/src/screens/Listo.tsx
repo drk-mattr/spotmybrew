@@ -2,8 +2,9 @@ import Link from "next/link";
 import type { Cafe } from "@/lib/types";
 import { calificaciones, plural, rating } from "@/lib/format";
 import ShareButton from "@/components/ShareButton";
+import { KIND, kindOf } from "@/lib/kinds";
 
-// Pantalla completa naranja con sello rotado "#N CAFETERÍAS".
+// Pantalla completa naranja con sello rotado "#N LUGARES".
 export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count: number | null; mine: number | null }) {
   return (
     <main className="listo">
@@ -12,7 +13,7 @@ export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count:
           <span className="d" style={{ fontSize: 96, lineHeight: 0.9, letterSpacing: "-0.05em" }}>
             #{count}
           </span>
-          <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.12em" }}>{count === 1 ? "CAFETERÍA" : "CAFETERÍAS"}</span>
+          <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.12em" }}>{count === 1 ? "LUGAR" : "LUGARES"}</span>
         </div>
       )}
       <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.1em", position: "relative" }}>CALIFICACIÓN PUBLICADA</span>
@@ -21,7 +22,7 @@ export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count:
       </h1>
       {count != null && (
         <p style={{ margin: 0, fontSize: 20, lineHeight: 1.35, fontWeight: 600, maxWidth: 200, position: "relative" }}>
-          Ya llevas {plural(count, "cafetería", "cafeterías")} en Tijuana.
+          Ya llevas {plural(count, "lugar", "lugares")} en Tijuana.
         </p>
       )}
 
@@ -44,7 +45,7 @@ export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count:
       {cafe && (
         <div className="listo-btns">
           <Link className="solid" href={`/cafeterias/${cafe.id}`}>
-            Ver cafetería
+            Ver {KIND[kindOf(cafe.kind)].noun}
           </Link>
           <ShareButton className="outline" title={`Califiqué ${cafe.name} en SpotMyBrew`} path={`/cafeterias/${cafe.id}`} />
         </div>

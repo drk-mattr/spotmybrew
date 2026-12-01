@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { distance, metersBetween } from "@/lib/format";
 
-// Distancia a una cafetería. Usa distance_m si el API ya la mandó; si no, la calcula
+// Distancia a un lugar. Usa distance_m si el API ya la mandó; si no, la calcula
 // solo si el navegador ya dio permiso de ubicación (nunca pide permiso desde aquí).
 export default function Distance({
   to,
