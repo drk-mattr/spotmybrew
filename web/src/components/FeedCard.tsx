@@ -3,6 +3,7 @@ import type { Checkin } from "@/lib/types";
 import { rating, timeAgo } from "@/lib/format";
 import Avatar from "./Avatar";
 import { ColdBrew, Cup } from "./Icons";
+import KindIcon from "./KindIcon";
 
 function Who({ checkin }: { checkin: Checkin }) {
   const { user, cafe } = checkin;
@@ -27,11 +28,12 @@ function Who({ checkin }: { checkin: Checkin }) {
 export default function FeedCard({ checkin }: { checkin: Checkin }) {
   if (!checkin.photo_url) {
     const cold = checkin.drink?.toLowerCase() === "cold brew";
+    const beer = checkin.cafe.kind === "beer";
     return (
       <article className="post compact">
         <div className="post-head">
-          <div className="post-tile" style={{ background: cold ? "#26313A" : "var(--photo)" }}>
-            {cold ? <ColdBrew /> : <Cup />}
+          <div className="post-tile" style={{ background: cold ? "#26313A" : beer ? "#2e2210" : "var(--photo)" }}>
+            {beer ? <KindIcon kind="beer" size={34} color="#F2C27A" width={1.8} /> : cold ? <ColdBrew /> : <Cup />}
           </div>
           <div className="row-main">
             <Who checkin={checkin} />

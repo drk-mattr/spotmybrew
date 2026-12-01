@@ -1,5 +1,5 @@
-import { api } from "@/lib/api";
-import type { Checkin, Me, Page } from "@/lib/types";
+import { api, publicApi } from "@/lib/api";
+import type { Checkin, MapCafe, Me, Page } from "@/lib/types";
 import Inicio, { type FeedTab } from "@/screens/Inicio";
 
 export default async function InicioPage({ searchParams }: { searchParams: Promise<{ tab?: string; before?: string }> }) {
@@ -9,7 +9,7 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
   const tab: FeedTab = requested === "amigos" || requested === "tijuana" ? requested : me.following_count > 0 ? "amigos" : "tijuana";
   const scope = tab === "amigos" ? "friends" : "city";
   const qs = new URLSearchParams({ scope, ...(before ? { before } : {}) });
-  const feed = await api<Page<Checkin>>(`/v1/feed?${qs}`);
+  const [feed, map] = await Promise.all([api<Page<Checkin>>(`/v1/feed?${qs}`), publicApi<{ items: MapCafe[] }>("/v1/cafes/map?city=tijuana")]);
 
-  return <Inicio me={me} tab={tab} feed={feed} />;
+  return <Inicio me={me} tab={tab} feed={feed} top={(map?.items ?? []).slice(0, 6)} />;
 }

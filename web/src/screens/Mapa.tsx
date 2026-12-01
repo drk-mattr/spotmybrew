@@ -163,7 +163,7 @@ function PlaceCard({ cafe, viewer, me, onClose }: { cafe: MapCafe; viewer: Viewe
         </div>
         <div className="pc-actions">
           <Link href={`/cafeterias/${cafe.id}`} className="pc-btn dark">
-            {HOME.see(cafe.kind)}
+            {HOME.see}
           </Link>
           <Link href={viewer ? rate : loginHref(rate)} className="pc-btn">
             {HOME.rateHere}
@@ -174,9 +174,33 @@ function PlaceCard({ cafe, viewer, me, onClose }: { cafe: MapCafe; viewer: Viewe
   );
 }
 
-export default function Mapa({ cafes, recent, viewer }: { cafes: MapCafe[]; recent: Checkin[]; viewer: Viewer }) {
+// Pocos lugares (la ciudad apenas empieza): bloque de bienvenida en lugar de espacio vacío.
+function Intro({ viewer }: { viewer: Viewer }) {
+  return (
+    <section className="intro">
+      <div className="intro-art" aria-hidden="true">
+        <span className="intro-bubble" style={{ ["--k" as string]: KIND.coffee.color }}>
+          <KindIcon kind="coffee" size={34} width={1.9} />
+        </span>
+        <span className="intro-bubble beer" style={{ ["--k" as string]: KIND.beer.color }}>
+          <KindIcon kind="beer" size={34} width={1.9} />
+        </span>
+        <span className="intro-star">★</span>
+      </div>
+      <span className="intro-tag">{HOME.introTag}</span>
+      <h2 className="intro-title">{HOME.introTitle}</h2>
+      <p className="intro-text">{HOME.introText}</p>
+      <p className="intro-first">{HOME.introFirst}</p>
+      <Link href={viewer ? "/calificar" : loginHref("/calificar")} className="head-btn intro-btn">
+        {viewer ? HOME.introCta : HOME.introJoin}
+      </Link>
+    </section>
+  );
+}
+
+export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { cafes: MapCafe[]; recent: Checkin[]; viewer: Viewer; initialQuery?: string }) {
   const [filter, setFilter] = useState<Filter>("all");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [selected, setSelected] = useState<number | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
   const [me, setMe] = useState<Pos | null>(null);
@@ -193,11 +217,14 @@ export default function Mapa({ cafes, recent, viewer }: { cafes: MapCafe[]; rece
   );
   // El número en la lista es la posición dentro del filtro; buscar no lo cambia.
   const ranked = useMemo<Ranked[]>(() => cafes.filter((c) => filter === "all" || c.kind === filter).map((c, i) => ({ ...c, pos: i + 1 })), [cafes, filter]);
+  // Con "Cerca de mí" la lista se ordena por distancia (todo con datos públicos, sin pedir cuenta).
   const visible = useMemo(() => {
     const q = fold(query);
-    return q ? ranked.filter((c) => fold(c.name).includes(q)) : ranked;
-  }, [ranked, query]);
+    const found = q ? ranked.filter((c) => fold(c.name).includes(q)) : ranked;
+    return me ? [...found].sort((a, b) => metersBetween(me, a) - metersBetween(me, b)) : found;
+  }, [ranked, query, me]);
   const current = visible.find((c) => c.id === selected) ?? null;
+  const sparse = cafes.length < 3;
   const recentShown = useMemo(() => recent.filter((c) => filter === "all" || kindOf(c.cafe.kind) === filter).slice(0, 10), [recent, filter]);
 
   const select = useCallback((id: number | null) => {
@@ -211,7 +238,7 @@ export default function Mapa({ cafes, recent, viewer }: { cafes: MapCafe[]; rece
     // Solo se desplaza la lista (scrollIntoView movería también la portada, que es overflow: hidden).
     const row = listRef.current?.querySelector<HTMLElement>("[data-on]");
     const box = row?.closest<HTMLElement>(".panel-scroll");
-    if (!row || !box || !window.matchMedia("(min-width: 900px)").matches) return;
+    if (!row || !box || !window.matchMedia("(min-width: 640px)").matches) return;
     const top = row.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
     if (top < box.scrollTop || top + row.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTo({ top: top - 12, behavior: "smooth" });
   }, [selected]);
@@ -223,6 +250,7 @@ export default function Mapa({ cafes, recent, viewer }: { cafes: MapCafe[]; rece
   }, [toast]);
 
   async function locate() {
+    if (me) return setMe(null);
     setLocating(true);
     try {
       setMe(await getPosition());
@@ -257,7 +285,7 @@ export default function Mapa({ cafes, recent, viewer }: { cafes: MapCafe[]; rece
   }
 
   return (
-    <div className="home" data-selected={current ? "" : undefined} data-full={full || undefined}>
+    <div className="home" data-selected={current ? "" : undefined} data-full={full || undefined} data-sparse={sparse || undefined}>
       <MapView cafes={visible} selected={current?.id ?? null} hovered={hovered} me={me} onSelect={select} onHover={setHovered} />
 
       <div className="panel">
@@ -286,7 +314,7 @@ export default function Mapa({ cafes, recent, viewer }: { cafes: MapCafe[]; rece
               <Search size={18} />
               <input type="search" placeholder={HOME.search} aria-label={HOME.search} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
-            <button type="button" className="near-btn" onClick={locate} disabled={locating} aria-label={HOME.near} title={HOME.near}>
+            <button type="button" className="near-btn" onClick={locate} disabled={locating} aria-label={HOME.near} aria-pressed={Boolean(me)} title={HOME.near}>
               <NearIcon />
               <span className="near-label">{locating ? HOME.nearBusy : HOME.near}</span>
             </button>
@@ -298,23 +326,23 @@ export default function Mapa({ cafes, recent, viewer }: { cafes: MapCafe[]; rece
           <div className="sheet-grab" onPointerDown={grabStart} onPointerMove={grabMove} onPointerUp={grabEnd} onPointerCancel={grabEnd}>
             <span className="grabber" aria-hidden="true" />
             <div className="list-head">
-              <span className="eyebrow">{HOME.rankingTitle}</span>
-              <span className="list-count">{HOME.places(visible.length)}</span>
+              <span className="eyebrow">{me ? HOME.nearTitle : HOME.rankingTitle}</span>
+              {visible.length > 0 && <span className="list-count">{HOME.places(visible.length)}</span>}
             </div>
           </div>
           <div className="panel-scroll">
             {visible.length === 0 ? (
-              <p className="list-empty">{query ? HOME.noResults(query) : HOME.empty}</p>
+              query ? <p className="list-empty">{HOME.noResults(query)}</p> : null
             ) : (
-              <ol className="rank-list" ref={listRef}>
+              <ol className="rank-list" ref={listRef} data-near={me ? "" : undefined}>
                 {visible.map((c) => (
                   <RankItem key={c.id} cafe={c} on={c.id === current?.id} hover={c.id === hovered} me={me} onSelect={select} onHover={setHovered} />
                 ))}
               </ol>
             )}
-            <p className="rank-note">{HOME.rankingNote}</p>
+            {sparse && !query ? <Intro viewer={viewer} /> : <p className="rank-note">{HOME.rankingNote}</p>}
             <Recent items={recentShown} className="recent-sheet" />
-            {!viewer && (
+            {!viewer && !sparse && (
               <div className="join">
                 <p>{HOME.cta}</p>
                 <Link href="/entrar" className="head-btn">

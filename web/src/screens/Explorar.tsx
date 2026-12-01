@@ -51,8 +51,14 @@ export function TopList({ items }: { items: Cafe[] }) {
   return (
     <>
       <Link href={`/cafeterias/${first.id}`} className="top1">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {first.photo_url && <img src={first.photo_url} alt="" />}
+        {first.photo_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={first.photo_url} alt="" />
+        ) : (
+          <span className="top1-ph" style={{ ["--k" as string]: KIND[first.kind ?? "coffee"].color }}>
+            <KindIcon kind={first.kind ?? "coffee"} size={56} width={1.6} />
+          </span>
+        )}
         <span className="top1-num">
           {first.rank ?? 1}
         </span>

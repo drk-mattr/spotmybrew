@@ -2,22 +2,11 @@
 
 // Mapa de la portada con MapLibre GL. Solo se carga en el navegador (next/dynamic con ssr: false en Mapa.tsx).
 import "maplibre-gl/dist/maplibre-gl.css";
-import maplibregl, { type LngLatBoundsLike, type StyleSpecification } from "maplibre-gl";
+import maplibregl from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type { MapCafe } from "@/lib/types";
-import { KIND } from "@/lib/kinds";
-import { rating } from "@/lib/format";
-
-// CARTO Dark Matter: gratis y sin API key. La atribución (OSM + CARTO) viene en el estilo y se muestra abajo.
-const STYLE_URL = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
-const TIJUANA: [number, number] = [-117.03, 32.515];
-const DESKTOP = "(min-width: 900px)";
-const DETAIL_ZOOM = 12.6;
-// Mismos trazos que components/KindIcon.tsx, como texto para los pines (elementos DOM fuera de React).
-const GLYPH = {
-  coffee: '<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c-.6.8-.6 1.7 0 2.5M12 3c-.6.8-.6 1.7 0 2.5"/>',
-  beer: '<path d="M6 8h9v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M15 11h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/><path d="M6 8a2.5 2.5 0 0 1 1.5-4.5A3 3 0 0 1 12 3a2.8 2.8 0 0 1 3 3v2"/>',
-};
+import { HOME } from "@/lib/copy";
+import { DESKTOP, DETAIL_ZOOM, TIJUANA, core, declutter, loadStyle, pinElement } from "@/lib/mapkit";
 
 type Props = {
   cafes: MapCafe[];
@@ -28,91 +17,15 @@ type Props = {
   onHover: (id: number | null) => void;
 };
 
-// Lleva el gris neutro de Dark Matter a los cafés tostados de Night Roast.
-function roast(style: StyleSpecification): StyleSpecification {
-  const ground = "#16110d";
-  const layers = style.layers.map((layer) => {
-    const id = layer.id;
-    const paint = { ...(layer as { paint?: Record<string, unknown> }).paint };
-    if (layer.type === "background") paint["background-color"] = ground;
-    else if (layer.type === "fill") {
-      if (id === "water") paint["fill-color"] = "#0c1012";
-      else if (id.startsWith("building")) {
-        paint["fill-color"] = "#211a15";
-        paint["fill-outline-color"] = ground;
-      } else if (id !== "landuse_residential" && id !== "water_shadow") paint["fill-color"] = ground;
-    } else if (layer.type === "line") {
-      if (id.startsWith("boundary_country")) paint["line-color"] = "#5a4a3d";
-      else if (id.startsWith("boundary")) paint["line-color"] = "#2a221c";
-      else if (id === "waterway") paint["line-color"] = "#1b2328";
-      else if (/_(mot|trunk)_fill|road_pri_fill_noramp/.test(id)) paint["line-color"] = "#4a3c31";
-      else if (/fill/.test(id) && /(sec|minor|pri)/.test(id)) paint["line-color"] = "#30261f";
-      else if (/case/.test(id)) paint["line-color"] = "#1e1813";
-      else paint["line-color"] = "#241c17";
-    } else if (layer.type === "symbol") {
-      if ("text-color" in paint) paint["text-color"] = id.startsWith("road") ? "#7a6a5d" : id.startsWith("place") ? "#a8978a" : "#6b5d52";
-      if ("text-halo-color" in paint) paint["text-halo-color"] = "#120e0b";
-      if ("icon-color" in paint) paint["icon-color"] = "#5a4a3d";
-    }
-    return { ...layer, paint } as typeof layer;
-  });
-  return { ...style, layers };
-}
+const MAP_FAILED = HOME.mapFailed;
 
-function pinElement(cafe: MapCafe) {
-  const el = document.createElement("button");
-  el.type = "button";
-  el.className = "pin";
-  el.dataset.kind = cafe.kind;
-  el.style.setProperty("--k", KIND[cafe.kind].color);
-  el.setAttribute("aria-label", `${cafe.name}, ${rating(cafe.rating_avg)} estrellas`);
-  const dot = document.createElement("span");
-  dot.className = "pin-dot";
-  dot.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[cafe.kind]}</svg>`;
-  const num = document.createElement("span");
-  num.className = "pin-num";
-  num.textContent = rating(cafe.rating_avg);
-  el.append(dot, num);
-  return el;
-}
-
-// Encuadre: con muchos lugares, ignora los extremos (p10–p90) para que el centro de la ciudad se vea de cerca.
-function core(cafes: MapCafe[]): LngLatBoundsLike {
-  const range = (values: number[]) => {
-    const v = [...values].sort((a, b) => a - b);
-    if (v.length < 8) return [v[0], v[v.length - 1]];
-    return [v[Math.floor(v.length * 0.1)], v[Math.ceil(v.length * 0.9) - 1]];
-  };
-  const [w, e] = range(cafes.map((c) => c.lng));
-  const [south, north] = range(cafes.map((c) => c.lat));
-  return [
-    [w, south],
-    [e, north],
-  ];
-}
-
+// Lo que tapan el panel (escritorio) o el encabezado y la hoja (móvil), para encuadrar en el área visible.
 function padding() {
-  if (window.matchMedia(DESKTOP).matches) return { top: 80, bottom: 150, left: 456, right: 80 };
-  return { top: 200, bottom: 270, left: 28, right: 28 };
-}
-
-// Como Google Maps: en orden de ranking, cada pin se muestra completo si no choca con uno ya puesto;
-// si choca, queda como punto. El seleccionado y el del hover siempre van completos.
-function declutter(m: maplibregl.Map, cafes: MapCafe[], pins: Map<number, { el: HTMLButtonElement }>, keep: (number | null)[]) {
-  const placed: { x: number; y: number }[] = [];
-  const order = [...cafes].sort((a, b) => Number(keep.includes(b.id)) - Number(keep.includes(a.id)));
-  for (const cafe of order) {
-    const pin = pins.get(cafe.id);
-    if (!pin) continue;
-    const { x, y } = m.project([cafe.lng, cafe.lat]);
-    const hit = placed.some((p) => Math.abs(p.x - x) < 64 && Math.abs(p.y - y) < 34);
-    const forced = keep.includes(cafe.id);
-    if (hit && !forced) pin.el.dataset.dot = "";
-    else {
-      delete pin.el.dataset.dot;
-      placed.push({ x, y });
-    }
+  if (window.matchMedia(DESKTOP).matches) {
+    const panel = Math.min(400, Math.max(320, window.innerWidth * 0.36));
+    return { top: 60, bottom: 140, left: panel + 56, right: 70 };
   }
+  return { top: 200, bottom: 270, left: 28, right: 28 };
 }
 
 export default function MapView({ cafes, selected, hovered, me, onSelect, onHover }: Props) {
@@ -137,15 +50,14 @@ export default function MapView({ cafes, selected, hovered, me, onSelect, onHove
   useEffect(() => {
     let cancelled = false;
     const markers = pins.current;
-    fetch(STYLE_URL)
-      .then((r) => r.json())
-      .then((style: StyleSpecification) => {
+    loadStyle()
+      .then((style) => {
         if (cancelled || !box.current) return;
         const m = new maplibregl.Map({
           container: box.current,
-          style: roast(style),
+          style,
           center: TIJUANA,
-          zoom: 11.8,
+          zoom: 12,
           minZoom: 9,
           maxZoom: 18,
           dragRotate: false,
@@ -164,10 +76,22 @@ export default function MapView({ cafes, selected, hovered, me, onSelect, onHove
         };
         m.on("move", () => relayout.current());
         m.on("click", () => handlers.current.onSelect(null));
+        // Si los tiles fallan antes de pintar la primera vez, se muestra el fondo de respaldo (los pines siguen).
+        let tileErrors = 0;
+        let painted = false;
+        m.once("idle", () => (painted = m.areTilesLoaded()));
+        m.on("error", () => {
+          if (painted || ++tileErrors < 3 || !box.current) return;
+          box.current.setAttribute("data-failed", MAP_FAILED);
+          box.current.classList.add("map-failed");
+        });
         map.current = m;
         box.current.dispatchEvent(new Event("mapready"));
       })
-      .catch(() => box.current?.classList.add("map-failed"));
+      .catch(() => {
+        box.current?.setAttribute("data-failed", MAP_FAILED);
+        box.current?.classList.add("map-failed");
+      });
     return () => {
       cancelled = true;
       markers.clear();
@@ -210,11 +134,9 @@ export default function MapView({ cafes, selected, hovered, me, onSelect, onHove
       if (key && key !== fitted.current) {
         const first = !fitted.current;
         fitted.current = key;
-        if (cafes.length === 1) m.easeTo({ center: [cafes[0].lng, cafes[0].lat], zoom: 14.5, padding: padding(), duration: 600 });
-        else {
-          const bounds = core(cafes);
-          m.fitBounds(bounds, { padding: padding(), maxZoom: 14.5, duration: first ? 0 : 600 });
-        }
+        // Con un solo lugar no se encuadra (quedaría en zoom máximo, sin calles): vista de ciudad centrada en él.
+        if (cafes.length === 1) m.easeTo({ center: [cafes[0].lng, cafes[0].lat], zoom: 12.5, padding: padding(), duration: first ? 0 : 600 });
+        else m.fitBounds(core(cafes), { padding: padding(), maxZoom: 14, duration: first ? 0 : 600 });
       }
       relayout.current();
     };

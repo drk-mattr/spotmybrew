@@ -6,6 +6,7 @@ import { clientApi } from "@/lib/client";
 import type { Me } from "@/lib/types";
 import Link from "next/link";
 import { Arrow, LatteArt } from "@/components/Icons";
+import KindIcon from "@/components/KindIcon";
 
 type Step = "email" | "code" | "username";
 const EMPTY = ["", "", "", "", "", ""];
@@ -81,8 +82,27 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
     !busy && (step === "email" ? /.+@.+\..+/.test(email) : step === "code" ? code.length === 6 : username.length >= 3);
 
   return (
-    <main style={{ minHeight: "100dvh", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" }}>
-      <div style={{ position: "absolute", top: -190, right: -150, width: 440, height: 440 }}>
+    <div className="entrar">
+    {/* Escritorio: mitad izquierda con la marca y la portada; la forma va a la derecha. */}
+    <aside className="entrar-art" aria-hidden="true">
+      <div className="entrar-art-latte">
+        <LatteArt size={440} />
+      </div>
+      <div className="entrar-art-copy">
+        <span className="entrar-art-tag">THE BREW SOCIAL NETWORK</span>
+        <span className="entrar-art-title">El mapa de lo que se toma en Tijuana.</span>
+        <span className="entrar-art-cards">
+          <span className="entrar-chip" style={{ ["--k" as string]: "var(--coffee)" }}>
+            <KindIcon kind="coffee" size={16} /> Café <b>★ 4.8</b>
+          </span>
+          <span className="entrar-chip" style={{ ["--k" as string]: "var(--beer)" }}>
+            <KindIcon kind="beer" size={16} /> Cerveza <b>★ 4.6</b>
+          </span>
+        </span>
+      </div>
+    </aside>
+    <main className="entrar-main" style={{ minHeight: "100dvh", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" }}>
+      <div className="entrar-latte" style={{ position: "absolute", top: -190, right: -150, width: 440, height: 440 }}>
         <LatteArt />
       </div>
       <Link
@@ -183,5 +203,6 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
         </p>
       </div>
     </main>
+    </div>
   );
 }

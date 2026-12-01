@@ -3,6 +3,7 @@ import type { Cafe, Checkin, Page } from "@/lib/types";
 import { KIND, kindOf } from "@/lib/kinds";
 import { loginHref, rateHref } from "@/lib/links";
 import KindIcon from "@/components/KindIcon";
+import MiniMap from "@/components/MiniMap";
 import { calificaciones, rating } from "@/lib/format";
 import Avatar from "@/components/Avatar";
 import Distance from "@/components/Distance";
@@ -18,21 +19,22 @@ export default function Cafeteria({ cafe, checkins, loggedIn = true }: { cafe: C
 
   return (
     <main>
-      <div className="cafe-hero">
+      <div className={photo ? "cafe-hero" : "cafe-hero no-photo"} style={{ ["--k" as string]: KIND[kind].color }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {photo && <img src={photo} alt={`Foto de ${cafe.name}`} />}
-        <Link href={loggedIn ? "/explorar" : "/"} aria-label="Regresar" className="circle back">
+        <Link href="/" aria-label="Regresar al mapa" className="circle back">
           <Back />
         </Link>
         {cafe.rank != null && <span className="rank-chip">#{cafe.rank} EN TIJUANA</span>}
         {!photo && (
-          <span style={{ color: KIND[kind].color, opacity: 0.7 }}>
+          <span className="cafe-hero-icon" style={{ color: KIND[kind].color }}>
             <KindIcon kind={kind} size={64} width={1.6} />
           </span>
         )}
       </div>
 
-      <div className="cafe-sheet">
+      <div className="cafe-sheet wrap cafe-grid">
+        <section className="cafe-info">
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <span className="kind-tag" style={{ ["--k" as string]: KIND[kind].color }}>
             <KindIcon kind={kind} size={13} width={2.4} />
@@ -67,6 +69,12 @@ export default function Cafeteria({ cafe, checkins, loggedIn = true }: { cafe: C
           </a>
         </div>
 
+        <div className="cafe-map">
+          <MiniMap points={[{ id: cafe.id, kind, name: cafe.name, lat: cafe.lat, lng: cafe.lng, rating_avg: cafe.rating_avg }]} zoom={15} />
+        </div>
+        </section>
+
+        <section className="cafe-reviews">
         <span className="eyebrow" style={{ marginTop: 4 }}>
           LO QUE DICE LA GENTE
         </span>
@@ -89,6 +97,7 @@ export default function Cafeteria({ cafe, checkins, loggedIn = true }: { cafe: C
             </div>
           ))
         )}
+        </section>
       </div>
     </main>
   );

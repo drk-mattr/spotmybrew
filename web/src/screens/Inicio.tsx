@@ -1,30 +1,23 @@
 import Link from "next/link";
-import type { Checkin, Me, Page } from "@/lib/types";
-import Avatar from "@/components/Avatar";
+import type { Checkin, MapCafe, Me, Page } from "@/lib/types";
 import FeedCard from "@/components/FeedCard";
+import TopPlaces from "@/components/TopPlaces";
 
 export type FeedTab = "amigos" | "tijuana";
 
-export default function Inicio({ me, tab, feed }: { me: Me; tab: FeedTab; feed: Page<Checkin> }) {
+// Feed: columna central y, en escritorio, barra lateral con lo mejor de la ciudad y un mapa chico.
+export default function Inicio({ me, tab, feed, top = [] }: { me: Me; tab: FeedTab; feed: Page<Checkin>; top?: MapCafe[] }) {
   const name = me.display_name || me.username;
 
   return (
-    <main>
+    <div className="wrap two-col feed-layout">
+    <main className="col-main">
       <div className="page" style={{ gap: 18 }}>
         <div className="greet">
           <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-            <Link href="/" className="app-brand" aria-label="SpotMyBrew, ver el mapa">
-              <span className="app-brand-dot" aria-hidden="true" />
-              SpotMyBrew
-            </Link>
             {name && <span style={{ fontSize: 14, color: "var(--muted)" }}>Hola, {name}</span>}
-            <h1 className="h1" style={{ fontSize: 34, letterSpacing: "-0.03em" }}>
-              ¿Qué tomamos hoy?
-            </h1>
+            <h1 className="h1 page-title">¿Qué tomamos hoy?</h1>
           </div>
-          <Link href="/perfil" aria-label="Tu perfil" style={{ textDecoration: "none" }}>
-            <Avatar user={me} size={44} accent />
-          </Link>
         </div>
         <nav className="pills" aria-label="Feed">
           <Link href="/inicio?tab=amigos" aria-current={tab === "amigos" ? "page" : undefined}>
@@ -64,5 +57,13 @@ export default function Inicio({ me, tab, feed }: { me: Me; tab: FeedTab; feed: 
         )}
       </div>
     </main>
+    <aside className="col-side">
+      <TopPlaces items={top} />
+      <Link href="/calificar" className="side-cta">
+        <span className="d">¿Dónde estás?</span>
+        <span>Califica lo que te tomaste en 4 taps.</span>
+      </Link>
+    </aside>
+    </div>
   );
 }

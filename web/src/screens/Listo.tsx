@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Cafe } from "@/lib/types";
 import { calificaciones, plural, rating } from "@/lib/format";
 import ShareButton from "@/components/ShareButton";
-import { KIND, kindOf } from "@/lib/kinds";
 
 // Pantalla completa naranja con sello rotado "#N LUGARES".
 export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count: number | null; mine: number | null }) {
@@ -45,7 +44,7 @@ export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count:
       {cafe && (
         <div className="listo-btns">
           <Link className="solid" href={`/cafeterias/${cafe.id}`}>
-            Ver {KIND[kindOf(cafe.kind)].noun}
+            Ver lugar
           </Link>
           <ShareButton className="outline" title={`Califiqué ${cafe.name} en SpotMyBrew`} path={`/cafeterias/${cafe.id}`} />
         </div>
