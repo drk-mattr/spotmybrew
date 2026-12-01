@@ -4,8 +4,10 @@ import { dayLabel, rating } from "@/lib/format";
 import Avatar from "@/components/Avatar";
 import EditProfile from "@/components/EditProfile";
 import FollowButton from "@/components/FollowButton";
+import { loginHref } from "@/lib/links";
 
-export default function Perfil({ user, history, isMe }: { user: User; history: Page<Checkin>; isMe: boolean }) {
+// Público: sin sesión, "Seguir" lleva a /entrar y regresa a este perfil.
+export default function Perfil({ user, history, isMe, loggedIn = true }: { user: User; history: Page<Checkin>; isMe: boolean; loggedIn?: boolean }) {
   const one = user.cafes_count === 1;
 
   return (
@@ -18,7 +20,15 @@ export default function Perfil({ user, history, isMe }: { user: User; history: P
           </h1>
           <span style={{ fontSize: 15, color: "var(--muted)" }}>@{user.username}</span>
         </div>
-        {isMe ? <EditProfile username={user.username ?? ""} /> : <FollowButton username={user.username!} initial={!!user.following} />}
+        {isMe ? (
+          <EditProfile username={user.username ?? ""} />
+        ) : loggedIn ? (
+          <FollowButton username={user.username!} initial={!!user.following} />
+        ) : (
+          <Link href={loginHref(`/u/${user.username}`)} className="pill on">
+            Seguir
+          </Link>
+        )}
       </div>
 
       <div className="stat-card">
@@ -27,9 +37,9 @@ export default function Perfil({ user, history, isMe }: { user: User; history: P
             {user.cafes_count}
           </span>
           <span className="d" style={{ fontSize: 20, lineHeight: 1.1 }}>
-            {one ? "cafetería" : "cafeterías"}
+            {one ? "lugar" : "lugares"}
             <br />
-            {one ? "descubierta" : "descubiertas"}
+            {one ? "descubierto" : "descubiertos"}
           </span>
         </div>
         <div className="stat-grid">
@@ -51,7 +61,7 @@ export default function Perfil({ user, history, isMe }: { user: User; history: P
       <span className="eyebrow">{isMe ? "TU HISTORIAL" : "HISTORIAL"}</span>
       {history.items.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
-          {isMe ? "Aún no calificas ninguna cafetería." : "Aún no tiene check-ins."}
+          {isMe ? "Aún no calificas ningún lugar." : "Aún no tiene check-ins."}
         </p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

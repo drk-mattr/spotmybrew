@@ -1,13 +1,18 @@
 import Link from "next/link";
 import type { Cafe, Checkin, Page } from "@/lib/types";
+import { KIND, kindOf } from "@/lib/kinds";
+import { loginHref, rateHref } from "@/lib/links";
+import KindIcon from "@/components/KindIcon";
 import { calificaciones, rating } from "@/lib/format";
 import Avatar from "@/components/Avatar";
 import Distance from "@/components/Distance";
 import Stars from "@/components/Stars";
 import { Back, Pin } from "@/components/Icons";
 
-export default function Cafeteria({ cafe, checkins }: { cafe: Cafe; checkins: Page<Checkin> }) {
-  const rateQs = new URLSearchParams({ name: cafe.name, cafe_id: String(cafe.id), ...(cafe.address ? { address: cafe.address } : {}) });
+// Pública: sin sesión, "Calificar aquí" pasa por /entrar y regresa al flujo.
+export default function Cafeteria({ cafe, checkins, loggedIn = true }: { cafe: Cafe; checkins: Page<Checkin>; loggedIn?: boolean }) {
+  const kind = kindOf(cafe.kind);
+  const rate = rateHref({ ...cafe, kind });
   const maps = `https://www.google.com/maps/dir/?api=1&destination=${cafe.lat},${cafe.lng}${cafe.place_id ? `&destination_place_id=${cafe.place_id}` : ""}`;
   const photo = cafe.photo_url ?? checkins.items.find((c) => c.photo_url)?.photo_url;
 
@@ -16,14 +21,23 @@ export default function Cafeteria({ cafe, checkins }: { cafe: Cafe; checkins: Pa
       <div className="cafe-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {photo && <img src={photo} alt={`Foto de ${cafe.name}`} />}
-        <Link href="/explorar" aria-label="Regresar" className="circle back">
+        <Link href={loggedIn ? "/explorar" : "/"} aria-label="Regresar" className="circle back">
           <Back />
         </Link>
         {cafe.rank != null && <span className="rank-chip">#{cafe.rank} EN TIJUANA</span>}
+        {!photo && (
+          <span style={{ color: KIND[kind].color, opacity: 0.7 }}>
+            <KindIcon kind={kind} size={64} width={1.6} />
+          </span>
+        )}
       </div>
 
       <div className="cafe-sheet">
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <span className="kind-tag" style={{ ["--k" as string]: KIND[kind].color }}>
+            <KindIcon kind={kind} size={13} width={2.4} />
+            {KIND[kind].label}
+          </span>
           <h1 className="h1" style={{ fontSize: 38, lineHeight: 0.95 }}>
             {cafe.name}
           </h1>
@@ -44,7 +58,7 @@ export default function Cafeteria({ cafe, checkins }: { cafe: Cafe; checkins: Pa
         </div>
 
         <div className="cafe-actions">
-          <Link href={`/calificar/estrellas?${rateQs}`} style={{ background: "var(--accent)", color: "var(--on-accent)", fontWeight: 700 }}>
+          <Link href={loggedIn ? rate : loginHref(rate)} style={{ background: "var(--accent)", color: "var(--on-accent)", fontWeight: 700 }}>
             Calificar aquí
           </Link>
           <a href={maps} target="_blank" rel="noreferrer" style={{ background: "var(--card)", color: "var(--ink)", fontWeight: 600 }}>
@@ -58,7 +72,7 @@ export default function Cafeteria({ cafe, checkins }: { cafe: Cafe; checkins: Pa
         </span>
         {checkins.items.length === 0 ? (
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-            Nadie la ha calificado todavía.
+            Nadie lo ha calificado todavía.
           </p>
         ) : (
           checkins.items.map((c) => (

@@ -4,13 +4,15 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clientApi } from "@/lib/client";
 import type { Me } from "@/lib/types";
+import Link from "next/link";
 import { Arrow, LatteArt } from "@/components/Icons";
 
 type Step = "email" | "code" | "username";
 const EMPTY = ["", "", "", "", "", ""];
 
 // Email → código de 6 dígitos → @usuario la primera vez. `initial` solo lo usa la ruta de desarrollo.
-export default function Entrar({ initial }: { initial?: { step: Step; email?: string; code?: string } }) {
+// `next`: ruta interna a la que regresar al terminar (ya validada en el servidor).
+export default function Entrar({ initial, next = "/inicio" }: { initial?: { step: Step; email?: string; code?: string }; next?: string }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>(initial?.step ?? "email");
   const [email, setEmail] = useState(initial?.email ?? "");
@@ -47,13 +49,13 @@ export default function Entrar({ initial }: { initial?: { step: Step; email?: st
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Código incorrecto");
       if ((body.user as Me).needs_username) setStep("username");
-      else router.replace("/inicio");
+      else router.replace(next);
     });
 
   const saveUsername = () =>
     run(async () => {
       await clientApi("/me", { method: "PATCH", body: JSON.stringify({ username }) });
-      router.replace("/inicio");
+      router.replace(next);
     });
 
   function typeDigits(index: number, raw: string) {
@@ -83,19 +85,23 @@ export default function Entrar({ initial }: { initial?: { step: Step; email?: st
       <div style={{ position: "absolute", top: -190, right: -150, width: 440, height: 440 }}>
         <LatteArt />
       </div>
-      <div style={{ padding: "max(64px, calc(env(safe-area-inset-top) + 20px)) 28px 0", display: "flex", alignItems: "center", gap: 10, position: "relative" }}>
+      <Link
+        href="/"
+        aria-label="SpotMyBrew, ver el mapa"
+        style={{ padding: "max(64px, calc(env(safe-area-inset-top) + 20px)) 28px 0", display: "flex", alignItems: "center", gap: 10, position: "relative", alignSelf: "flex-start", textDecoration: "none", color: "var(--ink)" }}
+      >
         <span style={{ width: 12, height: 12, borderRadius: 6, background: "var(--accent)" }} />
         <span className="d" style={{ fontSize: 20, letterSpacing: "-0.02em" }}>
           SpotMyBrew
         </span>
-      </div>
+      </Link>
 
       <div style={{ marginTop: "auto", padding: "48px 28px calc(40px + env(safe-area-inset-bottom))", display: "flex", flexDirection: "column", gap: 24, position: "relative" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <h1 className="h1" style={{ fontSize: 52, lineHeight: 0.95 }}>
-            Tu próximo café favorito está a la vuelta.
+            Tu próximo lugar favorito está a la vuelta.
           </h1>
-          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "var(--muted)" }}>Califica cada taza. Descubre lo mejor de Tijuana.</p>
+          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "var(--muted)" }}>Califica cada café y cada cerveza. Descubre lo mejor de Tijuana.</p>
         </div>
 
         <form
