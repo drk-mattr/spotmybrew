@@ -1,0 +1,17 @@
+require "test_helper"
+
+class LoginCodeMailerTest < ActionMailer::TestCase
+  test "manda el código en HTML y en texto" do
+    mail = LoginCodeMailer.code("ana@example.com", "042719")
+
+    assert_equal [ "ana@example.com" ], mail.to
+    assert_equal "042719 es tu código de SpotMyBrew", mail.subject
+    assert mail.multipart?
+
+    html = mail.html_part.body.to_s
+    text = mail.text_part.body.to_s
+    %w[0 4 2 7 1 9].each { |digit| assert_includes html, ">#{digit}</td>" }
+    assert_includes html, "The Brew Social Network"
+    assert_includes text, "042719"
+  end
+end
