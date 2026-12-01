@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class LatLng(val lat: Double, val lng: Double)
 
@@ -32,14 +33,18 @@ private fun hasPermission(context: Context) =
 @SuppressLint("MissingPermission")
 private suspend fun currentPosition(context: Context): LatLng? {
     val client = LocationServices.getFusedLocationProviderClient(context)
-    val location = client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null).await()
+    // getCurrentLocation puede no regresar nunca si no hay fix (emulador, interiores): máx. 8 s.
+    val location = withTimeoutOrNull(8_000) { client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null).await() }
         ?: client.lastLocation.await()
     return location?.let { LatLng(it.latitude, it.longitude) }
 }
 
-/** Pide permiso y regresa la ubicación actual como estado de Compose. */
+/**
+ * Regresa la ubicación actual como estado de Compose.
+ * Con `prompt = false` no pide permiso: si no lo hay, queda en Denied (para distancias opcionales).
+ */
 @Composable
-fun rememberCurrentLocation(): LocationState {
+fun rememberCurrentLocation(prompt: Boolean = true): LocationState {
     val context = LocalContext.current
     var state by remember { mutableStateOf<LocationState>(LocationState.Loading) }
     var granted by remember { mutableStateOf(hasPermission(context)) }
@@ -50,7 +55,9 @@ fun rememberCurrentLocation(): LocationState {
     }
 
     LaunchedEffect(granted) {
-        if (!granted) {
+        if (!granted && !prompt) {
+            state = LocationState.Denied
+        } else if (!granted) {
             launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         } else {
             state = runCatching { currentPosition(context) }.getOrNull()?.let { LocationState.Ready(it) } ?: LocationState.Denied

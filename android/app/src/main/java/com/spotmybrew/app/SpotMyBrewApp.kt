@@ -24,13 +24,19 @@ class Session(tokens: TokenStore) {
         private set
     var username by mutableStateOf<String?>(null)
         private set
+    var displayName by mutableStateOf<String?>(null)
+        private set
     var needsUsername by mutableStateOf(false)
         private set
+
+    /** Cómo saludar: nombre si lo hay, si no el @usuario. */
+    val greetingName: String? get() = displayName?.takeIf { it.isNotBlank() } ?: username
 
     val client = ApiClient(tokens) { signedIn = false }
 
     fun signedIn(me: Me) {
         username = me.username
+        displayName = me.displayName
         needsUsername = me.needsUsername
         signedIn = true
     }
@@ -44,5 +50,6 @@ class Session(tokens: TokenStore) {
         client.logout()
         signedIn = false
         username = null
+        displayName = null
     }
 }

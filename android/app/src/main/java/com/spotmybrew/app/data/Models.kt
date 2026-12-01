@@ -40,6 +40,9 @@ data class Cafe(
     val ratingAvg: Double? = null,
     val checkinsCount: Int = 0,
     val distanceM: Int? = null,
+    /** Lugar en el ranking de Tijuana (null si todavía no entra). */
+    val rank: Int? = null,
+    val photoUrl: String? = null,
 )
 
 /** Resultado de /v1/places. `id` es null si la cafetería todavía no está en nuestra base. */

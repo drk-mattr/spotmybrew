@@ -37,9 +37,9 @@ interface SpotMyBrewApi {
     @GET("v1/places/nearby") suspend fun nearby(@Query("lat") lat: Double, @Query("lng") lng: Double): Items<Place>
     @GET("v1/places/search") suspend fun search(@Query("q") q: String, @Query("lat") lat: Double?, @Query("lng") lng: Double?): Items<Place>
     @POST("v1/cafes") suspend fun addCafe(@Body body: JsonObject): Cafe
-    @GET("v1/cafes/{id}") suspend fun cafe(@Path("id") id: Int): Cafe
+    @GET("v1/cafes/{id}") suspend fun cafe(@Path("id") id: Int, @Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): Cafe
     @GET("v1/cafes/{id}/checkins") suspend fun cafeCheckins(@Path("id") id: Int): Page<Checkin>
-    @GET("v1/cafes/top") suspend fun top(): Items<Cafe>
+    @GET("v1/cafes/top") suspend fun top(@Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): Items<Cafe>
     @GET("v1/users/{username}") suspend fun user(@Path("username") username: String): User
     @GET("v1/users/{username}/checkins") suspend fun userCheckins(@Path("username") username: String): Page<Checkin>
     @POST("v1/users/{username}/follow") suspend fun follow(@Path("username") username: String): User

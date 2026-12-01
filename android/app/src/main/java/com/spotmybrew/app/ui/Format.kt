@@ -4,10 +4,17 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.math.floor
 
 object Format {
+    private val words = listOf("Nel", "Meh", "Está bien", "Muy bueno", "¡Brutal!")
+
     fun rating(value: Double?): String = value?.let { String.format(Locale.US, "%.1f", it) } ?: "—"
+
+    /** Palabra de la calificación: piso, mínimo 1 (4.5 → "Muy bueno"). */
+    fun ratingWord(value: Double): String = words[floor(value).toInt().coerceIn(1, 5) - 1]
 
     fun distance(meters: Int?): String = when {
         meters == null -> ""
@@ -15,9 +22,15 @@ object Format {
         else -> String.format(Locale.US, "%.1f km", meters / 1000.0)
     }
 
-    fun timeAgo(iso: String): String {
+    /** "1 calificación", "21 calificaciones". */
+    fun ratings(count: Int): String = if (count == 1) "1 calificación" else "$count calificaciones"
+
+    /** "1 cafetería", "12 cafeterías". */
+    fun cafes(count: Int): String = if (count == 1) "1 cafetería" else "$count cafeterías"
+
+    fun timeAgo(iso: String, now: Instant = Instant.now()): String {
         val then = runCatching { Instant.parse(iso) }.getOrNull() ?: return ""
-        val minutes = Duration.between(then, Instant.now()).toMinutes()
+        val minutes = Duration.between(then, now).toMinutes()
         return when {
             minutes < 1 -> "hace un momento"
             minutes < 60 -> "hace $minutes min"
@@ -28,5 +41,19 @@ object Format {
         }
     }
 
+    /** Día del historial: "Hoy", "Ayer", "Hace 3 días" o "4 dic". */
+    fun day(iso: String, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String {
+        val then = runCatching { Instant.parse(iso) }.getOrNull() ?: return ""
+        val days = ChronoUnit.DAYS.between(then.atZone(zone).toLocalDate(), now.atZone(zone).toLocalDate())
+        return when {
+            days <= 0 -> "Hoy"
+            days == 1L -> "Ayer"
+            days < 7 -> "Hace $days días"
+            else -> DateTimeFormatter.ofPattern("d MMM", Locale("es", "MX")).withZone(zone).format(then)
+        }
+    }
+
     fun initials(name: String?): String = (name ?: "?").take(2).uppercase()
+
+    fun initial(name: String?): String = (name ?: "?").take(1).uppercase()
 }
