@@ -2,53 +2,89 @@ import CoreLocation
 import PhotosUI
 import SwiftUI
 
-/// 3 · ¿Dónde estás?
+/// 3 · ¿Dónde estás? (paso 1 de 2)
 struct WhereView: View {
     @Environment(AppState.self) private var app
     @State private var location = LocationProvider()
     @State private var coordinate: CLLocationCoordinate2D?
-    @State private var places: [Place]?
+    @State private var nearby: [Place]?
+    @State private var results: [Place]?
     @State private var query = ""
     @State private var error: String?
     @State private var adding = false
     @State private var newName = ""
 
+    private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
+    private var places: [Place] { (searching ? results : nearby) ?? [] }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(query.count >= 2 ? "RESULTADOS" : "CERCA DE TI")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                if let error { Text(error).foregroundStyle(.red).font(.footnote) }
-                if places == nil && error == nil { ProgressView("Buscando cafeterías cerca…").padding() }
+            VStack(alignment: .leading, spacing: 16) {
+                StepHeader(step: 1, icon: .close, label: "Cerrar") { app.finishRating(goHome: false) }
+                Text("¿Dónde estás?").display(40, tracking: -0.035, lineHeight: 1)
+                    .accessibilityAddTraits(.isHeader)
+                searchField
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, Theme.top(56))
 
-                ForEach(Array((places ?? []).enumerated()), id: \.element.key) { index, place in
-                    NavigationLink(value: Route.rate(RateTarget(place: place))) {
-                        CafeRow(
-                            name: place.name,
-                            subtitle: subtitle(place),
-                            rating: nil,
-                            featured: index == 0 && query.isEmpty
-                        )
-                    }
+            MiniMap(user: coordinate, places: nearby ?? [])
+                .frame(height: 120)
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+
+            VStack(alignment: .leading, spacing: 10) {
+                if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
+                if (searching ? results : nearby) == nil && error == nil {
+                    ProgressView("Buscando cafeterías cerca…")
+                        .font(AppFont.text(14)).foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity).padding()
                 }
 
-                Button("¿No está? Agrégala") { adding = true }
-                    .buttonStyle(PrimaryButtonStyle(secondary: true))
-                    .padding(.top, 4)
+                ForEach(Array(places.enumerated()), id: \.element.key) { index, place in
+                    NavigationLink(value: Route.rate(RateTarget(place: place))) {
+                        if index == 0 && !searching {
+                            NearestCard(place: place)
+                        } else {
+                            CafeListRow(
+                                name: place.name,
+                                subtitle: Format.dot(Format.distance(place.distanceM), place.checkinsCount > 0 ? Format.ratings(place.checkinsCount) : "Sé el primero"),
+                                rating: place.ratingAvg,
+                                isNew: place.checkinsCount == 0
+                            )
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Button { adding = true } label: {
+                    HStack(spacing: 8) {
+                        Icon(name: .plus, size: 18, lineWidth: 2.2)
+                        Text("¿No está? Agrégala").font(AppFont.text(15, .semibold))
+                    }
+                    .foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .overlay(Capsule().strokeBorder(Theme.starOff, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
             }
-            .padding(.horizontal, 20).padding(.bottom, 24)
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 32)
         }
+        .scrollDismissesKeyboard(.interactively)
         .screenBackground()
-        .navigationTitle("¿Dónde estás?")
-        .searchable(text: $query, prompt: "Buscar cafetería")
         .task { await loadNearby() }
         .task(id: query) {
+            guard searching else { results = nil; return }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
-            if query.count >= 2 {
-                do { places = try await app.api.search(query, lat: coordinate?.latitude, lng: coordinate?.longitude) } catch { self.error = error.localizedDescription }
-            } else if coordinate != nil {
-                await loadNearby()
+            do {
+                results = try await app.api.search(query, lat: coordinate?.latitude, lng: coordinate?.longitude)
+                error = nil
+            } catch {
+                self.error = error.localizedDescription
             }
         }
         .alert("Agregar cafetería", isPresented: $adding) {
@@ -60,20 +96,31 @@ struct WhereView: View {
         }
     }
 
-    private func subtitle(_ place: Place) -> String {
-        let rating = place.checkinsCount > 0 ? "★ \(Format.rating(place.ratingAvg)) · \(place.checkinsCount) calificaciones" : "Sin calificaciones aún"
-        return [Format.distance(place.distanceM), rating].filter { !$0.isEmpty }.joined(separator: " · ")
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Icon(name: .search, size: 20).foregroundStyle(Theme.muted)
+            TextField("", text: $query, prompt: Text("Buscar cafetería").foregroundStyle(Theme.muted))
+                .font(AppFont.text(16))
+                .foregroundStyle(Theme.ink)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .accessibilityLabel("Buscar cafetería")
+        }
+        .padding(.horizontal, 18)
+        .frame(minHeight: 52)
+        .background(Theme.card, in: Capsule())
+        .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
     }
 
     private func loadNearby() async {
         do {
             let c = try await location.current()
             coordinate = c
-            places = try await app.api.nearby(lat: c.latitude, lng: c.longitude)
+            nearby = try await app.api.nearby(lat: c.latitude, lng: c.longitude)
             error = nil
         } catch {
             self.error = error.localizedDescription
-            places = places ?? []
+            nearby = nearby ?? []
         }
     }
 
@@ -89,86 +136,240 @@ struct WhereView: View {
     }
 }
 
-/// 4 · Estrellas
+/// La cafetería más cercana: tarjeta naranja sólida.
+private struct NearestCard: View {
+    let place: Place
+
+    var body: some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Format.dot("MÁS CERCANA", Format.distance(place.distanceM).uppercased()))
+                    .eyebrow(11, weight: .heavy)
+                Text(place.name).display(24, tracking: -0.02).lineLimit(2)
+                Text(place.checkinsCount > 0 ? "★ \(Format.rating(place.ratingAvg)) · \(Format.ratings(place.checkinsCount))" : "Sé el primero")
+                    .font(AppFont.text(13, .semibold))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Icon(name: .arrow, size: 20, lineWidth: 2.4)
+                .foregroundStyle(Theme.accent)
+                .frame(width: 44, height: 44)
+                .background(Theme.onAccent, in: Circle())
+        }
+        .foregroundStyle(Theme.onAccent)
+        .padding(18)
+        .background(Theme.accent, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .contentShape(Rectangle())
+    }
+}
+
+/// Mini mapa ilustrado: calles, tú al centro y las cafeterías alrededor.
+struct MiniMap: View {
+    let user: CLLocationCoordinate2D?
+    let places: [Place]
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            let sx = w / 350, sy = h / 120
+            let center = CGPoint(x: 175 * sx, y: 62 * sy)
+            ZStack(alignment: .topLeading) {
+                Theme.map
+                Path { p in
+                    for y in [40.0, 92.0] { p.move(to: CGPoint(x: 0, y: y * sy)); p.addLine(to: CGPoint(x: w, y: y * sy)) }
+                    for x in [70.0, 190.0, 290.0] { p.move(to: CGPoint(x: x * sx, y: 0)); p.addLine(to: CGPoint(x: x * sx, y: h)) }
+                    p.move(to: CGPoint(x: 0, y: 120 * sy)); p.addLine(to: CGPoint(x: 140 * sx, y: 0))
+                }
+                .stroke(Theme.mapRoad, lineWidth: 10)
+
+                ForEach(Array(points(center: center, size: geo.size).enumerated()), id: \.offset) { index, point in
+                    Circle().fill(index == 0 ? Theme.star : Theme.ink)
+                        .frame(width: 12, height: 12)
+                        .position(point)
+                }
+
+                Circle().fill(Theme.accent.opacity(0.18)).frame(width: 44, height: 44).position(center)
+                Circle().fill(Theme.accent)
+                    .overlay(Circle().stroke(Theme.bg, lineWidth: 3))
+                    .frame(width: 16, height: 16)
+                    .position(center)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .accessibilityElement()
+        .accessibilityLabel("Mapa con tu ubicación y cafeterías cercanas")
+    }
+
+    /// Proyección equirectangular centrada en el usuario, escalada para que quepan todas.
+    private func points(center: CGPoint, size: CGSize) -> [CGPoint] {
+        guard let user else { return [] }
+        let k = cos(user.latitude * .pi / 180)
+        let offsets = places.prefix(8).map { place in
+            CGPoint(x: (place.lng - user.longitude) * 111_320 * k, y: -(place.lat - user.latitude) * 110_540)
+        }
+        let maxX = offsets.map { abs($0.x) }.max() ?? 1
+        let maxY = offsets.map { abs($0.y) }.max() ?? 1
+        let roomX = min(center.x, size.width - center.x) - 12
+        let roomY = min(center.y, size.height - center.y) - 10
+        let scale = min(roomX / max(maxX, 1), roomY / max(maxY, 1))
+        return offsets.map { o in
+            var d = CGPoint(x: o.x * scale, y: o.y * scale)
+            // Nada encima de tu punto: lo muy cercano se empuja fuera del halo.
+            let r = (d.x * d.x + d.y * d.y).squareRoot()
+            let minR: CGFloat = 30
+            if r < minR { d = r > 0.5 ? CGPoint(x: d.x / r * minR, y: d.y / r * minR) : CGPoint(x: minR * 0.8, y: -minR * 0.6) }
+            return CGPoint(x: center.x + d.x, y: center.y + d.y)
+        }
+    }
+}
+
+/// 4 · Estrellas (paso 2 de 2)
 struct RateView: View {
     @Environment(AppState.self) private var app
+    @Environment(\.dismiss) private var dismiss
     let target: RateTarget
 
     @State private var value: Double = 0
     @State private var drink: String?
-    @State private var extras = false
+    @State private var writing = false
     @State private var note = ""
     @State private var photoItem: PhotosPickerItem?
     @State private var photo: Data?
     @State private var busy = false
     @State private var error: String?
-    @State private var done: CheckinResult?
+    @FocusState private var noteFocused: Bool
 
     private let drinks = ["Americano", "Latte", "Cappuccino", "Cold brew", "Otro"]
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(target.name).font(Theme.display(30))
-                    if let address = target.address { Text(address).font(.footnote).foregroundStyle(Theme.muted) }
+            VStack(alignment: .leading, spacing: 22) {
+                StepHeader(step: 2, icon: .back, label: "Cambiar cafetería") { dismiss() }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Estás en").font(AppFont.text(14)).foregroundStyle(Theme.muted)
+                    Text(target.name).display(34, tracking: -0.03, lineHeight: 1)
+                        .accessibilityAddTraits(.isHeader)
                 }
 
-                VStack(spacing: 12) {
-                    Text("¿Qué tal estuvo?").font(.system(size: 17, weight: .semibold))
-                    StarPicker(value: $value)
-                    Text(value > 0 ? Format.rating(value) : "—").font(Theme.display(28))
-                    Text("Toca o arrastra. Se vale media estrella.").font(.footnote).foregroundStyle(Theme.muted)
-                }
-                .frame(maxWidth: .infinity)
-                .cardStyle()
+                ratingCard
 
                 VStack(alignment: .leading, spacing: 10) {
-                    (Text("¿Qué tomaste? ").fontWeight(.semibold) + Text("(opcional)").foregroundColor(Theme.muted))
-                        .font(.subheadline)
-                    FlowChips(options: drinks, selected: $drink)
-                }
-
-                if extras {
-                    VStack(alignment: .leading, spacing: 12) {
-                        TextField("¿Qué te gustó?", text: $note, axis: .vertical)
-                            .lineLimit(3...6).padding(12)
-                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.field, lineWidth: 1.5))
-                        PhotosPicker(selection: $photoItem, matching: .images) {
-                            Label(photo == nil ? "Agregar foto" : "Foto lista ✓", systemImage: "photo")
+                    (Text("¿Qué tomaste? ").font(AppFont.text(14, .semibold)) + Text("opcional").font(AppFont.text(14)).foregroundColor(Theme.muted))
+                    FlowLayout(spacing: 8) {
+                        ForEach(drinks, id: \.self) { option in
+                            let on = drink == option
+                            Button { drink = on ? nil : option } label: {
+                                Text(option)
+                                    .font(AppFont.text(15, .semibold))
+                                    .foregroundStyle(on ? Theme.onAccent : Theme.ink)
+                                    .padding(.horizontal, 16).frame(minHeight: 44)
+                                    .background(on ? Theme.accent : Theme.card, in: Capsule())
+                                    .overlay(Capsule().stroke(on ? Theme.accent : Theme.line, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
-                } else {
-                    Button("+ Agregar nota o foto") { extras = true }.fontWeight(.semibold)
                 }
 
-                if let error { Text(error).foregroundStyle(.red).font(.footnote) }
+                HStack(spacing: 10) {
+                    PhotosPicker(selection: $photoItem, matching: .images) {
+                        extraLabel(.camera, "Foto", active: photo != nil)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(photo != nil ? "Foto agregada" : "")
+                    Button {
+                        writing.toggle()
+                        noteFocused = writing
+                    } label: {
+                        extraLabel(.pencil, "Nota", active: writing || !note.isEmpty)
+                    }
+                    .buttonStyle(.plain)
+                }
 
-                Button(busy ? "Publicando…" : "Publicar") { Task { await publish() } }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .disabled(value == 0 || busy)
+                if writing {
+                    TextField("¿Qué te gustó?", text: $note, axis: .vertical)
+                        .font(AppFont.text(15))
+                        .lineLimit(3...6)
+                        .focused($noteFocused)
+                        .padding(16)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                }
+
+                if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.top, Theme.top(56))
+            .padding(.bottom, 22)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            Button(busy ? "Publicando…" : "Publicar calificación") { Task { await publish() } }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(value == 0 || busy)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .background(Theme.bg)
         }
         .screenBackground()
-        .navigationBarTitleDisplayMode(.inline)
         .onChange(of: photoItem) { _, item in
             Task {
                 guard let data = try? await item?.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
                 photo = image.resized(maxSide: 1600).jpegData(compressionQuality: 0.8)
             }
         }
-        .navigationDestination(item: $done) { result in
-            DoneView(cafeId: result.checkin.cafe.id, count: result.cafesCount)
+        #if DEBUG
+        .onAppear { if value == 0, let preset = DebugLaunch.presetRating { value = preset; drink = "Latte" } }
+        #endif
+    }
+
+    private var ratingCard: some View {
+        VStack(spacing: 10) {
+            // El número y la palabra aparecen al tocar una estrella; mientras, guardan su lugar.
+            VStack(spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(Format.rating(max(value, 0.5)))
+                        .display(96, tracking: -0.05, lineHeight: 0.9)
+                        .foregroundStyle(Theme.star)
+                    Text("/ 5").font(AppFont.displaySemibold(22)).foregroundStyle(Theme.muted)
+                }
+                Text(Format.ratingWord(value)).display(24, tracking: -0.02)
+            }
+            .opacity(value > 0 ? 1 : 0)
+            .accessibilityHidden(value == 0)
+
+            StarPicker(value: $value)
+                .padding(.top, 6)
+            Text("Toca o arrastra. Se vale media estrella.")
+                .font(AppFont.text(12)).foregroundStyle(Theme.muted)
+                .padding(.top, 4)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 16).padding(.top, 26).padding(.bottom, 22)
+        .cardStyle(radius: 32)
+    }
+
+    private func extraLabel(_ icon: IconName, _ title: String, active: Bool) -> some View {
+        HStack(spacing: 8) {
+            Icon(name: icon, size: 20)
+            Text(title).font(AppFont.text(15, .semibold))
+        }
+        .foregroundStyle(Theme.ink)
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(active ? Theme.accent : Theme.line, lineWidth: 1))
+        .contentShape(Rectangle())
     }
 
     private func publish() async {
         busy = true
         error = nil
         do {
-            done = try await app.api.createCheckin(target: target, rating: value, drink: drink, note: extras ? note : nil, photo: photo)
+            let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+            let result = try await app.api.createCheckin(target: target, rating: value, drink: drink, note: trimmed.isEmpty ? nil : trimmed, photo: photo)
+            app.publishes += 1
+            app.calificarPath.append(Route.done(DoneInfo(result: result)))
         } catch {
             self.error = error.localizedDescription
         }
@@ -176,73 +377,133 @@ struct RateView: View {
     }
 }
 
-/// 5 · Listo
+/// 5 · ¡Listo!
 struct DoneView: View {
     @Environment(AppState.self) private var app
-    let cafeId: Int
-    let count: Int
+    let info: DoneInfo
     @State private var cafe: Cafe?
 
     var body: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 44, weight: .bold)).foregroundStyle(Theme.onAccent)
-                .frame(width: 96, height: 96).background(Theme.accent, in: Circle())
-                .padding(.top, 60)
-            Text("¡Listo!").font(Theme.display(34))
-            (Text("Calificaste tu cafetería número ") + Text("\(count)").bold())
-                .foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: 24) {
+            Text("CALIFICACIÓN PUBLICADA").eyebrow(13, weight: .heavy, tracking: 0.1)
+            Text("¡Listo!").display(88, tracking: -0.05, lineHeight: 0.85)
+                .accessibilityAddTraits(.isHeader)
+            Text("Ya llevas \(Format.cafes(info.count)) en Tijuana.")
+                .font(AppFont.text(20, .semibold)).lineSpacing(20 * 0.15)
+                .frame(maxWidth: 200, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
 
-            if let cafe {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(cafe.name).font(.system(size: 17, weight: .semibold))
-                        Text("Promedio de \(cafe.checkinsCount) calificaciones").font(.footnote).foregroundStyle(Theme.muted)
-                    }
-                    Spacer()
-                    Label(Format.rating(cafe.ratingAvg), systemImage: "star.fill").labelStyle(StarLabelStyle()).font(Theme.display(24))
+            Spacer(minLength: 0)
+
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(cafe?.name ?? info.cafeName).font(AppFont.display(22)).lineLimit(2)
+                    Text(Format.dot("Tu \(Format.rating(info.myRating))", cafe.map { "promedio de \(Format.ratings($0.checkinsCount))" }))
+                        .font(AppFont.text(13)).foregroundStyle(Theme.muted)
                 }
-                .cardStyle()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(Format.rating(cafe?.ratingAvg)).font(AppFont.display(34)).foregroundStyle(Theme.star)
             }
+            .foregroundStyle(Theme.ink)
+            .padding(20)
+            .background(Theme.bg, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
 
-            Spacer()
-
-            VStack(spacing: 12) {
-                NavigationLink("Ver cafetería", value: Route.cafe(cafeId)).buttonStyle(PrimaryButtonStyle())
-                if let cafe {
-                    ShareLink(item: URL(string: "https://spotmybrew.com/cafeterias/\(cafe.id)")!, subject: Text(cafe.name), message: Text("Califiqué \(cafe.name) en SpotMyBrew")) {
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Button("Ver cafetería") { app.finishRating(goHome: false, cafe: info.cafeId) }
+                        .font(AppFont.text(16, .bold))
+                        .foregroundStyle(Theme.ink)
+                        .frame(maxWidth: .infinity, minHeight: 58)
+                        .background(Theme.bg, in: Capsule())
+                        .buttonStyle(.plain)
+                    ShareLink(
+                        item: URL(string: "https://spotmybrew.com/cafeterias/\(info.cafeId)")!,
+                        subject: Text(cafe?.name ?? info.cafeName),
+                        message: Text("Califiqué \(cafe?.name ?? info.cafeName) en SpotMyBrew")
+                    ) {
                         Text("Compartir")
+                            .font(AppFont.text(16, .bold))
+                            .foregroundStyle(Theme.onAccent)
+                            .frame(maxWidth: .infinity, minHeight: 58)
+                            .overlay(Capsule().strokeBorder(Theme.onAccent, lineWidth: 2))
+                            .contentShape(Capsule())
                     }
-                    .buttonStyle(PrimaryButtonStyle(secondary: true))
+                    .buttonStyle(.plain)
                 }
-                Button("Volver al inicio") { app.finishRating(goHome: true) }.fontWeight(.semibold)
+                Button { app.finishRating(goHome: true) } label: {
+                    Text("Volver al inicio").font(AppFont.text(15, .bold)).underline().padding(10)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 24)
             }
         }
-        .padding(.horizontal, 24).padding(.bottom, 24)
-        .background(Theme.bg)
-        .navigationBarBackButtonHidden()
-        .task { cafe = try? await app.api.cafe(cafeId) }
+        .foregroundStyle(Theme.onAccent)
+        .padding(.horizontal, 24)
+        .padding(.top, Theme.top(72))
+        .padding(.bottom, 0)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(alignment: .topTrailing) {
+            stamp
+                .offset(x: 60, y: Theme.top(270))
+        }
+        .background(Theme.accent.ignoresSafeArea())
+        .task { cafe = try? await app.api.cafe(info.cafeId) }
+    }
+
+    /// Sello punteado girado −12° con el número de cafeterías.
+    private var stamp: some View {
+        VStack(spacing: 0) {
+            Text("#\(info.count)").display(96, tracking: -0.05, lineHeight: 0.9)
+            Text(info.count == 1 ? "CAFETERÍA" : "CAFETERÍAS").eyebrow(13, weight: .heavy, tracking: 0.12)
+        }
+        .foregroundStyle(Theme.onAccent)
+        .frame(width: 260, height: 260)
+        .overlay(Circle().strokeBorder(Theme.onAccent, style: StrokeStyle(lineWidth: 3, dash: [9, 6])))
+        .rotationEffect(.degrees(-12))
+        .accessibilityHidden(true)
     }
 }
 
-struct FlowChips: View {
-    let options: [String]
-    @Binding var selected: String?
+/// Acomoda chips en renglones (flex-wrap).
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
 
-    var body: some View {
-        let columns = [GridItem(.adaptive(minimum: 104), spacing: 8)]
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
-            ForEach(options, id: \.self) { option in
-                let on = selected == option
-                Button(option) { selected = on ? nil : option }
-                    .font(.system(size: 15, weight: .medium))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(on ? Theme.onAccent : Theme.ink)
-                    .background(on ? Theme.accent : Theme.card, in: Capsule())
-                    .overlay(Capsule().stroke(on ? Theme.accent : Theme.field, lineWidth: 1.5))
-                    .accessibilityAddTraits(on ? .isSelected : [])
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(width: bounds.width, subviews: subviews) {
+            var x = bounds.minX
+            for index in row.items {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
             }
+            y += row.height + spacing
         }
+    }
+
+    private struct Row { var items: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+
+    private func arrange(width: CGFloat, subviews: Subviews) -> [Row] {
+        var rows: [Row] = [Row()]
+        for (index, view) in subviews.enumerated() {
+            let size = view.sizeThatFits(.unspecified)
+            let extra = rows[rows.count - 1].items.isEmpty ? size.width : size.width + spacing
+            if rows[rows.count - 1].width + extra > width, !rows[rows.count - 1].items.isEmpty {
+                rows.append(Row())
+            }
+            let gap = rows[rows.count - 1].items.isEmpty ? 0 : spacing
+            rows[rows.count - 1].items.append(index)
+            rows[rows.count - 1].width += size.width + gap
+            rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height)
+        }
+        return rows
     }
 }
 
