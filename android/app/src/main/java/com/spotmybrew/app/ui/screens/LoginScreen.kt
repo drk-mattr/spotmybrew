@@ -1,24 +1,37 @@
 package com.spotmybrew.app.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocalCafe
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,17 +39,32 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.ui.Brand
+import com.spotmybrew.app.ui.Inter
 import com.spotmybrew.app.ui.PrimaryButton
+import com.spotmybrew.app.ui.components.AppIcons
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 
 /** 1 · Entrar: email → código de 6 dígitos. */
 @Composable
@@ -59,52 +87,150 @@ fun LoginScreen(session: Session) {
     }
 
     fun verify() = run { session.signedIn(session.client.verify(email.trim(), code)) }
+    fun send() = run {
+        session.client.requestCode(email.trim())
+        sent = true
+    }
 
-    Column(
-        Modifier.fillMaxSize().background(Brand.Bg).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 72.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        Box(Modifier.size(64.dp).background(Brand.Accent, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.LocalCafe, null, tint = Brand.OnAccent, modifier = Modifier.size(34.dp))
-        }
-        Text("SpotMyBrew", style = Brand.display(22).copy(color = Brand.Accent))
-        Text("Califica cada café que te tomas", style = Brand.display(34))
-        Text(
-            if (sent) "Te mandamos un código de 6 dígitos a $email." else "Entra con tu email. Te mandamos un código, sin contraseñas.",
-            color = Brand.Muted, fontSize = 16.sp,
-        )
+    Box(Modifier.fillMaxSize().background(Brand.Bg)) {
+        LatteHero(Modifier.align(Alignment.TopEnd).offset(x = 150.dp, y = (-190).dp))
 
-        if (!sent) {
-            OutlinedTextField(
-                value = email, onValueChange = { email = it }, label = { Text("Tu email") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            OutlinedTextField(
-                value = code,
-                onValueChange = { value ->
-                    code = value.filter(Char::isDigit).take(6)
-                    if (code.length == 6) verify()
-                },
-                label = { Text("Código de 6 dígitos") }, singleLine = true,
-                textStyle = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, letterSpacing = 8.sp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(onClick = { sent = false; code = "" }) { Text("Cambiar email o reenviar código", color = Brand.Accent) }
-        }
+        // Marca arriba y el contenido anclado abajo; si no cabe (teclado abierto), hace scroll.
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+            val viewport = maxHeight
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = viewport),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    Modifier.padding(start = 28.dp, end = 28.dp, top = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(Modifier.size(12.dp).background(Brand.Accent, CircleShape))
+                    Text("SpotMyBrew", style = Brand.display(20, tracking = -0.02, lineHeight = 1.0))
+                }
 
-        ErrorText(error)
+                Column(
+                    Modifier.padding(start = 28.dp, end = 28.dp, top = 48.dp, bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text("Tu próximo café favorito está a la vuelta.", style = Brand.display(52, tracking = -0.035))
+                        Text("Califica cada taza. Descubre lo mejor de Tijuana.", fontSize = 16.sp, lineHeight = 1.5.em, color = Brand.Muted)
+                    }
 
-        PrimaryButton(
-            text = if (busy) "Un momento…" else if (sent) "Entrar" else "Mandarme el código",
-            enabled = !busy && (if (sent) code.length == 6 else email.contains("@")),
-        ) {
-            if (sent) verify() else run {
-                session.client.requestCode(email.trim())
-                sent = true
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Tu email", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
+                            BasicTextField(
+                                value = email,
+                                onValueChange = {
+                                    email = it.trim()
+                                    if (sent) { sent = false; code = "" }
+                                },
+                                singleLine = true,
+                                textStyle = TextStyle(fontFamily = Inter, fontSize = 17.sp, color = Brand.Ink),
+                                cursorBrush = SolidColor(Brand.Accent),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
+                                keyboardActions = KeyboardActions(onSend = { if (email.contains("@")) send() }),
+                                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Tu email" },
+                                decorationBox = { inner ->
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .height(56.dp)
+                                            .background(Brand.Card, RoundedCornerShape(16.dp))
+                                            .border(1.dp, Brand.Line, RoundedCornerShape(16.dp))
+                                            .padding(horizontal = 18.dp),
+                                        contentAlignment = Alignment.CenterStart,
+                                    ) { inner() }
+                                },
+                            )
+                        }
+                        if (sent) {
+                            CodeBoxes(code) { value ->
+                                code = value
+                                if (code.length == 6) verify()
+                            }
+                        }
+                    }
+
+                    if (error != null) ErrorText(error)
+
+                    PrimaryButton(
+                        text = if (busy) "Un momento…" else "Entrar",
+                        enabled = !busy && (if (sent) code.length == 6 else email.contains("@")),
+                        trailingIcon = if (busy) null else AppIcons.Arrow,
+                    ) { if (sent) verify() else send() }
+
+                    Text(
+                        "Sin contraseñas. Te mandamos un código al correo.",
+                        fontSize = 13.sp, color = Brand.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (sent) {
+                        TextButton(onClick = { code = ""; send() }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            Text("¿No te llegó? Reenviar código", color = Brand.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
             }
+        }
+    }
+}
+
+/** 6 cuadros del código; los llenos con borde naranja. */
+@Composable
+private fun CodeBoxes(code: String, onChange: (String) -> Unit) {
+    // Al aparecer, el foco pasa al código para que lo que escribas no caiga en el email.
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    BasicTextField(
+        value = code,
+        onValueChange = { onChange(it.filter(Char::isDigit).take(6)) },
+        singleLine = true,
+        cursorBrush = SolidColor(Color.Transparent),
+        textStyle = TextStyle(color = Color.Transparent),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Código de 6 dígitos" },
+        decorationBox = { _ ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(6) { i ->
+                    val digit = code.getOrNull(i)
+                    val filled = digit != null
+                    val shape = RoundedCornerShape(14.dp)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(56.dp)
+                            .background(Brand.Card, shape)
+                            .border(if (filled) 1.5.dp else 1.dp, if (filled) Brand.Accent else Brand.Line, shape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(digit?.toString() ?: "", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Brand.Ink)
+                    }
+                }
+            }
+        },
+    )
+}
+
+private val heartOuter = PathParser().parsePathString("M100 146C56 116 58 76 82 73c11-1 18 8 18 15 0-7 7-16 18-15 24 3 26 43-18 73z").toPath()
+private val heartInner = PathParser().parsePathString("M100 128c-24-17-23-38-10-40 6 0 10 5 10 9 0-4 4-9 10-9 13 2 14 23-10 40z").toPath()
+
+/** Latte con arte de corazón (placeholder de hero-latte.jpg), 440 dp, saliendo por la esquina. */
+@Composable
+private fun LatteHero(modifier: Modifier = Modifier, size: Dp = 440.dp) {
+    Canvas(modifier.requiredSize(size)) {
+        val k = this.size.minDimension / 200f
+        scale(k, pivot = Offset.Zero) {
+            val c = Offset(100f, 100f)
+            drawCircle(Color(0xFF2A211B), 98f, c)
+            drawCircle(Color(0xFFE9DCCB), 86f, c)
+            drawCircle(Color(0xFF5A2F17), 72f, c)
+            drawCircle(Color(0xFF9A5A2B), 66f, c)
+            drawPath(heartOuter, Color(0xFFF3E3CC))
+            drawPath(heartInner, Color(0xFF9A5A2B))
         }
     }
 }
@@ -118,28 +244,53 @@ fun UsernameScreen(session: Session) {
     var error by remember { mutableStateOf<String?>(null) }
 
     Column(
-        Modifier.fillMaxSize().background(Brand.Bg).padding(28.dp).padding(top = 48.dp),
+        Modifier.fillMaxSize().background(Brand.Bg).windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(28.dp).padding(top = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Text("Elige tu @usuario", style = Brand.display(34))
-        Text("Así te van a encontrar tus amigos.", color = Brand.Muted)
-        OutlinedTextField(
-            value = username,
-            onValueChange = { v -> username = v.lowercase().filter { it in 'a'..'z' || it.isDigit() || it == '_' }.take(20) },
-            placeholder = { Text("tu_usuario") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        )
+        Text("Elige tu @usuario", style = Brand.display(40, tracking = -0.035))
+        Text("Así te van a encontrar tus amigos.", color = Brand.Muted, fontSize = 16.sp)
+        UsernameField(username) { username = it }
         Text("De 3 a 20 letras, números o guion bajo.", color = Brand.Muted, fontSize = 13.sp)
         ErrorText(error)
+        Spacer(Modifier.weight(1f))
         PrimaryButton(if (busy) "Guardando…" else "Listo", enabled = !busy && username.length >= 3) {
             scope.launch {
                 busy = true
-                runCatching {
-                    session.client.call {
-                        session.client.api.updateMe(kotlinx.serialization.json.buildJsonObject { put("username", kotlinx.serialization.json.JsonPrimitive(username)) })
-                    }
-                }.onSuccess { session.signedIn(it) }.onFailure { error = it.message }
+                runCatching { session.client.call { session.client.api.updateMe(buildJsonObject { put("username", JsonPrimitive(username)) }) } }
+                    .onSuccess { session.signedIn(it) }
+                    .onFailure { error = it.message }
                 busy = false
             }
         }
     }
+}
+
+/** Campo de @usuario con el estilo de los inputs de Night Roast. */
+@Composable
+fun UsernameField(value: String, onChange: (String) -> Unit) {
+    BasicTextField(
+        value = value,
+        onValueChange = { v -> onChange(v.lowercase().filter { it in 'a'..'z' || it.isDigit() || it == '_' }.take(20)) },
+        singleLine = true,
+        textStyle = TextStyle(fontFamily = Inter, fontSize = 17.sp, color = Brand.Ink),
+        cursorBrush = SolidColor(Brand.Accent),
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Tu @usuario" },
+        decorationBox = { inner ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .background(Brand.Card, RoundedCornerShape(16.dp))
+                    .border(1.dp, Brand.Line, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("@", fontSize = 17.sp, color = Brand.Muted)
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) Text("tu_usuario", fontSize = 17.sp, color = Brand.Faint)
+                    inner()
+                }
+            }
+        },
+    )
 }
