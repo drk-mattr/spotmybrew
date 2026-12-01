@@ -1,16 +1,20 @@
 import SwiftUI
+import UIKit
 
+// MARK: - Estrellas
+
+/// Estrellas de solo lectura. Piso: 4.6 → 4 encendidas.
 struct StarsView: View {
     let value: Double?
     var size: CGFloat = 18
 
     var body: some View {
-        let full = Int((value ?? 0).rounded())
+        let lit = Format.litStars(value)
         HStack(spacing: 2) {
             ForEach(0..<5, id: \.self) { i in
-                Image(systemName: "star.fill")
-                    .font(.system(size: size))
-                    .foregroundStyle(i < full ? Theme.star : Theme.starOff)
+                StarShape()
+                    .fill(i < lit ? Theme.star : Theme.starOff)
+                    .frame(width: size * 0.9, height: size * 0.9)
             }
         }
         .accessibilityElement()
@@ -18,41 +22,44 @@ struct StarsView: View {
     }
 }
 
-/// 5 estrellas grandes: tocar o arrastrar, con medias estrellas.
+/// 5 estrellas en cuadros de 60×60: tocar o arrastrar, con medias estrellas.
 struct StarPicker: View {
     @Binding var value: Double
-    private let size: CGFloat = 52
+    var box: CGFloat = 60
+    var spacing: CGFloat = 4
 
     var body: some View {
-        GeometryReader { geo in
-            HStack(spacing: 0) {
-                ForEach(1...5, id: \.self) { n in
-                    let fill = max(0, min(1, value - Double(n - 1)))
-                    ZStack(alignment: .leading) {
-                        Image(systemName: "star.fill").foregroundStyle(Theme.starOff)
-                        Image(systemName: "star.fill").foregroundStyle(Theme.star)
+        HStack(spacing: spacing) {
+            ForEach(1...5, id: \.self) { n in
+                let fill = max(0, min(1, value - Double(n - 1)))
+                ZStack {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(fill > 0 ? Theme.starBoxOn : Theme.starBoxOff)
+                    ZStack {
+                        StarShape().fill(Theme.starOff)
+                        StarShape().fill(Theme.star)
                             .mask(alignment: .leading) {
-                                Rectangle().frame(width: size * fill)
+                                GeometryReader { g in Rectangle().frame(width: g.size.width * fill) }
                             }
                     }
-                    .font(.system(size: size - 6))
-                    .frame(width: geo.size.width / 5, height: size)
+                    .frame(width: box * 0.5, height: box * 0.5)
+                }
+                .frame(width: box, height: box)
+            }
+        }
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0).onChanged { g in
+                let width = box * 5 + spacing * 4
+                let raw = g.location.x / width * 5
+                let half = (raw * 2).rounded(.up) / 2
+                let next = min(5, max(0.5, half))
+                if next != value {
+                    value = next
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 }
             }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0).onChanged { g in
-                    let raw = g.location.x / geo.size.width * 5
-                    let half = (raw * 2).rounded(.up) / 2
-                    let next = min(5, max(0.5, half))
-                    if next != value {
-                        value = next
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    }
-                }
-            )
-        }
-        .frame(width: size * 5, height: size)
+        )
         .accessibilityElement()
         .accessibilityLabel("Calificación")
         .accessibilityValue(value > 0 ? "\(Format.rating(value)) de 5" : "Sin calificar")
@@ -66,21 +73,30 @@ struct StarPicker: View {
     }
 }
 
+// MARK: - Avatares
+
 struct AvatarView: View {
+    enum Style { case friend, me }
+
     let name: String?
     let url: URL?
-    var size: CGFloat = 40
+    var size: CGFloat = 34
+    var style: Style = .friend
 
     var body: some View {
         ZStack {
-            Circle().fill(size > 50 ? Theme.accent : Color(red: 0.953, green: 0.851, blue: 0.776))
+            Circle().fill(style == .me ? Theme.accent : Theme.avatarBg)
             if let url {
                 AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
                     .clipShape(Circle())
+            } else if style == .me {
+                Text(Format.initial(name))
+                    .font(AppFont.display(size > 50 ? size * 0.447 : size * 0.41))
+                    .foregroundStyle(Theme.onAccent)
             } else {
                 Text(Format.initials(name))
-                    .font(.system(size: size * 0.36, weight: .bold))
-                    .foregroundStyle(size > 50 ? Theme.onAccent : Color(red: 0.478, green: 0.188, blue: 0.047))
+                    .font(.custom("Inter-Bold", fixedSize: 13))
+                    .foregroundStyle(Theme.avatarInk)
             }
         }
         .frame(width: size, height: size)
@@ -88,114 +104,353 @@ struct AvatarView: View {
     }
 }
 
-struct CheckinCard: View {
-    let checkin: Checkin
-    var showCafe = true
+// MARK: - Controles
+
+/// Toggle en píldora (Amigos/Tijuana, Top Tijuana/Cerca de ti).
+struct PillToggle<Value: Hashable>: View {
+    let options: [(Value, String)]
+    @Binding var selection: Value
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                AvatarView(name: checkin.user.displayName ?? checkin.user.username, url: checkin.user.avatarUrl)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
-                        if let username = checkin.user.username {
-                            NavigationLink(value: Route.user(username)) {
-                                Text("@\(username)").fontWeight(.bold).foregroundStyle(Theme.ink)
-                            }
-                        }
-                        if showCafe {
-                            Text("calificó").foregroundStyle(Theme.ink)
-                            NavigationLink(value: Route.cafe(checkin.cafe.id)) {
-                                Text(checkin.cafe.name).fontWeight(.semibold).foregroundStyle(Theme.accent).lineLimit(1)
-                            }
-                        }
-                    }
-                    .font(.system(size: 15))
-                    Text([Format.timeAgo(checkin.createdAt), checkin.drink].compactMap { $0 }.joined(separator: " · "))
-                        .font(.footnote).foregroundStyle(Theme.muted)
+        HStack(spacing: 4) {
+            ForEach(options, id: \.0) { value, label in
+                let on = value == selection
+                Button {
+                    selection = value
+                } label: {
+                    Text(label)
+                        .font(AppFont.text(15, .semibold))
+                        .foregroundStyle(on ? Theme.onAccent : Theme.muted)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(on ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .contentShape(Rectangle())
                 }
-            }
-            HStack(spacing: 8) {
-                StarsView(value: checkin.rating, size: 18)
-                Text(Format.rating(checkin.rating)).fontWeight(.semibold)
-            }
-            if let url = checkin.photoUrl {
-                AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Theme.tint }
-                    .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 280)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-            }
-            if let note = checkin.note {
-                Text(note).font(.system(size: 15))
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .cardStyle()
+        .padding(4)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 
-struct CafeRow: View {
+/// Botón redondo de 44 con ícono (cerrar, regresar).
+struct CircleIconButton: View {
+    let icon: IconName
+    let label: String
+    var background: Color = Theme.card
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Icon(name: icon, size: 20, lineWidth: 2.2)
+                .foregroundStyle(Theme.ink)
+                .frame(width: 44, height: 44)
+                .background(background, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// Encabezado de los pasos del flujo de calificar: botón · "PASO N DE 2" · hueco.
+struct StepHeader: View {
+    let step: Int
+    let icon: IconName
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        HStack {
+            CircleIconButton(icon: icon, label: label, action: action)
+            Spacer()
+            Text("PASO \(step) DE 2").eyebrow().foregroundStyle(Theme.muted)
+            Spacer()
+            Color.clear.frame(width: 44, height: 44)
+        }
+    }
+}
+
+/// Etiqueta de sección: "LO QUE DICE LA GENTE", "TU HISTORIAL".
+struct SectionLabel: View {
+    let text: String
+    var body: some View {
+        Text(text).eyebrow().foregroundStyle(Theme.muted)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Foto con placeholder #2B1C12 mientras no hay imagen.
+struct PhotoBlock: View {
+    let url: URL?
+
+    var body: some View {
+        Theme.photo
+            .overlay {
+                if let url {
+                    AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                }
+            }
+            .clipped()
+            .accessibilityHidden(true)
+    }
+}
+
+/// Calificación en amarillo (Bricolage 800).
+struct RatingNumber: View {
+    let value: Double?
+    var size: CGFloat = 20
+
+    var body: some View {
+        Text(Format.rating(value))
+            .font(AppFont.display(size))
+            .foregroundStyle(Theme.star)
+            .accessibilityLabel("\(Format.rating(value)) estrellas")
+    }
+}
+
+/// Badge "NUEVA" para cafeterías sin calificaciones.
+struct NewBadge: View {
+    var body: some View {
+        Text("NUEVA")
+            .font(AppFont.text(12, .bold))
+            .foregroundStyle(Theme.onAccent)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(Theme.star, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+/// Fila de cafetería: nombre, metadatos y calificación (o NUEVA).
+struct CafeListRow: View {
     let name: String
     let subtitle: String
     let rating: Double?
-    var rank: Int?
-    var featured = false
+    var isNew = false
+    var ratingSize: CGFloat = 18
 
     var body: some View {
         HStack(spacing: 14) {
-            if let rank {
-                Text("\(rank)").font(Theme.display(22)).foregroundStyle(Theme.accent).frame(width: 28)
-            }
             VStack(alignment: .leading, spacing: 3) {
-                if featured {
-                    Text("MÁS CERCANA").font(.caption.bold()).foregroundStyle(Theme.accent)
+                Text(name).font(AppFont.text(16, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                if !subtitle.isEmpty {
+                    Text(subtitle).font(AppFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
-                Text(name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                Text(subtitle).font(.footnote).foregroundStyle(Theme.muted)
             }
-            Spacer()
-            if let rating {
-                Label(Format.rating(rating), systemImage: "star.fill")
-                    .labelStyle(StarLabelStyle())
-            } else {
-                Image(systemName: "chevron.right").foregroundStyle(Theme.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if isNew {
+                NewBadge()
+            } else if let rating {
+                RatingNumber(value: rating, size: ratingSize)
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 14)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(featured ? Theme.accent : Theme.line, lineWidth: featured ? 2 : 1))
+        .rowStyle()
+        .contentShape(Rectangle())
     }
 }
 
-struct StarLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) {
-            configuration.icon.foregroundStyle(Theme.star)
-            configuration.title.fontWeight(.bold).foregroundStyle(Theme.ink)
+/// Fila del ranking con cuadro de 56 y el número en naranja.
+struct RankRow: View {
+    let rank: Int
+    let name: String
+    let subtitle: String
+    let rating: Double?
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Text("\(rank)")
+                .font(AppFont.display(22))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 56, height: 56)
+                .background(Theme.photo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(AppFont.text(16, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(subtitle).font(AppFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            RatingNumber(value: rating, size: 20)
+        }
+        .padding(.leading, 10).padding(.trailing, 16).padding(.vertical, 10)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Feed
+
+/// Tarjeta del feed: grande con foto o compacta sin foto.
+struct CheckinCard: View {
+    let checkin: Checkin
+
+    var body: some View {
+        if checkin.photoUrl != nil { photoCard } else { compactCard }
+    }
+
+    private var photoCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PhotoBlock(url: checkin.photoUrl)
+                .frame(height: 230)
+                .overlay(alignment: .topLeading) {
+                    HStack(spacing: 6) {
+                        Text("★")
+                        Text(Format.rating(checkin.rating))
+                    }
+                    .font(AppFont.display(16))
+                    .foregroundStyle(Theme.onAccent)
+                    .padding(.horizontal, 14).frame(height: 36)
+                    .background(Theme.accent, in: Capsule())
+                    .padding(16)
+                    .accessibilityLabel("\(Format.rating(checkin.rating)) estrellas")
+                }
+                .overlay(alignment: .bottomLeading) {
+                    if let drink = checkin.drink {
+                        Text(drink)
+                            .font(AppFont.text(13, .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .padding(.horizontal, 12).frame(height: 30)
+                            .background(Theme.bg, in: Capsule())
+                            .padding(16)
+                    }
+                }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    userAvatar(size: 34)
+                    VStack(alignment: .leading, spacing: 1) {
+                        headline(underline: true)
+                        Text(Format.timeAgo(checkin.createdAt)).font(AppFont.text(12)).foregroundStyle(Theme.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if let note = checkin.note {
+                    Text(note).font(AppFont.text(15)).lineSpacing(15 * 0.2).foregroundStyle(Theme.body)
+                }
+            }
+            .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 18)
+        }
+        .cardStyle()
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+    }
+
+    private var compactCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 14) {
+                Icon(name: checkin.drink?.localizedCaseInsensitiveContains("cold") == true ? .glass : .cup, size: 34, lineWidth: 1.8)
+                    .foregroundStyle(Color(hex: 0x9FC3D9))
+                    .frame(width: 64, height: 64)
+                    .background(Color(hex: 0x26313A), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    headline(underline: false)
+                    Text(Format.dot(checkin.drink, Format.timeAgo(checkin.createdAt)))
+                        .font(AppFont.text(13)).foregroundStyle(Theme.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                RatingNumber(value: checkin.rating, size: 22)
+            }
+            if let note = checkin.note {
+                Text(note).font(AppFont.text(15)).lineSpacing(15 * 0.2).foregroundStyle(Theme.body)
+            }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 16)
+        .cardStyle()
+    }
+
+    private func userAvatar(size: CGFloat) -> some View {
+        AvatarView(name: checkin.user.displayName ?? checkin.user.username, url: checkin.user.avatarUrl, size: size)
+    }
+
+    /// "@ana en Tostador Norte": usuario y cafetería son links.
+    private func headline(underline: Bool) -> some View {
+        HStack(spacing: 0) {
+            if let username = checkin.user.username {
+                NavigationLink(value: Route.user(username)) {
+                    Text("@\(username)").font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink)
+                }
+                .buttonStyle(.plain)
+            } else {
+                Text("Alguien").font(AppFont.text(15, .bold))
+            }
+            Text(" en ").font(AppFont.text(15)).foregroundStyle(Theme.ink)
+            NavigationLink(value: Route.cafe(checkin.cafe.id)) {
+                Text(checkin.cafe.name)
+                    .font(AppFont.text(15, .bold))
+                    .foregroundStyle(Theme.ink)
+                    .underline(underline, color: Theme.accent)
+                    .baselineOffset(0)
+                    .lineLimit(1)
+            }
+            .buttonStyle(.plain)
         }
     }
 }
+
+/// Reseña compacta en la pantalla de cafetería.
+struct ReviewRow: View {
+    let checkin: Checkin
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            AvatarView(name: checkin.user.displayName ?? checkin.user.username, url: checkin.user.avatarUrl, size: 36)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 4) {
+                    if let username = checkin.user.username {
+                        NavigationLink(value: Route.user(username)) {
+                            Text("@\(username)").font(AppFont.text(14, .bold)).foregroundStyle(Theme.ink)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Text("★ \(Format.rating(checkin.rating))").font(AppFont.text(14, .bold)).foregroundStyle(Theme.star)
+                    if let drink = checkin.drink {
+                        Text("· \(drink)").font(AppFont.text(14)).foregroundStyle(Theme.muted)
+                    }
+                }
+                if let note = checkin.note {
+                    Text(note).font(AppFont.text(14)).lineSpacing(14 * 0.15).foregroundStyle(Theme.body)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+// MARK: - Navegación
 
 enum Route: Hashable {
     case cafe(Int)
     case user(String)
     case rate(RateTarget)
-    case done(cafeId: Int, count: Int)
+    case done(DoneInfo)
 }
 
 extension View {
-    /// Destinos comunes a todos los NavigationStack.
+    /// Destinos comunes a todos los NavigationStack. Sin barra del sistema: cada pantalla trae su encabezado.
     func appDestinations() -> some View {
         navigationDestination(for: Route.self) { route in
-            switch route {
-            case .cafe(let id): CafeView(cafeId: id)
-            case .user(let username): ProfileView(username: username)
-            case .rate(let target): RateView(target: target)
-            case .done(let cafeId, let count): DoneView(cafeId: cafeId, count: count)
+            Group {
+                switch route {
+                case .cafe(let id): CafeView(cafeId: id)
+                case .user(let username): ProfileView(username: username)
+                case .rate(let target): RateView(target: target)
+                case .done(let info): DoneView(info: info)
+                }
             }
+            .toolbar(.hidden, for: .navigationBar)
         }
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     func screenBackground() -> some View {
-        scrollContentBackground(.hidden).background(Theme.bg)
+        scrollContentBackground(.hidden).background(Theme.bg.ignoresSafeArea())
+    }
+}
+
+/// Con la barra oculta, UIKit apaga el gesto de regresar deslizando. Lo volvemos a prender.
+extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
+    }
+
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        viewControllers.count > 1
     }
 }

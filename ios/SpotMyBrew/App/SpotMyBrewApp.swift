@@ -14,7 +14,7 @@ struct SpotMyBrewApp: App {
     }
 }
 
-enum Tab: Hashable { case inicio, explorar, calificar, perfil }
+enum Tab: Hashable { case inicio, explorar, perfil }
 
 @Observable
 @MainActor
@@ -22,39 +22,85 @@ final class AppState {
     var signedIn: Bool
     var needsUsername = false
     var username: String?
+    var displayName: String?
     var tab: Tab = .inicio
     var inicioPath = NavigationPath()
     var explorarPath = NavigationPath()
-    var calificarPath = NavigationPath()
     var perfilPath = NavigationPath()
 
+    /// Flujo de calificar (pantallas 3–5): pantalla completa, sin barra.
+    var rating = false
+    var calificarPath = NavigationPath()
+    /// Sube cada vez que se publica algo, para que el feed y el perfil se recarguen.
+    var publishes = 0
+
     let api = APIClient.shared
+
+    /// "Hola, {nombre}": el nombre si lo hay, si no el @usuario.
+    var greetingName: String { displayName?.split(separator: " ").first.map(String.init) ?? username ?? "" }
 
     init() {
         signedIn = api.token != nil
         api.onUnauthorized = { [weak self] in self?.signOutLocally() }
+        #if DEBUG
+        DebugLaunch.configure(self)
+        #endif
     }
 
     func signedIn(as me: Me) {
-        username = me.username
-        needsUsername = me.needsUsername
+        apply(me)
         signedIn = true
         tab = .inicio
     }
 
-    /// Después de publicar: vuelve al feed con todas las pilas limpias.
-    func finishRating(goHome: Bool) {
-        inicioPath = NavigationPath()
-        explorarPath = NavigationPath()
+    func apply(_ me: Me) {
+        username = me.username
+        displayName = me.displayName
+        needsUsername = me.needsUsername
+    }
+
+    /// Abre el flujo de calificar; con `target` entra directo a las estrellas.
+    func startRating(_ target: RateTarget? = nil) {
+        var path = NavigationPath()
+        if let target { path.append(Route.rate(target)) }
+        calificarPath = path
+        rating = true
+    }
+
+    /// Cierra el flujo de calificar. Con `cafe` abre esa cafetería en la pestaña actual.
+    func finishRating(goHome: Bool, cafe: Int? = nil) {
+        rating = false
         calificarPath = NavigationPath()
-        perfilPath = NavigationPath()
-        if goHome { tab = .inicio }
+        if goHome {
+            inicioPath = NavigationPath()
+            tab = .inicio
+        }
+        if let cafe { append(Route.cafe(cafe)) }
+    }
+
+    func append(_ route: Route) {
+        switch tab {
+        case .inicio: inicioPath.append(route)
+        case .explorar: explorarPath.append(route)
+        case .perfil: perfilPath.append(route)
+        }
+    }
+
+    /// Tocar la pestaña activa regresa a su raíz.
+    func select(_ next: Tab) {
+        if next == tab {
+            switch next {
+            case .inicio: inicioPath = NavigationPath()
+            case .explorar: explorarPath = NavigationPath()
+            case .perfil: perfilPath = NavigationPath()
+            }
+        }
+        tab = next
     }
 
     func refreshMe() async {
         guard signedIn, let me = try? await api.me() else { return }
-        username = me.username
-        needsUsername = me.needsUsername
+        apply(me)
     }
 
     func logout() async {
@@ -65,7 +111,13 @@ final class AppState {
     private func signOutLocally() {
         signedIn = false
         username = nil
+        displayName = nil
         needsUsername = false
+        rating = false
+        tab = .inicio
+        inicioPath = NavigationPath()
+        explorarPath = NavigationPath()
+        perfilPath = NavigationPath()
     }
 }
 
@@ -82,7 +134,8 @@ struct RootView: View {
                 MainTabs()
             }
         }
-        .task { await app.refreshMe() }
+        .background(Theme.bg.ignoresSafeArea())
+        .task(id: app.signedIn) { await app.refreshMe() }
     }
 }
 
@@ -91,19 +144,74 @@ struct MainTabs: View {
 
     var body: some View {
         @Bindable var app = app
-        TabView(selection: $app.tab) {
-            NavigationStack(path: $app.inicioPath) { FeedView().appDestinations() }
-                .tabItem { Label("Inicio", systemImage: "house") }
-                .tag(Tab.inicio)
-            NavigationStack(path: $app.explorarPath) { ExploreView().appDestinations() }
-                .tabItem { Label("Explorar", systemImage: "safari") }
-                .tag(Tab.explorar)
-            NavigationStack(path: $app.calificarPath) { WhereView().appDestinations() }
-                .tabItem { Label("Calificar", systemImage: "plus.circle.fill") }
-                .tag(Tab.calificar)
-            NavigationStack(path: $app.perfilPath) { ProfileView(username: nil).appDestinations() }
-                .tabItem { Label("Perfil", systemImage: "person") }
-                .tag(Tab.perfil)
+        ZStack {
+            tabStack(.inicio, path: $app.inicioPath) { FeedView() }
+            tabStack(.explorar, path: $app.explorarPath) { ExploreView() }
+            tabStack(.perfil, path: $app.perfilPath) { ProfileView(username: nil) }
         }
+        .overlay(alignment: .bottom) {
+            FloatingNav()
+        }
+        .ignoresSafeArea(.keyboard)
+        .fullScreenCover(isPresented: $app.rating) {
+            NavigationStack(path: $app.calificarPath) {
+                WhereView().appDestinations()
+            }
+            .environment(app)
+            .tint(Theme.accent)
+            .preferredColorScheme(.dark)
+        }
+    }
+
+    /// Las tres pilas viven siempre para no perder el scroll al cambiar de pestaña.
+    private func tabStack<Content: View>(_ tab: Tab, path: Binding<NavigationPath>, @ViewBuilder root: () -> Content) -> some View {
+        let active = app.tab == tab
+        return NavigationStack(path: path) { root().appDestinations() }
+            .opacity(active ? 1 : 0)
+            .allowsHitTesting(active)
+            .accessibilityHidden(!active)
+    }
+}
+
+/// Barra flotante: píldora de 72, a 16 de los lados y 24 del fondo.
+struct FloatingNav: View {
+    @Environment(AppState.self) private var app
+
+    var body: some View {
+        HStack(spacing: 0) {
+            item(.inicio, "Inicio", .home)
+            item(.explorar, "Explorar", .compass)
+            Button { app.startRating() } label: {
+                Icon(name: .plus, size: 26, lineWidth: 2.6)
+                    .foregroundStyle(Theme.onAccent)
+                    .frame(width: 56, height: 56)
+                    .background(Theme.accent, in: Circle())
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Calificar")
+            item(.perfil, "Perfil", .person)
+        }
+        .frame(height: 72)
+        .background(Theme.card, in: Capsule())
+        .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+        .padding(.horizontal, 16)
+        .padding(.bottom, 24)
+        .ignoresSafeArea(edges: .bottom)
+    }
+
+    private func item(_ tab: Tab, _ label: String, _ icon: IconName) -> some View {
+        let on = app.tab == tab
+        return Button { app.select(tab) } label: {
+            VStack(spacing: 3) {
+                Icon(name: icon, size: 24)
+                Text(label).font(.custom(on ? "Inter-Bold" : "Inter-SemiBold", fixedSize: 11))
+            }
+            .foregroundStyle(on ? Theme.accent : Theme.muted)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
