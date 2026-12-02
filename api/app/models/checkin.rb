@@ -36,11 +36,19 @@ class Checkin < ApplicationRecord
       end
     end
 
+    # Una calificación por bebida por lugar cada hora: puedes calificar el latte y luego el té
+    # en el mismo lugar, pero no la misma bebida dos veces seguidas. Sin bebida cuenta como una más.
     def one_per_cafe_per_cooldown
       return unless user && cafe
 
-      if Checkin.where(user: user, cafe: cafe).where("created_at > ?", COOLDOWN.ago).exists?
-        errors.add(:base, "Ya calificaste este lugar hace menos de una hora")
+      mine = Drink.normalize_name(drink.to_s)
+      recent = Checkin.where(user: user, cafe: cafe).where("created_at > ?", COOLDOWN.ago).pluck(:drink)
+      return unless recent.any? { |other| Drink.normalize_name(other.to_s) == mine }
+
+      if mine.empty?
+        errors.add(:base, "Ya calificaste este lugar hace menos de una hora. Elige qué tomaste para calificar otra bebida")
+      else
+        errors.add(:base, "Ya calificaste #{drink.squish} aquí hace menos de una hora")
       end
     end
 

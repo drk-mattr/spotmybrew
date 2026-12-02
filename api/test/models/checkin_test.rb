@@ -29,6 +29,16 @@ class CheckinTest < ActiveSupport::TestCase
     end
   end
 
+  test "en el mismo lugar se puede calificar otra bebida dentro de la hora" do
+    Checkin.create!(user: @user, cafe: @cafe, rating: 4, drink: "Latte de miel y canela")
+
+    assert Checkin.new(user: @user, cafe: @cafe, rating: 5, drink: "Té de limón").valid?
+
+    same = Checkin.new(user: @user, cafe: @cafe, rating: 5, drink: "latte de MIEL y canéla")
+    refute same.valid?
+    assert_includes same.errors[:base].first, "hace menos de una hora"
+  end
+
   test "actualiza contadores de la cafetería y del usuario" do
     Checkin.create!(user: @user, cafe: @cafe, rating: 4)
     @cafe.reload
