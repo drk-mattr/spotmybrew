@@ -21,7 +21,7 @@ export default async function SiteHeader({ onMap = false, query = "" }: { onMap?
           </span>
         </Link>
         <SiteNav loggedIn={Boolean(viewer)} />
-        <form action="/" className="search site-search" role="search">
+        <form action="/buscar" className="search site-search" role="search">
           <Search size={18} />
           <input type="search" name="q" defaultValue={query} placeholder={HOME.searchSite} aria-label={HOME.searchSite} />
         </form>

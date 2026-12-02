@@ -8,8 +8,16 @@ export const CITY = "Tijuana";
 export const HOME = {
   metaTitle: `${BRAND} · ${TAGLINE}`,
   metaDescription: "El mapa de los mejores cafés y cervecerías de Tijuana, calificados por la gente que los visita.",
-  search: "Buscar un lugar",
-  searchSite: "Buscar café o cerveza",
+  search: "Buscar lugar o bebida",
+  searchSite: "Buscar lugar o bebida",
+  groupPlaces: "LUGARES",
+  groupDrinks: "BEBIDAS",
+  seeAll: (q: string) => `Ver todos los resultados de “${q}”`,
+  searching: "Buscando…",
+  drinkAt: (n: number) => (n === 1 ? "1 calificación aquí" : `${n} calificaciones aquí`),
+  drinkUnrated: "Sin calificar todavía",
+  noDrink: (q: string) => `Nadie ha calificado un “${q}” todavía.`,
+  noDrinkCta: "¿Lo encontraste? Califícalo",
   filters: { all: "Todo", coffee: KIND.coffee.label, beer: KIND.beer.label } as Record<"all" | Kind, string>,
   near: "Cerca de mí",
   nearBusy: "Ubicando…",
@@ -17,6 +25,7 @@ export const HOME = {
   myFeed: "Mi feed",
   rankingTitle: "LO MEJOR DE TJ",
   nearTitle: "CERCA DE TI",
+  resultsTitle: "RESULTADOS",
   places: (n: number) => (n === 1 ? "1 lugar" : `${n} lugares`),
   nowTitle: `AHORA EN ${CITY.toUpperCase()}`,
   rankIn: (rank: number) => `#${rank} EN ${CITY.toUpperCase()}`,
@@ -36,4 +45,15 @@ export const HOME = {
   introJoin: "Crear cuenta gratis",
   mapFailed: "El mapa no cargó. La lista sigue aquí.",
   ctaButton: "Crear cuenta",
+};
+
+// Menú de bebidas en la ficha del lugar.
+export const MENU = {
+  title: "BEBIDAS",
+  empty: "Todavía no hay bebidas en el menú. ¿Qué tomaste aquí?",
+  add: "Agregar bebida al menú",
+  addPlaceholder: "Nombre de la bebida",
+  addButton: "Agregar",
+  rate: "Calificar",
+  unrated: "Sin calificar",
 };

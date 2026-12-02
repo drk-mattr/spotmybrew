@@ -90,3 +90,15 @@ export function getPosition(): Promise<{ lat: number; lng: number }> {
     );
   });
 }
+
+// Tu ubicación solo si ya diste permiso antes (nunca muestra el aviso del navegador).
+export async function knownPosition(): Promise<{ lat: number; lng: number } | null> {
+  try {
+    if (!navigator.permissions || !navigator.geolocation) return null;
+    const status = await navigator.permissions.query({ name: "geolocation" });
+    if (status.state !== "granted") return null;
+    return await getPosition();
+  } catch {
+    return null;
+  }
+}

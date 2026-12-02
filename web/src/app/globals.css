@@ -597,3 +597,56 @@ a.kind-chip { text-decoration: none; }
   .profile-body .photo-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .profile-body .photo-grid[data-count="1"] { grid-template-columns: minmax(0, 360px); }
 }
+
+/* Bebidas: búsqueda en el mapa, /buscar, menú del lugar y autocompletar */
+.search-results { display: flex; flex-direction: column; gap: 18px; padding-top: 4px; }
+.group-title { display: block; padding: 4px 12px 8px; font-size: 11.5px; }
+.drink-row { --k: var(--coffee); width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 16px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.drink-row:hover, .drink-row[data-on] { background: var(--card); }
+.drink-row[data-on] { box-shadow: inset 0 0 0 1.5px var(--k); }
+.drink-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.drink-name { font-size: 15.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drink-place { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drink-place .ri-kind svg { color: var(--k); }
+.drink-score { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.drink-rate { font-family: var(--display); font-weight: 800; font-size: 21px; color: var(--star); line-height: 1; }
+.drink-unrated { font-family: var(--display); font-weight: 800; font-size: 21px; color: var(--star-off); line-height: 1; }
+.drink-count { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.no-drink { margin: 0 8px; padding: 16px 18px; border-radius: 20px; background: var(--card); border: 1px dashed var(--star-off); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.no-drink p { margin: 0; font-size: 15px; line-height: 1.4; }
+.see-all { margin: 0 8px; height: 44px; border-radius: 22px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: none; }
+.see-all:hover { color: var(--ink); border-color: var(--accent); }
+.result-group { display: flex; flex-direction: column; gap: 10px; }
+.result-group .no-drink { margin: 0; }
+.drink-card .row-sub { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+.pc-drink { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--k) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--k) 40%, transparent); }
+.pc-drink-name { font-weight: 800; font-size: 15px; }
+.pc-drink-meta { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.pc-drink-meta b { color: var(--star); font-family: var(--display); font-size: 17px; }
+
+.drink-menu { display: flex; flex-direction: column; gap: 10px; }
+.menu-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.menu-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; background: var(--card); }
+.menu-row + .menu-row { border-top: 1px solid var(--line); }
+.menu-row[data-on] { background: color-mix(in srgb, var(--accent) 12%, var(--card)); box-shadow: inset 3px 0 0 var(--accent); }
+.menu-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.menu-name { font-size: 15px; font-weight: 700; }
+.menu-sub { font-size: 12.5px; color: var(--muted); }
+.menu-rate { font-family: var(--display); font-weight: 800; font-size: 18px; color: var(--star); white-space: nowrap; }
+.menu-cta { height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center; }
+.menu-cta:hover { color: var(--ink); border-color: var(--accent); }
+.menu-add { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.menu-add .input { height: 48px; font-size: 15px; }
+.menu-add .head-btn { height: 48px; border: 0; cursor: pointer; }
+.menu-add .head-btn:disabled { opacity: 0.5; }
+.menu-add .error { grid-column: 1 / -1; }
+
+.drink-picker { display: flex; flex-direction: column; gap: 10px; }
+.chip.menu-chip { border-style: dashed; }
+.combo { position: relative; }
+.combo-input { height: 50px; font-size: 15px; }
+.combo-list { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); }
+.combo-list li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; font-size: 14.5px; cursor: pointer; }
+.combo-list li[aria-selected="true"], .combo-list li:hover { background: #2a221c; }
+.combo-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }

@@ -49,6 +49,7 @@ export type Checkin = {
   id: number;
   rating: number;
   drink: string | null;
+  drink_id?: number | null;
   note: string | null;
   photo_url?: string;
   created_at: string;
@@ -68,6 +69,12 @@ export type MapCafe = {
   lng: number;
   rating_avg: number | null;
   checkins_count: number;
-  rank: number;
+  // Posición dentro de su kind; null si el lugar llega por una bebida y aún no tiene calificación.
+  rank: number | null;
   photo_url: string | null;
 };
+
+// Bebida del menú de un lugar (GET /v1/cafes/:id/drinks, /v1/drinks/search).
+export type Drink = { id: number; name: string; category: Kind; rating_avg: number | null; checkins_count: number };
+export type DrinkResult = { drink: Drink; cafe: Cafe };
+export type DrinkSuggestion = { name: string; places_count: number };

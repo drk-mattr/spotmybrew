@@ -3,12 +3,12 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Checkin, MapCafe } from "@/lib/types";
+import type { Cafe, Checkin, Drink, DrinkResult, MapCafe } from "@/lib/types";
 import { KIND, KINDS, kindOf, type Kind } from "@/lib/kinds";
 import { BRAND, HOME, TAGLINE } from "@/lib/copy";
 import { calificaciones, distance, metersBetween, rating, timeAgo } from "@/lib/format";
 import { loginHref, rateHref } from "@/lib/links";
-import { getPosition } from "@/lib/client";
+import { clientApi, getPosition, knownPosition } from "@/lib/client";
 import Avatar from "@/components/Avatar";
 import KindIcon from "@/components/KindIcon";
 import Stars from "@/components/Stars";
@@ -131,8 +131,8 @@ function Recent({ items, className }: { items: Checkin[]; className: string }) {
   );
 }
 
-function PlaceCard({ cafe, viewer, me, onClose }: { cafe: MapCafe; viewer: Viewer; me: Pos | null; onClose: () => void }) {
-  const rate = rateHref(cafe);
+function PlaceCard({ cafe, viewer, me, drink, onClose }: { cafe: MapCafe; viewer: Viewer; me: Pos | null; drink?: Drink | null; onClose: () => void }) {
+  const rate = rateHref(cafe) + (drink ? `&drink=${encodeURIComponent(drink.name)}` : "");
   const d = me ? distance(metersBetween(me, cafe)) : "";
   return (
     <article className="place-card" style={{ ["--k" as string]: KIND[cafe.kind].color }} aria-label={cafe.name}>
@@ -146,7 +146,7 @@ function PlaceCard({ cafe, viewer, me, onClose }: { cafe: MapCafe; viewer: Viewe
             <KindIcon kind={cafe.kind} size={13} width={2.4} />
             {KIND[cafe.kind].label}
           </span>
-          <span className="pc-rank">{HOME.rankIn(cafe.rank)}</span>
+          {cafe.rank != null && <span className="pc-rank">{HOME.rankIn(cafe.rank)}</span>}
         </span>
       </div>
       <div className="pc-body">
@@ -154,6 +154,15 @@ function PlaceCard({ cafe, viewer, me, onClose }: { cafe: MapCafe; viewer: Viewe
           <h2 className="pc-name">{cafe.name}</h2>
           {(cafe.address || d) && <span className="pc-addr">{[cafe.address, d && `a ${d}`].filter(Boolean).join(" · ")}</span>}
         </div>
+        {drink && (
+          <div className="pc-drink">
+            <span className="pc-drink-name">{drink.name}</span>
+            <span className="pc-drink-meta">
+              {drink.rating_avg != null ? <b>★ {rating(drink.rating_avg)}</b> : null}
+              {drink.rating_avg != null ? HOME.drinkAt(drink.checkins_count) : HOME.drinkUnrated}
+            </span>
+          </div>
+        )}
         <div className="pc-score">
           <span className="pc-num">{rating(cafe.rating_avg)}</span>
           <span className="pc-meta">
@@ -162,7 +171,7 @@ function PlaceCard({ cafe, viewer, me, onClose }: { cafe: MapCafe; viewer: Viewe
           </span>
         </div>
         <div className="pc-actions">
-          <Link href={`/cafeterias/${cafe.id}`} className="pc-btn dark">
+          <Link href={`/cafeterias/${cafe.id}${drink ? `?bebida=${encodeURIComponent(drink.name)}` : ""}`} className="pc-btn dark">
             {HOME.see}
           </Link>
           <Link href={viewer ? rate : loginHref(rate)} className="pc-btn">
@@ -173,6 +182,116 @@ function PlaceCard({ cafe, viewer, me, onClose }: { cafe: MapCafe; viewer: Viewe
     </article>
   );
 }
+
+// Resultado de bebida: la bebida con su calificación en ese lugar, y el lugar con tipo y distancia.
+function DrinkRow({ item, me, on, onSelect }: { item: DrinkResult; me: Pos | null; on: boolean; onSelect: (r: DrinkResult) => void }) {
+  const { drink, cafe } = item;
+  const kind = kindOf(cafe.kind);
+  const d = cafe.distance_m != null ? distance(cafe.distance_m) : me ? distance(metersBetween(me, cafe)) : "";
+  return (
+    <li>
+      <button type="button" className="drink-row" data-on={on || undefined} style={{ ["--k" as string]: KIND[kind].color }} onClick={() => onSelect(item)}>
+        <span className="drink-main">
+          <span className="drink-name">{drink.name}</span>
+          <span className="drink-place">
+            <span className="ri-kind">
+              <KindIcon kind={kind} size={12} width={2.4} />
+              {KIND[kind].label}
+            </span>
+            {" · "}
+            {cafe.name}
+            {d && ` · ${d}`}
+          </span>
+        </span>
+        <span className="drink-score">
+          {drink.rating_avg != null ? <span className="drink-rate">{rating(drink.rating_avg)}</span> : <span className="drink-unrated">—</span>}
+          <span className="drink-count">{drink.rating_avg != null ? calificaciones(drink.checkins_count) : HOME.drinkUnrated}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+// Búsqueda en dos grupos: LUGARES (por nombre, en el navegador) y BEBIDAS (API). Fácil de sumar otro grupo.
+function SearchResults({
+  query,
+  places,
+  drinks,
+  loading,
+  viewer,
+  me,
+  selected,
+  hovered,
+  highlight,
+  onSelect,
+  onHover,
+  onDrink,
+}: {
+  query: string;
+  places: Ranked[];
+  drinks: DrinkResult[] | null;
+  loading: boolean;
+  viewer: Viewer;
+  me: Pos | null;
+  selected: number | null;
+  hovered: number | null;
+  highlight: number | null;
+  onSelect: (id: number) => void;
+  onHover: (id: number | null) => void;
+  onDrink: (r: DrinkResult) => void;
+}) {
+  const shownPlaces = places.slice(0, 6);
+  const rate = viewer ? "/calificar" : loginHref("/calificar");
+  return (
+    <div className="search-results">
+      {shownPlaces.length > 0 && (
+        <section aria-label={HOME.groupPlaces}>
+          <span className="eyebrow group-title">{HOME.groupPlaces}</span>
+          <ol className="rank-list">
+            {shownPlaces.map((c) => (
+              <RankItem key={c.id} cafe={c} on={c.id === selected} hover={c.id === hovered} me={me} onSelect={onSelect} onHover={onHover} />
+            ))}
+          </ol>
+        </section>
+      )}
+      <section aria-label={HOME.groupDrinks}>
+        <span className="eyebrow group-title">{HOME.groupDrinks}</span>
+        {drinks == null || (loading && drinks.length === 0) ? (
+          <p className="list-empty">{HOME.searching}</p>
+        ) : drinks.length === 0 ? (
+          <div className="no-drink">
+            <p>{HOME.noDrink(query)}</p>
+            <Link href={rate} className="head-btn">
+              {HOME.noDrinkCta}
+            </Link>
+          </div>
+        ) : (
+          <ol className="rank-list">
+            {drinks.slice(0, 8).map((r) => (
+              <DrinkRow key={r.drink.id} item={r} me={me} on={r.drink.id === highlight} onSelect={onDrink} />
+            ))}
+          </ol>
+        )}
+      </section>
+      <Link href={`/buscar?q=${encodeURIComponent(query)}`} className="see-all">
+        {HOME.seeAll(query)} →
+      </Link>
+    </div>
+  );
+}
+
+const toMapCafe = (c: Cafe): MapCafe => ({
+  id: c.id,
+  kind: kindOf(c.kind),
+  name: c.name,
+  address: c.address,
+  lat: c.lat,
+  lng: c.lng,
+  rating_avg: c.rating_avg,
+  checkins_count: c.checkins_count,
+  rank: null,
+  photo_url: c.photo_url ?? null,
+});
 
 // Pocos lugares (la ciudad apenas empieza): bloque de bienvenida en lugar de espacio vacío.
 function Intro({ viewer }: { viewer: Viewer }) {
@@ -207,6 +326,9 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
   const [locating, setLocating] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [full, setFull] = useState(false);
+  const [drinks, setDrinks] = useState<DrinkResult[] | null>(null);
+  const [drinkLoading, setDrinkLoading] = useState(false);
+  const [highlight, setHighlight] = useState<DrinkResult | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; moved: boolean } | null>(null);
@@ -223,12 +345,50 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
     const found = q ? ranked.filter((c) => fold(c.name).includes(q)) : ranked;
     return me ? [...found].sort((a, b) => metersBetween(me, a) - metersBetween(me, b)) : found;
   }, [ranked, query, me]);
-  const current = visible.find((c) => c.id === selected) ?? null;
+  const searching = fold(query).length >= 2;
+  // Bebidas: se buscan en el API con espera corta; la ubicación solo si ya habías dado permiso.
+  useEffect(() => {
+    const q = query.trim();
+    let alive = true;
+    const t = setTimeout(async () => {
+      if (q.length < 2) return alive && setDrinks(null);
+      setDrinkLoading(true);
+      try {
+        const pos = me ?? (await knownPosition());
+        const qs = new URLSearchParams({ q, ...(filter !== "all" ? { kind: filter } : {}), ...(pos ? { lat: String(pos.lat), lng: String(pos.lng) } : {}) });
+        const res = await clientApi<{ items: DrinkResult[] }>(`/drinks/search?${qs}`);
+        if (alive) setDrinks(res.items);
+      } catch {
+        if (alive) setDrinks([]);
+      } finally {
+        if (alive) setDrinkLoading(false);
+      }
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [query, filter, me]);
+  // Pines: los lugares que coinciden por nombre más los que sirven la bebida buscada.
+  const pins = useMemo(() => {
+    if (!searching || !drinks) return visible;
+    const ids = new Set(visible.map((c) => c.id));
+    const extra = drinks.filter((r) => !ids.has(r.cafe.id) && (ids.add(r.cafe.id), true)).map((r) => cafes.find((c) => c.id === r.cafe.id) ?? toMapCafe(r.cafe));
+    return [...visible, ...extra];
+  }, [visible, drinks, searching, cafes]);
+  const current = pins.find((c) => c.id === selected) ?? null;
+  const highlighted = highlight && current && highlight.cafe.id === current.id ? highlight.drink : null;
+  const pickDrink = useCallback((r: DrinkResult) => {
+    setHighlight(r);
+    setSelected(r.cafe.id);
+    setFull(false);
+  }, []);
   const sparse = cafes.length < 3;
   const recentShown = useMemo(() => recent.filter((c) => filter === "all" || kindOf(c.cafe.kind) === filter).slice(0, 10), [recent, filter]);
 
   const select = useCallback((id: number | null) => {
     setSelected(id);
+    setHighlight(null);
     if (id != null) setFull(false);
   }, []);
 
@@ -286,7 +446,7 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
 
   return (
     <div className="home" data-selected={current ? "" : undefined} data-full={full || undefined} data-sparse={sparse || undefined}>
-      <MapView cafes={visible} selected={current?.id ?? null} hovered={hovered} me={me} onSelect={select} onHover={setHovered} />
+      <MapView cafes={pins} selected={current?.id ?? null} hovered={hovered} me={me} onSelect={select} onHover={setHovered} />
 
       <div className="panel">
         <header className="panel-head">
@@ -326,21 +486,34 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
           <div className="sheet-grab" onPointerDown={grabStart} onPointerMove={grabMove} onPointerUp={grabEnd} onPointerCancel={grabEnd}>
             <span className="grabber" aria-hidden="true" />
             <div className="list-head">
-              <span className="eyebrow">{me ? HOME.nearTitle : HOME.rankingTitle}</span>
-              {visible.length > 0 && <span className="list-count">{HOME.places(visible.length)}</span>}
+              <span className="eyebrow">{searching ? HOME.resultsTitle : me ? HOME.nearTitle : HOME.rankingTitle}</span>
+              {!searching && visible.length > 0 && <span className="list-count">{HOME.places(visible.length)}</span>}
             </div>
           </div>
           <div className="panel-scroll">
-            {visible.length === 0 ? (
-              query ? <p className="list-empty">{HOME.noResults(query)}</p> : null
-            ) : (
+            {searching ? (
+              <SearchResults
+                query={query.trim()}
+                places={visible}
+                drinks={drinks}
+                loading={drinkLoading}
+                viewer={viewer}
+                me={me}
+                selected={current?.id ?? null}
+                hovered={hovered}
+                highlight={highlighted?.id ?? null}
+                onSelect={select}
+                onHover={setHovered}
+                onDrink={pickDrink}
+              />
+            ) : visible.length === 0 ? null : (
               <ol className="rank-list" ref={listRef} data-near={me ? "" : undefined}>
                 {visible.map((c) => (
                   <RankItem key={c.id} cafe={c} on={c.id === current?.id} hover={c.id === hovered} me={me} onSelect={select} onHover={setHovered} />
                 ))}
               </ol>
             )}
-            {sparse && !query ? <Intro viewer={viewer} /> : <p className="rank-note">{HOME.rankingNote}</p>}
+            {searching ? null : sparse ? <Intro viewer={viewer} /> : <p className="rank-note">{HOME.rankingNote}</p>}
             <Recent items={recentShown} className="recent-sheet" />
             {!viewer && !sparse && (
               <div className="join">
@@ -356,7 +529,7 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
 
       <Recent items={recentShown} className="recent-float" />
 
-      {current && <PlaceCard key={current.id} cafe={current} viewer={viewer} me={me} onClose={() => select(null)} />}
+      {current && <PlaceCard key={current.id} cafe={current} viewer={viewer} me={me} drink={highlighted} onClose={() => select(null)} />}
 
       {toast && (
         <div className="toast" role="status">
