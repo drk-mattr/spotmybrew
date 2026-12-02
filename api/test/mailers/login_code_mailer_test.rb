@@ -10,8 +10,10 @@ class LoginCodeMailerTest < ActionMailer::TestCase
 
     html = mail.html_part.body.to_s
     text = mail.text_part.body.to_s
-    %w[0 4 2 7 1 9].each { |digit| assert_includes html, ">#{digit}</td>" }
+    assert_includes html, ">042719</td>"
+    assert_includes html, "/entrar#e=ana%40example.com&amp;c=042719"
     assert_includes html, "The Brew Social Network"
     assert_includes text, "042719"
+    assert_includes text, "/entrar#e=ana%40example.com&c=042719"
   end
 end
