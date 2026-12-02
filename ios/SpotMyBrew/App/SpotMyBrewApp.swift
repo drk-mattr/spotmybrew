@@ -38,6 +38,9 @@ final class AppState {
     var reporting: ReportTarget?
     /// Aviso flotante de un momento ("Gracias. Revisamos…").
     var notice: String?
+    /// Avisos sin leer (badge de la campana).
+    var unreadCount = 0
+    let social = SocialStore()
 
     let api = APIClient.shared
 
@@ -62,6 +65,7 @@ final class AppState {
         username = me.username
         displayName = me.displayName
         needsUsername = me.needsUsername
+        if let unread = me.unreadNotifications { unreadCount = unread }
     }
 
     /// Abre el flujo de calificar; con `target` entra directo a las estrellas.
@@ -127,6 +131,8 @@ final class AppState {
         username = nil
         displayName = nil
         needsUsername = false
+        unreadCount = 0
+        social.reset()
         rating = false
         reporting = nil
         tab = .inicio
@@ -158,6 +164,7 @@ struct RootView: View {
 
 struct MainTabs: View {
     @Environment(AppState.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var app = app
@@ -171,6 +178,11 @@ struct MainTabs: View {
             FloatingNav()
         }
         .ignoresSafeArea(.keyboard)
+        .task(id: scenePhase) {
+            // Al volver a la app consulta de inmediato y luego cada 60 s; en segundo plano no.
+            guard scenePhase == .active else { return }
+            await app.pollUnread()
+        }
         .sheet(item: $app.reporting) { target in
             ReportSheet(target: target)
                 .environment(app)

@@ -24,6 +24,8 @@ enum Theme {
     static let mapRoad = Color(hex: 0x2C241E)
     static let avatarBg = Color(hex: 0xF3D9C6)
     static let avatarInk = Color(hex: 0x5A2F17)
+    /// Corazón de los likes.
+    static let like = Color(hex: 0xFF4D6D)
     /// Acciones destructivas (eliminar cuenta, bloquear).
     static let danger = Color(hex: 0xFF5A4A)
 

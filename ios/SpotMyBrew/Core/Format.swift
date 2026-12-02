@@ -19,6 +19,18 @@ enum Format {
         return formatter.localizedString(for: date, relativeTo: now)
     }
 
+    /// Tiempo corto de los avisos: "ahora", "hace 5 min", "hace 2 h", "hace 3 d", "hace 5 sem".
+    static func shortAgo(_ date: Date, now: Date = .now) -> String {
+        let s = max(0, Int(now.timeIntervalSince(date)))
+        switch s {
+        case ..<60: return "ahora"
+        case ..<3600: return "hace \(s / 60) min"
+        case ..<86_400: return "hace \(s / 3600) h"
+        case ..<(86_400 * 7): return "hace \(s / 86_400) d"
+        default: return "hace \(s / (86_400 * 7)) sem"
+        }
+    }
+
     /// Fecha a nivel día para el historial: "Hoy", "Ayer", "Hace 3 días".
     static func day(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0

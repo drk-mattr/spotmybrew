@@ -450,6 +450,7 @@ enum Route: Hashable {
     case done(DoneInfo)
     case search
     case addPlace
+    case notifications
 }
 
 extension View {
@@ -464,6 +465,7 @@ extension View {
                 case .done(let info): DoneView(info: info)
                 case .search: SearchView()
                 case .addPlace: AddPlaceView()
+                case .notifications: NotificationsView()
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

@@ -179,6 +179,29 @@ final class APIClient {
         try await request(on ? "POST" : "DELETE", "/v1/users/\(username)/follow")
     }
 
+    // MARK: Avisos
+
+    func notifications(before: Int? = nil) async throws -> NotificationsPage {
+        try await request("GET", "/v1/notifications", query: ["before": before.map(String.init)])
+    }
+
+    func unreadCount() async throws -> Int {
+        struct Response: Decodable { let unreadCount: Int }
+        let res: Response = try await request("GET", "/v1/notifications/unread_count")
+        return res.unreadCount
+    }
+
+    /// Marca como leídas (`ids` nil = todas). Regresa cuántas quedan sin leer.
+    func markRead(_ ids: [Int]?) async throws -> Int {
+        struct Response: Decodable { let unreadCount: Int }
+        let res: Response = try await request(Self.markReadCall(ids))
+        return res.unreadCount
+    }
+
+    static func markReadCall(_ ids: [Int]?) -> Call {
+        Call(method: "POST", path: "/v1/notifications/read", json: ids.map { ["ids": $0] })
+    }
+
     /// `photoId` es el signed_id de una foto ya subida con `upload(jpeg:progress:)`.
     func createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photoId: String?) async throws -> CheckinResult {
         var body: [String: Any] = ["rating": rating]

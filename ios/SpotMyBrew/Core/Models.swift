@@ -12,6 +12,10 @@ struct User: Codable, Identifiable, Hashable {
     let following: Bool?
     /// Solo viene con sesión y si no eres tú: si tú lo bloqueaste.
     let blocked: Bool?
+    /// Con sesión: si esa persona te sigue ("Te sigue").
+    var followsYou: Bool? = nil
+    /// En listas de seguidores/siguiendo: cursor de la página.
+    var followId: Int? = nil
 
     var handle: String { username.map { "@\($0)" } ?? "Alguien" }
 }
@@ -65,6 +69,8 @@ struct Me: Codable {
     let displayName: String?
     let needsUsername: Bool
     let followingCount: Int
+    /// Para pintar el badge de la campana sin otra llamada.
+    var unreadNotifications: Int? = nil
 }
 
 /// Un lugar nuestro (cafetería o cervecería). El API lo sigue llamando "cafe".

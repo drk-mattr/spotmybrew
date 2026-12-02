@@ -19,6 +19,11 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: 20) {
                 if username != nil {
                     CircleIconButton(icon: .back, label: "Regresar") { dismiss() }
+                } else {
+                    HStack(spacing: 10) {
+                        Spacer()
+                        BellButton()
+                    }
                 }
                 if let user, user.blocked == true {
                     header(user)

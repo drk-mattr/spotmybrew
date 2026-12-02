@@ -63,6 +63,9 @@ enum DebugLaunch {
         switch screen {
         case "explore": app.tab = .explorar
         case "map": app.tab = .mapa
+        case "notifications":
+            app.tab = .inicio
+            app.inicioPath.append(Route.notifications)
         case "profile": app.tab = .perfil
         case "cafe":
             app.tab = .explorar
@@ -194,6 +197,56 @@ enum MockData {
         return "{\"items\":[\(items.joined(separator: ","))],\"center\":{\"lat\":\(lat),\"lng\":\(lng)},\"radius_m\":\(radius)}"
     }
 
+    // MARK: Personas y avisos
+
+    /// Gente de ejemplo: @usuario, nombre, ¿la sigo?, ¿me sigue?
+    static let people: [(name: String, display: String, following: Bool, followsYou: Bool)] = [
+        ("ana", "Ana Robles", false, true), ("beto", "Beto Garza", true, true), ("luis", "Luis Ochoa", true, false),
+        ("misa", "Misael Pérez", false, true), ("caro", "Carolina Ruiz", true, true), ("pau", "Paulina Soto", false, false),
+        ("dani", "Daniela Vega", false, true), ("sofi", "Sofía Lara", true, false), ("anahi", "Anahí Torres", false, false),
+        ("andres", "Andrés Mena", false, false), ("rafa", "Rafael", false, false),
+    ]
+
+    static func user(_ name: String, followId: Int? = nil) -> String {
+        let p = people.first { $0.name == name } ?? (name, name.capitalized, false, false)
+        let me = name == "rafa"
+        let n = name.unicodeScalars.reduce(0) { $0 + Int($1.value) }
+        return """
+        {"id":\(n),"username":"\(name)","display_name":"\(p.1)","avatar_url":null,"checkins_count":\(n % 40 + 3),"cafes_count":\(n % 17 + 2),
+         "following_count":\(n % 30 + 4),"followers_count":\(n % 50 + 6)\(me ? "" : ",\"following\":\(p.2),\"follows_you\":\(p.3),\"blocked\":false")\(followId.map { ",\"follow_id\":\($0)" } ?? "")}
+        """
+    }
+
+    static var unread = 3
+
+    static var notifications: String {
+        func at(_ minutes: Double) -> String { ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutes * 60)) }
+        func like(_ id: Int, _ who: String, _ minutes: Double, checkin: Int, cafe: Int, drink: String?, photo: Bool, read: Bool) -> String {
+            let c = find(cafe)
+            return """
+            {"id":\(id),"kind":"like","created_at":"\(at(minutes))","read":\(read),"actor":\(user(who)),
+             "subject":{"type":"checkin","id":\(checkin),"cafe":{"id":\(c.id),"name":"\(c.name)","kind":"\(c.kind.rawValue)"},
+             "drink":\(drink.map { "\"\($0)\"" } ?? "null"),"rating":4.5,"photo_url":\(photo ? "\"\(MockPhotos.url(checkin, beer: c.kind == .beer))\"" : "null")}}
+            """
+        }
+        func follow(_ id: Int, _ who: String, _ minutes: Double, read: Bool) -> String {
+            "{\"id\":\(id),\"kind\":\"follow\",\"created_at\":\"\(at(minutes))\",\"read\":\(read),\"actor\":\(user(who)),\"subject\":null}"
+        }
+        let items = [
+            like(50, "ana", 4, checkin: 5, cafe: 2, drink: "Latte", photo: true, read: unread < 1),
+            follow(49, "dani", 22, read: unread < 2),
+            // Un kind que esta versión no conoce: no se muestra.
+            "{\"id\":48,\"kind\":\"checkin_at_your_place\",\"created_at\":\"\(at(30))\",\"read\":false,\"actor\":\(user("pau")),\"subject\":{\"type\":\"cafe\",\"weird\":true}}",
+            like(47, "beto", 95, checkin: 6, cafe: 12, drink: "Pale Ale", photo: true, read: unread < 3),
+            follow(46, "misa", 60 * 5, read: true),
+            like(45, "caro", 60 * 26, checkin: 8, cafe: 3, drink: nil, photo: false, read: true),
+            follow(44, "ana", 60 * 24 * 3, read: true),
+            like(43, "luis", 60 * 24 * 4, checkin: 7, cafe: 1, drink: "Cold brew", photo: true, read: true),
+        ]
+        if UserDefaults.standard.bool(forKey: "emptyNotifications") { return #"{"items":[],"next_before":null,"unread_count":0}"# }
+        return "{\"items\":[\(items.joined(separator: ","))],\"next_before\":null,\"unread_count\":\(unread)}"
+    }
+
     static func find(_ id: Int) -> Spot { spots.first { $0.id == id } ?? spots[1] }
 
     static func cafe(_ id: Int) -> String {
@@ -313,7 +366,14 @@ enum MockData {
             """)
         }
         if p == ["me"] {
-            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24}"#)
+            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24,"unread_notifications":\#(unread)}"#)
+        }
+        if p == ["notifications"] { return (200, notifications) }
+        if p == ["notifications", "unread_count"] { return (200, "{\"unread_count\":\(unread)}") }
+        if method == "POST", p == ["notifications", "read"] {
+            unread = (body["ids"] as? [Int]).map { ids in max(0, unread - ids.filter { [50, 49, 47].contains($0) }.count) } ?? 0
+            if UserDefaults.standard.bool(forKey: "keepUnread") { return (200, "{\"unread_count\":3}") }
+            return (200, "{\"unread_count\":\(unread)}")
         }
         if p == ["feed"] { return (200, feed) }
         if p.first == "places" {
