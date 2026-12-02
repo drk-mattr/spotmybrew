@@ -10,6 +10,8 @@ export type User = {
   following_count: number;
   followers_count: number;
   following?: boolean;
+  // Solo con sesión y en perfiles ajenos: si yo bloqueé a esta persona.
+  blocked?: boolean;
 };
 
 export type Me = User & { email: string; needs_username: boolean; unread_notifications?: number };

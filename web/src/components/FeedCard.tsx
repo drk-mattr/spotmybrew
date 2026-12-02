@@ -5,6 +5,7 @@ import Avatar from "./Avatar";
 import { ColdBrew, Cup } from "./Icons";
 import KindIcon from "./KindIcon";
 import ZoomPhoto from "./ZoomPhoto";
+import CheckinMenu from "./safety/CheckinMenu";
 
 function Who({ checkin }: { checkin: Checkin }) {
   const { user, cafe } = checkin;
@@ -26,7 +27,9 @@ function Who({ checkin }: { checkin: Checkin }) {
 }
 
 // Tarjeta del feed: grande con foto, badge naranja y chip de bebida; compacta si no hay foto.
-export default function FeedCard({ checkin }: { checkin: Checkin }) {
+// `viewerId`: quien ve el feed (para el "⋯" de reportar; no sale en sus propios check-ins).
+export default function FeedCard({ checkin, viewerId }: { checkin: Checkin; viewerId?: number | null }) {
+  const menu = <CheckinMenu checkinId={checkin.id} authorId={checkin.user.id} viewerId={viewerId} />;
   if (!checkin.photo_url) {
     const cold = checkin.drink?.toLowerCase() === "cold brew";
     const beer = checkin.cafe.kind === "beer";
@@ -41,6 +44,7 @@ export default function FeedCard({ checkin }: { checkin: Checkin }) {
             <span className="row-sub">{[checkin.drink, timeAgo(checkin.created_at)].filter(Boolean).join(" · ")}</span>
           </div>
           <span className="post-rate">{rating(checkin.rating)}</span>
+          {menu}
         </div>
         {checkin.note && <p className="post-note">{checkin.note}</p>}
       </article>
@@ -68,6 +72,7 @@ export default function FeedCard({ checkin }: { checkin: Checkin }) {
             <Who checkin={checkin} />
             <span style={{ fontSize: 12, color: "var(--muted)" }}>{timeAgo(checkin.created_at)}</span>
           </div>
+          {menu}
         </div>
         {checkin.note && <p className="post-note">{checkin.note}</p>}
       </div>

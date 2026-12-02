@@ -6,12 +6,29 @@ import EditProfile from "@/components/EditProfile";
 import FollowButton from "@/components/FollowButton";
 import KindIcon from "@/components/KindIcon";
 import PhotoGrid from "@/components/PhotoGrid";
+import CheckinMenu from "@/components/safety/CheckinMenu";
+import ProfileMenu from "@/components/safety/ProfileMenu";
+import { SAFETY } from "@/lib/copy";
 import { loginHref } from "@/lib/links";
 import { KIND, kindOf } from "@/lib/kinds";
 
 // Público: sin sesión, "Seguir" lleva a /entrar y regresa a este perfil.
-export default function Perfil({ user, history, isMe, loggedIn = true }: { user: User; history: Page<Checkin>; isMe: boolean; loggedIn?: boolean }) {
+// Con sesión, en perfiles ajenos sale el "⋯" (reportar / bloquear) y el de cada check-in.
+export default function Perfil({
+  user,
+  history,
+  isMe,
+  loggedIn = true,
+  viewerId,
+}: {
+  user: User;
+  history: Page<Checkin>;
+  isMe: boolean;
+  loggedIn?: boolean;
+  viewerId?: number | null;
+}) {
   const one = user.cafes_count === 1;
+  const blocked = !isMe && Boolean(user.blocked);
 
   return (
     <main className="profile">
@@ -28,7 +45,10 @@ export default function Perfil({ user, history, isMe, loggedIn = true }: { user:
         {isMe ? (
           <EditProfile username={user.username ?? ""} />
         ) : loggedIn ? (
-          <FollowButton username={user.username!} initial={!!user.following} />
+          <>
+            {!blocked && <FollowButton username={user.username!} initial={!!user.following} />}
+            <ProfileMenu username={user.username!} blocked={blocked} />
+          </>
         ) : (
           <Link href={loginHref(`/u/${user.username}`)} className="pill on">
             Seguir
@@ -67,6 +87,12 @@ export default function Perfil({ user, history, isMe, loggedIn = true }: { user:
       </section>
 
       <section className="wrap profile-body">
+      {blocked ? (
+        <p className="muted" role="status" style={{ margin: 0 }}>
+          {SAFETY.blockedNote}
+        </p>
+      ) : (
+      <>
       <PhotoGrid
         title={isMe ? "TUS FOTOS" : "FOTOS"}
         max={10}
@@ -83,8 +109,8 @@ export default function Perfil({ user, history, isMe, loggedIn = true }: { user:
         <div className="history-grid">
           {history.items.map((c) => {
             const kind = kindOf(c.cafe.kind);
-            return (
-              <Link key={c.id} href={`/cafeterias/${c.cafe.id}`} className="row hist-card" style={{ ["--k" as string]: KIND[kind].color }}>
+            const card = (
+              <Link key={c.id} href={`/cafeterias/${c.cafe.id}`} className="row hist-card" style={{ ["--k" as string]: KIND[kind].color, flex: 1, minWidth: 0 }}>
                 <span className="hist-tile">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {c.photo_url ? <img src={c.photo_url} alt="" loading="lazy" /> : <KindIcon kind={kind} size={22} width={2} />}
@@ -96,8 +122,17 @@ export default function Perfil({ user, history, isMe, loggedIn = true }: { user:
                 <span className="row-rate">{rating(c.rating)}</span>
               </Link>
             );
+            if (isMe) return card;
+            return (
+              <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0 }}>
+                {card}
+                <CheckinMenu checkinId={c.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} />
+              </div>
+            );
           })}
         </div>
+      )}
+      </>
       )}
       </section>
     </main>

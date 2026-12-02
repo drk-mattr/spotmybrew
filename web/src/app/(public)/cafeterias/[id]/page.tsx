@@ -4,6 +4,7 @@ import { KIND, kindOf } from "@/lib/kinds";
 import { rating } from "@/lib/format";
 import type { Cafe, Checkin, Drink, Page } from "@/lib/types";
 import Cafeteria from "@/screens/Cafeteria";
+import { getViewer } from "@/lib/viewer";
 
 // Título y vista previa al compartir: "Praga Café · SpotMyBrew", con la calificación y la foto si hay.
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -22,12 +23,13 @@ export default async function CafeteriaPage({ params, searchParams }: { params: 
   const { id } = await params;
   const { bebida } = await searchParams;
   // Sin lat/lng: la distancia la calcula el navegador si ya diste permiso de ubicación.
-  const [cafe, checkins, drinks, token] = await Promise.all([
+  const [cafe, checkins, drinks, token, viewer] = await Promise.all([
     api<Cafe>(`/v1/cafes/${encodeURIComponent(id)}`),
     api<Page<Checkin>>(`/v1/cafes/${encodeURIComponent(id)}/checkins`),
     publicApi<{ items: Drink[] }>(`/v1/cafes/${encodeURIComponent(id)}/drinks`),
     getToken(),
+    getViewer(),
   ]);
 
-  return <Cafeteria cafe={cafe} checkins={checkins} drinks={drinks?.items ?? []} highlight={typeof bebida === "string" ? bebida : undefined} loggedIn={Boolean(token)} />;
+  return <Cafeteria cafe={cafe} checkins={checkins} drinks={drinks?.items ?? []} highlight={typeof bebida === "string" ? bebida : undefined} loggedIn={Boolean(token)} viewerId={viewer?.id} />;
 }

@@ -11,6 +11,7 @@ import Avatar from "@/components/Avatar";
 import Distance from "@/components/Distance";
 import Stars from "@/components/Stars";
 import { Back, Pin } from "@/components/Icons";
+import CheckinMenu from "@/components/safety/CheckinMenu";
 
 // Pública: sin sesión, "Calificar aquí" pasa por /entrar y regresa al flujo.
 export default function Cafeteria({
@@ -19,12 +20,14 @@ export default function Cafeteria({
   drinks = [],
   highlight,
   loggedIn = true,
+  viewerId,
 }: {
   cafe: Cafe;
   checkins: Page<Checkin>;
   drinks?: Drink[];
   highlight?: string;
   loggedIn?: boolean;
+  viewerId?: number | null;
 }) {
   const kind = kindOf(cafe.kind);
   const rate = rateHref({ ...cafe, kind });
@@ -122,6 +125,7 @@ export default function Cafeteria({
                 </span>
                 {c.note && <span className="review-note">{c.note}</span>}
               </div>
+              <CheckinMenu checkinId={c.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} />
             </div>
           ))
         )}

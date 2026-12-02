@@ -22,5 +22,5 @@ export default async function UserPage({ params }: { params: Promise<{ username:
     api<Page<Checkin>>(`/v1/users/${name}/checkins`),
   ]);
 
-  return <Perfil user={user} history={history} isMe={me?.id === user.id} loggedIn={Boolean(me)} />;
+  return <Perfil user={user} history={history} isMe={me?.id === user.id} loggedIn={Boolean(me)} viewerId={me?.id} />;
 }

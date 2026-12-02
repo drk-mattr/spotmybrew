@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { BRAND, HOME, TAGLINE } from "@/lib/copy";
+import Toaster from "@/components/safety/Toaster";
 import "./globals.css";
 
 // Títulos y números: Bricolage Grotesque 800. Cuerpo: Inter 400–700.
@@ -38,6 +39,7 @@ export default function RootLayout({ children, modal }: Readonly<{ children: Rea
       <body>
         {children}
         {modal}
+        <Toaster />
       </body>
     </html>
   );

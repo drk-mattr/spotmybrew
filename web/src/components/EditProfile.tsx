@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { clientApi } from "@/lib/client";
 import type { Me } from "@/lib/types";
+import DeleteAccount from "./safety/DeleteAccount";
+import LegalLinks from "./safety/LegalLinks";
 
-// Píldora "Editar": hoja con cambio de @usuario y "Cerrar sesión".
+// Píldora "Editar": hoja con cambio de @usuario, "Cerrar sesión", eliminar cuenta y links legales.
 export default function EditProfile({ username }: { username: string }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -72,6 +74,10 @@ export default function EditProfile({ username }: { username: string }) {
             Cerrar sesión
           </button>
         </form>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 16 }}>
+          <DeleteAccount />
+          <LegalLinks />
+        </div>
       </dialog>
     </>
   );

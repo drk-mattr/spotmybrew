@@ -51,7 +51,7 @@ export default function Inicio({ me, tab, feed, top = [] }: { me: Me; tab: FeedT
             )}
           </div>
         ) : (
-          feed.items.map((c) => <FeedCard key={c.id} checkin={c} />)
+          feed.items.map((c) => <FeedCard key={c.id} checkin={c} viewerId={me.id} />)
         )}
 
         {feed.next_before && (

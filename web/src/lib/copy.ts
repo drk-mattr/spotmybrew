@@ -81,3 +81,66 @@ export const FRIENDS = {
   emptyHint: "Sigue a gente del feed de la ciudad; cuando te sigan de vuelta, sus calificaciones salen aquí.",
   emptyCta: "Ver lo que pasa en Tijuana",
 };
+
+// Reportar, bloquear y eliminar cuenta.
+export const SAFETY = {
+  checkinMenu: "Más opciones del check-in",
+  profileMenu: (u: string) => `Más opciones para @${u}`,
+  reportCheckin: "Reportar check-in",
+  reportUser: "Reportar usuario",
+  reportCheckinTitle: "Reportar este check-in",
+  reportUserTitle: "Reportar a este usuario",
+  reportLead: "Tu reporte es anónimo para la otra persona. Lo revisamos en menos de 24 horas y quitamos lo que rompa las reglas.",
+  reasonLegend: "Motivo del reporte",
+  reasons: {
+    spam: { label: "Spam", hint: "Publicidad, enlaces o calificaciones falsas" },
+    ofensivo: { label: "Ofensivo", hint: "Insultos, acoso, odio o amenazas" },
+    inapropiado: { label: "Inapropiado", hint: "Contenido sexual, violento o que no tiene que ver con el lugar" },
+    otro: { label: "Otro", hint: "Cuéntanos en los detalles" },
+  },
+  detailsLabel: "Detalles (opcional)",
+  detailsPlaceholder: "¿Qué pasó?",
+  send: "Enviar reporte",
+  sending: "Enviando…",
+  cancel: "Cancelar",
+  reported: "Gracias. Revisamos los reportes en menos de 24 h.",
+  failed: "No se pudo completar. Intenta de nuevo.",
+  block: "Bloquear",
+  blocking: "Bloqueando…",
+  unblock: "Desbloquear",
+  blockTitle: (u: string) => `¿Bloquear a @${u}?`,
+  blockEffects: [
+    "Dejas de ver sus check-ins y sus avisos.",
+    "Dejan de seguirse los dos, y no podrán volver a seguirse mientras siga bloqueado.",
+    "No le avisamos que lo bloqueaste. Puedes desbloquearlo cuando quieras.",
+  ],
+  blockedNote: "Bloqueaste a esta persona. No ves sus check-ins ni sus avisos.",
+  blockedToast: (u: string) => `Bloqueaste a @${u}`,
+  unblockedToast: (u: string) => `Desbloqueaste a @${u}`,
+  dangerZone: "ZONA DE PELIGRO",
+  deleteLead: "Borra tu cuenta y todo lo que has publicado. No se puede deshacer.",
+  deleteAccount: "Eliminar mi cuenta",
+  deleteTitle: "¿Eliminar tu cuenta para siempre?",
+  deleteWhat: "Se borra de inmediato y no se puede recuperar:",
+  deleteItems: [
+    "Tu perfil: @usuario, nombre, foto y correo.",
+    "Todas tus calificaciones, notas y fotos.",
+    "A quién sigues y quién te sigue.",
+    "Tus avisos y tus sesiones en todos tus dispositivos.",
+  ],
+  deleteKeeps: "Los lugares y bebidas que diste de alta se quedan en el mapa, sin tu nombre, y sus promedios se recalculan sin tus calificaciones.",
+  deleteType: (w: string) => `Escribe ${w} para confirmar`,
+  deleteForever: "Eliminar",
+  deleting: "Eliminando…",
+  deletedToast: "Tu cuenta y tus datos se eliminaron. Gracias por haber sido parte.",
+};
+
+// Páginas legales y de soporte.
+export const LEGAL = {
+  navLabel: "Legal y ayuda",
+  privacy: "Privacidad",
+  terms: "Términos",
+  support: "Soporte",
+  email: "hola@spotmybrew.com",
+  updated: "1 de diciembre de 2026",
+};
