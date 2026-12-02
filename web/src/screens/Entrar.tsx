@@ -44,13 +44,17 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
       requestAnimationFrame(() => boxes.current[0]?.focus());
     });
 
+  // Al flujo de calificar se llega con carga completa: una navegación suave a /calificar se abre como
+  // modal (ruta interceptada) y quedaría encima de esta pantalla.
+  const goNext = () => (next.startsWith("/calificar") ? window.location.replace(next) : router.replace(next));
+
   const verify = (value: string, forEmail: string = email) =>
     run(async () => {
       const res = await fetch("/api/session", { method: "POST", body: JSON.stringify({ email: forEmail, code: value }) });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Código incorrecto");
       if ((body.user as Me).needs_username) setStep("username");
-      else router.replace(next);
+      else goNext();
     });
 
   // Link del correo: /entrar#e=<email>&c=<código>. El fragmento nunca llega al servidor;
@@ -75,7 +79,7 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
   const saveUsername = () =>
     run(async () => {
       await clientApi("/me", { method: "PATCH", body: JSON.stringify({ username }) });
-      router.replace(next);
+      goNext();
     });
 
   function typeDigits(index: number, raw: string) {
