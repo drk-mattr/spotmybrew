@@ -104,6 +104,9 @@ data class Checkin(
     val createdAt: String,
     val user: CheckinUser,
     val cafe: CheckinCafe,
+    val likesCount: Int = 0,
+    /** Si yo le di like (solo con sesión). */
+    val liked: Boolean? = null,
 )
 
 @Serializable
@@ -163,6 +166,10 @@ data class RateTarget(val name: String, val address: String?, val cafeId: Int?, 
 
 fun Place.toTarget() = RateTarget(name, address, id, placeId, kind)
 fun Cafe.toTarget() = RateTarget(name, address, id, placeId, kind)
+
+/** Respuesta de POST/DELETE /v1/checkins/:id/like. */
+@Serializable
+data class LikeResult(val liked: Boolean, val likesCount: Int)
 
 /** Lo que originó un aviso de like: el check-in, su lugar y bebida. */
 @Serializable

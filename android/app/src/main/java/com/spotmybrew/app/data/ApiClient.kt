@@ -71,6 +71,9 @@ interface SpotMyBrewApi {
     @GET("v1/users/{username}/following") suspend fun followingList(@Path("username") username: String, @Query("q") q: String?, @Query("before") before: Int?): Page<User>
     /** Quita a esa persona de MIS seguidores. */
     @DELETE("v1/users/{username}/follower") suspend fun removeFollower(@Path("username") username: String): retrofit2.Response<Unit>
+    @POST("v1/checkins/{id}/like") suspend fun like(@Path("id") id: Int): LikeResult
+    @DELETE("v1/checkins/{id}/like") suspend fun unlike(@Path("id") id: Int): LikeResult
+    @GET("v1/checkins/{id}/likes") suspend fun likes(@Path("id") id: Int, @Query("before") before: Int?): Page<User>
     @GET("v1/notifications") suspend fun notifications(@Query("before") before: Int?): NotificationsPage
     @GET("v1/notifications/unread_count") suspend fun unreadCount(): UnreadCount
     /** Sin `ids` marca todas. */

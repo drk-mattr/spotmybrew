@@ -26,6 +26,7 @@ import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.BellButton
 import com.spotmybrew.app.ui.components.RoundIconButton
 import com.spotmybrew.app.ui.components.CheckinMenu
+import com.spotmybrew.app.ui.components.LikeButton
 import com.spotmybrew.app.ui.components.ConfirmDialog
 import com.spotmybrew.app.ui.components.MenuAction
 import com.spotmybrew.app.ui.components.OverflowMenu
@@ -169,7 +170,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
             PhotoGrid(
                 if (isMe) "Tus fotos" else "Fotos",
                 history.filter { it.photoUrl != null }.map { c ->
-                    PhotoItem(url = c.photoUrl!!, description = "foto en ${c.cafe.name}", caption = "${c.cafe.name} · ★ ${Format.rating(c.rating)}")
+                    PhotoItem(url = c.photoUrl!!, description = "foto en ${c.cafe.name}", caption = "${c.cafe.name} · ★ ${Format.rating(c.rating)}", checkin = c)
                 },
                 max = 9,
             )
@@ -186,12 +187,11 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                         rating = c.rating,
                         kind = c.cafe.kind,
                         ratingSize = 20,
-                        trailing = if (isMe) null else {
-                            {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RatingNumber(c.rating, 20)
-                                    CheckinMenu(session, c)
-                                }
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                LikeButton(session, c, nav::likes, reserveCount = true)
+                                RatingNumber(c.rating, 20)
+                                if (!isMe) CheckinMenu(session, c)
                             }
                         },
                     ) { nav.cafe(c.cafe.id) }

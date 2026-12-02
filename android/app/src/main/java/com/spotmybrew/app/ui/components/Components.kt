@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -330,12 +331,18 @@ private fun Modifier.accentUnderline(): Modifier = drawBehind {
  * Sin foto: versión compacta con miniatura de 64 dp y la calificación a la derecha.
  */
 @Composable
-fun CheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit, menu: (@Composable () -> Unit)? = null) {
-    if (checkin.photoUrl != null) PhotoCheckinCard(checkin, onUser, onCafe, menu) else CompactCheckinCard(checkin, onUser, onCafe, menu)
+fun CheckinCard(
+    checkin: Checkin,
+    onUser: (String) -> Unit,
+    onCafe: (Int) -> Unit,
+    likes: (@Composable () -> Unit)? = null,
+    menu: (@Composable () -> Unit)? = null,
+) {
+    if (checkin.photoUrl != null) PhotoCheckinCard(checkin, onUser, onCafe, likes, menu) else CompactCheckinCard(checkin, onUser, onCafe, likes, menu)
 }
 
 @Composable
-private fun PhotoCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit, menu: (@Composable () -> Unit)?) {
+private fun PhotoCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit, likes: (@Composable () -> Unit)?, menu: (@Composable () -> Unit)?) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brand.Card)) {
         Box(Modifier.fillMaxWidth().height(230.dp).background(Brand.Tint)) {
             AsyncImage(
@@ -379,12 +386,13 @@ private fun PhotoCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe:
                 menu?.invoke()
             }
             checkin.note?.let { Text(it, fontSize = 15.sp, lineHeight = 1.45.em, color = Brand.InkSoft) }
+            likes?.let { Box(Modifier.offset(x = (-9).dp, y = (-6).dp).height(32.dp)) { it() } }
         }
     }
 }
 
 @Composable
-private fun CompactCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit, menu: (@Composable () -> Unit)?) {
+private fun CompactCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit, likes: (@Composable () -> Unit)?, menu: (@Composable () -> Unit)?) {
     Row(
         Modifier.card(padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)),
         verticalAlignment = Alignment.CenterVertically,
@@ -398,6 +406,7 @@ private fun CompactCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCaf
                 fontSize = 13.sp, color = Brand.Muted,
             )
             checkin.note?.let { Text(it, fontSize = 14.sp, lineHeight = 1.4.em, color = Brand.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            likes?.let { Box(Modifier.offset(x = (-9).dp, y = (-4).dp).height(36.dp)) { it() } }
         }
         RatingNumber(checkin.rating, 22)
         menu?.invoke()
@@ -423,7 +432,7 @@ private fun DrinkThumb(kind: Kind, drink: String?) {
 
 /** Comentario compacto en la cafetería: "@ana ★ 4.5 · Latte" y la nota. */
 @Composable
-fun ReviewRow(checkin: Checkin, onUser: (String) -> Unit, menu: (@Composable () -> Unit)? = null) {
+fun ReviewRow(checkin: Checkin, onUser: (String) -> Unit, likes: (@Composable () -> Unit)? = null, menu: (@Composable () -> Unit)? = null) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
         Box(Modifier.clickable(enabled = checkin.user.username != null) { checkin.user.username?.let(onUser) }) {
             Avatar(checkin.user.displayName ?: checkin.user.username, checkin.user.avatarUrl, size = 36.dp)
@@ -439,6 +448,7 @@ fun ReviewRow(checkin: Checkin, onUser: (String) -> Unit, menu: (@Composable () 
                 fontSize = 14.sp,
             )
             checkin.note?.let { Text(it, fontSize = 14.sp, lineHeight = 1.4.em, color = Brand.InkSoft) }
+            likes?.let { Box(Modifier.offset(x = (-9).dp).height(36.dp)) { it() } }
         }
         menu?.invoke()
     }

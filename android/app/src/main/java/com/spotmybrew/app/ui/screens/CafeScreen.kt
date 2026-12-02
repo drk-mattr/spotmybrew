@@ -59,6 +59,7 @@ import com.spotmybrew.app.ui.components.PhotoItem
 import com.spotmybrew.app.ui.components.RatingNumber
 import com.spotmybrew.app.ui.components.ReviewRow
 import com.spotmybrew.app.ui.components.CheckinMenu
+import com.spotmybrew.app.ui.components.LikeButton
 import com.spotmybrew.app.ui.components.RoundIconButton
 import com.spotmybrew.app.ui.components.SectionLabel
 import com.spotmybrew.app.ui.components.Stars
@@ -183,6 +184,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                             url = ck.photoUrl!!,
                             description = "foto de $who en ${c.name}",
                             caption = listOfNotNull(who, "★ ${Format.rating(ck.rating)}", ck.drink).joinToString(" · "),
+                            checkin = ck,
                         )
                     },
                     modifier = Modifier.padding(top = 4.dp),
@@ -200,7 +202,9 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                 }
                 SectionLabel("Lo que dice la gente", Modifier.padding(top = 4.dp))
                 if (checkins.isEmpty()) MutedText("Nadie lo ha calificado todavía.")
-                checkins.forEach { ck -> ReviewRow(ck, onUser = nav::user) { CheckinMenu(session, ck) } }
+                checkins.forEach { ck ->
+                    ReviewRow(ck, onUser = nav::user, likes = { LikeButton(session, ck, nav::likes) }) { CheckinMenu(session, ck) }
+                }
             }
         }
 

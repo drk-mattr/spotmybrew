@@ -47,7 +47,7 @@ import coil.compose.AsyncImage
 import com.spotmybrew.app.ui.Brand
 
 /** Una foto de la cuadrícula: la imagen, a qué se refiere (lector de pantalla) y el pie del visor. */
-data class PhotoItem(val url: String, val description: String, val caption: String)
+data class PhotoItem(val url: String, val description: String, val caption: String, val checkin: com.spotmybrew.app.data.Checkin? = null)
 
 /**
  * "FOTOS" con contador y cuadrícula de 3 columnas (cuadros de 14 dp de radio). Si hay más de `max`,
@@ -97,7 +97,7 @@ val LocalPhotoViewer = staticCompositionLocalOf<(List<PhotoItem>, Int) -> Unit> 
 
 /** Visor a pantalla completa: deslizar entre fotos, doble toque para acercar, pie con quién y dónde. */
 @Composable
-fun PhotoViewer(photos: List<PhotoItem>, start: Int, onClose: () -> Unit) {
+fun PhotoViewer(photos: List<PhotoItem>, start: Int, onClose: () -> Unit, footer: (@Composable (PhotoItem) -> Unit)? = null) {
     BackHandler(onBack = onClose)
     val pager = rememberPagerState(initialPage = start) { photos.size }
     Column(
@@ -117,11 +117,17 @@ fun PhotoViewer(photos: List<PhotoItem>, start: Int, onClose: () -> Unit) {
         HorizontalPager(pager, modifier = Modifier.fillMaxWidth().weight(1f), key = { photos[it].url + it }) { page ->
             ZoomableImage(photos[page])
         }
-        Text(
-            photos[pager.currentPage].caption,
-            fontSize = 15.sp, lineHeight = 1.4.em, color = Brand.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
-        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                photos[pager.currentPage].caption,
+                fontSize = 15.sp, lineHeight = 1.4.em, color = Brand.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            footer?.invoke(photos[pager.currentPage])
+        }
     }
 }
 
