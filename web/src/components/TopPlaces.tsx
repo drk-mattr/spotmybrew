@@ -7,16 +7,16 @@ import KindIcon from "./KindIcon";
 import MiniMap from "./MiniMap";
 
 // Tarjeta lateral: mapa chico + los mejores lugares de la ciudad (feed y perfil en escritorio).
-export default function TopPlaces({ items }: { items: MapCafe[] }) {
+export default function TopPlaces({ items, area }: { items: MapCafe[]; area?: string | null }) {
   if (items.length === 0) return null;
   return (
-    <section className="side-card" aria-label={HOME.rankingTitle}>
+    <section className="side-card" aria-label={HOME.rankingTitle(area)}>
       <Link href="/" className="side-map" aria-label="Ver el mapa completo">
         <MiniMap points={items} />
         <span className="side-map-cta">Ver mapa</span>
       </Link>
       <div className="side-list">
-        <span className="eyebrow">{HOME.rankingTitle}</span>
+        <span className="eyebrow">{HOME.rankingTitle(area)}</span>
         {items.map((c, i) => (
           <Link key={c.id} href={`/cafeterias/${c.id}`} className="side-row" style={{ ["--k" as string]: KIND[c.kind].color }}>
             <span className="side-num">{i + 1}</span>

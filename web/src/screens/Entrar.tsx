@@ -113,7 +113,7 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
       </div>
       <div className="entrar-art-copy">
         <span className="entrar-art-tag">THE BREW SOCIAL NETWORK</span>
-        <span className="entrar-art-title">El mapa de lo que se toma en Tijuana.</span>
+        <span className="entrar-art-title">El mapa de lo que se toma cerca de ti.</span>
         <span className="entrar-art-cards">
           <span className="entrar-chip" style={{ ["--k" as string]: "var(--coffee)" }}>
             <KindIcon kind="coffee" size={16} /> Café <b>★ 4.8</b>
@@ -144,7 +144,7 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
           <h1 className="h1" style={{ fontSize: 52, lineHeight: 0.95 }}>
             Tu próximo lugar favorito está a la vuelta.
           </h1>
-          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "var(--muted)" }}>Califica cada café y cada cerveza. Descubre lo mejor de Tijuana.</p>
+          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "var(--muted)" }}>Califica cada café y cada cerveza. Descubre lo mejor cerca de ti.</p>
         </div>
 
         <form

@@ -4,10 +4,10 @@ import FeedCard from "@/components/FeedCard";
 import TopPlaces from "@/components/TopPlaces";
 import { FRIENDS } from "@/lib/copy";
 
-export type FeedTab = "amigos" | "tijuana";
+export type FeedTab = "amigos" | "cerca";
 
 // Feed: columna central y, en escritorio, barra lateral con lo mejor de la ciudad y un mapa chico.
-export default function Inicio({ me, tab, feed, top = [] }: { me: Me; tab: FeedTab; feed: Page<Checkin>; top?: MapCafe[] }) {
+export default function Inicio({ me, tab, feed, top = [], area }: { me: Me; tab: FeedTab; feed: Page<Checkin>; top?: MapCafe[]; area?: string | null }) {
   const name = me.display_name || me.username;
 
   return (
@@ -24,8 +24,8 @@ export default function Inicio({ me, tab, feed, top = [] }: { me: Me; tab: FeedT
           <Link href="/inicio?tab=amigos" aria-current={tab === "amigos" ? "page" : undefined}>
             Amigos
           </Link>
-          <Link href="/inicio?tab=tijuana" aria-current={tab === "tijuana" ? "page" : undefined}>
-            Tijuana
+          <Link href="/inicio?tab=cerca" aria-current={tab === "cerca" ? "page" : undefined}>
+            Cerca
           </Link>
         </nav>
       </div>
@@ -37,7 +37,7 @@ export default function Inicio({ me, tab, feed, top = [] }: { me: Me; tab: FeedT
               <>
                 <p className="friends-empty-title">{FRIENDS.empty}</p>
                 <p>{FRIENDS.emptyHint}</p>
-                <Link href="/inicio?tab=tijuana" className="pill on">
+                <Link href="/inicio?tab=cerca" className="pill on">
                   {FRIENDS.emptyCta}
                 </Link>
               </>
@@ -62,7 +62,7 @@ export default function Inicio({ me, tab, feed, top = [] }: { me: Me; tab: FeedT
       </div>
     </main>
     <aside className="col-side">
-      <TopPlaces items={top} />
+      <TopPlaces items={top} area={area} />
       <Link href="/calificar" className="side-cta">
         <span className="d">¿Dónde estás?</span>
         <span>Califica lo que te tomaste en 4 taps.</span>

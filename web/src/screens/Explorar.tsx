@@ -17,16 +17,16 @@ function Sub({ cafe }: { cafe: Cafe }) {
 }
 
 // Toggle Top/Cerca y debajo los chips de tipo. El ranking siempre es por tipo (café o cerveza).
-export function Tabs({ tab, kind = "coffee" }: { tab: ExplorarTab; kind?: Kind }) {
+export function Tabs({ tab, kind = "coffee", area }: { tab: ExplorarTab; kind?: Kind; area?: string | null }) {
   const href = (t: ExplorarTab, k: Kind) => `/explorar?tab=${t}&kind=${k}`;
   return (
     <div className="page">
       <h1 className="h1" style={{ fontSize: 40 }}>
-        Lo mejor de TJ
+        {area ? `Lo mejor de ${area}` : "Lo mejor cerca de ti"}
       </h1>
       <nav className="pills" aria-label="Explorar">
         <Link href={href("top", kind)} aria-current={tab === "top" ? "page" : undefined}>
-          Top Tijuana
+          {area ? `Top ${area}` : "Top"}
         </Link>
         <Link href={href("cerca", kind)} aria-current={tab === "cerca" ? "page" : undefined}>
           Cerca de ti

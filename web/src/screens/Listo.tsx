@@ -41,7 +41,7 @@ export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count:
       </h1>
       {count != null && (
         <p style={{ margin: 0, fontSize: 20, lineHeight: 1.35, fontWeight: 600, maxWidth: 200, position: "relative" }}>
-          Ya llevas {plural(count, "lugar", "lugares")} en Tijuana.
+          Ya llevas {plural(count, "lugar", "lugares")}.
         </p>
       )}
 

@@ -1,6 +1,7 @@
 "use client";
 
 import SparkMD5 from "spark-md5";
+import { LOC_COOKIE, parseLoc, roundLoc, type Loc } from "@/lib/loc";
 
 // Llamadas desde el navegador. Pasan por /api/v1 (route handler) que agrega el token de la cookie httpOnly.
 export async function clientApi<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -84,7 +85,11 @@ export function getPosition(): Promise<{ lat: number; lng: number }> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error("Tu navegador no comparte ubicación"));
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      (p) => {
+        const pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+        saveLoc(pos);
+        resolve(pos);
+      },
       () => reject(new Error("Activa la ubicación para ver lugares cerca")),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
@@ -102,3 +107,17 @@ export async function knownPosition(): Promise<{ lat: number; lng: number } | nu
     return null;
   }
 }
+
+export function readLoc(): Loc | null {
+  if (typeof document === "undefined") return null;
+  return parseLoc(document.cookie.split("; ").find((c) => c.startsWith(`${LOC_COOKIE}=`))?.slice(LOC_COOKIE.length + 1));
+}
+
+// Guarda la ubicación redondeada para que el servidor pinte "cerca de ti".
+export function saveLoc(p: Loc) {
+  const r = roundLoc(p);
+  document.cookie = `${LOC_COOKIE}=${r.lat},${r.lng}; path=/; max-age=${60 * 60 * 24 * 30}; samesite=lax`;
+}
+
+// Si la ubicación nueva está a más de ~1.5 km de la que tenía guardada (o no había).
+export const movedFrom = (prev: Loc | null, p: Loc) => !prev || Math.abs(prev.lat - p.lat) > 0.015 || Math.abs(prev.lng - p.lng) > 0.015;
