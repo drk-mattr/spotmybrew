@@ -52,14 +52,17 @@ export function pinElement(cafe: Pick<MapCafe, "kind" | "name" | "rating_avg">) 
   el.className = "pin";
   el.dataset.kind = cafe.kind;
   el.style.setProperty("--k", KIND[cafe.kind].color);
-  el.setAttribute("aria-label", `${cafe.name}, ${rating(cafe.rating_avg)} estrellas`);
+  const unrated = cafe.rating_avg == null;
+  if (unrated) el.dataset.unrated = "";
+  el.setAttribute("aria-label", unrated ? `${cafe.name}, sin calificar` : `${cafe.name}, ${rating(cafe.rating_avg)} estrellas`);
   const dot = document.createElement("span");
   dot.className = "pin-dot";
   dot.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[cafe.kind]}</svg>`;
   const num = document.createElement("span");
   num.className = "pin-num";
-  num.textContent = rating(cafe.rating_avg);
-  el.append(dot, num);
+  num.textContent = unrated ? "" : rating(cafe.rating_avg);
+  el.append(dot);
+  if (!unrated) el.append(num);
   return el;
 }
 

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { api, getToken } from "@/lib/api";
-import type { Cafe } from "@/lib/types";
+import type { TopResult } from "@/lib/types";
+import { getLoc, locQuery } from "@/lib/location";
+import { DEFAULT_AREA } from "@/lib/loc";
 import { KIND, parseKind } from "@/lib/kinds";
 import { Tabs, TopList } from "@/screens/Explorar";
 import MiniMap from "@/components/MiniMap";
 import Cerca from "./Cerca";
 
-export const metadata: Metadata = { title: "Lo mejor de Tijuana", description: "El ranking de cafés y cervecerías de Tijuana según la gente que los visita." };
+export const metadata: Metadata = { title: "Lo mejor cerca de ti", description: "El ranking de cafés y cervecerías cerca de ti según la gente que los visita." };
 
 // Pública: el ranking y "Cerca de ti" se ven sin cuenta. Calificar y seguir piden entrar.
 export default async function ExplorarPage({ searchParams }: { searchParams: Promise<{ tab?: string; kind?: string }> }) {
@@ -14,14 +16,26 @@ export default async function ExplorarPage({ searchParams }: { searchParams: Pro
   const tab = requested === "cerca" ? "cerca" : "top";
   const kind = parseKind(requestedKind) ?? "coffee";
   // Sin lat/lng: el servidor no conoce tu ubicación. La distancia se agrega en el navegador si ya diste permiso.
-  const [top, token] = await Promise.all([tab === "top" ? api<{ items: Cafe[] }>(`/v1/cafes/top?kind=${kind}`) : null, getToken()]);
+  // Con tu ubicación aproximada (cookie), el ranking es de lo que hay a 25 km; sin ella, Tijuana.
+  const loc = await getLoc();
+  const [top, token] = await Promise.all([tab === "top" ? api<TopResult>(`/v1/cafes/top?${locQuery(loc, { kind, ...(loc ? { radius_km: "25" } : {}) })}`) : null, getToken()]);
+  const area = loc ? (top?.items.length ? (top.area_name ?? null) : null) : DEFAULT_AREA;
 
   return (
     <div className="wrap two-col explore-layout">
-      <main className="col-main">
-        <Tabs tab={tab} kind={kind} />
-        <div className="list">{top ? <TopList items={top.items} /> : <Cerca kind={kind} loggedIn={Boolean(token)} />}</div>
-      </main>
+      {!top && (
+        <Cerca key={kind} kind={kind} loggedIn={Boolean(token)}>
+          <Tabs tab={tab} kind={kind} area={loc ? null : DEFAULT_AREA} />
+        </Cerca>
+      )}
+      {top && (
+        <main className="col-main">
+          <Tabs tab={tab} kind={kind} area={area} />
+          <div className="list">
+            <TopList items={top.items} />
+          </div>
+        </main>
+      )}
       {top && top.items.length > 0 && (
         <aside className="col-side">
           <div className="side-card sticky-map" aria-label={`Mapa del top de ${KIND[kind].label}`}>

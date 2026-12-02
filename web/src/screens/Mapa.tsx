@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Cafe, Checkin, Drink, DrinkResult, MapCafe } from "@/lib/types";
 import { KIND, KINDS, kindOf, type Kind } from "@/lib/kinds";
-import { BRAND, HOME, TAGLINE } from "@/lib/copy";
+import { AREA, BRAND, FAVS, HOME, TAGLINE } from "@/lib/copy";
 import { calificaciones, distance, metersBetween, rating, timeAgo } from "@/lib/format";
 import { loginHref, rateHref } from "@/lib/links";
 import { clientApi, getPosition, knownPosition } from "@/lib/client";
@@ -13,12 +13,23 @@ import Avatar from "@/components/Avatar";
 import NotificationBell from "@/components/NotificationBell";
 import KindIcon from "@/components/KindIcon";
 import Stars from "@/components/Stars";
-import { Close, Search } from "@/components/Icons";
+import { Bookmark, Close, Search } from "@/components/Icons";
+import FavButton from "@/components/FavButton";
+import RadiusChips from "@/components/RadiusChips";
+import { GoogleGroup, PeopleGroup } from "@/components/search/Groups";
+import { fetchArea, type Area } from "@/lib/area";
+import { TIJUANA } from "@/lib/mapkit";
+import { useGoogleSearch, usePeopleSearch, type PlaceHit } from "@/lib/search";
+import { getToggle, useTogglesVersion } from "@/lib/toggles";
+import type { User } from "@/lib/types";
 
 // maplibre-gl solo en el navegador: no entra al bundle del servidor (Worker).
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false, loading: () => <div className="map-canvas" /> });
 
-type Filter = "all" | Kind;
+type Filter = "all" | Kind | "fav";
+const TJ = { lat: TIJUANA[1], lng: TIJUANA[0] };
+// Favorito según lo último que hiciste en esta página (o lo que trajo el API).
+const isFav = (c: MapCafe) => getToggle(`cafe:${c.id}`)?.on ?? Boolean(c.favorited);
 type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string; unread?: number } | null;
 type Pos = { lat: number; lng: number };
 type Ranked = MapCafe & { pos: number };
@@ -44,10 +55,10 @@ function NearIcon() {
   );
 }
 
-function Chips({ filter, setFilter, counts }: { filter: Filter; setFilter: (f: Filter) => void; counts: Record<Filter, number> }) {
+function Chips({ filter, setFilter, counts, withFav }: { filter: Filter; setFilter: (f: Filter) => void; counts: Record<Filter, number>; withFav: boolean }) {
   return (
     <div className="kind-chips" role="tablist" aria-label="Tipo de lugar">
-      {(["all", ...KINDS] as Filter[]).map((f) => (
+      {(["all", ...KINDS] as ("all" | Kind)[]).map((f) => (
         <button
           key={f}
           type="button"
@@ -62,14 +73,40 @@ function Chips({ filter, setFilter, counts }: { filter: Filter; setFilter: (f: F
           <span className="kind-chip-n">{counts[f]}</span>
         </button>
       ))}
+      {withFav && (
+        <button type="button" role="tab" aria-selected={filter === "fav"} className="kind-chip fav-chip" onClick={() => setFilter(filter === "fav" ? "all" : "fav")}>
+          <Bookmark size={14} width={2.3} filled={filter === "fav"} />
+          {FAVS.filter}
+          <span className="kind-chip-n">{counts.fav}</span>
+        </button>
+      )}
     </div>
   );
 }
 
-function RankItem({ cafe, on, hover, me, onSelect, onHover }: { cafe: Ranked; on: boolean; hover: boolean; me: Pos | null; onSelect: (id: number) => void; onHover: (id: number | null) => void }) {
-  const d = me ? distance(metersBetween(me, cafe)) : "";
+function RankItem({
+  cafe,
+  on,
+  hover,
+  me,
+  onSelect,
+  onHover,
+  inArea = false,
+  loggedIn = false,
+}: {
+  cafe: Ranked;
+  on: boolean;
+  hover: boolean;
+  me: Pos | null;
+  onSelect: (id: number) => void;
+  onHover: (id: number | null) => void;
+  inArea?: boolean;
+  loggedIn?: boolean;
+}) {
+  const d = inArea && cafe.distance_m != null ? distance(cafe.distance_m) : me ? distance(metersBetween(me, cafe)) : "";
+  const unrated = cafe.rating_avg == null;
   return (
-    <li>
+    <li className="rank-li">
       <button
         type="button"
         className="rank-item"
@@ -81,7 +118,7 @@ function RankItem({ cafe, on, hover, me, onSelect, onHover }: { cafe: Ranked; on
         onMouseLeave={() => onHover(null)}
         aria-pressed={on}
       >
-        <span className="ri-num">{cafe.pos}</span>
+        {!inArea && <span className="ri-num">{cafe.pos}</span>}
         <Photo src={cafe.photo_url} kind={cafe.kind} />
         <span className="ri-main">
           <span className="ri-name">{cafe.name}</span>
@@ -91,23 +128,33 @@ function RankItem({ cafe, on, hover, me, onSelect, onHover }: { cafe: Ranked; on
               {KIND[cafe.kind].label}
             </span>
             {" · "}
-            {calificaciones(cafe.checkins_count)}
-            {d && ` · ${d}`}
+            {unrated ? AREA.unrated : calificaciones(cafe.checkins_count)}
+            {d && !inArea && ` · ${d}`}
           </span>
         </span>
-        <span className="ri-rate">{rating(cafe.rating_avg)}</span>
+        {inArea ? (
+          <span className="ri-end">
+            <span className="ri-rate" data-unrated={unrated || undefined}>
+              {rating(cafe.rating_avg)}
+            </span>
+            <span className="ri-dist">{d}</span>
+          </span>
+        ) : (
+          <span className="ri-rate">{rating(cafe.rating_avg)}</span>
+        )}
       </button>
+      {loggedIn && <FavButton type="cafe" id={cafe.id} favorited={cafe.favorited} loggedIn className="ri-fav" />}
     </li>
   );
 }
 
-function Recent({ items, className }: { items: Checkin[]; className: string }) {
+function Recent({ items, className, area }: { items: Checkin[]; className: string; area?: string | null }) {
   if (items.length === 0) return null;
   return (
-    <section className={className} aria-label={HOME.nowTitle}>
+    <section className={className} aria-label={HOME.nowTitle(area)}>
       <span className="eyebrow">
         <span className="live" aria-hidden="true" />
-        {HOME.nowTitle}
+        {HOME.nowTitle(area)}
       </span>
       <div className="recent-row">
         {items.map((c) => {
@@ -132,7 +179,7 @@ function Recent({ items, className }: { items: Checkin[]; className: string }) {
   );
 }
 
-function PlaceCard({ cafe, viewer, me, drink, onClose }: { cafe: MapCafe; viewer: Viewer; me: Pos | null; drink?: Drink | null; onClose: () => void }) {
+function PlaceCard({ cafe, viewer, me, drink, onClose, rankArea }: { cafe: MapCafe; viewer: Viewer; me: Pos | null; drink?: Drink | null; onClose: () => void; rankArea?: string | null }) {
   const rate = rateHref(cafe) + (drink ? `&drink=${encodeURIComponent(drink.name)}` : "");
   const d = me ? distance(metersBetween(me, cafe)) : "";
   return (
@@ -147,13 +194,14 @@ function PlaceCard({ cafe, viewer, me, drink, onClose }: { cafe: MapCafe; viewer
             <KindIcon kind={cafe.kind} size={13} width={2.4} />
             {KIND[cafe.kind].label}
           </span>
-          {cafe.rank != null && <span className="pc-rank">{HOME.rankIn(cafe.rank)}</span>}
+          {cafe.rank != null && <span className="pc-rank">{HOME.rankIn(cafe.rank, cafe.city_name ?? rankArea)}</span>}
         </span>
       </div>
       <div className="pc-body">
         <div className="pc-head">
           <h2 className="pc-name">{cafe.name}</h2>
           {(cafe.address || d) && <span className="pc-addr">{[cafe.address, d && `a ${d}`].filter(Boolean).join(" · ")}</span>}
+          {cafe.rating_avg == null && <span className="pc-unrated">{AREA.unrated}</span>}
         </div>
         {drink && (
           <div className="pc-drink">
@@ -178,6 +226,7 @@ function PlaceCard({ cafe, viewer, me, drink, onClose }: { cafe: MapCafe; viewer
           <Link href={viewer ? rate : loginHref(rate)} className="pc-btn">
             {HOME.rateHere}
           </Link>
+          <FavButton type="cafe" id={cafe.id} favorited={cafe.favorited} loggedIn={Boolean(viewer)} className="pc-fav" />
         </div>
       </div>
     </article>
@@ -227,7 +276,13 @@ function SearchResults({
   onSelect,
   onHover,
   onDrink,
+  people,
+  google,
+  googleLoading,
 }: {
+  people: User[];
+  google: PlaceHit[] | null;
+  googleLoading: boolean;
   query: string;
   places: Ranked[];
   drinks: DrinkResult[] | null;
@@ -274,6 +329,8 @@ function SearchResults({
           </ol>
         )}
       </section>
+      <PeopleGroup people={people} seeAll={people.length >= 5 ? `/buscar?${new URLSearchParams({ q: query, tab: "personas" })}` : undefined} />
+      <GoogleGroup items={google} loading={googleLoading} loggedIn={Boolean(viewer)} />
       <Link href={`/buscar?q=${encodeURIComponent(query)}`} className="see-all">
         {HOME.seeAll(query)} →
       </Link>
@@ -318,7 +375,25 @@ function Intro({ viewer }: { viewer: Viewer }) {
   );
 }
 
-export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { cafes: MapCafe[]; recent: Checkin[]; viewer: Viewer; initialQuery?: string }) {
+// `area`: nombre de la zona del ranking (area_name del API, o Tijuana sin ubicación); `recentArea`: la del feed.
+// `loc`: tu ubicación aproximada (cookie); sin ella el mapa arranca en Tijuana y ofrece usar tu ubicación.
+export default function Mapa({
+  cafes,
+  recent,
+  viewer,
+  initialQuery = "",
+  area: areaName = null,
+  recentArea = null,
+  loc = null,
+}: {
+  cafes: MapCafe[];
+  recent: Checkin[];
+  viewer: Viewer;
+  initialQuery?: string;
+  area?: string | null;
+  recentArea?: string | null;
+  loc?: Pos | null;
+}) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState(initialQuery);
   const [selected, setSelected] = useState<number | null>(null);
@@ -330,22 +405,42 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
   const [drinks, setDrinks] = useState<DrinkResult[] | null>(null);
   const [drinkLoading, setDrinkLoading] = useState(false);
   const [highlight, setHighlight] = useState<DrinkResult | null>(null);
+  const [radius, setRadius] = useState(AREA.defaultRadius);
+  const [area, setArea] = useState<Area | null>(null);
+  const [areaBusy, setAreaBusy] = useState(false);
+  // Centro del mapa después de que lo moviste (muestra "Buscar en esta zona").
+  const [moved, setMoved] = useState<Pos | null>(null);
+  const center = useRef<Pos>(loc ?? TJ);
+  const favVersion = useTogglesVersion();
   const listRef = useRef<HTMLOListElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; moved: boolean } | null>(null);
 
+  // Con búsqueda por radio la lista son los lugares del círculo (por distancia); si no, el ranking de la ciudad.
+  const source = area ? area.items : cafes;
   const counts = useMemo(
-    () => ({ all: cafes.length, coffee: cafes.filter((c) => c.kind === "coffee").length, beer: cafes.filter((c) => c.kind === "beer").length }),
-    [cafes],
+    () => ({
+      all: source.length,
+      coffee: source.filter((c) => c.kind === "coffee").length,
+      beer: source.filter((c) => c.kind === "beer").length,
+      fav: favVersion >= 0 ? source.filter(isFav).length : 0,
+    }),
+    [source, favVersion],
   );
   // El número en la lista es la posición dentro del filtro; buscar no lo cambia.
-  const ranked = useMemo<Ranked[]>(() => cafes.filter((c) => filter === "all" || c.kind === filter).map((c, i) => ({ ...c, pos: i + 1 })), [cafes, filter]);
-  // Con "Cerca de mí" la lista se ordena por distancia (todo con datos públicos, sin pedir cuenta).
+  const ranked = useMemo<Ranked[]>(
+    () => source.filter((c) => filter === "all" || (filter === "fav" ? favVersion >= 0 && isFav(c) : c.kind === filter)).map((c, i) => ({ ...c, pos: i + 1 })),
+    [source, filter, favVersion],
+  );
+  // Con "Cerca de mí" (sin radio) la lista se ordena por distancia (todo con datos públicos, sin pedir cuenta).
   const visible = useMemo(() => {
     const q = fold(query);
     const found = q ? ranked.filter((c) => fold(c.name).includes(q)) : ranked;
-    return me ? [...found].sort((a, b) => metersBetween(me, a) - metersBetween(me, b)) : found;
-  }, [ranked, query, me]);
+    return me && !area ? [...found].sort((a, b) => metersBetween(me, a) - metersBetween(me, b)) : found;
+  }, [ranked, query, me, area]);
+  const people = usePeopleSearch(query, 5);
+  const google = useGoogleSearch(query, { pos: me ?? area?.center ?? loc, kind: filter === "coffee" || filter === "beer" ? filter : null });
+  const googleItems = useMemo(() => (google.data ?? []).filter((g) => !visible.some((c) => fold(c.name) === fold(g.name))).slice(0, 5), [google.data, visible]);
   const searching = fold(query).length >= 2;
   // Bebidas: se buscan en el API con espera corta; la ubicación solo si ya habías dado permiso.
   useEffect(() => {
@@ -372,11 +467,11 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
   }, [query, filter, me]);
   // Pines: los lugares que coinciden por nombre más los que sirven la bebida buscada.
   const pins = useMemo(() => {
-    if (!searching || !drinks) return visible;
+    if (!searching || !drinks || area) return visible;
     const ids = new Set(visible.map((c) => c.id));
     const extra = drinks.filter((r) => !ids.has(r.cafe.id) && (ids.add(r.cafe.id), true)).map((r) => cafes.find((c) => c.id === r.cafe.id) ?? toMapCafe(r.cafe));
     return [...visible, ...extra];
-  }, [visible, drinks, searching, cafes]);
+  }, [visible, drinks, searching, cafes, area]);
   const current = pins.find((c) => c.id === selected) ?? null;
   const highlighted = highlight && current && highlight.cafe.id === current.id ? highlight.drink : null;
   const pickDrink = useCallback((r: DrinkResult) => {
@@ -410,17 +505,54 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
     return () => clearTimeout(t);
   }, [toast]);
 
+  // Busca todos los lugares dentro del círculo. Si falla, se queda lo que había.
+  const searchArea = useCallback(async (at: Pos, r: number) => {
+    setAreaBusy(true);
+    try {
+      const next = await fetchArea(at, r);
+      setArea(next);
+      setMoved(null);
+      setSelected(null);
+      setHighlight(null);
+    } catch {
+      setToast(AREA.failed);
+    } finally {
+      setAreaBusy(false);
+    }
+  }, []);
+
+  // "Cerca de mí": tu ubicación y el radio elegido. Sin permiso, desde el centro de Tijuana.
   async function locate() {
-    if (me) return setMe(null);
+    if (me) {
+      setMe(null);
+      setArea(null);
+      return;
+    }
     setLocating(true);
     try {
-      setMe(await getPosition());
-    } catch (e) {
-      setToast(e instanceof Error ? e.message : "No pudimos ubicarte");
+      const pos = await getPosition();
+      setMe(pos);
+      await searchArea(pos, radius);
+    } catch {
+      setToast(AREA.noLocation);
+      await searchArea(TJ, radius);
     } finally {
       setLocating(false);
     }
   }
+
+  function pickRadius(r: number) {
+    setRadius(r);
+    searchArea(area?.center ?? me ?? moved ?? center.current, r);
+  }
+
+  const onMoveEnd = useCallback((c: Pos, byUser: boolean) => {
+    center.current = c;
+    if (byUser) setMoved(c);
+  }, []);
+  // El botón sale si moviste el mapa lejos del centro de la última búsqueda (o si aún no buscas por zona).
+  const showZone = moved != null && !current && (!area || metersBetween(moved, area.center) > area.radius_m * 0.25);
+  const nearMe = area != null && me != null && metersBetween(me, area.center) < 30;
 
   // Hoja inferior en móvil: tocar o arrastrar el encabezado la abre o la baja.
   function grabStart(e: React.PointerEvent) {
@@ -447,7 +579,21 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
 
   return (
     <div className="home" data-selected={current ? "" : undefined} data-full={full || undefined} data-sparse={sparse || undefined}>
-      <MapView cafes={pins} selected={current?.id ?? null} hovered={hovered} me={me} onSelect={select} onHover={setHovered} />
+      <MapView cafes={pins} selected={current?.id ?? null} hovered={hovered} me={me} onSelect={select} onHover={setHovered} area={area} onMoveEnd={onMoveEnd} center={loc} />
+
+      {!loc && !me && !showZone && !current && !locating && (
+        <button type="button" className="zone-btn loc-hint" onClick={locate}>
+          <NearIcon />
+          {HOME.noLocation}
+        </button>
+      )}
+
+      {showZone && (
+        <button type="button" className="zone-btn" onClick={() => searchArea(moved, radius)} disabled={areaBusy}>
+          <Search size={16} color="currentColor" width={2.4} />
+          {areaBusy ? AREA.searching : AREA.searchHere}
+        </button>
+      )}
 
       <div className="panel">
         <header className="panel-head">
@@ -483,16 +629,29 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
               <span className="near-label">{locating ? HOME.nearBusy : HOME.near}</span>
             </button>
           </div>
-          <Chips filter={filter} setFilter={setFilter} counts={counts} />
+          <Chips filter={filter} setFilter={setFilter} counts={counts} withFav={Boolean(viewer)} />
         </header>
 
         <div className="panel-body" ref={sheetRef}>
           <div className="sheet-grab" onPointerDown={grabStart} onPointerMove={grabMove} onPointerUp={grabEnd} onPointerCancel={grabEnd}>
             <span className="grabber" aria-hidden="true" />
             <div className="list-head">
-              <span className="eyebrow">{searching ? HOME.resultsTitle : me ? HOME.nearTitle : HOME.rankingTitle}</span>
-              {!searching && visible.length > 0 && <span className="list-count">{HOME.places(visible.length)}</span>}
+              <span className="eyebrow">{searching ? HOME.resultsTitle : area ? (nearMe ? AREA.nearTitle : AREA.title) : me ? HOME.nearTitle : HOME.rankingTitle(areaName)}</span>
+              {!searching && area ? (
+                <span className="list-count area-count" aria-live="polite">
+                  {AREA.count(visible.length, area.radius_m)}
+                  {" · "}
+                  <button type="button" className="link-btn radius-clear" onClick={() => setArea(null)} onPointerDown={(e) => e.stopPropagation()}>
+                    {AREA.clear}
+                  </button>
+                </span>
+              ) : (
+                !searching && visible.length > 0 && <span className="list-count">{HOME.places(visible.length)}</span>
+              )}
             </div>
+          </div>
+          <div className="radius-bar">
+            <RadiusChips value={area?.radius_m ?? radius} active={Boolean(area)} busy={areaBusy} onPick={pickRadius} />
           </div>
           <div className="panel-scroll">
             {searching ? (
@@ -509,16 +668,25 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
                 onSelect={select}
                 onHover={setHovered}
                 onDrink={pickDrink}
+                people={people.data ?? []}
+                google={googleItems}
+                googleLoading={google.loading && !google.data}
               />
-            ) : visible.length === 0 ? null : (
+            ) : visible.length === 0 ? (
+              area ? (
+                <p className="list-empty">{AREA.empty(area.radius_m)}</p>
+              ) : filter === "fav" ? (
+                <p className="list-empty">{FAVS.emptyMap}</p>
+              ) : null
+            ) : (
               <ol className="rank-list" ref={listRef} data-near={me ? "" : undefined}>
                 {visible.map((c) => (
-                  <RankItem key={c.id} cafe={c} on={c.id === current?.id} hover={c.id === hovered} me={me} onSelect={select} onHover={setHovered} />
+                  <RankItem key={c.id} cafe={c} on={c.id === current?.id} hover={c.id === hovered} me={me} onSelect={select} onHover={setHovered} inArea={Boolean(area)} loggedIn={Boolean(viewer)} />
                 ))}
               </ol>
             )}
-            {searching ? null : sparse ? <Intro viewer={viewer} /> : <p className="rank-note">{HOME.rankingNote}</p>}
-            <Recent items={recentShown} className="recent-sheet" />
+            {searching || area ? null : sparse ? <Intro viewer={viewer} /> : <p className="rank-note">{HOME.rankingNote}</p>}
+            <Recent items={recentShown} className="recent-sheet" area={recentArea} />
             {!viewer && !sparse && (
               <div className="join">
                 <p>{HOME.cta}</p>
@@ -531,9 +699,9 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
         </div>
       </div>
 
-      <Recent items={recentShown} className="recent-float" />
+      <Recent items={recentShown} className="recent-float" area={recentArea} />
 
-      {current && <PlaceCard key={current.id} cafe={current} viewer={viewer} me={me} drink={highlighted} onClose={() => select(null)} />}
+      {current && <PlaceCard key={current.id} cafe={current} viewer={viewer} me={me} drink={highlighted} onClose={() => select(null)} rankArea={areaName} />}
 
       {toast && (
         <div className="toast" role="status">

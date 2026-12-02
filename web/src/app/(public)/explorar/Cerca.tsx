@@ -1,55 +1,169 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { clientApi, getPosition } from "@/lib/client";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { getPosition } from "@/lib/client";
+import { AREA, MENU } from "@/lib/copy";
+import { fetchArea, type Area, type LatLng } from "@/lib/area";
 import { calificaciones, distance, metersBetween, rating } from "@/lib/format";
-import type { MapCafe, Place } from "@/lib/types";
-import type { Kind } from "@/lib/kinds";
+import { KIND, type Kind } from "@/lib/kinds";
 import { loginHref } from "@/lib/links";
+import { TIJUANA } from "@/lib/mapkit";
+import RadiusChips from "@/components/RadiusChips";
+import FavButton from "@/components/FavButton";
+import KindIcon from "@/components/KindIcon";
+import { Search } from "@/components/Icons";
 
-// Con sesión: Google + nuestra base (/places/nearby). Sin sesión: solo lugares ya calificados
-// (/cafes/map, público y sin costo de Google), ordenados por distancia en el navegador.
-async function anonymousNearby(pos: { lat: number; lng: number }, kind: Kind): Promise<Place[]> {
-  const { items } = await clientApi<{ items: MapCafe[] }>(`/cafes/map?kind=${kind}`);
-  return items
-    .map((c) => ({ id: c.id, kind: c.kind, place_id: null, name: c.name, address: c.address, lat: c.lat, lng: c.lng, rating_avg: c.rating_avg, checkins_count: c.checkins_count, distance_m: metersBetween(pos, c) }))
-    .sort((a, b) => a.distance_m - b.distance_m)
-    .slice(0, 30);
+const MapView = dynamic(() => import("@/components/MapView"), { ssr: false, loading: () => <div className="map-canvas" /> });
+const TJ = { lat: TIJUANA[1], lng: TIJUANA[0] };
+const WIDE = "(min-width: 1024px)";
+
+function useWide() {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(WIDE);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => true,
+  );
 }
 
-export default function Cerca({ kind, loggedIn }: { kind: Kind; loggedIn: boolean }) {
-  const [places, setPlaces] = useState<Place[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+// "Cerca de ti" en /explorar: todos los lugares de nuestra base dentro del radio (con o sin calificaciones),
+// ordenados por distancia, con el mapa interactivo y el círculo. Sin permiso de ubicación, desde el centro de Tijuana.
+export default function Cerca({ kind, loggedIn, children }: { kind: Kind; loggedIn: boolean; children: React.ReactNode }) {
+  const wide = useWide();
+  const [me, setMe] = useState<LatLng | null>(null);
+  const [radius, setRadius] = useState(AREA.defaultRadius);
+  const [area, setArea] = useState<Area | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [note, setNote] = useState<string | null>(null);
+  const [moved, setMoved] = useState<LatLng | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+
+  const search = useCallback(
+    async (at: LatLng, r: number) => {
+      setBusy(true);
+      try {
+        const next = await fetchArea(at, r);
+        setArea({ ...next, items: next.items.filter((c) => c.kind === kind) });
+        setMoved(null);
+        setNote((n) => (n === AREA.failed ? null : n));
+      } catch {
+        setNote(AREA.failed);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [kind],
+  );
 
   useEffect(() => {
+    let alive = true;
     getPosition()
-      .then((p) => (loggedIn ? clientApi<{ items: Place[] }>(`/places/nearby?lat=${p.lat}&lng=${p.lng}&kind=${kind}`).then((r) => r.items) : anonymousNearby(p, kind)))
-      .then(setPlaces)
-      .catch((e) => setError(e.message));
-  }, [kind, loggedIn]);
+      .then((p) => {
+        if (!alive) return;
+        setMe(p);
+        return search(p, AREA.defaultRadius);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setNote(AREA.noLocation);
+        return search(TJ, AREA.defaultRadius);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [search]);
 
-  if (error) return <p className="error">{error}</p>;
-  if (!places) return <p className="muted">Buscando lugares cerca…</p>;
-  if (places.length === 0) return <p className="empty">No encontramos lugares cerca.</p>;
+  useEffect(() => {
+    if (selected == null) return;
+    list.current?.querySelector<HTMLElement>(`[data-id="${selected}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [selected]);
+
+  const onMoveEnd = useCallback((c: LatLng, byUser: boolean) => byUser && setMoved(c), []);
+  const showZone = moved != null && area != null && metersBetween(moved, area.center) > area.radius_m * 0.25;
+  const items = area?.items ?? [];
+  const nearMe = area != null && me != null && metersBetween(me, area.center) < 30;
+
+  const map = (
+    <div className="explore-map">
+      <MapView cafes={items} selected={selected} hovered={hovered} me={me} onSelect={setSelected} onHover={setHovered} area={area} onMoveEnd={onMoveEnd} inset />
+      {showZone && (
+        <button type="button" className="zone-btn explore-zone" onClick={() => search(moved, radius)} disabled={busy}>
+          <Search size={16} color="currentColor" width={2.4} />
+          {busy ? AREA.searching : AREA.searchHere}
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <>
-      {places.map((p) => {
-        const qs = new URLSearchParams({ name: p.name, kind: p.kind, ...(p.place_id ? { place_id: p.place_id } : {}), ...(p.address ? { address: p.address } : {}) });
-        const rate = `/calificar/estrellas?${qs}`;
-        const href = p.id ? `/cafeterias/${p.id}` : loggedIn ? rate : loginHref(rate);
-        const rated = p.checkins_count > 0 && p.rating_avg != null;
-        return (
-          <Link key={p.place_id ?? `cafe-${p.id}`} href={href} className="row">
-            <div className="row-main">
-              <span className="row-name">{p.name}</span>
-              <span className="row-sub">{[distance(p.distance_m), rated ? calificaciones(p.checkins_count) : "Sé el primero"].filter(Boolean).join(" · ")}</span>
-            </div>
-            {rated ? <span className="row-rate">{rating(p.rating_avg)}</span> : <span className="new-badge">NUEVO</span>}
-          </Link>
-        );
-      })}
+      <main className="col-main">
+        {children}
+        <div className="list" ref={list}>
+          <div className="explore-radius">
+            <RadiusChips
+              value={radius}
+              active={area != null}
+              busy={busy}
+              onPick={(r) => {
+                setRadius(r);
+                search(area?.center ?? me ?? TJ, r);
+              }}
+            />
+          </div>
+          {!wide && map}
+          <div className="list-head" style={{ padding: "4px 4px 0" }}>
+            <span className="eyebrow">{nearMe ? AREA.nearTitle : AREA.title}</span>
+            {area && <span className="list-count area-count">{AREA.count(items.length, area.radius_m)}</span>}
+          </div>
+          {note && <p className="muted" style={{ margin: "0 4px", fontSize: 13.5 }}>{note}</p>}
+          {!area && busy ? (
+            <p className="muted">Buscando lugares cerca…</p>
+          ) : items.length === 0 ? (
+            <p className="empty">{AREA.empty(area?.radius_m ?? radius)}</p>
+          ) : (
+            items.map((c) => {
+              const unrated = c.rating_avg == null;
+              return (
+                <div
+                  key={c.id}
+                  data-id={c.id}
+                  className="row area-row"
+                  data-on={c.id === selected || c.id === hovered || undefined}
+                  style={{ ["--k" as string]: KIND[c.kind].color }}
+                  onMouseEnter={() => setHovered(c.id)}
+                  onMouseLeave={() => setHovered(null)}
+                >
+                  <Link href={`/cafeterias/${c.id}`} className="area-row-main">
+                    <span className="hist-tile">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {c.photo_url ? <img src={c.photo_url} alt="" loading="lazy" /> : <KindIcon kind={c.kind} size={22} width={2} />}
+                    </span>
+                    <span className="row-main">
+                      <span className="row-name">{c.name}</span>
+                      <span className="row-sub">{[distance(c.distance_m), unrated ? MENU.unrated : calificaciones(c.checkins_count)].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    {unrated ? <span className="area-unrated">{AREA.unrated}</span> : <span className="row-rate">{rating(c.rating_avg)}</span>}
+                  </Link>
+                  {loggedIn && <FavButton type="cafe" id={c.id} favorited={c.favorited} loggedIn />}
+                </div>
+              );
+            })
+          )}
+          <p className="area-add">
+            {AREA.notHere}{" "}
+            <Link href={loggedIn ? "/calificar" : loginHref("/calificar")}>{AREA.addIt}</Link>
+          </p>
+        </div>
+      </main>
+      {wide && <aside className="col-side explore-side">{map}</aside>}
     </>
   );
 }
