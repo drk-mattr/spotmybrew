@@ -1,13 +1,15 @@
 package com.spotmybrew.app
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.os.SystemClock
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import com.spotmybrew.app.ui.SpotMyBrewRoot
 
-class MainActivity : ComponentActivity() {
+/** FragmentActivity para poder mostrar el BiometricPrompt. */
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // La app siempre es oscura: íconos claros en las barras aunque el sistema esté en modo claro.
@@ -15,7 +17,19 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
-        val session = (application as SpotMyBrewApp).session
         setContent { SpotMyBrewRoot(session) }
+    }
+
+    private val session get() = (application as SpotMyBrewApp).session
+
+    // Más de 5 min en segundo plano: vuelve a pedir huella o rostro.
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) session.onBackground(SystemClock.elapsedRealtime())
+    }
+
+    override fun onStart() {
+        super.onStart()
+        session.onForeground(SystemClock.elapsedRealtime())
     }
 }

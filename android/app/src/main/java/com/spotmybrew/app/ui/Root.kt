@@ -62,6 +62,10 @@ import com.spotmybrew.app.ui.screens.DoneScreen
 import com.spotmybrew.app.ui.screens.ExploreScreen
 import com.spotmybrew.app.ui.screens.FeedScreen
 import com.spotmybrew.app.ui.screens.LoginScreen
+import com.spotmybrew.app.ui.screens.LockScreen
+import com.spotmybrew.app.ui.components.ConfirmDialog
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import com.spotmybrew.app.ui.screens.MapScreen
 import com.spotmybrew.app.ui.screens.NotificationsScreen
 import com.spotmybrew.app.ui.screens.FollowsScreen
@@ -122,9 +126,10 @@ class Nav(val controller: NavHostController) {
 @Composable
 fun SpotMyBrewRoot(session: Session) {
     SpotMyBrewTheme {
-        LaunchedEffect(session.signedIn) { session.refresh() }
+        LaunchedEffect(session.signedIn, session.locked) { session.refresh() }
         when {
             !session.signedIn -> LoginScreen(session)
+            session.locked -> LockScreen(session)
             session.needsUsername -> UsernameScreen(session)
             else -> MainNav(session)
         }
@@ -216,6 +221,7 @@ private fun MainNav(session: Session) {
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
+        if (session.offerBiometric) BiometricOffer(session)
         viewer?.let { (photos, index) ->
             PhotoViewer(photos, index, onClose = { viewer = null }) { photo ->
                 photo.checkin?.let { ck -> LikeButton(session, ck, onLikes = { id -> viewer = null; nav.likes(id) }, idle = Brand.Ink) }
@@ -272,4 +278,24 @@ private fun androidx.compose.foundation.layout.RowScope.NavTab(tab: TabItem, sel
         Icon(tab.icon, null, tint = color, modifier = Modifier.size(24.dp))
         Text(tab.label, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, color = color)
     }
+}
+
+/** Una vez, justo después de entrar con el correo: ofrecer "Entrar con huella o rostro". */
+@Composable
+private fun BiometricOffer(session: Session) {
+    val context = LocalContext.current
+    ConfirmDialog(
+        title = "¿${Biometric.LABEL}?",
+        text = "La próxima vez entras sin código: tu sesión queda cifrada en este teléfono y solo se abre con tu huella o tu rostro.",
+        confirm = "Activar",
+        danger = false,
+        dismiss = "Ahora no",
+        onConfirm = {
+            session.offerBiometric = false
+            Biometric.activity(context)?.let { activity ->
+                Biometric.enable(activity, session) { error -> error?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() } }
+            }
+        },
+        onDismiss = { session.offerBiometric = false },
+    )
 }

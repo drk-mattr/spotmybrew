@@ -224,6 +224,7 @@ fun ConfirmDialog(
     confirm: String,
     danger: Boolean = true,
     confirmEnabled: Boolean = true,
+    dismiss: String = "Cancelar",
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     content: (@Composable () -> Unit)? = null,
@@ -250,7 +251,7 @@ fun ConfirmDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink) }
+            TextButton(onClick = onDismiss) { Text(dismiss, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink) }
         },
     )
 }

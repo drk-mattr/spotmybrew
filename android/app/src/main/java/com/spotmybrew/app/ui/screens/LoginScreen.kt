@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.spotmybrew.app.Session
+import com.spotmybrew.app.ui.Biometric
+import androidx.compose.ui.platform.LocalContext
 import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Inter
 import com.spotmybrew.app.ui.PrimaryButton
@@ -86,7 +88,8 @@ fun LoginScreen(session: Session) {
         }
     }
 
-    fun verify() = run { session.signedIn(session.client.verify(email.trim(), code)) }
+    val context = LocalContext.current
+    fun verify() = run { session.afterEmailLogin(session.client.verify(email.trim(), code), Biometric.available(context)) }
     fun send() = run {
         session.client.requestCode(email.trim())
         sent = true
@@ -157,7 +160,7 @@ fun LoginScreen(session: Session) {
                         }
                     }
 
-                    if (error != null) ErrorText(error)
+                    if (error != null) ErrorText(error) else session.loginNotice?.let { ErrorText(it) }
 
                     PrimaryButton(
                         text = if (busy) "Un momento…" else "Entrar",

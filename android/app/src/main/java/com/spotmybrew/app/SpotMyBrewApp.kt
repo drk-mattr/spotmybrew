@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import com.spotmybrew.app.data.ApiClient
 import com.spotmybrew.app.data.Me
 import com.spotmybrew.app.data.TokenStore
+import com.spotmybrew.app.data.LockPolicy
+import javax.crypto.Cipher
 import com.spotmybrew.app.data.User
 import com.spotmybrew.app.data.Checkin
 import com.spotmybrew.app.data.LikeState
@@ -26,9 +28,25 @@ class SpotMyBrewApp : Application() {
 }
 
 /** Estado de sesión compartido por toda la app. */
-class Session(tokens: TokenStore) {
-    var signedIn by mutableStateOf(tokens.token != null)
+class Session(private val tokens: TokenStore) {
+    var signedIn by mutableStateOf(tokens.hasSession)
         private set
+
+    /** "Entrar con huella o rostro" activado en este teléfono. */
+    var biometricEnabled by mutableStateOf(tokens.biometricEnabled)
+        private set
+
+    /** Hay que desbloquear con huella o rostro (al abrir en frío o tras 5 min en segundo plano). */
+    var locked by mutableStateOf(LockPolicy.lockedAtColdStart(tokens.biometricEnabled, tokens.sealedToken != null))
+        private set
+
+    /** Ofrecer activarlo (una vez, justo después de entrar con el código del correo). */
+    var offerBiometric by mutableStateOf(false)
+
+    /** Aviso en Entrar cuando hubo que volver al correo (p. ej. cambiaron las huellas). */
+    var loginNotice by mutableStateOf<String?>(null)
+
+    private var backgroundedAt: Long? = null
     var username by mutableStateOf<String?>(null)
         private set
     var displayName by mutableStateOf<String?>(null)
@@ -41,7 +59,7 @@ class Session(tokens: TokenStore) {
     /** Cómo saludar: nombre si lo hay, si no el @usuario. */
     val greetingName: String? get() = displayName?.takeIf { it.isNotBlank() } ?: username
 
-    val client = ApiClient(tokens) { signedIn = false }
+    val client = ApiClient(tokens) { signedIn = false; biometricEnabled = false; locked = false }
 
     fun signedIn(me: Me) {
         username = me.username
@@ -51,8 +69,62 @@ class Session(tokens: TokenStore) {
         signedIn = true
     }
 
+    /** Después de entrar con el código: ofrecemos la huella o el rostro una sola vez si el teléfono lo permite. */
+    fun afterEmailLogin(me: Me, canUseBiometric: Boolean) {
+        signedIn(me)
+        loginNotice = null
+        if (canUseBiometric && !tokens.biometricOffered) {
+            tokens.biometricOffered = true
+            offerBiometric = true
+        }
+    }
+
+    fun onBackground(now: Long) {
+        backgroundedAt = now
+    }
+
+    fun onForeground(now: Long) {
+        if (signedIn && LockPolicy.shouldLockOnResume(tokens.biometricEnabled, backgroundedAt, now)) {
+            tokens.lock()
+            locked = true
+        }
+        backgroundedAt = null
+    }
+
+    /** Cipher para el BiometricPrompt al activar (null si no hay token que cifrar). */
+    fun biometricEncryptCipher(): Cipher? = if (tokens.token == null) null else tokens.vault.encryptCipher()
+
+    /** Cipher para desbloquear; lanza si la llave se invalidó (huellas o rostro nuevos). */
+    fun biometricDecryptCipher(): Cipher {
+        val sealed = tokens.sealedToken ?: throw IllegalStateException("Sin token")
+        return tokens.vault.decryptCipher(LockPolicy.ivOf(sealed))
+    }
+
+    fun enableBiometric(authorized: Cipher) {
+        val token = tokens.token ?: return
+        tokens.sealWith(authorized, token)
+        biometricEnabled = true
+    }
+
+    fun disableBiometric() {
+        tokens.disableBiometric()
+        biometricEnabled = tokens.biometricEnabled
+    }
+
+    fun unlock(authorized: Cipher) {
+        tokens.unsealWith(authorized)
+        locked = false
+    }
+
+    /** "Usar mi correo" o llave invalidada: se borra todo y se entra con el código; el toggle queda apagado. */
+    fun useEmailInstead(notice: String? = null) {
+        tokens.token = null
+        clear()
+        loginNotice = notice
+    }
+
     suspend fun refresh() {
-        if (!signedIn) return
+        if (!signedIn || locked) return
         runCatching { client.api.me() }.onSuccess { signedIn(it) }
     }
 
@@ -120,6 +192,9 @@ class Session(tokens: TokenStore) {
 
     private fun clear() {
         signedIn = false
+        locked = false
+        biometricEnabled = false
+        offerBiometric = false
         username = null
         displayName = null
         needsUsername = false

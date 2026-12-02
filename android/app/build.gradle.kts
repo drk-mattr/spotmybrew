@@ -60,5 +60,6 @@ dependencies {
     implementation(libs.play.location)
     implementation(libs.coroutines.play)
     implementation(libs.maplibre)
+    implementation(libs.biometric)
     testImplementation(libs.junit)
 }

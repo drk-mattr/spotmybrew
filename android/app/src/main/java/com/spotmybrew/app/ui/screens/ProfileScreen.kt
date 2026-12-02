@@ -64,6 +64,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.spotmybrew.app.Session
+import com.spotmybrew.app.ui.Biometric
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import com.spotmybrew.app.data.Checkin
 import com.spotmybrew.app.data.User
 import com.spotmybrew.app.data.Favorites
@@ -337,6 +341,7 @@ private fun EditProfileSheet(session: Session, current: String, onSaved: (com.sp
                     busy = false
                 }
             }
+            BiometricToggle(session)
             TextButton(onClick = { scope.launch { session.logout() } }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text("Cerrar sesión", color = Brand.Error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -508,5 +513,47 @@ private fun FavoritesSection(session: Session, nav: Nav, favorites: Favorites?, 
                 ) { nav.cafe(f.cafe.id) }
             }
         }
+    }
+}
+
+/** Perfil → Editar: "Entrar con huella o rostro" (solo si el teléfono tiene huella o rostro, o si ya estaba activo). */
+@Composable
+private fun BiometricToggle(session: Session) {
+    val context = LocalContext.current
+    val available = remember { Biometric.available(context) }
+    if (!available && !session.biometricEnabled) return
+    var error by remember { mutableStateOf<String?>(null) }
+    val on = session.biometricEnabled
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Brand.Bg)
+                .toggleable(value = on, role = Role.Switch) { want ->
+                    error = null
+                    if (want) {
+                        Biometric.activity(context)?.let { activity -> Biometric.enable(activity, session) { error = it } }
+                    } else {
+                        session.disableBiometric()
+                    }
+                }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(Biometric.LABEL, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Al abrir la app y después de 5 min fuera.", fontSize = 13.sp, color = Brand.Muted)
+            }
+            Switch(
+                checked = on, onCheckedChange = null,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Brand.OnAccent, checkedTrackColor = Brand.Accent,
+                    uncheckedThumbColor = Brand.Muted, uncheckedTrackColor = Brand.Card, uncheckedBorderColor = Brand.Line,
+                ),
+            )
+        }
+        ErrorText(error)
     }
 }
