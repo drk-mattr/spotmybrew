@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Checkin, MapCafe, Me, Page } from "@/lib/types";
 import FeedCard from "@/components/FeedCard";
 import TopPlaces from "@/components/TopPlaces";
+import { FRIENDS } from "@/lib/copy";
 
 export type FeedTab = "amigos" | "tijuana";
 
@@ -34,8 +35,11 @@ export default function Inicio({ me, tab, feed, top = [] }: { me: Me; tab: FeedT
           <div className="empty">
             {tab === "amigos" ? (
               <>
-                <p>Aún no hay check-ins de la gente que sigues.</p>
-                <Link href="/inicio?tab=tijuana">Ver lo que pasa en Tijuana</Link>
+                <p className="friends-empty-title">{FRIENDS.empty}</p>
+                <p>{FRIENDS.emptyHint}</p>
+                <Link href="/inicio?tab=tijuana" className="pill on">
+                  {FRIENDS.emptyCta}
+                </Link>
               </>
             ) : (
               <>

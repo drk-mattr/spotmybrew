@@ -57,3 +57,27 @@ export const MENU = {
   rate: "Calificar",
   unrated: "Sin calificar",
 };
+
+// Notificaciones (campana del header y /notificaciones).
+export const NOTIF = {
+  title: "Notificaciones",
+  bell: (n: number) => (n === 0 ? "Notificaciones" : n === 1 ? "Notificaciones, 1 sin leer" : `Notificaciones, ${n} sin leer`),
+  followed: "te empezó a seguir",
+  followBack: "Seguir también",
+  followBackHint: "síguele para ser amigos",
+  following: "Siguiendo",
+  markAll: "Marcar todo como leído",
+  seeAll: "Ver todas",
+  more: "Ver más",
+  empty: "Aquí verás cuando alguien te siga.",
+  loading: "Cargando…",
+  failed: "No se pudieron cargar. Intenta de nuevo.",
+  retry: "Reintentar",
+};
+
+// Feed de Amigos: solo follows mutuos.
+export const FRIENDS = {
+  empty: "Aquí salen tus amigos: personas que sigues y te siguen.",
+  emptyHint: "Sigue a gente del feed de la ciudad; cuando te sigan de vuelta, sus calificaciones salen aquí.",
+  emptyCta: "Ver lo que pasa en Tijuana",
+};

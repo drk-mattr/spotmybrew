@@ -12,7 +12,19 @@ export type User = {
   following?: boolean;
 };
 
-export type Me = User & { email: string; needs_username: boolean };
+export type Me = User & { email: string; needs_username: boolean; unread_notifications?: number };
+
+// GET /v1/notifications. actor.following = si yo ya sigo a esa persona. Kinds desconocidos se ignoran.
+export type NotificationKind = "follow";
+export type AppNotification = {
+  id: number;
+  kind: NotificationKind | (string & {});
+  created_at: string;
+  read: boolean;
+  actor: User;
+  subject: null | Record<string, unknown>;
+};
+export type NotificationsPage = { items: AppNotification[]; next_before: number | null; unread_count: number };
 
 export type Cafe = {
   id: number;

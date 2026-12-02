@@ -60,3 +60,6 @@ export function LatteArt({ size = 440 }: { size?: number }) {
     </svg>
   );
 }
+export const Bell = ({ size = 22, color = "currentColor", width = 2 }: P) => (
+  <svg {...base(size, color, width)}><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9" /><path d="M10 19.5a2.2 2.2 0 0 0 4 0" /></svg>
+);

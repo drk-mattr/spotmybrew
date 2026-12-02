@@ -10,6 +10,7 @@ import { calificaciones, distance, metersBetween, rating, timeAgo } from "@/lib/
 import { loginHref, rateHref } from "@/lib/links";
 import { clientApi, getPosition, knownPosition } from "@/lib/client";
 import Avatar from "@/components/Avatar";
+import NotificationBell from "@/components/NotificationBell";
 import KindIcon from "@/components/KindIcon";
 import Stars from "@/components/Stars";
 import { Close, Search } from "@/components/Icons";
@@ -18,7 +19,7 @@ import { Close, Search } from "@/components/Icons";
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false, loading: () => <div className="map-canvas" /> });
 
 type Filter = "all" | Kind;
-type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string } | null;
+type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string; unread?: number } | null;
 type Pos = { lat: number; lng: number };
 type Ranked = MapCafe & { pos: number };
 
@@ -459,10 +460,13 @@ export default function Mapa({ cafes, recent, viewer, initialQuery = "" }: { caf
               </span>
             </Link>
             {viewer ? (
-              <Link href="/inicio" className="head-btn ghost" aria-label={HOME.myFeed}>
-                <Avatar user={viewer} size={28} accent />
-                <span>{HOME.myFeed}</span>
-              </Link>
+              <div className="brand-actions">
+                <NotificationBell initial={viewer.unread ?? 0} panel={false} />
+                <Link href="/inicio" className="head-btn ghost" aria-label={HOME.myFeed}>
+                  <Avatar user={viewer} size={28} accent />
+                  <span>{HOME.myFeed}</span>
+                </Link>
+              </div>
             ) : (
               <Link href="/entrar" className="head-btn">
                 {HOME.enter}

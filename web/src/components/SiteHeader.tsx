@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getViewer, toViewer } from "@/lib/viewer";
 import { BRAND, HOME, TAGLINE } from "@/lib/copy";
 import { Plus, Search } from "./Icons";
+import NotificationBell from "./NotificationBell";
 import SiteNav from "./SiteNav";
 import UserMenu from "./UserMenu";
 
@@ -32,6 +33,7 @@ export default async function SiteHeader({ onMap = false, query = "" }: { onMap?
                 <Plus size={16} width={2.6} />
                 <span>Calificar</span>
               </Link>
+              <NotificationBell initial={viewer.unread} />
               <UserMenu viewer={viewer} />
             </>
           ) : (
