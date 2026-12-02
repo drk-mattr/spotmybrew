@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clientApi } from "@/lib/client";
 import type { Me } from "@/lib/types";
@@ -44,14 +44,29 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
       requestAnimationFrame(() => boxes.current[0]?.focus());
     });
 
-  const verify = (value: string) =>
+  const verify = (value: string, forEmail: string = email) =>
     run(async () => {
-      const res = await fetch("/api/session", { method: "POST", body: JSON.stringify({ email, code: value }) });
+      const res = await fetch("/api/session", { method: "POST", body: JSON.stringify({ email: forEmail, code: value }) });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Código incorrecto");
       if ((body.user as Me).needs_username) setStep("username");
       else router.replace(next);
     });
+
+  // Link del correo: /entrar#e=<email>&c=<código>. El fragmento nunca llega al servidor;
+  // lo leemos aquí, lo borramos de la barra y entramos solos.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const linkEmail = params.get("e");
+    const linkCode = params.get("c");
+    if (!linkEmail || !linkCode || !/^\d{6}$/.test(linkCode)) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    setEmail(linkEmail);
+    setDigits(linkCode.split(""));
+    setStep("code");
+    verify(linkCode, linkEmail);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const saveUsername = () =>
     run(async () => {
