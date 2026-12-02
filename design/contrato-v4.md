@@ -62,3 +62,21 @@ Copy: corazón/estrella "Guardar en favoritos" / "En favoritos". Sección "FAVOR
 ## Notas del API
 
 - **Mapa (§1)**: el modo por radio se activa cuando viene `radius_m`. Si `radius_m` no es numérico o `lat`/`lng` faltan o son inválidos → 422. Si `radius_m` es numérico pero fuera de 100..20000 se ajusta (clamp) al límite y la respuesta trae el `radius_m` usado. Sin `radius_m` (aunque vengan `lat`/`lng`) es el comportamiento anterior y la respuesta solo trae `items`. `rank` es la posición del lugar en el ranking de su propia ciudad y tipo (null sin calificaciones). Empates de distancia se ordenan por id.
+
+## 7. Buscar lugares con respaldo de Google Maps
+Objetivo: buscas "Calendula"; si no está en SpotMyBrew, salen los resultados de Google Maps y lo agregas con un toque.
+
+GET /v1/places/search?q=&lat=&lng=&kind=   — ahora PÚBLICO.
+- q ≥ 3 caracteres para consultar Google (con 2 solo busca en nuestra base).
+- Respuesta: { items: [...], source }. Cada item trae `source_item`: "spotmybrew" (ya existe: id, rating_avg, checkins_count, rank, favorited…) o "google" (id: null, place_id, name, address, lat, lng, kind, distance_m). Primero los nuestros, luego los de Google que no tengamos. Sin duplicados (por google_place_id).
+- Costo: caché 24 h por (q normalizada, lat/lng redondeados a 2 decimales, kind); rate_limit 20/min por IP sin sesión y 60/min con sesión. Si Google falla, solo resultados locales (source "local").
+
+POST /v1/cafes/from_place { place_id }   (auth, rate_limit 30/h por usuario)
+- Crea el lugar desde Google (Cafe.from_place!) o regresa el existente. NO pide ubicación (Google ya confirma que existe). kind según los tipos de Google; si no es café ni cerveza → 422 "Ese lugar no es cafetería ni cervecería".
+- 201 nuevo / 200 existente → cafe JSON.
+
+UX en web / iOS / Android (buscador "Buscar lugar o bebida", búsqueda del mapa, paso 1 de calificar):
+- Grupos: LUGARES (nuestros) · BEBIDAS · PERSONAS · "EN GOOGLE MAPS" (solo cuando hay resultados de Google que no tenemos), con el ícono del tipo y la dirección.
+- Tocar un resultado de Google con sesión → POST from_place → abre la ficha del lugar nuevo (toast "Agregamos Calendula a SpotMyBrew"). Sin sesión → tarjeta con nombre/dirección y "Entra para agregarlo y calificarlo" (→ entrar?next=…).
+- En la ficha nueva se puede calificar, guardar en favoritos, etc.
+- "¿No está? Agrégalo" (alta manual con ubicación, 300 m) sigue existiendo como último recurso debajo de los resultados de Google.
