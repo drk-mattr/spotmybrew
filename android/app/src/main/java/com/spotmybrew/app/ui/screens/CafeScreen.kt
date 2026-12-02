@@ -19,7 +19,10 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +42,7 @@ import coil.compose.AsyncImage
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Cafe
 import com.spotmybrew.app.data.Checkin
+import com.spotmybrew.app.data.Drink
 import com.spotmybrew.app.data.LocationState
 import com.spotmybrew.app.data.rememberCurrentLocation
 import com.spotmybrew.app.data.toTarget
@@ -50,12 +54,36 @@ import com.spotmybrew.app.ui.SecondaryButton
 import com.spotmybrew.app.ui.color
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.KindBadge
+import com.spotmybrew.app.ui.components.RatingNumber
 import com.spotmybrew.app.ui.components.ReviewRow
 import com.spotmybrew.app.ui.components.RoundIconButton
 import com.spotmybrew.app.ui.components.SectionLabel
 import com.spotmybrew.app.ui.components.Stars
 
-/** 6 · Cafetería */
+private const val DRINKS_SHOWN = 5
+
+/** Menú del lugar: una tarjeta con cada bebida, cuántas calificaciones y su promedio. */
+@Composable
+private fun DrinkMenu(drinks: List<Drink>) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brand.Card)) {
+        drinks.forEachIndexed { i, d ->
+            if (i > 0) HorizontalDivider(color = Brand.Line, thickness = 1.dp, modifier = Modifier.padding(horizontal = 18.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(d.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (d.checkinsCount > 0) Format.ratings(d.checkinsCount) else "En el menú", fontSize = 12.sp, color = Brand.Muted)
+                }
+                if (d.ratingAvg != null) RatingNumber(d.ratingAvg, 18) else Text("—", fontSize = 16.sp, color = Brand.Faint)
+            }
+        }
+    }
+}
+
+/** 6 · Lugar (cafetería o cervecería) */
 @Composable
 fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
     val context = LocalContext.current
@@ -64,8 +92,13 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
     val position = (location as? LocationState.Ready)?.position
     var cafe by remember { mutableStateOf<Cafe?>(null) }
     var checkins by remember { mutableStateOf<List<Checkin>>(emptyList()) }
+    var drinks by remember { mutableStateOf<List<Drink>>(emptyList()) }
+    var allDrinks by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(cafeId) {
+        runCatching { session.client.api.cafeDrinks(cafeId).items }.onSuccess { drinks = it }
+    }
     // Carga de inmediato; cuando llega la ubicación, recarga con la distancia.
     LaunchedEffect(cafeId, position) {
         runCatching {
@@ -137,6 +170,17 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                     SecondaryButton("Ir", leadingIcon = AppIcons.Pin, bordered = false, modifier = Modifier.weight(2f)) {
                         val uri = Uri.parse("geo:${c.lat},${c.lng}?q=${c.lat},${c.lng}(${Uri.encode(c.name)})")
                         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    }
+                }
+                if (drinks.isNotEmpty()) {
+                    SectionLabel("Bebidas", Modifier.padding(top = 4.dp))
+                    DrinkMenu(if (allDrinks) drinks else drinks.take(DRINKS_SHOWN))
+                    if (drinks.size > DRINKS_SHOWN) {
+                        Text(
+                            if (allDrinks) "Ver menos" else "Ver las ${drinks.size} bebidas",
+                            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Brand.Accent,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { allDrinks = !allDrinks }.padding(vertical = 4.dp, horizontal = 2.dp),
+                        )
                     }
                 }
                 SectionLabel("Lo que dice la gente", Modifier.padding(top = 4.dp))

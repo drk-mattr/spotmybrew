@@ -58,6 +58,7 @@ import com.spotmybrew.app.ui.screens.FeedScreen
 import com.spotmybrew.app.ui.screens.LoginScreen
 import com.spotmybrew.app.ui.screens.ProfileScreen
 import com.spotmybrew.app.ui.screens.RateScreen
+import com.spotmybrew.app.ui.screens.SearchScreen
 import com.spotmybrew.app.ui.screens.UsernameScreen
 import com.spotmybrew.app.ui.screens.WhereScreen
 
@@ -69,7 +70,7 @@ private val tabRoutes = setOf("inicio", "explorar", "perfil")
 
 /** Rutas del flujo de calificar: pantalla completa, sin barra. */
 private fun hidesNav(route: String?) =
-    route == null || route == "calificar" || route.startsWith("rate") || route.startsWith("done")
+    route == null || route == "calificar" || route == "buscar" || route.startsWith("rate") || route.startsWith("done")
 
 /** Navegación entre pantallas, con helpers para no repetir rutas. */
 class Nav(val controller: NavHostController) {
@@ -77,6 +78,7 @@ class Nav(val controller: NavHostController) {
 
     /** Al terminar de calificar: abre la cafetería y saca el flujo de calificar del back stack. */
     fun cafeAfterRating(id: Int) = controller.navigate("cafe/$id") { popUpTo("inicio") }
+    fun search() = controller.navigate("buscar")
     fun user(username: String) = controller.navigate("user/${Uri.encode(username)}")
     fun rate(target: RateTarget) = controller.navigate(
         "rate?name=${Uri.encode(target.name)}&address=${Uri.encode(target.address ?: "")}" +
@@ -121,6 +123,7 @@ private fun MainNav(session: Session) {
             composable("inicio") { FeedScreen(session, nav) }
             composable("explorar") { ExploreScreen(session, nav) }
             composable("calificar") { WhereScreen(session, nav) }
+            composable("buscar") { SearchScreen(session, nav) }
             composable("perfil") { ProfileScreen(session, nav, username = null) }
             composable("cafe/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
                 CafeScreen(session, nav, it.arguments!!.getInt("id"))

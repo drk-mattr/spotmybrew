@@ -42,6 +42,7 @@ import com.spotmybrew.app.data.Kind
 import com.spotmybrew.app.ui.color
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.KindBadge
+import com.spotmybrew.app.ui.components.RoundIconButton
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import com.spotmybrew.app.Session
@@ -98,7 +99,10 @@ fun ExploreScreen(session: Session, nav: Nav) {
     ScreenList(spacing = 10.dp) {
         item {
             Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                ScreenTitle("Lo mejor de TJ")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { ScreenTitle("Lo mejor de TJ") }
+                    RoundIconButton(AppIcons.Search, "Buscar lugar o bebida") { nav.search() }
+                }
                 PillToggle(listOf("Top Tijuana", "Cerca de ti"), if (showTop) 0 else 1) { showTop = it == 0 }
                 KindChips(kind) { kindIndex = KIND_FILTERS.indexOf(it) }
             }

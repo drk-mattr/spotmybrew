@@ -31,7 +31,11 @@ import com.spotmybrew.app.data.Checkin
 import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.PrimaryButton
+import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.Avatar
+import com.spotmybrew.app.ui.components.RoundIconButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import com.spotmybrew.app.ui.components.CheckinCard
 import com.spotmybrew.app.ui.components.PillToggle
 
@@ -74,6 +78,8 @@ fun FeedScreen(session: Session, nav: Nav) {
                         session.greetingName?.let { Text("Hola, $it", fontSize = 14.sp, color = Brand.Muted) }
                         Text("¿Qué tomamos hoy?", style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
                     }
+                    RoundIconButton(AppIcons.Search, "Buscar lugar o bebida") { nav.search() }
+                    Spacer(Modifier.width(10.dp))
                     Box(
                         Modifier
                             .clip(CircleShape)
