@@ -1,3 +1,4 @@
+import CoreLocation
 import XCTest
 @testable import SpotMyBrew
 
@@ -60,5 +61,15 @@ final class GlobalTests: XCTestCase {
         XCTAssertNotNil(located["lat"])
         XCTAssertEqual(try query(APIClient.topCall(kind: .coffee, lat: 1, lng: 2, radiusKm: 500))["radius_km"], "100")
         XCTAssertEqual(try query(APIClient.topCall(kind: .coffee, lat: nil, lng: nil)), ["kind": "coffee"])
+    }
+}
+
+final class LocationActionTests: XCTestCase {
+    func testAsksBeforeSendingToSettings() {
+        XCTAssertEqual(LocationAction.for(.notDetermined), .request)
+        XCTAssertEqual(LocationAction.for(.denied), .openSettings)
+        XCTAssertEqual(LocationAction.for(.restricted), .openSettings)
+        XCTAssertEqual(LocationAction.for(.authorizedWhenInUse), .none)
+        XCTAssertEqual(LocationAction.for(.authorizedAlways), .none)
     }
 }

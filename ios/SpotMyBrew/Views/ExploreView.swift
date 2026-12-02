@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 
 /// 7 · Explorar
@@ -37,7 +38,7 @@ struct ExploreView: View {
                     .accessibilityLabel("Buscar personas")
                 }
                 PillToggle(options: [(true, Area.clean(areaName).map { "Top \($0)" } ?? "Ranking"), (false, "Cerca de ti")], selection: $showTop)
-                if !located { LocationHint() }
+                if !located { LocationHint(location: location) { await load() } }
                 KindChips(selection: $kind)
             }
             .padding(.horizontal, 20)
@@ -220,11 +221,37 @@ struct SearchButton: View {
     }
 }
 
+/// Qué hace "Activa tu ubicación": pedir el permiso si nunca se ha pedido; si ya lo negó, mandar a Ajustes.
+enum LocationAction: Equatable {
+    case request, openSettings, none
+
+    static func `for`(_ status: CLAuthorizationStatus) -> LocationAction {
+        switch status {
+        case .notDetermined: .request
+        case .denied, .restricted: .openSettings
+        default: .none
+        }
+    }
+}
+
 /// Sin ubicación: "Activa tu ubicación para ver lo que hay cerca de ti" (y mostramos Tijuana).
 struct LocationHint: View {
+    let location: LocationProvider
+    /// Después de dar permiso (para recargar).
+    var onAuthorized: () async -> Void = {}
+
     var body: some View {
         Button {
-            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            Task {
+                switch LocationAction.for(location.status) {
+                case .request:
+                    if await location.requestAuthorization() { await onAuthorized() }
+                case .openSettings:
+                    if let url = URL(string: UIApplication.openSettingsURLString) { await UIApplication.shared.open(url) }
+                case .none:
+                    await onAuthorized()
+                }
+            }
         } label: {
             HStack(spacing: 10) {
                 Icon(name: .pin, size: 18).foregroundStyle(Theme.accent)
@@ -237,6 +264,6 @@ struct LocationHint: View {
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Abre Ajustes")
+        .accessibilityHint(LocationAction.for(location.status) == .openSettings ? "Abre Ajustes" : "Pide permiso de ubicación")
     }
 }
