@@ -85,8 +85,14 @@ data class Place(
     val ratingAvg: Double? = null,
     val checkinsCount: Int = 0,
     val distanceM: Int? = null,
+    /** "spotmybrew" (ya está en nuestra base) o "google" (resultado de Google Maps que no tenemos). */
+    val sourceItem: String? = null,
+    val favorited: Boolean? = null,
 ) {
     val key: String get() = placeId ?: "cafe-$id"
+
+    /** De Google Maps y todavía no está en SpotMyBrew: se agrega con POST /v1/cafes/from_place. */
+    val fromGoogle: Boolean get() = sourceItem == "google" || (id == null && placeId != null)
 }
 
 @Serializable

@@ -91,7 +91,7 @@ private fun Context.activity(): Activity? = when (this) {
 }
 
 /**
- * "¿No está? Agrégala": solo con permiso de ubicación. El lugar se guarda donde dejes el pin
+ * "¿No está? Agrégalo": solo con permiso de ubicación. El lugar se guarda donde dejes el pin
  * (máx. 150 m de ti) y mandamos tu posición para que el API confirme que estás ahí.
  */
 @Composable
@@ -204,7 +204,7 @@ private fun AddPlaceForm(session: Session, nav: Nav) {
             PrimaryButton("Intentar de nuevo") { attempt++ }
         }
         is Locating.Ready -> {
-            ScreenTitle("¿No está? Agrégala", size = 34)
+            ScreenTitle("¿No está? Agrégalo", size = 34)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FieldLabel("¿Qué es?")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

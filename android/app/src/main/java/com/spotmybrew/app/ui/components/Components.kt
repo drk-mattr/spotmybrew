@@ -175,7 +175,7 @@ fun Modifier.card(radius: Dp = 28.dp, padding: PaddingValues = PaddingValues(20.
     .background(Brand.Card)
     .padding(padding)
 
-/** Borde punteado (botón "¿No está? Agrégala"). */
+/** Borde punteado (botón "¿No está? Agrégalo"). */
 fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = 1.5.dp): Modifier = drawBehind {
     val stroke = width.toPx()
     drawRoundRect(

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -97,6 +98,11 @@ import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.PrimaryButton
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.CafeRow
+import com.spotmybrew.app.ui.components.GooglePlaceRow
+import com.spotmybrew.app.ui.components.SectionLabel
+import com.spotmybrew.app.data.PlaceGroups
+import com.spotmybrew.app.data.PlaceSearch
+import android.widget.Toast
 import com.spotmybrew.app.ui.components.NewBadge
 import com.spotmybrew.app.ui.components.StarPicker
 import com.spotmybrew.app.ui.components.StepHeader
@@ -115,7 +121,28 @@ fun WhereScreen(session: Session, nav: Nav) {
     var places by remember { mutableStateOf<List<Place>?>(null) }
     var query by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    val searching = query.trim().length >= 2
+    val searching = query.trim().length >= PlaceSearch.MIN_QUERY
+    var adding by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // Buscando: nuestros arriba y los de Google Maps en su sección (cerca de ti se queda igual).
+    val groups = if (searching) PlaceSearch.split(places.orEmpty()) else PlaceGroups(places.orEmpty(), emptyList())
+
+    /** Resultado de Google: lo agrega y pasa directo a calificarlo. */
+    fun addFromGoogle(place: Place) {
+        val placeId = place.placeId ?: return
+        if (adding != null) return
+        adding = placeId
+        scope.launch {
+            runCatching { session.client.addFromGoogle(placeId) }
+                .onSuccess { cafe ->
+                    Toast.makeText(context, PlaceSearch.addedMessage(cafe.name), Toast.LENGTH_SHORT).show()
+                    nav.rate(cafe.toTarget())
+                }
+                .onFailure { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
+            adding = null
+        }
+    }
 
     LaunchedEffect(location) {
         if (location is LocationState.Denied) {
@@ -124,12 +151,12 @@ fun WhereScreen(session: Session, nav: Nav) {
         }
     }
     LaunchedEffect(query, position) {
-        delay(300)
+        delay(PlaceSearch.DEBOUNCE_MS)
         val q = query.trim()
         runCatching {
             session.client.call {
                 when {
-                    q.length >= 2 -> session.client.api.search(q, position?.lat, position?.lng).items
+                    q.length >= PlaceSearch.MIN_QUERY -> session.client.api.search(q, position?.lat, position?.lng).items
                     position != null -> session.client.api.nearby(position.lat, position.lng).items
                     else -> null
                 }
@@ -150,7 +177,7 @@ fun WhereScreen(session: Session, nav: Nav) {
         }
         error?.let { item { ErrorText(it) } }
         if (places == null && error == null) item { MutedText("Buscando lugares cerca…") }
-        itemsIndexed(places.orEmpty(), key = { _, p -> p.key }) { index, place ->
+        itemsIndexed(groups.ours, key = { _, p -> p.key }) { index, place ->
             if (index == 0 && !searching) {
                 NearestCard(place) { nav.rate(place.toTarget()) }
             } else {
@@ -163,6 +190,12 @@ fun WhereScreen(session: Session, nav: Nav) {
                     kind = place.kind,
                     trailing = if (rated) null else ({ NewBadge() }),
                 ) { nav.rate(place.toTarget()) }
+            }
+        }
+        if (groups.google.isNotEmpty()) {
+            item { SectionLabel("En Google Maps", Modifier.padding(top = 10.dp)) }
+            items(groups.google, key = { "g${it.placeId}" }) { p ->
+                GooglePlaceRow(p, busy = adding == p.placeId, enabled = adding == null) { addFromGoogle(p) }
             }
         }
         item { AddCafeButton { nav.addPlace() } }
@@ -288,9 +321,9 @@ private fun NearestCard(place: Place, onClick: () -> Unit) {
     }
 }
 
-/** "¿No está? Agrégala" con borde punteado. */
+/** "¿No está? Agrégalo" con borde punteado. */
 @Composable
-private fun AddCafeButton(onClick: () -> Unit) {
+internal fun AddCafeButton(onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -302,7 +335,7 @@ private fun AddCafeButton(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         Icon(AppIcons.PlusThin, null, tint = Brand.Ink, modifier = Modifier.size(18.dp))
-        Text("¿No está? Agrégala", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text("¿No está? Agrégalo", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

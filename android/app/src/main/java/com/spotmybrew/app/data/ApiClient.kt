@@ -41,6 +41,8 @@ interface SpotMyBrewApi {
     @GET("v1/places/nearby") suspend fun nearby(@Query("lat") lat: Double, @Query("lng") lng: Double, @Query("kind") kind: String? = null): Items<Place>
     @GET("v1/places/search") suspend fun search(@Query("q") q: String, @Query("lat") lat: Double?, @Query("lng") lng: Double?, @Query("kind") kind: String? = null): Items<Place>
     @POST("v1/cafes") suspend fun addCafe(@Body body: JsonObject): Cafe
+    /** Crea el lugar desde Google Maps (o regresa el existente). No pide ubicación. */
+    @POST("v1/cafes/from_place") suspend fun cafeFromPlace(@Body body: JsonObject): Cafe
     @GET("v1/cafes/{id}") suspend fun cafe(@Path("id") id: Int, @Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): Cafe
     @GET("v1/cafes/{id}/checkins") suspend fun cafeCheckins(@Path("id") id: Int): Page<Checkin>
     /** Ranking por tipo; sin `kind` el API regresa café. */
@@ -139,6 +141,9 @@ class ApiClient(private val tokens: TokenStore, private val onUnauthorized: () -
         runCatching { api.logout() }
         tokens.token = null
     }
+
+    /** Agrega a SpotMyBrew un resultado de Google Maps. */
+    suspend fun addFromGoogle(placeId: String): Cafe = call { api.cafeFromPlace(buildJsonObject { put("place_id", placeId) }) }
 
     /** Borra la cuenta y todos sus datos (DELETE /v1/me) y olvida el token. */
     suspend fun deleteAccount() = call {

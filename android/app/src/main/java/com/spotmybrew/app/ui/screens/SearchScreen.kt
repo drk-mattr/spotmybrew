@@ -50,6 +50,14 @@ import com.spotmybrew.app.ui.Format
 import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.CafeRow
+import com.spotmybrew.app.ui.components.GooglePlaceRow
+import com.spotmybrew.app.ui.components.PersonRow
+import com.spotmybrew.app.data.PlaceSearch
+import com.spotmybrew.app.data.User
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.spotmybrew.app.ui.components.BookmarkButton
 import com.spotmybrew.app.data.FavoriteKey
 import com.spotmybrew.app.data.FavoriteType
@@ -62,7 +70,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 
-private class SearchResult(val query: String, val drinks: List<DrinkHit>, val places: List<Place>, val error: String?)
+private class SearchResult(val query: String, val drinks: List<DrinkHit>, val places: List<Place>, val google: List<Place>, val people: List<User>, val error: String?)
 
 /** Buscar lugar o bebida: "¿Dónde hay Honey Cinnamon Latte?" (GET /v1/drinks/search) y lugares por nombre. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -75,27 +83,50 @@ fun SearchScreen(session: Session, nav: Nav) {
     val position = (location as? LocationState.Ready)?.position
     var result by remember { mutableStateOf<SearchResult?>(null) }
     var popular by remember { mutableStateOf<List<DrinkSuggestion>>(emptyList()) }
+    var adding by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val q = query.trim()
+
+    /** Resultado de Google: lo agrega (POST /v1/cafes/from_place) y abre la ficha nueva. */
+    fun addFromGoogle(place: Place) {
+        val placeId = place.placeId ?: return
+        if (adding != null) return
+        adding = placeId
+        scope.launch {
+            runCatching { session.client.addFromGoogle(placeId) }
+                .onSuccess { cafe ->
+                    Toast.makeText(context, PlaceSearch.addedMessage(cafe.name), Toast.LENGTH_SHORT).show()
+                    nav.cafe(cafe.id)
+                }
+                .onFailure { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
+            adding = null
+        }
+    }
 
     LaunchedEffect(kind) {
         runCatching { session.client.api.drinkSuggest(null, kind?.api).items }.onSuccess { popular = it.take(8) }
     }
     LaunchedEffect(q, kind, position) {
-        if (q.length < 2) {
+        if (q.length < PlaceSearch.MIN_QUERY) {
             result = null
             return@LaunchedEffect
         }
-        delay(350)
+        delay(PlaceSearch.DEBOUNCE_MS)
         val api = session.client.api
         result = coroutineScope {
             val drinks = async { runCatching { session.client.call { api.drinkSearch(q, kind?.api, position?.lat, position?.lng).items } } }
             val places = async { runCatching { session.client.call { api.search(q, position?.lat, position?.lng, kind?.api).items } } }
+            val people = async { runCatching { api.searchUsers(q, limit = 5).items } }
             val d = drinks.await()
             val p = places.await()
+            val groups = PlaceSearch.split(p.getOrDefault(emptyList()))
             SearchResult(
                 query = q,
                 drinks = d.getOrDefault(emptyList()),
-                places = p.getOrDefault(emptyList()),
+                places = groups.ours,
+                google = groups.google,
+                people = people.await().getOrDefault(emptyList()),
                 error = if (d.isFailure && p.isFailure) d.exceptionOrNull()?.message else null,
             )
         }
@@ -117,7 +148,7 @@ fun SearchScreen(session: Session, nav: Nav) {
 
         val r = result
         when {
-            q.length < 2 -> {
+            q.length < PlaceSearch.MIN_QUERY -> {
                 if (popular.isNotEmpty()) {
                     item { SectionLabel("Lo más pedido", Modifier.padding(top = 8.dp)) }
                     item {
@@ -131,14 +162,13 @@ fun SearchScreen(session: Session, nav: Nav) {
             }
             r == null || r.query != q -> item { MutedText("Buscando…") }
             r.error != null -> item { ErrorText(r.error) }
-            r.drinks.isEmpty() && r.places.isEmpty() -> item { MutedText("Nada con “$q” todavía.") }
             else -> {
-                if (r.drinks.isNotEmpty()) {
-                    item { SectionLabel("Bebidas", Modifier.padding(top = 8.dp)) }
-                    items(r.drinks, key = { "d${it.drink.id}" }) { hit -> DrinkHitRow(session, hit) { nav.cafe(hit.cafe.id) } }
+                if (r.drinks.isEmpty() && r.places.isEmpty() && r.people.isEmpty() && r.google.isEmpty()) {
+                    item { MutedText("Nada con “$q” todavía.") }
                 }
+                // Orden: LUGARES (nuestros) · BEBIDAS · PERSONAS · EN GOOGLE MAPS · ¿No está?
                 if (r.places.isNotEmpty()) {
-                    item { SectionLabel("Lugares", Modifier.padding(top = 12.dp)) }
+                    item { SectionLabel("Lugares", Modifier.padding(top = 8.dp)) }
                     items(r.places, key = { "p${it.key}" }) { p ->
                         val rated = p.checkinsCount > 0
                         CafeRow(
@@ -151,6 +181,23 @@ fun SearchScreen(session: Session, nav: Nav) {
                         ) { p.id?.let(nav::cafe) ?: nav.rate(p.toTarget()) }
                     }
                 }
+                if (r.drinks.isNotEmpty()) {
+                    item { SectionLabel("Bebidas", Modifier.padding(top = 12.dp)) }
+                    items(r.drinks, key = { "d${it.drink.id}" }) { hit -> DrinkHitRow(session, hit) { nav.cafe(hit.cafe.id) } }
+                }
+                if (r.people.isNotEmpty()) {
+                    item { SectionLabel("Personas", Modifier.padding(top = 12.dp)) }
+                    items(r.people, key = { "u${it.id}" }) { u ->
+                        PersonRow(u, me = u.username == session.username, onOpen = { u.username?.let(nav::user) }, onFollow = null)
+                    }
+                }
+                if (r.google.isNotEmpty()) {
+                    item { SectionLabel("En Google Maps", Modifier.padding(top = 12.dp)) }
+                    items(r.google, key = { "g${it.placeId}" }) { p ->
+                        GooglePlaceRow(p, busy = adding == p.placeId, enabled = adding == null) { addFromGoogle(p) }
+                    }
+                }
+                item { Box(Modifier.padding(top = 12.dp)) { AddCafeButton { nav.addPlace() } } }
             }
         }
     }
