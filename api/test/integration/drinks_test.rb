@@ -111,7 +111,7 @@ class DrinksTest < ActionDispatch::IntegrationTest
     post "/v1/cafes/#{@milo.id}/drinks", params: { name: "Americano" }, headers: headers, as: :json
     assert_response :created
     id = response.parsed_body["id"]
-    assert_equal({ "id" => id, "name" => "Americano", "category" => "coffee", "rating_avg" => nil, "checkins_count" => 0 }, response.parsed_body)
+    assert_equal({ "id" => id, "name" => "Americano", "category" => "coffee", "rating_avg" => nil, "checkins_count" => 0, "favorited" => false }, response.parsed_body)
 
     post "/v1/cafes/#{@milo.id}/drinks", params: { name: " AMERICANO " }, headers: headers, as: :json
     assert_response :ok

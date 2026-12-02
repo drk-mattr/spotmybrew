@@ -8,6 +8,7 @@ class Drink < ApplicationRecord
   belongs_to :cafe
   belongs_to :created_by, class_name: "User", optional: true
   has_many :checkins, inverse_of: :menu_drink, dependent: :nullify
+  has_many :favorites, as: :favoritable, dependent: :delete_all
 
   normalizes :name, with: ->(name) { name.squish }
 

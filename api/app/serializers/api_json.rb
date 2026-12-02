@@ -104,7 +104,7 @@ module ApiJson
       distance_m: lat && lng ? cafe.distance_to(lat, lng) : nil,
       rank: rank,
       photo_url: photo && attachment_url(photo, :display)
-    }
+    }.tap { with_favorited(_1, "Cafe", cafe.id) }
   end
 
   # Versión ligera para el mapa público: solo lo que pinta el pin, la lista y la tarjeta.
@@ -120,7 +120,7 @@ module ApiJson
       checkins_count: cafe.checkins_count,
       rank: rank,
       photo_url: photo && attachment_url(photo, :display)
-    }
+    }.tap { with_favorited(_1, "Cafe", cafe.id) }
   end
 
   # Resultado de Google combinado con lo que ya sabemos de esa cafetería.
@@ -136,7 +136,7 @@ module ApiJson
       rating_avg: cafe&.rating_avg&.to_f,
       checkins_count: cafe&.checkins_count || 0,
       distance_m: lat && lng ? Geo.distance_m(lat, lng, place[:lat], place[:lng]) : nil
-    }
+    }.tap { with_favorited(_1, "Cafe", cafe.id) if cafe }
   end
 
   # `liked_ids` (Set) solo con sesión: lo precalcula quien llama con Checkin.liked_ids para toda la página.
@@ -162,7 +162,7 @@ module ApiJson
       category: drink.category,
       rating_avg: drink.rating_avg&.to_f,
       checkins_count: drink.checkins_count
-    }
+    }.tap { with_favorited(_1, "Drink", drink.id) }
   end
 
   def page(records, &block)
@@ -171,6 +171,12 @@ module ApiJson
   end
 
   private
+    # Con sesión, `favorited` (bool) en cada lugar y bebida; los ids salen de Current (una consulta por request).
+    def with_favorited(hash, type, id)
+      ids = Current.favorite_ids(type)
+      hash[:favorited] = ids.include?(id) if ids
+    end
+
     def attachment_url(attachment, variant)
       return unless attachment.attached?
 

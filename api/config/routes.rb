@@ -7,6 +7,7 @@ Rails.application.routes.draw do
     delete "auth/session", to: "auth#destroy"
 
     resource :me, only: %i[show update destroy], controller: "me"
+    get "me/favorites", to: "favorites#index"
     get "feed", to: "feed#index"
 
     get "places/nearby", to: "places#nearby"
@@ -17,10 +18,14 @@ Rails.application.routes.draw do
       get :map, on: :collection
       get :checkins, on: :member
       resources :drinks, only: %i[index create]
+      resource :favorite, only: %i[create destroy]
     end
 
     get "drinks/search", to: "drinks#search"
     get "drinks/suggest", to: "drinks#suggest"
+    resources :drinks, only: [] do
+      resource :favorite, only: %i[create destroy]
+    end
 
     resources :checkins, only: %i[create destroy] do
       resource :like, only: %i[create destroy]
