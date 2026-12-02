@@ -1,0 +1,43 @@
+# SpotMyBrew — contrato v4 (mapa con radio, personas, seguidores, likes, notificaciones)
+
+Todas las respuestas en JSON snake_case. `user` público = forma actual de ApiJson.user (username, display_name, avatar_url, checkins_count, cafes_count, followers_count, following_count…) SIN email. Con sesión, cada user en listas agrega:
+`following` (yo lo sigo), `follows_you` (me sigue), `blocked` (yo lo bloqueé). Nunca incluir usuarios que me bloquearon o que bloqueé en búsquedas/listas (excepto en una lista de bloqueados futura).
+
+## 1. Mapa con radio
+GET /v1/cafes/map?city=tijuana&kind=coffee|beer&lat=&lng=&radius_m=   (público, rate_limit)
+- Sin lat/lng/radius_m: comportamiento actual (lugares con ≥1 check-in de la ciudad).
+- Con lat, lng y radius_m (entero 100..20000): TODOS los lugares de nuestra base dentro del radio (aunque no tengan calificaciones), cualquier ciudad, filtrados por kind si viene. Cada item como hoy (id, kind, name, address, lat, lng, rating_avg|null, checkins_count, rank|null, photo_url|null) + `distance_m`. Orden por distancia. Máx 500. Usar bounding box + Geo.distance_m (no hace falta PostGIS).
+- Respuesta: { items: [...], center: {lat,lng}, radius_m }.
+
+## 2. Personas
+GET /v1/users/search?q=&limit=20   (público con rate_limit; q ≥ 1 char, coincide al inicio o dentro de username o display_name, sin importar acentos/mayúsculas; orden: username empieza con q, luego más seguidores) → { items: [user] }
+GET /v1/users/:username/followers?q=&before=<follow_id>   (auth) → { items: [user + follow_id], next_before }
+GET /v1/users/:username/following?q=&before=<follow_id>   (auth) → igual
+- Paginado 30, más recientes primero. `q` filtra dentro de la lista.
+DELETE /v1/users/:username/follower   (auth) → quita a esa persona de MIS seguidores (borra su follow hacia mí). 204.
+Ya existen: POST/DELETE /v1/users/:username/follow, POST/DELETE /v1/users/:username/block.
+
+## 3. Likes en calificaciones (check-ins)
+POST   /v1/checkins/:id/like   (auth) → { liked: true,  likes_count }
+DELETE /v1/checkins/:id/like   (auth) → { liked: false, likes_count }
+GET    /v1/checkins/:id/likes?before=  (público) → { items: [user], next_before }
+- Idempotentes. Tabla likes (user_id, checkin_id, unique). checkins.likes_count (contador, recalculado en after_create/after_destroy como el resto del proyecto).
+- JSON de check-in agrega `likes_count` (siempre) y `liked` (solo con sesión, bool).
+- No se puede dar like si hay bloqueo en cualquier dirección (422).
+- Notificación kind "like" para el autor del check-in (no si es uno mismo). Dedupe por (actor, check-in): volver a dar like no crea otra.
+
+## 4. Notificaciones
+Kinds: "follow" (existente) y "like".
+Item: { id, kind, created_at, read, actor: user(+following), subject }
+- follow: subject = null
+- like: subject = { type: "checkin", id, cafe: {id, name, kind}, drink|null, rating, photo_url|null }
+Endpoints existentes: GET /v1/notifications?before=, GET /v1/notifications/unread_count, POST /v1/notifications/read {ids?}. GET /v1/me incluye unread_notifications.
+Los clientes ignoran kinds desconocidos.
+
+## Copy (español)
+- "@ana le dio like a tu calificación de Latte en Café La Mesa" / sin bebida: "…a tu calificación en Café La Mesa"
+- "@ana te empezó a seguir"
+- Botones: Seguir · Siguiendo · Seguir también · Dejar de seguir · Quitar seguidor · Bloquear · Desbloquear
+- Listas: "Seguidores", "Siguiendo", buscador "Buscar en seguidores…"
+- Búsqueda de personas: "Buscar personas"
+- Mapa: chip de radio "500 m · 1 km · 2 km · 5 km · 10 km" (o slider), "Buscar en esta zona" cuando mueves el mapa, contador "N lugares en X km".
