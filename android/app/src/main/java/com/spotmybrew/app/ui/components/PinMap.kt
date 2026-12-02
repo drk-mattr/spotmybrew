@@ -20,7 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
@@ -36,6 +36,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.spotmybrew.app.BuildConfig
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import com.spotmybrew.app.data.Geo
 import com.spotmybrew.app.data.LatLng
 import com.spotmybrew.app.data.Mercator
@@ -47,8 +51,8 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * Mapa chico para dar de alta un lugar: tiles oscuros de CARTO (OpenStreetMap, sin API key, los mismos
- * que la web) con un tinte tostado, tu ubicación al centro, el círculo de [Geo.ADD_RADIUS_M] y un pin
+ * Mapa chico para dar de alta un lugar: tiles raster de OpenStreetMap (sin API key; los raster de CARTO
+ * ya piden una) invertidos y tostados para que se vean Night Roast, tu ubicación al centro, el círculo de [Geo.ADD_RADIUS_M] y un pin
  * que se arrastra (o se pone con un toque) sin salir del círculo. Si los tiles no cargan, queda el
  * fondo liso con el círculo y el pin: sigue sirviendo.
  */
@@ -57,6 +61,7 @@ fun PinMap(me: LatLng, spot: LatLng, pinColor: Color, onChange: (LatLng) -> Unit
     val current by rememberUpdatedState(spot)
     val change by rememberUpdatedState(onChange)
     val density = LocalDensity.current
+    val context = LocalContext.current
 
     BoxWithConstraints(
         modifier
@@ -77,8 +82,8 @@ fun PinMap(me: LatLng, spot: LatLng, pinColor: Color, onChange: (LatLng) -> Unit
         fun toScreen(p: LatLng) = Offset((Mercator.x(p.lng) * worldPx - cx + w / 2).toFloat(), (Mercator.y(p.lat) * worldPx - cy + h / 2).toFloat())
         fun toLatLng(o: Offset) = LatLng(Mercator.lat((cy + o.y - h / 2) / worldPx), Mercator.lng((cx + o.x - w / 2) / worldPx))
 
-        // Tiles @2x (512 px): zoom entero que deja cada tile cerca de su tamaño nativo.
-        val z = (ln(worldPx / 512.0) / ln(2.0)).roundToInt().coerceIn(1, 19)
+        // Tiles de 256 px mostrados a ~400 px: nítidos sin pedir demasiados.
+        val z = (ln(worldPx / 400.0) / ln(2.0)).roundToInt().coerceIn(1, 19)
         val tilePx = worldPx / 2.0.pow(z)
         val left = cx - w / 2
         val top = cy - h / 2
@@ -89,7 +94,13 @@ fun PinMap(me: LatLng, spot: LatLng, pinColor: Color, onChange: (LatLng) -> Unit
                 if (ty !in 0 until max) continue
                 val x = ((tx % max) + max) % max
                 AsyncImage(
-                    model = "https://basemaps.cartocdn.com/dark_all/$z/$x/$ty@2x.png",
+                    model = remember(z, x, ty) {
+                        ImageRequest.Builder(context)
+                            .data("https://tile.openstreetmap.org/$z/$x/$ty.png")
+                            // La política de tiles de OSM pide identificar la app.
+                            .addHeader("User-Agent", TILE_USER_AGENT)
+                            .build()
+                    },
                     contentDescription = null,
                     contentScale = ContentScale.FillBounds,
                     colorFilter = RoastTiles,
@@ -110,9 +121,12 @@ fun PinMap(me: LatLng, spot: LatLng, pinColor: Color, onChange: (LatLng) -> Unit
                 .fillMaxSize()
                 .pointerInput(me, worldPx) { detectTapGestures { move(it) } }
                 .pointerInput(me, worldPx) {
-                    detectDragGestures { pointer, delta ->
+                    // Posición propia durante el arrastre: los eventos llegan más rápido que las recomposiciones.
+                    var dragged = Offset.Zero
+                    detectDragGestures(onDragStart = { dragged = toScreen(current) }) { pointer, delta ->
                         pointer.consume()
-                        move(toScreen(current) + delta)
+                        dragged += delta
+                        move(dragged)
                     }
                 },
         ) {
@@ -145,7 +159,7 @@ fun PinMap(me: LatLng, spot: LatLng, pinColor: Color, onChange: (LatLng) -> Unit
         }
 
         Text(
-            "© OpenStreetMap · © CARTO",
+            "© OpenStreetMap",
             fontSize = 10.sp,
             color = Brand.Muted,
             modifier = Modifier
@@ -158,5 +172,16 @@ fun PinMap(me: LatLng, spot: LatLng, pinColor: Color, onChange: (LatLng) -> Unit
     }
 }
 
-/** Lleva el gris de Dark Matter a los cafés de Night Roast (como `roast()` en la web). */
-private val RoastTiles = ColorFilter.tint(Color(0xFFFFDDC2), BlendMode.Modulate)
+private val TILE_USER_AGENT = "SpotMyBrew-Android/${BuildConfig.VERSION_NAME} (+https://spotmybrew.com)"
+
+/** Invierte el mapa claro de OSM y lo lleva a los cafés de Night Roast (canal × factor sobre 255 − valor). */
+private val RoastTiles = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            -0.62f, 0f, 0f, 0f, 0.62f * 255,
+            0f, -0.52f, 0f, 0f, 0.52f * 255,
+            0f, 0f, -0.44f, 0f, 0.44f * 255,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)

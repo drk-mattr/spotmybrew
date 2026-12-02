@@ -336,6 +336,21 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val scroll = rememberScrollState()
+    // Al abrir "Otro" o al llegar sugerencias, que el campo y la lista queden a la vista (arriba del teclado).
+    // Foto nueva o error al subirla: bajar para que se vea (están debajo de las bebidas).
+    LaunchedEffect(photo, photoError) {
+        if (photo != null || photoError != null) {
+            delay(120)
+            scroll.animateScrollTo(scroll.maxValue)
+        }
+    }
+    LaunchedEffect(drink == OTHER, suggestions.size) {
+        if (drink == OTHER) {
+            delay(120)
+            scroll.animateScrollTo(scroll.maxValue)
+        }
+    }
 
     // Menú del lugar (si ya está en nuestra base): chips extra.
     LaunchedEffect(target.cafeId) {
@@ -398,7 +413,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
         Column(
             Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(start = 20.dp, end = 20.dp, top = status + 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {

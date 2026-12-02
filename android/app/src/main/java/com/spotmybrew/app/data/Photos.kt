@@ -1,5 +1,9 @@
+// ExifInterface del sistema: con minSdk 26 ya lee de un InputStream; no hace falta androidx.exifinterface.
+@file:SuppressLint("ExifInterface")
+
 package com.spotmybrew.app.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -33,7 +37,9 @@ object Photos {
         return sample
     }
 
-    /** Lee, endereza, reduce y comprime. Regresa null si no es una imagen legible. */
+    /**
+     * Lee, endereza, reduce y comprime. Regresa null si no es una imagen legible.
+     */
     suspend fun prepare(context: Context, uri: Uri): ByteArray? = withContext(Dispatchers.Default) {
         runCatching {
             val resolver = context.contentResolver

@@ -51,6 +51,11 @@ import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Kind
 import com.spotmybrew.app.data.RateTarget
 import com.spotmybrew.app.ui.components.AppIcons
+import com.spotmybrew.app.ui.components.LocalPhotoViewer
+import com.spotmybrew.app.ui.components.PhotoItem
+import com.spotmybrew.app.ui.components.PhotoViewer
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import com.spotmybrew.app.ui.screens.AddPlaceScreen
 import com.spotmybrew.app.ui.screens.CafeScreen
 import com.spotmybrew.app.ui.screens.DoneScreen
@@ -121,7 +126,10 @@ private fun MainNav(session: Session) {
     var activeTab by rememberSaveable { mutableStateOf("inicio") }
     LaunchedEffect(current) { if (current in tabRoutes) activeTab = current!! }
 
+    var viewer by remember { mutableStateOf<Pair<List<PhotoItem>, Int>?>(null) }
+
     Box(Modifier.fillMaxSize().background(Brand.Bg)) {
+        CompositionLocalProvider(LocalPhotoViewer provides { photos, index -> viewer = photos to index }) {
         NavHost(controller, startDestination = "inicio", modifier = Modifier.fillMaxSize()) {
             composable("inicio") { FeedScreen(session, nav) }
             composable("explorar") { ExploreScreen(session, nav) }
@@ -166,6 +174,8 @@ private fun MainNav(session: Session) {
             }
         }
 
+        }
+
         if (!hidesNav(current)) {
             FloatingNav(
                 active = activeTab,
@@ -173,6 +183,7 @@ private fun MainNav(session: Session) {
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
+        viewer?.let { (photos, index) -> PhotoViewer(photos, index) { viewer = null } }
     }
 }
 

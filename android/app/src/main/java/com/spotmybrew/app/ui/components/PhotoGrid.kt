@@ -8,18 +8,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,8 +40,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import coil.compose.AsyncImage
 import com.spotmybrew.app.ui.Brand
 
@@ -54,9 +54,9 @@ data class PhotoItem(val url: String, val description: String, val caption: Stri
  * el último cuadro dice "+N". Tocar una abre el visor a pantalla completa.
  */
 @Composable
-fun PhotoGrid(title: String, photos: List<PhotoItem>, max: Int = 6, modifier: Modifier = Modifier) {
+fun PhotoGrid(title: String, photos: List<PhotoItem>, modifier: Modifier = Modifier, max: Int = 6) {
     if (photos.isEmpty()) return
-    var open by remember { mutableStateOf<Int?>(null) }
+    val openViewer = LocalPhotoViewer.current
     val shown = photos.take(max)
     val extra = photos.size - shown.size
 
@@ -75,7 +75,7 @@ fun PhotoGrid(title: String, photos: List<PhotoItem>, max: Int = 6, modifier: Mo
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(14.dp))
                             .background(Brand.Tint)
-                            .clickable { open = index }
+                            .clickable { openViewer(photos, index) }
                             .semantics { contentDescription = "Ver foto: ${photo.description}"; role = Role.Button },
                     ) {
                         AsyncImage(model = photo.url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -90,40 +90,38 @@ fun PhotoGrid(title: String, photos: List<PhotoItem>, max: Int = 6, modifier: Mo
             }
         }
     }
-
-    open?.let { start -> PhotoViewer(photos, start) { open = null } }
 }
+
+/** Abre el visor a pantalla completa (lo pinta la raíz de la app, encima de todo, barra incluida). */
+val LocalPhotoViewer = staticCompositionLocalOf<(List<PhotoItem>, Int) -> Unit> { { _, _ -> } }
 
 /** Visor a pantalla completa: deslizar entre fotos, doble toque para acercar, pie con quién y dónde. */
 @Composable
 fun PhotoViewer(photos: List<PhotoItem>, start: Int, onClose: () -> Unit) {
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    BackHandler(onBack = onClose)
+    val pager = rememberPagerState(initialPage = start) { photos.size }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .pointerInput(Unit) { detectTapGestures { } } // no deja pasar toques a la pantalla de abajo
+            .windowInsetsPadding(WindowInsets.systemBars),
     ) {
-        val pager = rememberPagerState(initialPage = start) { photos.size }
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            HorizontalPager(pager, modifier = Modifier.fillMaxSize(), key = { photos[it].url + it }) { page ->
-                ZoomableImage(photos[page])
-            }
-            Row(
-                Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("${pager.currentPage + 1} / ${photos.size}", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink, modifier = Modifier.weight(1f))
-                RoundIconButton(AppIcons.Close, "Cerrar", background = Brand.Bg.copy(alpha = 0.8f), onClick = onClose)
-            }
-            Text(
-                photos[pager.currentPage].caption,
-                fontSize = 15.sp, lineHeight = 1.4.em, color = Brand.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .background(Brand.Bg.copy(alpha = 0.75f))
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-            )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("${pager.currentPage + 1} / ${photos.size}", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink, modifier = Modifier.weight(1f))
+            RoundIconButton(AppIcons.Close, "Cerrar", background = Brand.Card, onClick = onClose)
         }
+        HorizontalPager(pager, modifier = Modifier.fillMaxWidth().weight(1f), key = { photos[it].url + it }) { page ->
+            ZoomableImage(photos[page])
+        }
+        Text(
+            photos[pager.currentPage].caption,
+            fontSize = 15.sp, lineHeight = 1.4.em, color = Brand.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+        )
     }
 }
 

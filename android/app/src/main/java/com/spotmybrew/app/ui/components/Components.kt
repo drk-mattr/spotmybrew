@@ -266,6 +266,8 @@ fun KindBadge(kind: Kind, modifier: Modifier = Modifier) {
         modifier
             .height(28.dp)
             .clip(RoundedCornerShape(14.dp))
+            // Fondo oscuro debajo del tinte: se lee igual sobre una foto.
+            .background(Brand.Bg.copy(alpha = 0.88f))
             .background(kind.color.copy(alpha = 0.14f))
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
