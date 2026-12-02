@@ -30,8 +30,14 @@ Rails.application.routes.draw do
     get "notifications/unread_count", to: "notifications#unread_count"
     post "notifications/read", to: "notifications#mark_read"
 
+    # Antes de `resources :users` para que "search" no se lea como username.
+    get "users/search", to: "users#search"
+
     resources :users, only: :show, param: :username do
       get :checkins, on: :member
+      get :followers, on: :member
+      get :following, on: :member
+      resource :follower, only: :destroy
       resource :follow, only: %i[create destroy]
       resource :block, only: %i[create destroy]
     end

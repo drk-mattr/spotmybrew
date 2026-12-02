@@ -58,7 +58,10 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `GET /v1/drinks/suggest?q=&kind=` | Público. Autocompletar nombres: `{items: [{name, places_count}]}` (máx. 10) |
 | `GET /v1/cafes/:id/drinks` | Público. Menú del lugar, lo más pedido primero |
 | `POST /v1/cafes/:id/drinks` `{name}` | Agregar bebida al menú sin calificarla (idempotente: 201 nueva, 200 si ya estaba) |
-| `GET /v1/users/:username`, `/v1/users/:username/checkins` | Perfil público e historial |
+| `GET /v1/users/:username`, `/v1/users/:username/checkins` | Perfil público e historial. Con sesión, el usuario (aquí y en cualquier lista de personas) trae `following`, `follows_you` y `blocked` (no en uno mismo). Nunca trae email |
+| `GET /v1/users/search?q=&limit=20` | Público (120/min por IP). Personas cuyo username o nombre contiene `q` (sin acentos ni mayúsculas, `@` opcional); primero las que tienen un username que empieza con `q`, luego las de más seguidores. `{items: [user]}` (máx. 50). Con sesión excluye a quien bloqueé o me bloqueó |
+| `GET /v1/users/:username/followers?q=&before=`, `/following` | Con sesión. Más recientes primero, de 30 en 30 por id del follow: `{items: [user + follow_id], next_before}`. `q` filtra dentro de la lista. Sin usuarios con bloqueo de por medio |
+| `DELETE /v1/users/:username/follower` | Quita a esa persona de mis seguidores (borra su follow hacia mí). 204, idempotente |
 | `POST/DELETE /v1/users/:username/follow` | Seguir / dejar de seguir. Seguir le crea una notificación `follow` al otro usuario. 422 si hay un bloqueo entre los dos |
 | `POST/DELETE /v1/users/:username/block` | Bloquear / desbloquear. Bloquear deja de seguirse en los dos sentidos y oculta sus check-ins (feeds, lugar, perfil) y avisos para quien bloquea. Con sesión, el usuario trae `blocked` |
 | `POST /v1/reports` `{target_type: checkin\|user, target_id, reason: spam\|ofensivo\|inapropiado\|otro, details?}` | Reportar contenido (20/hora por usuario). Mismo reporte dos veces no duplica. Manda correo a `REPORTS_EMAIL` si está configurado |

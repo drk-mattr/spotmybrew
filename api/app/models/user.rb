@@ -1,5 +1,7 @@
 class User < ApplicationRecord
   USERNAME_FORMAT = /\A[a-z0-9_]{3,20}\z/
+  # Chocan con rutas (/v1/users/search).
+  RESERVED_USERNAMES = %w[search].freeze
 
   has_many :sessions, dependent: :destroy
   has_many :checkins, dependent: :destroy
@@ -23,13 +25,33 @@ class User < ApplicationRecord
 
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :username, uniqueness: true, format: { with: USERNAME_FORMAT, message: "debe tener de 3 a 20 letras, números o _" }, allow_nil: true
+  validates :username, exclusion: { in: RESERVED_USERNAMES, message: "no está disponible" }, allow_nil: true
   validates :display_name, length: { maximum: 60 }
   validate :avatar_is_an_image
+
+  before_save :set_normalized_display_name, if: :display_name_changed?
 
   # Amigos = follow mutuo. Una consulta: los que me siguen y a quienes yo también sigo.
   scope :friends_of, ->(user) {
     joins(:active_follows).where(follows: { followed_id: user.id })
       .where(id: Follow.where(follower_id: user.id).select(:followed_id))
+  }
+
+  # Personas cuyo username o nombre contiene `query` (sin acentos ni mayúsculas; "@ana" = "ana").
+  scope :matching, ->(query) {
+    phrase = Drink.normalize_name(query).delete_prefix("@").strip
+    next none if phrase.empty?
+
+    like = "%#{sanitize_sql_like(phrase)}%"
+    where("users.username LIKE :q OR users.normalized_display_name LIKE :q", q: like)
+  }
+
+  # Sin los usuarios que `viewer` bloqueó ni los que lo bloquearon (sin sesión no filtra nada).
+  scope :without_blocks_with, ->(viewer) {
+    next all unless viewer
+
+    where.not(id: Block.where(blocker_id: viewer.id).select(:blocked_id))
+      .where.not(id: Block.where(blocked_id: viewer.id).select(:blocker_id))
   }
 
   def following?(other)
@@ -77,6 +99,10 @@ class User < ApplicationRecord
   end
 
   private
+    def set_normalized_display_name
+      self.normalized_display_name = display_name.present? ? Drink.normalize_name(display_name) : nil
+    end
+
     def avatar_is_an_image
       return unless avatar.attached?
 

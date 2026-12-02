@@ -11,8 +11,8 @@ module ActiveSupport
 
     setup { Rails.cache.clear }
 
-    def create_user(email: "rafa@example.com", username: "rafa")
-      User.create!(email: email, username: username)
+    def create_user(email: "rafa@example.com", username: "rafa", display_name: nil)
+      User.create!(email: email, username: username, display_name: display_name)
     end
 
     def create_cafe(name: "Tostador Norte", place_id: "place_tostador", lat: 32.5149, lng: -117.0382)

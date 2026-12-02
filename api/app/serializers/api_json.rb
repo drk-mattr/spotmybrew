@@ -2,11 +2,13 @@
 module ApiJson
   extend self
 
-  # Los conteos y `following` se pueden pasar ya calculados (listas) para no consultar por fila.
-  # `blocked` (si el viewer bloqueó a este usuario) solo va cuando hay sesión y no es uno mismo.
-  def user(user, viewer: nil, following: nil, following_count: nil, followers_count: nil)
-    following = viewer.following?(user) if following.nil? && viewer && viewer != user
-    blocked = viewer.blocking?(user) if viewer && viewer != user
+  # Los conteos, `following`, `follows_you` y `blocked` se pueden pasar ya calculados (listas) para no
+  # consultar por fila. Los tres flags solo van cuando hay sesión (viewer) y no es uno mismo.
+  def user(user, viewer: nil, following: nil, follows_you: nil, blocked: nil, following_count: nil, followers_count: nil)
+    flags = viewer && viewer != user
+    following = viewer.following?(user) if following.nil? && flags
+    follows_you = user.following?(viewer) if follows_you.nil? && flags
+    blocked = viewer.blocking?(user) if blocked.nil? && flags
     {
       id: user.id,
       username: user.username,
@@ -17,8 +19,34 @@ module ApiJson
       following_count: following_count || user.active_follows.size,
       followers_count: followers_count || user.passive_follows.size,
       following: following,
+      follows_you: follows_you,
       blocked: blocked
     }.compact
+  end
+
+  # Lista de usuarios (búsqueda, seguidores, likes) con conteos y flags en pocas consultas para toda la
+  # página, no por fila. Quien llama precarga `avatar_attachment: :blob`.
+  def users(users, viewer: nil)
+    ids = users.map(&:id)
+    return [] if ids.empty?
+
+    following_counts = Follow.where(follower_id: ids).group(:follower_id).count
+    followers_counts = Follow.where(followed_id: ids).group(:followed_id).count
+    if viewer
+      following = viewer.active_follows.where(followed_id: ids).pluck(:followed_id).to_set
+      follows_you = viewer.passive_follows.where(follower_id: ids).pluck(:follower_id).to_set
+      blocked = viewer.active_blocks.where(blocked_id: ids).pluck(:blocked_id).to_set
+    end
+
+    users.map do |user|
+      flags = viewer && viewer.id != user.id
+      self.user(user,
+        following: flags ? following.include?(user.id) : nil,
+        follows_you: flags ? follows_you.include?(user.id) : nil,
+        blocked: flags ? blocked.include?(user.id) : nil,
+        following_count: following_counts.fetch(user.id, 0),
+        followers_count: followers_counts.fetch(user.id, 0))
+    end
   end
 
   def me(user)

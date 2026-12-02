@@ -1,7 +1,14 @@
 module V1
   class UsersController < ApplicationController
-    allow_public_access only: %i[show checkins]
+    SEARCH_LIMIT = 20
+    SEARCH_MAX = 50
+    LIST_PAGE_SIZE = 30
+
+    allow_public_access only: %i[show checkins search]
     public_rate_limit to: 300, only: %i[show checkins]
+    public_rate_limit to: 120, only: :search
+    rate_limit to: 120, within: 1.minute, only: %i[followers following], by: -> { Current.user&.id || request.remote_ip },
+      with: -> { render json: { error: "Demasiadas solicitudes. Intenta en un momento." }, status: :too_many_requests }
 
     # GET /v1/users/:username
     def show
@@ -10,12 +17,53 @@ module V1
 
     # GET /v1/users/:username/checkins?before=<id>
     def checkins
-      render json: ApiJson.page(paginate(find_user.checkins.visible_to(current_user).with_includes)) { ApiJson.checkin(_1) }
+      render_checkins_page(find_user.checkins.visible_to(current_user).with_includes)
+    end
+
+    # GET /v1/users/search?q=&limit=20 — username o nombre que contenga q (sin acentos ni mayúsculas).
+    # Primero los que tienen un username que empieza con q, luego los que tienen más seguidores.
+    def search
+      phrase = Drink.normalize_name(params[:q]).delete_prefix("@").strip
+      return render(json: { items: [] }) if phrase.empty?
+
+      limit = params.fetch(:limit, SEARCH_LIMIT).to_i.clamp(1, SEARCH_MAX)
+      prefix = User.sanitize_sql_array([ "CASE WHEN users.username LIKE ? THEN 0 ELSE 1 END", "#{User.sanitize_sql_like(phrase)}%" ])
+      followers = "(SELECT count(*) FROM follows WHERE follows.followed_id = users.id)"
+      users = User.matching(phrase).where.not(username: nil).without_blocks_with(current_user)
+        .includes(avatar_attachment: :blob)
+        .order(Arel.sql("#{prefix} ASC, #{followers} DESC, users.username ASC"))
+        .limit(limit).to_a
+      render json: { items: ApiJson.users(users, viewer: current_user) }
+    end
+
+    # GET /v1/users/:username/followers?q=&before=<follow_id>
+    def followers
+      render_follow_list(Follow.where(followed_id: find_user.id), :follower)
+    end
+
+    # GET /v1/users/:username/following?q=&before=<follow_id>
+    def following
+      render_follow_list(Follow.where(follower_id: find_user.id), :followed)
     end
 
     private
       def find_user
-        User.find_by!(username: params[:username].to_s.downcase.delete_prefix("@"))
+        @user ||= User.find_by!(username: params[:username].to_s.downcase.delete_prefix("@"))
+      end
+
+      # Más recientes primero, de 30 en 30 por id del follow. Sin usuarios con bloqueo de por medio.
+      def render_follow_list(scope, side)
+        people = User.without_blocks_with(current_user)
+        people = people.matching(params[:q]) if params[:q].present?
+        scope = scope.where("#{side}_id": people.select(:id))
+        scope = scope.where(id: ...params[:before].to_i) if params[:before].present?
+        follows = scope.includes(side => { avatar_attachment: :blob }).order(id: :desc).limit(LIST_PAGE_SIZE).to_a
+
+        users = ApiJson.users(follows.map(&side), viewer: current_user)
+        render json: {
+          items: follows.zip(users).map { |follow, user| user.merge(follow_id: follow.id) },
+          next_before: follows.size == LIST_PAGE_SIZE ? follows.last.id : nil
+        }
       end
   end
 end

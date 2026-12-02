@@ -14,6 +14,11 @@ class ApplicationController < ActionController::API
       scope.reorder(id: :desc).limit(PAGE_SIZE).to_a
     end
 
+    # Una página de check-ins. Con sesión, `liked` sale de una sola consulta para toda la página.
+    def render_checkins_page(scope)
+      render json: ApiJson.page(paginate(scope)) { ApiJson.checkin(_1) }
+    end
+
     def render_errors(record)
       render json: { error: record.errors.full_messages.to_sentence, errors: record.errors.to_hash }, status: :unprocessable_entity
     end

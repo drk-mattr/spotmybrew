@@ -18,7 +18,7 @@ module V1
           scope.joins(:cafe).where(cafes: { city: params.fetch(:city, Rails.configuration.x.default_city).downcase })
         end
 
-      render json: ApiJson.page(paginate(scope)) { ApiJson.checkin(_1) }
+      render_checkins_page(scope)
     end
   end
 end
