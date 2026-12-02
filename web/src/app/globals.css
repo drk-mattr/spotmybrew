@@ -709,3 +709,57 @@ a.kind-chip { text-decoration: none; }
 @media (min-width: 640px) {
   .notif-page .page, .notif-page .list { padding-left: 28px; padding-right: 28px; }
 }
+
+/* Calificar en modal (ruta interceptada en @modal): tarjeta centrada en escritorio, hoja desde abajo en móvil */
+button.circle { border: 0; padding: 0; cursor: pointer; }
+.rate-num.ghost { color: var(--line); }
+.rate-word.prompt { color: var(--muted); font-size: 20px; font-weight: 700; line-height: 28.8px; }
+.listo-link { align-self: center; font-size: 15px; font-weight: 700; padding: 10px; text-decoration: underline; text-underline-offset: 4px; position: relative; background: none; border: 0; color: var(--on-accent); cursor: pointer; }
+.listo-close { position: absolute; top: 16px; right: 16px; z-index: 1; }
+.listo-close .circle { background: rgba(18, 14, 11, 0.14); color: var(--on-accent); }
+
+.rate-modal { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden; }
+.rate-modal[open] { display: flex; }
+.rate-modal::backdrop { background: rgba(8, 6, 5, 0.66); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.rate-modal-card { position: relative; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); overflow: hidden; }
+.rate-modal-card[data-tone="accent"] { background: var(--accent); border-color: var(--accent); }
+.rate-modal-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.rate-modal-handle { flex: none; display: flex; justify-content: center; padding: 10px 0 6px; touch-action: none; cursor: grab; }
+.rate-modal-handle span { width: 40px; height: 5px; border-radius: 3px; background: rgba(246, 235, 221, 0.25); }
+.rate-modal-card[data-tone="accent"] .rate-modal-handle span { background: rgba(18, 14, 11, 0.3); }
+.rate-modal .flow { min-height: 100%; padding: 6px 20px calc(24px + env(safe-area-inset-bottom)); }
+.rate-modal .listo { min-height: 100%; padding-top: 28px; }
+.rate-modal .flow-submit { position: sticky; bottom: 0; margin: auto -20px calc(-24px - env(safe-area-inset-bottom)); padding: 16px 20px calc(24px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, rgba(18, 14, 11, 0), var(--bg) 18px); z-index: 2; }
+.flow-submit { margin-top: auto; }
+
+@media (max-width: 639px) {
+  .rate-modal { align-items: flex-end; }
+  .rate-modal-card { width: 100%; height: calc(100dvh - max(16px, env(safe-area-inset-top) + 8px)); border-radius: 28px 28px 0 0; border-bottom: 0; transition: transform 0.2s ease; }
+}
+
+@media (min-width: 640px) {
+  .rate-modal { align-items: center; justify-content: center; padding: 5vh 20px; }
+  .rate-modal-card { width: 100%; max-width: 560px; max-height: 90vh; border-radius: 32px; }
+  .rate-modal-handle { display: none; }
+  .rate-modal .flow { padding: 28px 32px 32px; }
+  .rate-modal .flow-submit { margin: auto -32px -32px; padding: 18px 32px 32px; }
+  .rate-modal .listo { min-height: min(720px, calc(90vh - 2px)); padding: 48px 40px 40px; }
+  .rate-modal .stamp { top: 230px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rate-modal[open]::backdrop { animation: rm-fade 0.2s ease-out; }
+  .rate-modal[data-closing]::backdrop { opacity: 0; transition: opacity 0.18s; }
+  .rate-modal[data-closing] .rate-modal-card { opacity: 0; transition: opacity 0.18s, transform 0.18s; }
+  @media (max-width: 639px) {
+    .rate-modal[open] .rate-modal-card { animation: rm-up 0.32s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .rate-modal[data-closing] .rate-modal-card { opacity: 1; transform: translateY(100%); }
+  }
+  @media (min-width: 640px) {
+    .rate-modal[open] .rate-modal-card { animation: rm-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .rate-modal[data-closing] .rate-modal-card { transform: scale(0.97); }
+  }
+}
+@keyframes rm-fade { from { opacity: 0; } }
+@keyframes rm-up { from { transform: translateY(100%); } }
+@keyframes rm-pop { from { opacity: 0; transform: translateY(12px) scale(0.97); } }

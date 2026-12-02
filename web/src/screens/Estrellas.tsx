@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { clientApi, uploadPhoto } from "@/lib/client";
 import { ratingWord } from "@/lib/format";
@@ -11,12 +9,13 @@ import { Back, Camera, Pencil } from "@/components/Icons";
 
 import { kindOf } from "@/lib/kinds";
 import DrinkPicker from "@/components/DrinkPicker";
+import { FlowClose, FlowLink, useFlowGo } from "@/components/Flow";
 
 export type RateTarget = { name?: string; cafe_id?: string; place_id?: string; address?: string; kind?: string };
 
 // Paso 2 de 2. `initial` solo lo usa la ruta de desarrollo.
 export default function Estrellas({ target, initial, menu = [] }: { target: RateTarget; initial?: { value: number; drink: string | null }; menu?: string[] }) {
-  const router = useRouter();
+  const go = useFlowGo();
   const fileRef = useRef<HTMLInputElement>(null);
   // Las bebidas dependen del tipo de lugar (café o cerveza) y del menú del lugar. El API guarda texto libre.
   const kind = kindOf(target.kind);
@@ -88,7 +87,7 @@ export default function Estrellas({ target, initial, menu = [] }: { target: Rate
           photo: photoId,
         }),
       });
-      router.replace(`/calificar/listo?cafe=${res.checkin.cafe.id}&n=${res.cafes_count}&r=${value}`);
+      go(`/calificar/listo?cafe=${res.checkin.cafe.id}&n=${res.cafes_count}&r=${value}`, { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo publicar");
       setBusy(false);
@@ -97,11 +96,11 @@ export default function Estrellas({ target, initial, menu = [] }: { target: Rate
 
   const header = (
     <div className="flow-head">
-      <Link href="/calificar" aria-label="Cambiar lugar" className="circle">
+      <FlowLink href="/calificar" aria-label="Cambiar lugar" className="circle">
         <Back />
-      </Link>
+      </FlowLink>
       <span className="eyebrow">PASO 2 DE 2</span>
-      <span className="spacer" />
+      <FlowClose />
     </div>
   );
 
@@ -110,9 +109,9 @@ export default function Estrellas({ target, initial, menu = [] }: { target: Rate
       <main className="flow" style={{ gap: 22 }}>
         {header}
         <p style={{ margin: 0 }}>Elige primero un lugar.</p>
-        <Link href="/calificar" className="btn">
+        <FlowLink href="/calificar" className="btn">
           Elegir lugar
-        </Link>
+        </FlowLink>
       </main>
     );
   }
@@ -144,11 +143,16 @@ export default function Estrellas({ target, initial, menu = [] }: { target: Rate
       </div>
 
       <section className="rate-card" aria-label="Tu calificación">
+        {/* Sin calificar: el número aparece como contorno ("0.0" fantasma) para no saltar al elegir. */}
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }} aria-live="polite">
-          <span className={value ? "rate-num" : "rate-num empty-num"}>{value ? value.toFixed(1) : "—"}</span>
-          <span className="rate-of">/ 5</span>
+          <span className={value ? "rate-num" : "rate-num ghost"} aria-hidden={!value || undefined}>
+            {value ? value.toFixed(1) : "0.0"}
+          </span>
+          <span className="rate-of" aria-hidden={!value || undefined}>
+            / 5
+          </span>
         </div>
-        <span className="rate-word">{value ? ratingWord(value) : " "}</span>
+        <span className={value ? "rate-word" : "rate-word prompt"}>{value ? ratingWord(value) : "¿Qué tal estuvo?"}</span>
         <StarPicker value={value} onChange={setValue} />
         <span style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>Toca o arrastra. Se vale media estrella.</span>
       </section>
@@ -216,9 +220,11 @@ export default function Estrellas({ target, initial, menu = [] }: { target: Rate
       </div>
 
       {error && <p className="error">{error}</p>}
-      <button className="btn" style={{ marginTop: "auto" }} disabled={!value || busy} onClick={() => publish(true)}>
-        {progress != null ? `Subiendo foto… ${Math.round(progress * 100)}%` : busy ? "Publicando…" : "Publicar calificación"}
-      </button>
+      <div className="flow-submit">
+        <button className="btn" disabled={!value || busy} onClick={() => publish(true)}>
+          {progress != null ? `Subiendo foto… ${Math.round(progress * 100)}%` : busy ? "Publicando…" : "Publicar calificación"}
+        </button>
+      </div>
     </main>
   );
 }

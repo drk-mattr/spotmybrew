@@ -99,7 +99,10 @@ export default function DrinkPicker({ kind, menu, value, onChange }: { kind: Kin
             } else if (e.key === "Enter" && active >= 0) {
               e.preventDefault();
               choose(suggestions[active].name);
-            } else if (e.key === "Escape") setOpen(false);
+            } else if (e.key === "Escape") {
+              e.preventDefault(); // cierra la lista, no la modal de calificar
+              setOpen(false);
+            }
           }}
         />
         {open && suggestions.length > 0 && (

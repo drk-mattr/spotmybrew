@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { clientApi, getPosition } from "@/lib/client";
 import { calificaciones, distance, rating } from "@/lib/format";
@@ -10,6 +9,7 @@ import { Arrow, Close, Plus, Search } from "@/components/Icons";
 import KindIcon from "@/components/KindIcon";
 import AddPlace from "@/components/AddPlace";
 import { KIND, kindOf, type Kind } from "@/lib/kinds";
+import { FlowLink, useFlow, useFlowGo } from "@/components/Flow";
 
 type Pos = { lat: number; lng: number };
 
@@ -51,7 +51,7 @@ function MiniMap() {
 function Nearest({ p }: { p: Place }) {
   const d = distance(p.distance_m);
   return (
-    <Link href={rateHref(p)} className="nearest">
+    <FlowLink href={rateHref(p)} className="nearest">
       <div className="row-main" style={{ gap: 4 }}>
         <span className="nearest-tag">MÁS CERCANA{d && ` · ${d.toUpperCase()}`}</span>
         <span className="nearest-name">{p.name}</span>
@@ -66,14 +66,14 @@ function Nearest({ p }: { p: Place }) {
       <span className="nearest-go">
         <Arrow />
       </span>
-    </Link>
+    </FlowLink>
   );
 }
 
 function PlaceRow({ p }: { p: Place }) {
   const rated = p.checkins_count > 0 && p.rating_avg != null;
   return (
-    <Link href={rateHref(p)} className="row">
+    <FlowLink href={rateHref(p)} className="row">
       <div className="row-main">
         <span className="row-name">{p.name}</span>
         <span className="row-sub">
@@ -87,13 +87,14 @@ function PlaceRow({ p }: { p: Place }) {
       ) : (
         <span className="new-badge">NUEVO</span>
       )}
-    </Link>
+    </FlowLink>
   );
 }
 
 // Paso 1 de 2. `fixture` solo lo usa la ruta de desarrollo para renderizar sin ubicación ni API.
 export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place[] } }) {
-  const router = useRouter();
+  const flow = useFlow();
+  const go = useFlowGo();
   const [pos, setPos] = useState<Pos | null>(fixture?.pos ?? null);
   const [places, setPlaces] = useState<Place[] | null>(fixture?.places ?? null);
   const [query, setQuery] = useState("");
@@ -142,9 +143,15 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
     <main className="flow">
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div className="flow-head">
-          <Link href="/inicio" aria-label="Cerrar" className="circle">
-            <Close />
-          </Link>
+          {flow.modal ? (
+            <button type="button" aria-label="Cerrar" className="circle" onClick={flow.close}>
+              <Close />
+            </button>
+          ) : (
+            <Link href="/inicio" aria-label="Cerrar" className="circle">
+              <Close />
+            </Link>
+          )}
           <span className="eyebrow">PASO 1 DE 2</span>
           <span className="spacer" />
         </div>
@@ -168,7 +175,7 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
         ))}
 
         {adding ? (
-          <AddPlace onCancel={() => setAdding(false)} onCreated={(cafe) => router.push(rateHref({ ...cafe, distance_m: 0 }))} />
+          <AddPlace onCancel={() => setAdding(false)} onCreated={(cafe) => go(rateHref({ ...cafe, distance_m: 0 }))} />
         ) : (
           <button type="button" className="add-btn" onClick={() => setAdding(true)}>
             <Plus />

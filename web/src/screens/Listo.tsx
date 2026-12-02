@@ -1,12 +1,32 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import type { Cafe } from "@/lib/types";
 import { calificaciones, plural, rating } from "@/lib/format";
 import ShareButton from "@/components/ShareButton";
+import { FlowClose, useFlow } from "@/components/Flow";
 
-// Pantalla completa naranja con sello rotado "#N LUGARES".
+// Pantalla completa naranja con sello rotado "#N LUGARES". En la modal, cerrar regresa a la página de
+// atrás y la refresca para que ya salga la calificación nueva (feed, lugar, mapa).
 export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count: number | null; mine: number | null }) {
+  const { modal, close } = useFlow();
+  const router = useRouter();
+  useEffect(() => {
+    if (!modal) return;
+    return () => {
+      setTimeout(() => router.refresh(), 0);
+    };
+  }, [modal, router]);
+
   return (
     <main className="listo">
+      {modal && (
+        <div className="listo-close">
+          <FlowClose className="circle" />
+        </div>
+      )}
       {count != null && (
         <div className="stamp" aria-hidden="true">
           <span className="d" style={{ fontSize: 96, lineHeight: 0.9, letterSpacing: "-0.05em" }}>
@@ -43,15 +63,21 @@ export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count:
 
       {cafe && (
         <div className="listo-btns">
-          <Link className="solid" href={`/cafeterias/${cafe.id}`}>
+          <Link className="solid" href={`/cafeterias/${cafe.id}`} replace={modal}>
             Ver lugar
           </Link>
           <ShareButton className="outline" title={`Califiqué ${cafe.name} en SpotMyBrew`} path={`/cafeterias/${cafe.id}`} />
         </div>
       )}
-      <Link href="/inicio" style={{ marginTop: cafe ? undefined : "auto", alignSelf: "center", fontSize: 15, fontWeight: 700, padding: 10, textDecoration: "underline", textUnderlineOffset: 4, position: "relative" }}>
-        Volver al inicio
-      </Link>
+      {modal ? (
+        <button type="button" className="listo-link" style={{ marginTop: cafe ? undefined : "auto" }} onClick={close}>
+          Seguir explorando
+        </button>
+      ) : (
+        <Link href="/inicio" className="listo-link" style={{ marginTop: cafe ? undefined : "auto" }}>
+          Volver al inicio
+        </Link>
+      )}
     </main>
   );
 }
