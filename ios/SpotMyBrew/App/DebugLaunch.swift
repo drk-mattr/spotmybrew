@@ -9,7 +9,8 @@ import UIKit
 ///
 ///     xcrun simctl launch booted com.spotmybrew.app -mock YES -screen cafe
 ///
-/// Pantallas: login, feed, explore, profile, where, addplace, rate, done, cafe, search.
+/// Pantallas: login, feed, map, explore, profile, where, addplace, rate, done, cafe, search, notifications,
+/// people, followers, following, likes, user, report, lock, faceidOffer (ver ios/README.md para los argumentos).
 /// `-rating 4` preselecciona estrellas; `-kind beer` usa una cervecería en rate/cafe y filtra Explorar;
 /// `-q ipa` llena la búsqueda; addplace con `-location denied|undetermined` finge el permiso y
 /// `-placeName "Lejos"` llena el nombre (con "Lejos" el alta responde el 422 del API);

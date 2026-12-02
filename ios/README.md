@@ -23,9 +23,9 @@ Antes de correr en un iPhone, pon tu Team ID en `DEVELOPMENT_TEAM` dentro de `pr
 | Carpeta | Qué hay |
 | --- | --- |
 | `App/` | Entrada, `AppState` (sesión, pestañas y navegación) |
-| `Core/` | `APIClient` (/v1, bearer token en Keychain, subida directa de fotos a R2 con progreso), modelos, `PlaceKind` (café/cerveza), `Geo` (distancias y el pin de 150 m), ubicación, formato y tema |
+| `Core/` | `APIClient` (/v1, bearer token en Keychain, subida directa de fotos a R2 con progreso), modelos, `PlaceKind` (café/cerveza), `Geo` (distancias y el pin de 150 m), `MapRadius` (radios del mapa), `SocialStore` (seguir, likes y favoritos al instante), avisos, `Biometrics` (Face ID y el token protegido), ubicación, formato y tema |
 | `Components/` | Estrellas, selector de estrellas con medias, tarjetas, filas |
-| `Views/` | Entrar, Inicio, ¿Dónde estás?, Agrega un lugar, Estrellas (con bebidas y foto), Listo, Lugar, Explorar, Buscar lugar o bebida, Perfil y el visor de fotos |
+| `Views/` | Entrar, Inicio, Mapa (radio, pines y lista), ¿Dónde estás?, Agrega un lugar, Estrellas (con bebidas y foto), Listo, Lugar, Explorar, Buscar lugar o bebida (con EN GOOGLE MAPS), Perfil (con FAVORITOS), Avisos, Buscar personas, Seguidores/Siguiendo, Les gustó, el visor de fotos y el bloqueo con Face ID |
 | `Resources/Fonts/` | Bricolage Grotesque e Inter (OFL), cortes estáticos instanciados de las variables de Google Fonts |
 
 El diseño sigue `design/` (V2 "Night Roast"). Los mockups miden desde una pantalla de 844 pt; `Theme.top(_:)` convierte esas distancias a "debajo del área segura".
@@ -36,7 +36,7 @@ El diseño sigue `design/` (V2 "Night Roast"). Los mockups miden desde una panta
 xcrun simctl launch booted com.spotmybrew.app -mock YES -screen cafe
 ```
 
-Pantallas: `login`, `feed`, `explore`, `profile`, `where`, `addplace`, `rate`, `done`, `cafe`, `search`. Los datos de ejemplo (cafeterías, cervecerías, bebidas y fotos dibujadas) viven en `App/DebugLaunch.swift`, que no se compila en Release.
+Pantallas: `login`, `feed`, `map`, `explore`, `profile`, `where`, `addplace`, `rate`, `done`, `cafe`, `search`, `notifications`, `people`, `followers`, `following`, `likes`, `user`, `report`, `lock`, `faceidOffer`. Los datos de ejemplo (cafeterías, cervecerías, bebidas y fotos dibujadas) viven en `App/DebugLaunch.swift`, que no se compila en Release.
 
 | Argumento | Qué hace |
 | --- | --- |
@@ -47,6 +47,11 @@ Pantallas: `login`, `feed`, `explore`, `profile`, `where`, `addplace`, `rate`, `
 | `-location denied\|undetermined` | Finge el permiso de ubicación (`addplace`) |
 | `-placeName "Lejos"` | Llena el nombre en `addplace`; con "Lejos" el alta responde el 422 del API |
 | `-viewer YES` | Abre el visor de fotos en `cafe` o `profile` |
+| `-mapCard YES` / `-mapList YES` / `-mapMoved YES` / `-mapFavorites YES` | Mapa con la tarjeta de un lugar, la lista abierta, "Buscar en esta zona" o el filtro Mis favoritos |
+| `-emptyNotifications YES` | Avisos vacíos |
+| `-q calendula -autoAdd YES` | En `search` o `where`, muestra EN GOOGLE MAPS y agrega el primero |
+| `-scrollBottom YES` / `-scrollFavorites YES` / `-favDrinks YES` | Baja hasta las reseñas o el historial, o hasta FAVORITOS (en Bebidas) |
+| `-biometry faceID\|touchID\|none` / `-lockIdle YES` / `-lockFail YES` / `-faceIDOn YES` | Finge la biometría; `lock` sin pedir Face ID o fallando; interruptor encendido en Editar |
 
 ## A TestFlight
 

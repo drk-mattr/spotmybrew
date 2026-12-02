@@ -40,7 +40,8 @@ struct MapScreen: View {
         map
             .overlay(alignment: .top) { topControls }
             .overlay(alignment: .bottom) { bottomPanel }
-            .task { await start() }
+            // Las pestañas viven siempre: no pedimos ubicación hasta que abres el Mapa.
+            .task(id: app.tab) { if app.tab == .mapa { await start() } }
             .onChange(of: kind) { _, _ in Task { await load() } }
             .onChange(of: radius) { _, new in
                 if let c = searchCenter { withAnimation(.snappy) { position = .region(new.region(center: c)) } }
