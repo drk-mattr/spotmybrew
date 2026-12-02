@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -449,42 +448,40 @@ private fun RadiusChip(label: String, on: Boolean, onClick: () -> Unit) {
 /** Hoja de abajo: "N lugares en X km" y, abierta, la lista por distancia. */
 @Composable
 private fun PlacesSheet(title: String, places: List<Cafe>, expanded: Boolean, onToggle: () -> Unit, onPlace: (Cafe) -> Unit) {
-    BoxWithConstraints {
-        Column(
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (expanded) Brand.Bg else Brand.Card)
+            .border(1.dp, Brand.Line, RoundedCornerShape(24.dp)),
+    ) {
+        Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(if (expanded) Brand.Bg else Brand.Card)
-                .border(1.dp, Brand.Line, RoundedCornerShape(24.dp)),
+                .clickable(enabled = places.isNotEmpty(), onClickLabel = if (expanded) "Ocultar lista" else "Ver lista", onClick = onToggle)
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = places.isNotEmpty(), onClickLabel = if (expanded) "Ocultar lista" else "Ver lista", onClick = onToggle)
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (places.isNotEmpty()) {
-                    Icon(AppIcons.Back, null, tint = Brand.Muted, modifier = Modifier.size(18.dp).rotate(if (expanded) 270f else 90f))
-                }
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (places.isNotEmpty()) {
+                Icon(AppIcons.Back, null, tint = Brand.Muted, modifier = Modifier.size(18.dp).rotate(if (expanded) 270f else 90f))
             }
-            if (expanded) {
-                LazyColumn(
-                    Modifier.heightIn(max = 340.dp).padding(horizontal = 8.dp).padding(bottom = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    items(places, key = { it.id }) { p ->
-                        val rated = p.ratingAvg != null
-                        CafeRow(
-                            name = p.name,
-                            subtitle = listOf(Format.distance(p.distanceM), if (rated) Format.ratings(p.checkinsCount) else "Sin calificar")
-                                .filter { it.isNotEmpty() }.joinToString(" · "),
-                            rating = p.ratingAvg,
-                            kind = p.kind,
-                            trailing = if (rated) null else ({ NewBadge() }),
-                        ) { onPlace(p) }
-                    }
+        }
+        if (expanded) {
+            LazyColumn(
+                Modifier.heightIn(max = 340.dp).padding(horizontal = 8.dp).padding(bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                items(places, key = { it.id }) { p ->
+                    val rated = p.ratingAvg != null
+                    CafeRow(
+                        name = p.name,
+                        subtitle = listOf(Format.distance(p.distanceM), if (rated) Format.ratings(p.checkinsCount) else "Sin calificar")
+                            .filter { it.isNotEmpty() }.joinToString(" · "),
+                        rating = p.ratingAvg,
+                        kind = p.kind,
+                        trailing = if (rated) null else ({ NewBadge() }),
+                    ) { onPlace(p) }
                 }
             }
         }
