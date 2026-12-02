@@ -33,6 +33,7 @@ import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.PrimaryButton
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.Avatar
+import com.spotmybrew.app.ui.components.BellButton
 import com.spotmybrew.app.ui.components.RoundIconButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -74,21 +75,24 @@ fun FeedScreen(session: Session, nav: Nav) {
     ScreenList(spacing = 16.dp) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        session.greetingName?.let { Text("Hola, $it", fontSize = 14.sp, color = Brand.Muted) }
-                        Text("¿Qué tomamos hoy?", style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
+                // Saludo con los botones a la derecha y el título debajo, a todo lo ancho.
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(session.greetingName?.let { "Hola, $it" }.orEmpty(), fontSize = 14.sp, color = Brand.Muted, modifier = Modifier.weight(1f))
+                        RoundIconButton(AppIcons.Search, "Buscar lugar o bebida") { nav.search() }
+                        Spacer(Modifier.width(10.dp))
+                        BellButton(session.unread) { nav.notifications() }
+                        Spacer(Modifier.width(10.dp))
+                        Box(
+                            Modifier
+                                .clip(CircleShape)
+                                .clickable { nav.tab("perfil") }
+                                .semantics { contentDescription = "Tu perfil"; role = Role.Button },
+                        ) {
+                            Avatar(session.greetingName, null, size = 44.dp, own = true)
+                        }
                     }
-                    RoundIconButton(AppIcons.Search, "Buscar lugar o bebida") { nav.search() }
-                    Spacer(Modifier.width(10.dp))
-                    Box(
-                        Modifier
-                            .clip(CircleShape)
-                            .clickable { nav.tab("perfil") }
-                            .semantics { contentDescription = "Tu perfil"; role = Role.Button },
-                    ) {
-                        Avatar(session.greetingName, null, size = 44.dp, own = true)
-                    }
+                    Text("¿Qué tomamos hoy?", style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
                 }
                 PillToggle(listOf("Amigos", "Tijuana"), if (friends == false) 1 else 0) { friends = it == 0 }
             }

@@ -66,6 +66,10 @@ interface SpotMyBrewApi {
     @DELETE("v1/users/{username}/follow") suspend fun unfollow(@Path("username") username: String): User
     @POST("v1/users/{username}/block") suspend fun block(@Path("username") username: String): User
     @DELETE("v1/users/{username}/block") suspend fun unblock(@Path("username") username: String): User
+    @GET("v1/notifications") suspend fun notifications(@Query("before") before: Int?): NotificationsPage
+    @GET("v1/notifications/unread_count") suspend fun unreadCount(): UnreadCount
+    /** Sin `ids` marca todas. */
+    @POST("v1/notifications/read") suspend fun markRead(@Body body: JsonObject): UnreadCount
     @POST("v1/reports") suspend fun report(@Body body: JsonObject): ReportResult
     /** Elimina la cuenta; el API pide {"confirm":"ELIMINAR"} en el cuerpo del DELETE. */
     @HTTP(method = "DELETE", path = "v1/me", hasBody = true) suspend fun deleteMe(@Body body: JsonObject): retrofit2.Response<Unit>

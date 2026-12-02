@@ -1,0 +1,56 @@
+package com.spotmybrew.app.data
+
+import java.time.Duration
+import java.time.Instant
+
+/** Reglas de los avisos: qué kinds sabemos pintar, el texto de cada uno y el badge de la campana. */
+object Notifications {
+    const val FOLLOW = "follow"
+    const val LIKE = "like"
+    private val KNOWN = setOf(FOLLOW, LIKE)
+
+    /** Cada cuánto preguntamos unread_count mientras la app está al frente. */
+    const val POLL_MS = 60_000L
+
+    /** Solo los kinds conocidos y con actor (una app vieja no debe romperse con kinds nuevos). */
+    fun visible(items: List<AppNotification>): List<AppNotification> =
+        items.filter { it.kind in KNOWN && it.actor?.username != null && (it.kind != LIKE || it.subject?.cafe != null) }
+
+    /** Lo que va después del @usuario en la fila. */
+    fun message(n: AppNotification): String = when (n.kind) {
+        FOLLOW -> " te empezó a seguir"
+        LIKE -> {
+            val cafe = n.subject?.cafe?.name.orEmpty()
+            val drink = n.subject?.drink?.takeIf { it.isNotBlank() }
+            if (drink != null) " le dio like a tu calificación de $drink en $cafe" else " le dio like a tu calificación en $cafe"
+        }
+        else -> ""
+    }
+
+    /** Texto completo (lector de pantalla y pruebas): "@ana te empezó a seguir". */
+    fun text(n: AppNotification): String = "@${n.actor?.username}${message(n)}"
+
+    /** Badge: nada si es 0, el número hasta 9 y luego "9+". */
+    fun badge(count: Int): String? = when {
+        count <= 0 -> null
+        count > 9 -> "9+"
+        else -> "$count"
+    }
+
+    /** Ids no leídos de lo que se ve (se marcan al abrir la lista). */
+    fun unreadIds(items: List<AppNotification>): List<Int> = items.filter { !it.read }.map { it.id }
+
+    /** "hace un momento", "hace 5 min", "hace 2 h", "hace 3 d". */
+    fun ago(iso: String, now: Instant = Instant.now()): String {
+        val then = runCatching { Instant.parse(iso) }.getOrNull()
+            ?: runCatching { java.time.OffsetDateTime.parse(iso).toInstant() }.getOrNull()
+            ?: return ""
+        val minutes = Duration.between(then, now).toMinutes()
+        return when {
+            minutes < 1 -> "hace un momento"
+            minutes < 60 -> "hace $minutes min"
+            minutes < 60 * 24 -> "hace ${minutes / 60} h"
+            else -> "hace ${minutes / (60 * 24)} d"
+        }
+    }
+}

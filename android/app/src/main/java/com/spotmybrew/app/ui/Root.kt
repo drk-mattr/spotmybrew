@@ -63,6 +63,12 @@ import com.spotmybrew.app.ui.screens.ExploreScreen
 import com.spotmybrew.app.ui.screens.FeedScreen
 import com.spotmybrew.app.ui.screens.LoginScreen
 import com.spotmybrew.app.ui.screens.MapScreen
+import com.spotmybrew.app.ui.screens.NotificationsScreen
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.spotmybrew.app.data.Notifications
+import kotlinx.coroutines.delay
 import com.spotmybrew.app.ui.screens.ProfileScreen
 import com.spotmybrew.app.ui.screens.RateScreen
 import com.spotmybrew.app.ui.screens.SearchScreen
@@ -93,6 +99,7 @@ class Nav(val controller: NavHostController) {
             "&cafeId=${target.cafeId ?: -1}&placeId=${Uri.encode(target.placeId ?: "")}&kind=${target.kind.api}"
     ) { if (replacing != null) popUpTo(replacing) { inclusive = true } }
     fun addPlace() = controller.navigate("agregar")
+    fun notifications() = controller.navigate("avisos") { launchSingleTop = true }
     fun done(cafeId: Int, count: Int, rating: Double) = controller.navigate("done/$cafeId/$count?rating=$rating")
     fun tab(route: String) = controller.navigate(route) {
         popUpTo(controller.graph.findStartDestination().id) { saveState = true }
@@ -129,12 +136,24 @@ private fun MainNav(session: Session) {
 
     var viewer by remember { mutableStateOf<Pair<List<PhotoItem>, Int>?>(null) }
 
+    // Badge de avisos: al volver a la app y cada minuto mientras está al frente.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                session.refreshUnread()
+                delay(Notifications.POLL_MS)
+            }
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(Brand.Bg)) {
         CompositionLocalProvider(LocalPhotoViewer provides { photos, index -> viewer = photos to index }) {
         NavHost(controller, startDestination = "inicio", modifier = Modifier.fillMaxSize()) {
             composable("inicio") { FeedScreen(session, nav) }
             composable("explorar") { ExploreScreen(session, nav) }
             composable("mapa") { MapScreen(session, nav) }
+            composable("avisos") { NotificationsScreen(session, nav) }
             composable("calificar") { WhereScreen(session, nav) }
             composable("agregar") { AddPlaceScreen(session, nav) }
             composable("buscar") { SearchScreen(session, nav) }

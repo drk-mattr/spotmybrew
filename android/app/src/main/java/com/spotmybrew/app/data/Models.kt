@@ -32,6 +32,10 @@ data class User(
     val following: Boolean? = null,
     /** Si lo bloqueaste (solo viene con sesión y si no eres tú). */
     val blocked: Boolean? = null,
+    /** Si esa persona te sigue (con sesión, en listas y búsquedas). */
+    val followsYou: Boolean? = null,
+    /** Id del follow en las listas de seguidores/siguiendo (cursor de `before`). */
+    val followId: Int? = null,
 ) {
     val handle: String get() = username?.let { "@$it" } ?: "Alguien"
 }
@@ -44,6 +48,8 @@ data class Me(
     val displayName: String? = null,
     val needsUsername: Boolean = false,
     val followingCount: Int = 0,
+    /** Avisos sin leer, para pintar la campana sin otra llamada. */
+    val unreadNotifications: Int = 0,
 )
 
 @Serializable
@@ -158,3 +164,30 @@ data class RateTarget(val name: String, val address: String?, val cafeId: Int?, 
 fun Place.toTarget() = RateTarget(name, address, id, placeId, kind)
 fun Cafe.toTarget() = RateTarget(name, address, id, placeId, kind)
 
+/** Lo que originó un aviso de like: el check-in, su lugar y bebida. */
+@Serializable
+data class NotificationSubject(
+    val type: String? = null,
+    val id: Int? = null,
+    val cafe: CheckinCafe? = null,
+    val drink: String? = null,
+    val rating: Double? = null,
+    val photoUrl: String? = null,
+)
+
+/** Aviso dentro de la app. `kind` queda como texto: los que no conocemos se ignoran. */
+@Serializable
+data class AppNotification(
+    val id: Int,
+    val kind: String,
+    val createdAt: String,
+    val read: Boolean = false,
+    val actor: User? = null,
+    val subject: NotificationSubject? = null,
+)
+
+@Serializable
+data class NotificationsPage(val items: List<AppNotification>, val nextBefore: Int? = null, val unreadCount: Int = 0)
+
+@Serializable
+data class UnreadCount(val unreadCount: Int = 0)
