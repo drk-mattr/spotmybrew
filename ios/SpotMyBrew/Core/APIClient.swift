@@ -203,6 +203,33 @@ final class APIClient {
         try await perform("DELETE", "/v1/users/\(username)/follower")
     }
 
+    // MARK: Favoritos
+
+    enum Favoritable: Hashable {
+        case cafe(Int), drink(Int)
+        var path: String {
+            switch self {
+            case .cafe(let id): "/v1/cafes/\(id)/favorite"
+            case .drink(let id): "/v1/drinks/\(id)/favorite"
+            }
+        }
+    }
+
+    func favorite(_ item: Favoritable, _ on: Bool) async throws -> Bool {
+        struct Response: Decodable { let favorited: Bool }
+        let res: Response = try await request(Self.favoriteCall(item, on))
+        return res.favorited
+    }
+
+    static func favoriteCall(_ item: Favoritable, _ on: Bool) -> Call {
+        Call(method: on ? "POST" : "DELETE", path: item.path)
+    }
+
+    /// Mis favoritos (lugares y bebidas, los primeros 30 de cada uno). Con `lat`/`lng` trae distancias.
+    func favorites(lat: Double?, lng: Double?) async throws -> Favorites {
+        try await request("GET", "/v1/me/favorites", query: ["lat": lat.map { "\($0)" }, "lng": lng.map { "\($0)" }])
+    }
+
     // MARK: Likes
 
     func like(_ checkinId: Int, _ on: Bool) async throws -> LikeResult {

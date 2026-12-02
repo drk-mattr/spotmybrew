@@ -148,8 +148,9 @@ struct SearchView: View {
             if !drinks.isEmpty {
                 SectionLabel(text: "BEBIDAS").padding(.top, places.isEmpty ? 0 : 12)
                 ForEach(drinks) { hit in
-                    NavigationLink(value: Route.cafe(hit.cafe.id)) { DrinkHitRow(hit: hit, distance: distance(to: hit.cafe)) }
-                        .buttonStyle(.plain)
+                    DrinkHitRow(hit: hit, distance: distance(to: hit.cafe))
+                        .onTapGesture { app.append(.cafe(hit.cafe.id)) }
+                        .accessibilityAddTraits(.isButton)
                 }
             } else if places.isEmpty && people.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -191,8 +192,10 @@ struct SearchView: View {
 
 /// Resultado de bebida: nombre, su calificación en ese lugar y el lugar.
 struct DrinkHitRow: View {
+    @Environment(AppState.self) private var app
     let hit: DrinkHit
     let distance: String
+    var bookmark = true
 
     var body: some View {
         HStack(spacing: 14) {
@@ -211,16 +214,21 @@ struct DrinkHitRow: View {
                 Text(hit.drink.checkinsCount == 1 ? "1 calif." : "\(hit.drink.checkinsCount) calif.")
                     .font(AppFont.text(11)).foregroundStyle(Theme.muted)
             }
+            if bookmark {
+                BookmarkButton(drink: hit.drink, isOn: app.social.isFavorite(hit.drink))
+                    .padding(.trailing, -10)
+            }
         }
         .padding(.leading, 10).padding(.trailing, 16).padding(.vertical, 10)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
 
 /// Renglón del menú en la ficha del lugar.
 struct DrinkMenuRow: View {
+    @Environment(AppState.self) private var app
     let drink: Drink
 
     var body: some View {
@@ -237,8 +245,10 @@ struct DrinkMenuRow: View {
                     RatingNumber(value: drink.ratingAvg, size: 18)
                 }
             }
+            BookmarkButton(drink: drink, isOn: app.social.isFavorite(drink))
+                .padding(.trailing, -10)
         }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
+        .padding(.leading, 16).padding(.trailing, 12).padding(.vertical, 6)
+        .accessibilityElement(children: .contain)
     }
 }

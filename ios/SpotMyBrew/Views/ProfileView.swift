@@ -15,6 +15,7 @@ struct ProfileView: View {
     private var isMe: Bool { resolved == app.username }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if username != nil {
@@ -41,6 +42,7 @@ struct ProfileView: View {
                     header(user)
                     stats(user)
                     PhotoGrid(title: isMe ? "TUS FOTOS" : "FOTOS", photos: PhotoItem.from(history, place: true))
+                    if isMe { FavoritesSection().id("favoritos") }
                     SectionLabel(text: isMe ? "TU HISTORIAL" : "HISTORIAL")
                     VStack(spacing: 8) {
                         if history.isEmpty {
@@ -73,6 +75,14 @@ struct ProfileView: View {
             .padding(.horizontal, 20)
             .padding(.top, Theme.top(60))
             .padding(.bottom, Theme.navClearance)
+        }
+        #if DEBUG
+        .task(id: user?.id) {
+            guard DebugLaunch.flag("scrollFavorites"), user != nil else { return }
+            try? await Task.sleep(for: .seconds(1))
+            proxy.scrollTo("favoritos", anchor: .top)
+        }
+        #endif
         }
         .screenBackground()
         #if DEBUG

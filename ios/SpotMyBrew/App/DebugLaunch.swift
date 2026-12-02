@@ -197,7 +197,7 @@ enum MockData {
             rows.append((d, """
             {"id":\(id),"kind":"\(k.rawValue)","place_id":null,"name":"\(name)","address":"Zona Río","lat":\(la),"lng":\(ln),
              "rating_avg":\(avg.map { "\($0)" } ?? "null"),"checkins_count":\(count),"rank":\(rank.map(String.init) ?? "null"),
-             "photo_url":\(avg == nil ? "null" : "\"\(MockPhotos.url(id, beer: k == .beer))\""),"distance_m":\(d)}
+             "photo_url":\(avg == nil ? "null" : "\"\(MockPhotos.url(id, beer: k == .beer))\""),"distance_m":\(d),"favorited":\(favCafes.contains(id))}
             """))
         }
         for c in spots { add(c.id, c.kind, c.name, base.lat + c.dLat, base.lng + c.dLng, c.avg, c.count, c.rank) }
@@ -227,6 +227,10 @@ enum MockData {
     }
 
     static var unread = 3
+
+    /// Favoritos de ejemplo (cambian al tocar el marcador).
+    static var favCafes: Set<Int> = [1, 12, 21]
+    static var favDrinks: Set<Int> = [200, 202, 1100]
 
     /// Likes de ejemplo de cada calificación (algunas sin likes, algunas con el mío).
     static func likeCount(_ checkin: Int) -> Int { max([12, 3, 0, 7, 1, 24, 5, 0, 2][abs(checkin) % 9], likedByMe(checkin) ? 1 : 0) }
@@ -266,7 +270,7 @@ enum MockData {
         let c = find(id)
         return """
         {"id":\(c.id),"kind":"\(c.kind.rawValue)","place_id":null,"name":"\(c.name)","address":"Blvd. Agua Caliente 123","lat":\(base.lat + c.dLat),"lng":\(base.lng + c.dLng),
-         "city":"tijuana","rating_avg":\(c.avg),"checkins_count":\(c.count),"score":\(c.avg - 0.2),"distance_m":\(c.m),"rank":\(c.rank),"photo_url":null}
+         "city":"tijuana","rating_avg":\(c.avg),"checkins_count":\(c.count),"score":\(c.avg - 0.2),"distance_m":\(c.m),"rank":\(c.rank),"photo_url":null,"favorited":\(favCafes.contains(c.id))}
         """
     }
 
@@ -351,7 +355,7 @@ enum MockData {
     }
 
     static func drink(_ d: (id: Int, name: String, avg: Double?, count: Int), kind: PlaceKind) -> String {
-        "{\"id\":\(d.id),\"name\":\"\(d.name)\",\"category\":\"\(kind.rawValue)\",\"rating_avg\":\(d.avg.map { String(format: "%.2f", $0) } ?? "null"),\"checkins_count\":\(d.count)}"
+        "{\"id\":\(d.id),\"name\":\"\(d.name)\",\"category\":\"\(kind.rawValue)\",\"rating_avg\":\(d.avg.map { String(format: "%.2f", $0) } ?? "null"),\"checkins_count\":\(d.count),\"favorited\":\(favDrinks.contains(d.id))}"
     }
 
     static func matches(_ name: String, _ q: String) -> Bool {
@@ -438,6 +442,20 @@ enum MockData {
         if p.count == 3, p[0] == "users", p[2] == "follow" {
             let on = method == "POST"
             return (200, user(p[1]).replacingOccurrences(of: "\"following\":\(people.first { $0.name == p[1] }?.following ?? false)", with: "\"following\":\(on)"))
+        }
+        if p.count == 3, p[0] == "cafes" || p[0] == "drinks", p[2] == "favorite", let id = Int(p[1]) {
+            let on = method == "POST"
+            if p[0] == "cafes" {
+                if on { favCafes.insert(id) } else { favCafes.remove(id) }
+            } else if on { favDrinks.insert(id) } else { favDrinks.remove(id) }
+            return (200, "{\"favorited\":\(on)}")
+        }
+        if p == ["me", "favorites"] {
+            if UserDefaults.standard.bool(forKey: "emptyFavorites") { return (200, #"{"cafes":[],"drinks":[]}"#) }
+            let cafes = favCafes.sorted().compactMap { id in spots.contains { $0.id == id } ? cafe(id) : nil }
+            let drinks = spots.flatMap { c in menu(c).filter { favDrinks.contains($0.id) }.map { (c, $0) } }
+                .map { "{\"drink\":\(drink($0.1, kind: $0.0.kind)),\"cafe\":\(cafe($0.0.id)),\"favorited_at\":\"2026-12-01T12:00:00Z\"}" }
+            return (200, "{\"cafes\":[\(cafes.joined(separator: ","))],\"drinks\":[\(drinks.joined(separator: ","))]}")
         }
         if p.count == 3, p[0] == "checkins", p[2] == "like", let id = Int(p[1]) {
             let on = method == "POST"

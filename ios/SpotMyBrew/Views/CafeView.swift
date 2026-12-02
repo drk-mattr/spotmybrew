@@ -59,8 +59,13 @@ struct CafeView: View {
         VStack(alignment: .leading, spacing: 18) {
             if let cafe {
                 VStack(alignment: .leading, spacing: 6) {
-                    KindTag(kind: cafe.kind)
-                    TightTitle(text: cafe.name, size: 38, lineHeight: 0.95, tracking: -0.035)
+                    HStack(alignment: .top, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            KindTag(kind: cafe.kind)
+                            TightTitle(text: cafe.name, size: 38, lineHeight: 0.95, tracking: -0.035)
+                        }
+                        BookmarkButton(cafe: cafe, isOn: app.social.isFavorite(cafe), size: 20, background: Theme.card)
+                    }
                     let place = Format.dot(cafe.address, cafe.distanceM.map { "a \(Format.distance($0)) de ti" })
                     if !place.isEmpty {
                         Text(place).font(AppFont.text(14)).foregroundStyle(Theme.muted)

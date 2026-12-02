@@ -11,6 +11,7 @@ struct MapScreen: View {
     @State private var position: MapCameraPosition = .region(MapRadius.default.region(center: MapRadius.tijuana))
     @State private var radius: MapRadius = .default
     @State private var kind: PlaceKind?
+    @State private var onlyFavorites = false
     /// Dónde buscamos (centro del círculo).
     @State private var searchCenter: CLLocationCoordinate2D?
     /// Dónde está viendo el mapa ahora.
@@ -31,6 +32,9 @@ struct MapScreen: View {
     }
 
     private var selectedCafe: Cafe? { items.first { $0.id == selected } }
+
+    /// Lo que se pinta: todo o solo mis favoritos.
+    private var shown: [Cafe] { onlyFavorites ? items.filter { app.social.isFavorite($0) } : items }
 
     var body: some View {
         map
@@ -58,7 +62,7 @@ struct MapScreen: View {
                 Annotation("Tú", coordinate: me, anchor: .center) { UserDot() }
                     .annotationTitles(.hidden)
             }
-            ForEach(items) { cafe in
+            ForEach(shown) { cafe in
                 Annotation(cafe.name, coordinate: cafe.coordinate, anchor: .center) {
                     PlacePin(cafe: cafe, selected: selected == cafe.id)
                         .onTapGesture {
@@ -80,7 +84,13 @@ struct MapScreen: View {
 
     private var topControls: some View {
         VStack(alignment: .leading, spacing: 10) {
-            KindChips(selection: $kind)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    KindChips(selection: $kind)
+                    favoritesChip
+                }
+            }
+            .scrollClipDisabled()
             RadiusPicker(selection: $radius)
             if noLocation { permissionNote }
             if showSearchHere {
@@ -102,6 +112,23 @@ struct MapScreen: View {
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .animation(.snappy, value: showSearchHere)
+    }
+
+    /// "Mis favoritos": deja solo los lugares que guardaste.
+    private var favoritesChip: some View {
+        Button { withAnimation(.snappy) { onlyFavorites.toggle(); selected = nil } } label: {
+            HStack(spacing: 6) {
+                Image(systemName: onlyFavorites ? "bookmark.fill" : "bookmark").font(.system(size: 13, weight: .bold))
+                Text("Mis favoritos").font(AppFont.text(14, .semibold))
+            }
+            .foregroundStyle(onlyFavorites ? Theme.onAccent : Theme.ink)
+            .padding(.horizontal, 14).frame(minHeight: 38)
+            .background(onlyFavorites ? Theme.accent : Theme.card, in: Capsule())
+            .overlay(Capsule().stroke(onlyFavorites ? Theme.accent : Theme.line, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(onlyFavorites ? .isSelected : [])
     }
 
     private var permissionNote: some View {
@@ -162,8 +189,8 @@ struct MapScreen: View {
                     Capsule().fill(Theme.line).frame(width: 40, height: 5)
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(radius.countLabel(items.count)).font(AppFont.display(20)).foregroundStyle(Theme.ink)
-                            Text(error ?? (items.isEmpty ? "Nada por aquí. Prueba con un radio más grande." : "Más cercanos primero"))
+                            Text(onlyFavorites ? "\(shown.count == 1 ? "1 favorito" : "\(shown.count) favoritos") en \(radius.label)" : radius.countLabel(shown.count)).font(AppFont.display(20)).foregroundStyle(Theme.ink)
+                            Text(error ?? (shown.isEmpty ? (onlyFavorites ? "No tienes favoritos en esta zona." : "Nada por aquí. Prueba con un radio más grande.") : "Más cercanos primero"))
                                 .font(AppFont.text(13)).foregroundStyle(error == nil ? Theme.muted : Theme.danger)
                                 .lineLimit(1)
                         }
@@ -179,13 +206,13 @@ struct MapScreen: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(radius.countLabel(items.count))
+            .accessibilityLabel(radius.countLabel(shown.count))
             .accessibilityHint(expanded ? "Ocultar la lista" : "Ver la lista")
 
-            if !items.isEmpty {
+            if !shown.isEmpty {
                 ScrollView {
                     LazyVStack(spacing: 6) {
-                        ForEach(expanded ? items : Array(items.prefix(1))) { cafe in
+                        ForEach(expanded ? shown : Array(shown.prefix(1))) { cafe in
                             Button { withAnimation(.snappy) { selected = cafe.id; focus(cafe) } } label: {
                                 MapListRow(cafe: cafe)
                             }
@@ -194,7 +221,7 @@ struct MapScreen: View {
                     }
                     .padding(.horizontal, 10).padding(.bottom, 10)
                 }
-                .frame(maxHeight: expanded ? 330 : 76)
+                .frame(height: expanded ? min(330, CGFloat(shown.count) * 66 + 10) : 76)
                 .scrollDisabled(!expanded)
             }
         }
@@ -224,6 +251,7 @@ struct MapScreen: View {
         await load()
         #if DEBUG
         if DebugLaunch.flag("mapList") { expanded = true }
+        if DebugLaunch.flag("mapFavorites") { onlyFavorites = true }
         if DebugLaunch.flag("mapCard") { selected = items.first(where: { $0.ratingAvg != nil })?.id }
         if DebugLaunch.flag("mapMoved"), let c = searchCenter {
             cameraCenter = CLLocationCoordinate2D(latitude: c.latitude + 0.012, longitude: c.longitude + 0.008)
@@ -397,6 +425,8 @@ struct MapPlaceCard: View {
                         .font(AppFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                BookmarkButton(cafe: cafe, isOn: app.social.isFavorite(cafe), size: 16, background: Theme.card)
+                    .padding(.top, -5)
                 Button(action: onClose) {
                     Icon(name: .close, size: 16, lineWidth: 2.4)
                         .foregroundStyle(Theme.muted)

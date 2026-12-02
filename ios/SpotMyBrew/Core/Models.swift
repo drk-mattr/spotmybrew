@@ -96,6 +96,8 @@ struct Cafe: Codable, Identifiable, Hashable {
     /// Lugar en el ranking de Tijuana (opcional: el API lo manda cuando lo conoce).
     let rank: Int?
     let photoUrl: URL?
+    /// Con sesión: si lo tengo en favoritos.
+    var favorited: Bool? = nil
 }
 
 /// Resultado de /v1/places. `id` es nil si el lugar todavía no está en nuestra base.
@@ -211,6 +213,14 @@ struct Drink: Codable, Identifiable, Hashable {
     let category: PlaceKind
     let ratingAvg: Double?
     let checkinsCount: Int
+    /// Con sesión: si tengo esta bebida (de este lugar) en favoritos.
+    var favorited: Bool? = nil
+}
+
+/// GET /v1/me/favorites sin `type`: los primeros 30 de cada uno.
+struct Favorites: Decodable {
+    let cafes: [Cafe]
+    let drinks: [DrinkHit]
 }
 
 /// Resultado de /v1/drinks/search: la bebida y el lugar donde la sirven.

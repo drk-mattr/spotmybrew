@@ -29,9 +29,18 @@ final class SocialStore {
         likes[checkin.id] ?? Like(liked: checkin.liked == true, count: checkin.likesCount ?? 0)
     }
 
+    /// Favoritos (lugares y bebidas) que cambiaste en esta sesión.
+    var favorites: [APIClient.Favoritable: Bool] = [:]
+    /// Sube con cada cambio, para que "FAVORITOS" del perfil se recargue.
+    var favoritesVersion = 0
+
+    func isFavorite(_ cafe: Cafe) -> Bool { favorites[.cafe(cafe.id)] ?? (cafe.favorited == true) }
+    func isFavorite(_ drink: Drink) -> Bool { favorites[.drink(drink.id)] ?? (drink.favorited == true) }
+
     func reset() {
         following = [:]
         likes = [:]
+        favorites = [:]
     }
 }
 
@@ -67,6 +76,19 @@ extension AppState {
             social.likes[checkin.id] = before
             notice = (error as? APIError)?.status == 422 ? (error as? APIError)?.message : "No se pudo guardar tu like."
         }
+    }
+
+    /// Guardar / quitar de favoritos con cambio inmediato y vibración; si falla, se revierte.
+    func setFavorite(_ item: APIClient.Favoritable, _ on: Bool, was: Bool) async {
+        social.favorites[item] = on
+        UIImpactFeedbackGenerator(style: on ? .medium : .light).impactOccurred()
+        do {
+            social.favorites[item] = try await api.favorite(item, on)
+        } catch {
+            social.favorites[item] = was
+            notice = on ? "No se pudo guardar en favoritos." : "No se pudo quitar de favoritos."
+        }
+        social.favoritesVersion += 1
     }
 
     // MARK: Avisos
