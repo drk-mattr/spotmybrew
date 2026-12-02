@@ -5,6 +5,10 @@ module V1
     # Búsqueda por radio en el mapa: metros permitidos (fuera de rango se ajusta al límite) y máximo de lugares.
     MAP_RADIUS_M = 100..20_000
     MAP_RADIUS_LIMIT = 500
+    # Top cerca de ti: kilómetros (default 25; se ajusta a 1..100) y máximo de lugares.
+    TOP_RADIUS_KM = 1..100
+    TOP_DEFAULT_KM = 25
+    TOP_LIMIT = 50
 
     allow_public_access only: PUBLIC_ACTIONS
     public_rate_limit to: 120, only: :map
@@ -19,14 +23,31 @@ module V1
       render json: ApiJson.cafe(cafe, lat: lat, lng: lng, rank: cafe.rank, photo: cafe.latest_photo)
     end
 
-    # GET /v1/cafes/top?city=tijuana&kind=coffee|beer&lat=&lng=
+    # GET /v1/cafes/top?kind=coffee|beer&lat=&lng=&radius_km=25   (o ?city=tijuana)
     # El ranking es por tipo; sin kind regresa café (lo que esperan las apps anteriores).
+    # Con lat/lng (y sin city): los lugares calificados a menos de radius_km (default 25, máx 100) de
+    # cualquier ciudad, por score; rank = posición en esa lista. Sin lat/lng: la ciudad (default Tijuana).
+    # `area_name`: el city_name más común entre los resultados (o el del lugar más cercano).
     def top
       lat, lng = coords
-      cafes = Cafe.in_city(city).of_kind(kind_param || Cafe::DEFAULT_KIND).ranked.limit(50).to_a
+      kind = kind_param || Cafe::DEFAULT_KIND
+      cafes =
+        if lat && !params.key?(:city)
+          radius = radius_km_param(TOP_DEFAULT_KM, TOP_RADIUS_KM) * 1000
+          Cafe.of_kind(kind).ranked.near(lat, lng, radius).to_a
+            .select { _1.distance_to(lat, lng) <= radius }.first(TOP_LIMIT)
+        else
+          Cafe.in_city(city).of_kind(kind).ranked.limit(TOP_LIMIT).to_a
+        end
       photos = Cafe.latest_photos(cafes.map(&:id))
       items = cafes.each_with_index.map { |cafe, i| ApiJson.cafe(cafe, lat: lat, lng: lng, rank: i + 1, photo: photos[cafe.id]) }
-      render json: { items: items }
+      area =
+        if cafes.any? || lat
+          Cafe.area_name(cafes, lat: lat, lng: lng)
+        else
+          Cafe.in_city(city).where.not(city_name: nil).pick(:city_name)
+        end
+      render json: { items: items, area_name: area }
     end
 
     # GET /v1/cafes/map?city=tijuana&kind=coffee|beer — los lugares calificados de la ciudad, en orden de score.

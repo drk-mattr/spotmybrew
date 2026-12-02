@@ -15,10 +15,11 @@ class ApplicationController < ActionController::API
     end
 
     # Una página de check-ins. Con sesión, `liked` sale de una sola consulta para toda la página.
-    def render_checkins_page(scope)
+    # `extra` se agrega a la respuesta (ej. area_name).
+    def render_checkins_page(scope, **extra)
       records = paginate(scope)
       liked = Checkin.liked_ids(current_user, records) if current_user
-      render json: ApiJson.page(records) { ApiJson.checkin(_1, liked_ids: liked) }
+      render json: ApiJson.page(records) { ApiJson.checkin(_1, liked_ids: liked) }.merge(extra)
     end
 
     def render_errors(record)
@@ -28,6 +29,12 @@ class ApplicationController < ActionController::API
     # `kind=coffee|beer`; cualquier otro valor se ignora (nil = todos los tipos).
     def kind_param
       params[:kind].to_s.presence_in(Cafe::KINDS)
+    end
+
+    # `radius_km` numérico ajustado a `range`; default si falta o no es número.
+    def radius_km_param(default, range)
+      km = Float(params[:radius_km].to_s, exception: false)
+      km&.finite? ? km.clamp(range) : default
     end
 
     def coords
