@@ -78,6 +78,15 @@ Bebida (`drink`):
 
 Los endpoints públicos tienen límite por IP (120/min búsqueda y autocompletar, 300/min menú); al pasarse regresan `429`. Ninguno expone emails.
 
+## Amigos
+
+**Amigo = follow mutuo**: tú sigues a esa persona y ella te sigue a ti. Seguir no pide aprobación y todo lo demás sigue siendo público (mapa, feed de la ciudad, perfiles, fichas y promedios).
+
+- `GET /v1/feed?scope=friends` trae solo check-ins de tus amigos más los tuyos. Seguir a alguien que no te sigue no lo mete a Amigos; si cualquiera de los dos deja de seguir, sale.
+- `GET /v1/feed?scope=city` no cambia.
+- Vacío de Amigos: "Aquí salen tus amigos: personas que sigues y te siguen." con un botón a la pestaña de la ciudad (Tijuana) para descubrir gente.
+- En la notificación de follow, si aún no sigues de vuelta, el botón dice "Seguir también" con la pista "para ser amigos".
+
 ## Notificaciones
 
 Avisos dentro de la app. Por ahora solo hay uno: **alguien te empezó a seguir** (`kind: "follow"`). Todo pide sesión (`401` sin token). No hay push todavía: los clientes consultan `unread_count` cada ~60 s mientras la app está al frente y al volver a ella.

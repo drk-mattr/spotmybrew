@@ -21,6 +21,12 @@ class User < ApplicationRecord
   validates :display_name, length: { maximum: 60 }
   validate :avatar_is_an_image
 
+  # Amigos = follow mutuo. Una consulta: los que me siguen y a quienes yo también sigo.
+  scope :friends_of, ->(user) {
+    joins(:active_follows).where(follows: { followed_id: user.id })
+      .where(id: Follow.where(follower_id: user.id).select(:followed_id))
+  }
+
   def following?(other)
     active_follows.exists?(followed_id: other.id)
   end

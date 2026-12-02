@@ -1,6 +1,7 @@
 module V1
   class FeedController < ApplicationController
-    # scope=city es público (la portada lo muestra); scope=friends necesita sesión.
+    # scope=city es público (la portada lo muestra); scope=friends necesita sesión y solo trae
+    # amigos (follow mutuo: yo los sigo y ellos me siguen) más mis propios check-ins.
     allow_public_access only: :index
     public_rate_limit to: 300, only: :index
 
@@ -12,7 +13,7 @@ module V1
 
       scope =
         if params[:scope] == "friends"
-          scope.where(user_id: current_user.active_follows.select(:followed_id)).or(scope.where(user_id: current_user.id))
+          scope.where(user_id: User.friends_of(current_user).select(:id)).or(scope.where(user_id: current_user.id))
         else
           scope.joins(:cafe).where(cafes: { city: params.fetch(:city, Rails.configuration.x.default_city).downcase })
         end

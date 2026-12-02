@@ -38,7 +38,7 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `POST /v1/auth/verify` `{email, code}` | Regresa `{token, user}`; `user.needs_username` si es nuevo |
 | `DELETE /v1/auth/session` | Cierra sesión |
 | `GET/PATCH /v1/me` | Perfil propio (`username`, `display_name`, `avatar` = signed_id). Trae `unread_notifications` |
-| `GET /v1/feed?scope=friends\|city` | Feed |
+| `GET /v1/feed?scope=friends\|city` | Feed. `friends` = amigos (follow mutuo) + los míos; `city` es público |
 | `GET /v1/places/nearby?lat=&lng=` | Cafeterías cercanas (Google + nuestros promedios) |
 | `GET /v1/places/search?q=&lat=&lng=` | Búsqueda |
 | `POST /v1/cafes` `{cafe: {name, lat, lng, address}}` | Agregar cafetería a mano |

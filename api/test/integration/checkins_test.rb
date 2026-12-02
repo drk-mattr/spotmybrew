@@ -55,6 +55,7 @@ class CheckinsTest < ActionDispatch::IntegrationTest
 
     post "/v1/users/ana/follow", headers: @headers
     assert_response :created
+    Follow.create!(follower: ana, followed: @user)
 
     get "/v1/feed", params: { scope: "friends" }, headers: @headers
     assert_equal 1, response.parsed_body["items"].size
