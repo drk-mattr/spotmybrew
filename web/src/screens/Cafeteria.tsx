@@ -1,10 +1,11 @@
 import Link from "next/link";
-import type { Cafe, Checkin, Page } from "@/lib/types";
+import type { Cafe, Checkin, Drink, Page } from "@/lib/types";
 import { KIND, kindOf } from "@/lib/kinds";
 import { loginHref, rateHref } from "@/lib/links";
 import KindIcon from "@/components/KindIcon";
 import MiniMap from "@/components/MiniMap";
 import PhotoGrid from "@/components/PhotoGrid";
+import DrinkMenu from "@/components/DrinkMenu";
 import { calificaciones, rating } from "@/lib/format";
 import Avatar from "@/components/Avatar";
 import Distance from "@/components/Distance";
@@ -12,7 +13,19 @@ import Stars from "@/components/Stars";
 import { Back, Pin } from "@/components/Icons";
 
 // Pública: sin sesión, "Calificar aquí" pasa por /entrar y regresa al flujo.
-export default function Cafeteria({ cafe, checkins, loggedIn = true }: { cafe: Cafe; checkins: Page<Checkin>; loggedIn?: boolean }) {
+export default function Cafeteria({
+  cafe,
+  checkins,
+  drinks = [],
+  highlight,
+  loggedIn = true,
+}: {
+  cafe: Cafe;
+  checkins: Page<Checkin>;
+  drinks?: Drink[];
+  highlight?: string;
+  loggedIn?: boolean;
+}) {
   const kind = kindOf(cafe.kind);
   const rate = rateHref({ ...cafe, kind });
   const maps = `https://www.google.com/maps/dir/?api=1&destination=${cafe.lat},${cafe.lng}${cafe.place_id ? `&destination_place_id=${cafe.place_id}` : ""}`;
@@ -69,6 +82,8 @@ export default function Cafeteria({ cafe, checkins, loggedIn = true }: { cafe: C
             Ir
           </a>
         </div>
+
+        <DrinkMenu cafeId={cafe.id} drinks={drinks} rateBase={rate} loggedIn={loggedIn} highlight={highlight} />
 
         <div className="cafe-map">
           <MiniMap points={[{ id: cafe.id, kind, name: cafe.name, lat: cafe.lat, lng: cafe.lng, rating_avg: cafe.rating_avg }]} zoom={15} />

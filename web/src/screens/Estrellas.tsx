@@ -9,16 +9,17 @@ import type { Checkin } from "@/lib/types";
 import StarPicker from "@/components/StarPicker";
 import { Back, Camera, Pencil } from "@/components/Icons";
 
-import { KIND, kindOf } from "@/lib/kinds";
+import { kindOf } from "@/lib/kinds";
+import DrinkPicker from "@/components/DrinkPicker";
 
 export type RateTarget = { name?: string; cafe_id?: string; place_id?: string; address?: string; kind?: string };
 
 // Paso 2 de 2. `initial` solo lo usa la ruta de desarrollo.
-export default function Estrellas({ target, initial }: { target: RateTarget; initial?: { value: number; drink: string | null } }) {
+export default function Estrellas({ target, initial, menu = [] }: { target: RateTarget; initial?: { value: number; drink: string | null }; menu?: string[] }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
-  // Las bebidas dependen del tipo de lugar (café o cerveza). El API guarda texto libre.
-  const drinks = KIND[kindOf(target.kind)].drinks;
+  // Las bebidas dependen del tipo de lugar (café o cerveza) y del menú del lugar. El API guarda texto libre.
+  const kind = kindOf(target.kind);
   const [value, setValue] = useState(initial?.value ?? 0);
   const [drink, setDrink] = useState<string | null>(initial?.drink ?? null);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -156,13 +157,7 @@ export default function Estrellas({ target, initial }: { target: RateTarget; ini
         <span style={{ fontSize: 14, fontWeight: 600 }}>
           ¿Qué tomaste? <span style={{ fontWeight: 400, color: "var(--muted)" }}>opcional</span>
         </span>
-        <div className="chips">
-          {drinks.map((d) => (
-            <button key={d} type="button" className="chip" aria-pressed={drink === d} onClick={() => setDrink(drink === d ? null : d)}>
-              {d}
-            </button>
-          ))}
-        </div>
+        <DrinkPicker kind={kind} menu={menu} value={drink} onChange={setDrink} />
       </section>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
