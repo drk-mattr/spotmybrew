@@ -41,3 +41,20 @@ Los clientes ignoran kinds desconocidos.
 - Listas: "Seguidores", "Siguiendo", buscador "Buscar en seguidores…"
 - Búsqueda de personas: "Buscar personas"
 - Mapa: chip de radio "500 m · 1 km · 2 km · 5 km · 10 km" (o slider), "Buscar en esta zona" cuando mueves el mapa, contador "N lugares en X km".
+
+## 5. Favoritos (lugares y bebidas)
+Privados: solo los ve su dueño.
+POST   /v1/cafes/:id/favorite    (auth) → { favorited: true }
+DELETE /v1/cafes/:id/favorite    (auth) → { favorited: false }
+POST   /v1/drinks/:id/favorite   (auth) → { favorited: true }     (la bebida específica de ese lugar)
+DELETE /v1/drinks/:id/favorite   (auth) → { favorited: false }
+GET    /v1/me/favorites?type=cafe|drink&lat=&lng=&before=   (auth)
+- type=cafe  → { items: [ cafe (+distance_m si lat/lng) + favorited_at ], next_before }
+- type=drink → { items: [ { drink, cafe, favorited_at } ], next_before }
+- Sin type: { cafes: [...primeros 30], drinks: [...primeros 30] }
+- Paginado 30 por `before` = id del favorito, más recientes primero.
+- Tabla favorites (user_id, favoritable_type "Cafe"|"Drink", favoritable_id, created_at), índice único.
+- Con sesión, cada cafe en cualquier respuesta agrega `favorited` (bool) y cada drink agrega `favorited` (bool). Sin N+1 (precargar ids del usuario).
+- Borrar cuenta borra sus favoritos. Si se borra un lugar o bebida, se borran sus favoritos.
+
+Copy: corazón/estrella "Guardar en favoritos" / "En favoritos". Sección "FAVORITOS" en Perfil (pestañas Lugares · Bebidas), solo en mi perfil. En el mapa, filtro "Mis favoritos".
