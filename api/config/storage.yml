@@ -14,5 +14,8 @@ r2:
   secret_access_key: <%= ENV["R2_SECRET_ACCESS_KEY"] %>
   bucket: <%= ENV.fetch("R2_BUCKET", "spotmybrew") %>
   region: auto
+  # Nunca buscar credenciales en el instance profile (IMDS); ver config/initializers/aws.rb.
+  instance_profile_credentials_retries: 0
+  instance_profile_credentials_timeout: 0.5
   request_checksum_calculation: "when_required"
   response_checksum_validation: "when_required"

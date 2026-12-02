@@ -20,7 +20,7 @@ Requiere Ruby 3.4, PostgreSQL 16 y libvips (para las variantes de fotos).
 | `SECRET_KEY_BASE` | `bin/rails secret` |
 | `DATABASE_URL` | Base `spotmybrew` en el cluster administrado de DO |
 | `GOOGLE_PLACES_API_KEY` | Places API (New), restringida a esa API |
-| `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Fotos y avatares en Cloudflare R2 |
+| `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Fotos y avatares en Cloudflare R2. Sin ellas `POST /v1/uploads` responde 503 `uploads_unavailable`. El SDK de AWS nunca consulta el instance profile (`AWS_EC2_METADATA_DISABLED=true`) |
 | `SMTP_ADDRESS`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Correo con el código de acceso |
 | `API_HOST`, `APP_HOST`, `WEB_ORIGINS` | Dominios (`api.spotmybrew.com`, `spotmybrew.com`) |
 | `REPORTS_EMAIL` | Opcional. A dónde llega el aviso de cada reporte nuevo (sin ella no se manda correo; los reportes igual se guardan en `reports`) |
@@ -54,7 +54,7 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `GET /v1/cafes/map?city=&kind=` | Público. Sin `radius_m`: los lugares calificados de la ciudad (`{items}`). Con `lat`, `lng`, `radius_m`: todos los lugares de la base dentro del radio (con o sin calificaciones, cualquier ciudad), más cercano primero, máx. 500, cada uno con `distance_m`: `{items, center: {lat, lng}, radius_m}`. `radius_m` fuera de 100..20000 se ajusta al límite; sin `lat`/`lng` válidos o `radius_m` no numérico → 422 |
 | `POST/DELETE /v1/cafes/:id/favorite`, `/v1/drinks/:id/favorite` | Guardar / quitar de favoritos (privados). Idempotentes, 200 → `{favorited}` |
 | `GET /v1/me/favorites?type=cafe\|drink&lat=&lng=&before=` | Mis favoritos, más recientes primero, de 30 en 30 por id del favorito. `type=cafe` → `{items: [cafe + favorited_at], next_before}`; `type=drink` → `{items: [{drink, cafe, favorited_at}], next_before}`; sin `type` → `{cafes, drinks}` (primeros 30 de cada uno). Con sesión, todo lugar y bebida en cualquier respuesta trae `favorited` |
-| `POST /v1/uploads` `{blob: {filename, byte_size, checksum, content_type}}` | Subida directa a R2 → `signed_id` |
+| `POST /v1/uploads` `{blob: {filename, byte_size, checksum, content_type}}` | Subida directa a R2 → `signed_id`. 503 `{error, code: "uploads_unavailable"}` si en producción faltan `R2_ENDPOINT`/`R2_ACCESS_KEY_ID`/`R2_SECRET_ACCESS_KEY` o el SDK de AWS no puede firmar (se avisa una vez en el log) |
 | `POST /v1/checkins` `{place_id \| cafe_id, rating, drink, note, photo}` | Crear check-in. Todo check-in en el JSON trae `likes_count`, y con sesión `liked` |
 | `DELETE /v1/checkins/:id` | Borrar mi check-in (y sus likes y avisos) |
 | `POST/DELETE /v1/checkins/:id/like` | Dar / quitar like. Idempotentes, 200 → `{liked, likes_count}`. 422 si hay un bloqueo entre tú y el autor. Dar like avisa al autor (kind `like`, uno solo por persona y check-in; nada si es tuyo) |
