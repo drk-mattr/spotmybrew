@@ -63,3 +63,13 @@ export function LatteArt({ size = 440 }: { size?: number }) {
 export const Bell = ({ size = 22, color = "currentColor", width = 2 }: P) => (
   <svg {...base(size, color, width)}><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9" /><path d="M10 19.5a2.2 2.2 0 0 0 4 0" /></svg>
 );
+// Like (corazón) y favoritos (marcador). `filled` rellena la figura.
+export const Heart = ({ size = 20, color = "currentColor", width = 2, filled = false }: P & { filled?: boolean }) => (
+  <svg {...base(size, color, width)} fill={filled ? color : "none"}><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" /></svg>
+);
+export const Bookmark = ({ size = 20, color = "currentColor", width = 2, filled = false }: P & { filled?: boolean }) => (
+  <svg {...base(size, color, width)} fill={filled ? color : "none"}><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" /></svg>
+);
+export const Target = ({ size = 20, color = "currentColor", width = 2.2 }: P) => (
+  <svg {...base(size, color, width)}><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" fill={color} stroke="none" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
+);

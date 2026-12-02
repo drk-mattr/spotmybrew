@@ -12,12 +12,18 @@ export type User = {
   following?: boolean;
   // Solo con sesión y en perfiles ajenos: si yo bloqueé a esta persona.
   blocked?: boolean;
+  // Con sesión, en listas de personas: si esta persona me sigue.
+  follows_you?: boolean;
+  // En listas de seguidores / siguiendo: cursor para la siguiente página.
+  follow_id?: number;
 };
 
 export type Me = User & { email: string; needs_username: boolean; unread_notifications?: number };
 
 // GET /v1/notifications. actor.following = si yo ya sigo a esa persona. Kinds desconocidos se ignoran.
-export type NotificationKind = "follow";
+export type NotificationKind = "follow" | "like";
+// subject de una notificación "like": la calificación que le gustó a alguien.
+export type LikeSubject = { type: "checkin"; id: number; cafe: { id: number; name: string; kind?: Kind }; drink: string | null; rating: number; photo_url: string | null };
 export type AppNotification = {
   id: number;
   kind: NotificationKind | (string & {});
@@ -43,6 +49,11 @@ export type Cafe = {
   distance_m: number | null;
   rank?: number | null;
   photo_url?: string | null;
+  // Con sesión: si lo guardé en favoritos.
+  favorited?: boolean;
+  // Ciudad para mostrar ("Phoenix") y país ("US").
+  city_name?: string | null;
+  country_code?: string | null;
 };
 
 // Resultado de /v1/places: puede ser un lugar que aún no está en nuestra base (id null).
@@ -69,9 +80,14 @@ export type Checkin = {
   created_at: string;
   user: { id: number; username: string | null; display_name: string | null; avatar_url?: string };
   cafe: { id: number; kind?: Kind; name: string; rating_avg: number | null };
+  likes_count?: number;
+  // Solo con sesión: si ya le di like.
+  liked?: boolean;
 };
 
-export type Page<T> = { items: T[]; next_before: number | null };
+export type Page<T> = { items: T[]; next_before: number | null; area_name?: string | null };
+// GET /v1/cafes/top: area_name = ciudad más común entre los resultados (o null).
+export type TopResult = { items: Cafe[]; area_name?: string | null };
 
 // GET /v1/cafes/map: versión ligera para el mapa público. rank es la posición dentro de su kind.
 export type MapCafe = {
@@ -86,9 +102,19 @@ export type MapCafe = {
   // Posición dentro de su kind; null si el lugar llega por una bebida y aún no tiene calificación.
   rank: number | null;
   photo_url: string | null;
+  // Solo en búsquedas por radio (lat, lng, radius_m).
+  distance_m?: number;
+  favorited?: boolean;
+  city_name?: string | null;
 };
 
+// GET /v1/cafes/map con lat, lng y radius_m: todos los lugares dentro del círculo, ordenados por distancia.
+export type AreaResult = { items: MapCafe[]; center: { lat: number; lng: number }; radius_m: number };
+
 // Bebida del menú de un lugar (GET /v1/cafes/:id/drinks, /v1/drinks/search).
-export type Drink = { id: number; name: string; category: Kind; rating_avg: number | null; checkins_count: number };
+export type Drink = { id: number; name: string; category: Kind; rating_avg: number | null; checkins_count: number; favorited?: boolean };
 export type DrinkResult = { drink: Drink; cafe: Cafe };
 export type DrinkSuggestion = { name: string; places_count: number };
+
+// GET /v1/me/favorites (sin type): primeros 30 de cada uno.
+export type Favorites = { cafes: (Cafe & { favorited_at?: string })[]; drinks: (DrinkResult & { favorited_at?: string })[] };

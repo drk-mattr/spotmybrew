@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Close } from "./Icons";
+import LikeButton from "./LikeButton";
+import type { Viewer } from "./people/PersonRow";
 
-export type Photo = { src: string; alt: string; caption?: string; href?: string };
+// `like`: la foto es de un check-in; el visor muestra su corazón.
+export type Photo = { src: string; alt: string; caption?: string; href?: string; like?: { checkinId: number; count?: number; liked?: boolean; viewer: Viewer } };
 
 // Visor a pantalla completa: flechas, Escape, deslizar en móvil. Un <dialog> nativo para el foco y el fondo.
 export default function Lightbox({ photos, index, onIndex, onClose }: { photos: Photo[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
@@ -55,9 +58,10 @@ export default function Lightbox({ photos, index, onIndex, onClose }: { photos: 
           </button>
         </>
       )}
-      {(photo.caption || many) && (
+      {(photo.caption || many || photo.like) && (
         <div className="lightbox-bar">
           {photo.caption && (photo.href ? <Link href={photo.href}>{photo.caption}</Link> : <span>{photo.caption}</span>)}
+          {photo.like && <LikeButton key={photo.like.checkinId} checkinId={photo.like.checkinId} count={photo.like.count} liked={photo.like.liked} viewer={photo.like.viewer} tone="photo" />}
           {many && (
             <span className="lightbox-count">
               {index + 1} / {photos.length}

@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const cafe = await publicApi<Cafe>(`/v1/cafes/${encodeURIComponent(id)}`);
   if (!cafe) return {};
-  const description = `${KIND[kindOf(cafe.kind)].label} en Tijuana · ★ ${rating(cafe.rating_avg)} (${cafe.checkins_count} calificaciones)${cafe.address ? ` · ${cafe.address}` : ""}`;
+  const description = `${KIND[kindOf(cafe.kind)].label}${cafe.city_name ? ` en ${cafe.city_name}` : ""} · ★ ${rating(cafe.rating_avg)} (${cafe.checkins_count} calificaciones)${cafe.address ? ` · ${cafe.address}` : ""}`;
   return {
     title: cafe.name,
     description,
@@ -19,9 +19,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   };
 }
 
-export default async function CafeteriaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ bebida?: string }> }) {
+export default async function CafeteriaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ bebida?: string; checkin?: string }> }) {
   const { id } = await params;
-  const { bebida } = await searchParams;
+  const { bebida, checkin } = await searchParams;
   // Sin lat/lng: la distancia la calcula el navegador si ya diste permiso de ubicación.
   const [cafe, checkins, drinks, token, viewer] = await Promise.all([
     api<Cafe>(`/v1/cafes/${encodeURIComponent(id)}`),
@@ -31,5 +31,5 @@ export default async function CafeteriaPage({ params, searchParams }: { params: 
     getViewer(),
   ]);
 
-  return <Cafeteria cafe={cafe} checkins={checkins} drinks={drinks?.items ?? []} highlight={typeof bebida === "string" ? bebida : undefined} loggedIn={Boolean(token)} viewerId={viewer?.id} />;
+  return <Cafeteria cafe={cafe} checkins={checkins} drinks={drinks?.items ?? []} highlight={typeof bebida === "string" ? bebida : undefined} loggedIn={Boolean(token)} viewerId={viewer?.id} focus={typeof checkin === "string" && /^\d+$/.test(checkin) ? Number(checkin) : undefined} />;
 }

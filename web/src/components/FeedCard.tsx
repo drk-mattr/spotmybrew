@@ -6,6 +6,7 @@ import { ColdBrew, Cup } from "./Icons";
 import KindIcon from "./KindIcon";
 import ZoomPhoto from "./ZoomPhoto";
 import CheckinMenu from "./safety/CheckinMenu";
+import LikeButton from "./LikeButton";
 
 function Who({ checkin }: { checkin: Checkin }) {
   const { user, cafe } = checkin;
@@ -30,6 +31,8 @@ function Who({ checkin }: { checkin: Checkin }) {
 // `viewerId`: quien ve el feed (para el "⋯" de reportar; no sale en sus propios check-ins).
 export default function FeedCard({ checkin, viewerId }: { checkin: Checkin; viewerId?: number | null }) {
   const menu = <CheckinMenu checkinId={checkin.id} authorId={checkin.user.id} viewerId={viewerId} />;
+  const viewer = viewerId != null ? { id: viewerId, username: null } : null;
+  const like = <LikeButton checkinId={checkin.id} count={checkin.likes_count} liked={checkin.liked} viewer={viewer} />;
   if (!checkin.photo_url) {
     const cold = checkin.drink?.toLowerCase() === "cold brew";
     const beer = checkin.cafe.kind === "beer";
@@ -47,6 +50,7 @@ export default function FeedCard({ checkin, viewerId }: { checkin: Checkin; view
           {menu}
         </div>
         {checkin.note && <p className="post-note">{checkin.note}</p>}
+        <div className="post-actions">{like}</div>
       </article>
     );
   }
@@ -60,6 +64,7 @@ export default function FeedCard({ checkin, viewerId }: { checkin: Checkin; view
             alt: `Foto en ${checkin.cafe.name}`,
             caption: `${checkin.user.username ? `@${checkin.user.username} en ` : ""}${checkin.cafe.name} · ★ ${rating(checkin.rating)}`,
             href: `/cafeterias/${checkin.cafe.id}`,
+            like: { checkinId: checkin.id, count: checkin.likes_count, liked: checkin.liked, viewer },
           }}
         />
         <span className="post-badge">★ {rating(checkin.rating)}</span>
@@ -75,6 +80,7 @@ export default function FeedCard({ checkin, viewerId }: { checkin: Checkin; view
           {menu}
         </div>
         {checkin.note && <p className="post-note">{checkin.note}</p>}
+        <div className="post-actions">{like}</div>
       </div>
     </article>
   );

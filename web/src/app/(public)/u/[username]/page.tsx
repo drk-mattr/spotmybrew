@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { api, getToken, publicApi } from "@/lib/api";
-import type { Checkin, Me, Page, User } from "@/lib/types";
+import type { Cafe, Checkin, DrinkResult, Me, Page, User } from "@/lib/types";
+
+type FavPage<T> = { items: T[]; next_before: number | null };
 import Perfil from "@/screens/Perfil";
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
@@ -22,5 +24,12 @@ export default async function UserPage({ params }: { params: Promise<{ username:
     api<Page<Checkin>>(`/v1/users/${name}/checkins`),
   ]);
 
-  return <Perfil user={user} history={history} isMe={me?.id === user.id} loggedIn={Boolean(me)} viewerId={me?.id} />;
+  const isMe = me?.id === user.id;
+  // Favoritos: privados, solo en mi perfil. Si el API todavía no los tiene, la sección no sale.
+  const [favCafes, favDrinks] = isMe
+    ? await Promise.all([publicApi<FavPage<Cafe>>("/v1/me/favorites?type=cafe"), publicApi<FavPage<DrinkResult>>("/v1/me/favorites?type=drink")])
+    : [null, null];
+  const favorites = favCafes && favDrinks ? { cafes: favCafes, drinks: favDrinks } : null;
+
+  return <Perfil user={user} history={history} isMe={isMe} loggedIn={Boolean(me)} viewerId={me?.id} viewerUsername={me?.username} favorites={favorites} />;
 }
