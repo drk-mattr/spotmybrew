@@ -78,6 +78,37 @@ Bebida (`drink`):
 
 Los endpoints públicos tienen límite por IP (120/min búsqueda y autocompletar, 300/min menú); al pasarse regresan `429`. Ninguno expone emails.
 
+## Notificaciones
+
+Avisos dentro de la app. Por ahora solo hay uno: **alguien te empezó a seguir** (`kind: "follow"`). Todo pide sesión (`401` sin token). No hay push todavía: los clientes consultan `unread_count` cada ~60 s mientras la app está al frente y al volver a ella.
+
+Notificación:
+
+```json
+{ "id": 41, "kind": "follow", "created_at": "2026-12-01T10:32:00-08:00", "read": false,
+  "actor": { "id": 7, "username": "ana", "display_name": "Ana", "avatar_url": "https://…",
+             "checkins_count": 12, "cafes_count": 9, "following_count": 4, "followers_count": 10, "following": false },
+  "subject": null }
+```
+
+- `actor` es el mismo objeto público de `GET /v1/users/:username` (nunca trae email). `actor.following` = si **tú** ya sigues a esa persona: si es `false` se muestra "Seguir también", si es `true` "Siguiendo". Si la persona dejó de seguirte la notificación se queda.
+- `subject` es `null` en `follow`. Kinds futuros (p. ej. `checkin_at_your_place`) traerán ahí lo que la originó. **Ignora los `kind` que no conozcas** (no los muestres) para que una app vieja no se rompa.
+- Seguir → dejar de seguir → volver a seguir en menos de 24 h no crea otra notificación. Seguirte a ti mismo no notifica.
+
+Endpoints:
+
+- `GET /v1/notifications?before=<id>` → `{ "items": [ <notificación>, … ], "next_before": 12 | null, "unread_count": 3 }`. Más nuevas primero, de 30 en 30; pide la siguiente página con `before=next_before`.
+- `GET /v1/notifications/unread_count` → `{ "unread_count": 3 }`. Barato; límite de 240/min por usuario.
+- `POST /v1/notifications/read` `{ "ids": [41, 40] }` → `{ "unread_count": 1 }`. Sin `ids` (o sin cuerpo) marca todas. Ids ajenos se ignoran.
+- `GET /v1/me` trae además `"unread_notifications": 3` para pintar el badge al abrir la app sin otra llamada.
+
+UI:
+
+- Campana en el header (web de escritorio: junto a Calificar y el avatar; web móvil, iOS y Android: arriba a la derecha de Inicio). Badge naranja `#FF6A2B` con texto `#120E0B`, el número o "9+"; sin badge si es 0.
+- Fila: avatar del actor (40 px), "**@ana** te empezó a seguir", tiempo relativo en texto secundario ("hace 5 min", "hace 2 h", "hace 3 d"), punto naranja si no está leída y botón píldora "Seguir también" (naranja) / "Siguiendo" (contorno). Tocar la fila abre el perfil.
+- Al abrir la lista se marcan como leídas las que se ven. "Marcar todo como leído" llama a `read` sin `ids`.
+- Vacío: "Aquí verás cuando alguien te siga."
+
 ## Café y cerveza
 
 SpotMyBrew cubre cafeterías **y** cervecerías en un mismo mapa. El modelo y las rutas se siguen llamando `Cafe` / `/v1/cafes`; lo que distingue el tipo de lugar es `kind`.

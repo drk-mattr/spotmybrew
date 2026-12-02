@@ -37,7 +37,7 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `POST /v1/auth/code` `{email}` | Manda el código de 6 dígitos |
 | `POST /v1/auth/verify` `{email, code}` | Regresa `{token, user}`; `user.needs_username` si es nuevo |
 | `DELETE /v1/auth/session` | Cierra sesión |
-| `GET/PATCH /v1/me` | Perfil propio (`username`, `display_name`, `avatar` = signed_id) |
+| `GET/PATCH /v1/me` | Perfil propio (`username`, `display_name`, `avatar` = signed_id). Trae `unread_notifications` |
 | `GET /v1/feed?scope=friends\|city` | Feed |
 | `GET /v1/places/nearby?lat=&lng=` | Cafeterías cercanas (Google + nuestros promedios) |
 | `GET /v1/places/search?q=&lat=&lng=` | Búsqueda |
@@ -51,7 +51,10 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `GET /v1/cafes/:id/drinks` | Público. Menú del lugar, lo más pedido primero |
 | `POST /v1/cafes/:id/drinks` `{name}` | Agregar bebida al menú sin calificarla (idempotente: 201 nueva, 200 si ya estaba) |
 | `GET /v1/users/:username`, `/v1/users/:username/checkins` | Perfil público e historial |
-| `POST/DELETE /v1/users/:username/follow` | Seguir / dejar de seguir |
+| `POST/DELETE /v1/users/:username/follow` | Seguir / dejar de seguir. Seguir le crea una notificación `follow` al otro usuario |
+| `GET /v1/notifications?before=<id>` | Mis notificaciones, más nuevas primero, de 30 en 30: `{items, next_before, unread_count}` |
+| `GET /v1/notifications/unread_count` | `{unread_count}`. Barato, para polling (240/min por usuario) |
+| `POST /v1/notifications/read` `{ids?}` | Marca leídas esas `ids` (solo las mías); sin `ids`, todas. Regresa `{unread_count}` |
 
 ## Decisiones
 
@@ -59,3 +62,4 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 - Ranking con promedio bayesiano: `(5 × media_ciudad + Σ) / (5 + n)`.
 - Si Google Places falla, `nearby` y `search` responden con las cafeterías de nuestra base (`source: "local"`).
 - Bebidas: cada lugar tiene su menú (`drinks`) que arman los check-ins (`drink` se liga por nombre normalizado: minúsculas y sin acentos). La búsqueda es `LIKE '%palabra%'` por cada palabra sobre `normalized_name`, sin `pg_trgm`, para no pedir extensiones al usuario de la base; con pocos miles de bebidas sobra.
+- Notificaciones en la base (`notifications`: `recipient`, `actor`, `kind`, `subject` polimórfico, `read_at`), creadas en `after_create` del modelo que las origina. Seguir → dejar de seguir → seguir dentro de 24 h no crea otra (se toca la que había). Sin push todavía: los clientes hacen polling de `unread_count`.

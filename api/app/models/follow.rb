@@ -5,7 +5,13 @@ class Follow < ApplicationRecord
   validates :followed_id, uniqueness: { scope: :follower_id }
   validate :not_self
 
+  after_create :notify_followed
+
   private
+    def notify_followed
+      Notification.deliver(recipient: followed, actor: follower, kind: "follow")
+    end
+
     def not_self
       errors.add(:followed, "no puedes seguirte a ti mismo") if follower_id.present? && follower_id == followed_id
     end

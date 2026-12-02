@@ -2,7 +2,9 @@
 module ApiJson
   extend self
 
-  def user(user, viewer: nil)
+  # Los conteos y `following` se pueden pasar ya calculados (listas) para no consultar por fila.
+  def user(user, viewer: nil, following: nil, following_count: nil, followers_count: nil)
+    following = viewer.following?(user) if following.nil? && viewer && viewer != user
     {
       id: user.id,
       username: user.username,
@@ -10,14 +12,31 @@ module ApiJson
       avatar_url: attachment_url(user.avatar, :thumb),
       checkins_count: user.checkins_count,
       cafes_count: user.cafes_count,
-      following_count: user.active_follows.size,
-      followers_count: user.passive_follows.size,
-      following: viewer && viewer != user ? viewer.following?(user) : nil
+      following_count: following_count || user.active_follows.size,
+      followers_count: followers_count || user.passive_follows.size,
+      following: following
     }.compact
   end
 
   def me(user)
-    self.user(user).merge(email: user.email, needs_username: user.username.nil?)
+    self.user(user).merge(email: user.email, needs_username: user.username.nil?, unread_notifications: user.notifications.unread.count)
+  end
+
+  # `actor.following` = si quien recibe el aviso ya sigue al actor (para "Seguir también").
+  # `follows` trae lo precalculado por la lista: {following: Set, following_counts:, followers_counts:}.
+  def notification(notification, follows:)
+    actor = notification.actor
+    {
+      id: notification.id,
+      kind: notification.kind,
+      created_at: notification.created_at.iso8601,
+      read: notification.read?,
+      actor: user(actor,
+        following: follows[:following].include?(actor.id),
+        following_count: follows[:following_counts].fetch(actor.id, 0),
+        followers_count: follows[:followers_counts].fetch(actor.id, 0)),
+      subject: nil
+    }
   end
 
   # rank y photo (attachment) los calcula quien llama para evitar consultas por fila.

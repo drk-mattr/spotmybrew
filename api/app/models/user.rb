@@ -7,6 +7,7 @@ class User < ApplicationRecord
   has_many :passive_follows, class_name: "Follow", foreign_key: :followed_id, dependent: :destroy, inverse_of: :followed
   has_many :following, through: :active_follows, source: :followed
   has_many :followers, through: :passive_follows, source: :follower
+  has_many :notifications, foreign_key: :recipient_id, dependent: :delete_all, inverse_of: :recipient
 
   has_one_attached :avatar do |attachable|
     attachable.variant :thumb, resize_to_fill: [ 256, 256 ]

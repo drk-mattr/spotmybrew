@@ -25,6 +25,10 @@ Rails.application.routes.draw do
     resources :checkins, only: %i[create destroy]
     resources :uploads, only: :create
 
+    get "notifications", to: "notifications#index"
+    get "notifications/unread_count", to: "notifications#unread_count"
+    post "notifications/read", to: "notifications#mark_read"
+
     resources :users, only: :show, param: :username do
       get :checkins, on: :member
       resource :follow, only: %i[create destroy]
