@@ -1,0 +1,228 @@
+# SpotMyBrew — ficha de App Store (iOS 1.0)
+
+Todo lo que pide App Store Connect, campo por campo. Los límites de caracteres ya están revisados.
+Las imágenes viven en `store/ios/` (capturas, header) y el ícono va dentro del build.
+
+---
+
+## App Information (una vez por app)
+
+| Campo | Valor |
+| --- | --- |
+| Name (30) | `SpotMyBrew` |
+| Subtitle (30) — es-MX | `Café y cerveza en Tijuana` |
+| Subtitle (30) — en-US | `Coffee & craft beer in TJ` |
+| Primary language | Spanish (Mexico) — agrega English (U.S.) como segunda localización |
+| Bundle ID | `com.spotmybrew.app` |
+| SKU | `spotmybrew-ios` |
+| Primary category | Food & Drink |
+| Secondary category | Social Networking |
+| Content rights | No contiene, muestra ni accede a contenido de terceros con derechos (los mapas son de Apple/OpenStreetMap con atribución) |
+| Age rating | Ver sección "Age Rating" abajo → resultado 18+ |
+
+## Pricing and Availability
+
+- Price: Free (USD 0)
+- Availability: México y Estados Unidos (puedes abrir todos los países; el contenido hoy es de Tijuana)
+
+---
+
+## Product Page — Spanish (Mexico)
+
+**Promotional Text (170)** — se puede cambiar sin mandar a revisión:
+
+```
+Ya puedes buscar bebidas: escribe "Honey Cinnamon Latte" o "IPA" y descubre dónde la sirven en Tijuana y qué tan buena está. Califica, sube tu foto y sigue a tus amigos.
+```
+
+**Description (4000):**
+
+```
+SpotMyBrew es la red social del café y la cerveza artesanal en Tijuana. Califica lo que te tomas, descubre los mejores lugares de la ciudad y ve qué toman tus amigos.
+
+CALIFICA EN 4 TAPS
+Abre la app, elige dónde estás, toca las estrellas y publica. Se vale media estrella. Agrega qué tomaste, una foto y una nota si quieres.
+
+BUSCA BEBIDAS, NO SOLO LUGARES
+¿Se te antojó un Honey Cinnamon Latte, un cold brew o una IPA? Búscala y ve en qué lugares la sirven, con la calificación de esa bebida en cada uno y qué tan lejos te queda.
+
+LO MEJOR DE TJ
+Rankings de café y de cerveza que no se dejan engañar: un lugar con una sola calificación de 5 no le gana a uno con muchas de 4.6. Filtra por café, cerveza o todo.
+
+TUS AMIGOS, LO QUE TOMAN
+Sigue a otras personas. Cuando se siguen los dos, sus calificaciones aparecen en tu feed de Amigos. También puedes ver todo lo que se toma en Tijuana en tiempo real.
+
+FOTOS DE LO QUE TE TOMAS
+Cada lugar tiene su galería y su menú de bebidas con calificaciones de la comunidad.
+
+¿NO ESTÁ? AGRÉGALO
+Si el lugar no aparece, dalo de alta ahí mismo. Te pedimos tu ubicación para confirmar que estás ahí y que el mapa sea confiable.
+
+SIN CONTRASEÑAS
+Entras con tu correo y un código de 6 dígitos.
+
+SpotMyBrew es para mayores de 18 años. Toma con moderación.
+```
+
+**Keywords (100)** — separadas por coma, sin espacios, sin repetir palabras del nombre/subtítulo:
+
+```
+cafeteria,cerveceria,artesanal,latte,ipa,coldbrew,calificar,reseñas,tj,bc,brew,cafes,bar,mapa,amigos
+```
+
+**Support URL:** `https://spotmybrew.com/soporte`
+**Marketing URL:** `https://spotmybrew.com`
+**Privacy Policy URL:** `https://spotmybrew.com/privacidad`
+
+## Product Page — English (U.S.)
+
+**Promotional Text (170):**
+
+```
+Now you can search drinks: type "Honey Cinnamon Latte" or "IPA" and find where they serve it in Tijuana and how good it is there. Rate it, add a photo, follow friends.
+```
+
+**Description (4000):**
+
+```
+SpotMyBrew is the brew social network for coffee and craft beer in Tijuana. Rate what you drink, discover the best places in town and see what your friends are having.
+
+RATE IN 4 TAPS
+Open the app, pick where you are, tap the stars and post. Half stars welcome. Add what you had, a photo and a note if you like.
+
+SEARCH DRINKS, NOT JUST PLACES
+Craving a Honey Cinnamon Latte, a cold brew or an IPA? Search it and see which places serve it, that drink's rating at each one and how far away it is.
+
+THE BEST OF TJ
+Coffee and beer rankings that can't be gamed: a place with a single 5-star rating doesn't beat one with lots of 4.6s. Filter by coffee, beer or both.
+
+YOUR FRIENDS, THEIR DRINKS
+Follow people. When you follow each other, their ratings show up in your Friends feed. You can also watch everything being rated in Tijuana in real time.
+
+PHOTOS OF WHAT YOU DRINK
+Every place has a photo gallery and a drinks menu with community ratings.
+
+NOT ON THE MAP? ADD IT
+If a place is missing, add it on the spot. We ask for your location to confirm you're there and keep the map trustworthy.
+
+NO PASSWORDS
+Sign in with your email and a 6-digit code.
+
+SpotMyBrew is for adults 18+. Please drink responsibly.
+```
+
+**Keywords (100):**
+
+```
+coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar,map,friends,drinks
+```
+
+**Support URL:** `https://spotmybrew.com/soporte` · **Marketing URL:** `https://spotmybrew.com` · **Privacy Policy URL:** `https://spotmybrew.com/privacidad`
+
+---
+
+## Media
+
+- **Header asset:** `store/ios/header-3840x1646.png` (o `header-5244x2950.png`).
+- **iPhone 6.9" (obligatorio):** `store/ios/screenshots/6.9/*.png` (1320×2868), sube en orden 01 → 07.
+- **iPhone 6.7":** opcional; App Store reusa las de 6.9". Si te las pide: `store/ios/screenshots/6.7/`.
+- **iPad:** no aplica (la app es solo iPhone).
+- **App Preview (video):** opcional, no lo subimos en 1.0.
+
+## Build
+
+- Elige el build **1.0.0** que subiste desde Xcode (el más reciente).
+- **Export compliance:** "None of the algorithms mentioned above" (ya va declarado `ITSAppUsesNonExemptEncryption = NO`).
+
+## General App Information del version
+
+- **Copyright:** `2026 SpotMyBrew`
+- **Version:** `1.0`
+- **Routing App Coverage File:** no aplica.
+
+## App Review Information
+
+- **Sign-in required:** Yes
+- **User name:** el correo de revisión (ver abajo)
+- **Password:** el código fijo de 6 dígitos (ver abajo)
+- **Contact:** tu nombre, teléfono y correo
+- **Notes** (pégalo tal cual, en inglés):
+
+```
+SpotMyBrew is a social app to rate coffee shops and craft-beer places in Tijuana, Mexico.
+
+HOW TO SIGN IN (no passwords): enter the review email on the sign-in screen and tap "Entrar". This review account does not receive an email; type the 6-digit code provided in the "Password" field and you're in.
+
+WHAT TO TRY
+- Explorar: rankings of coffee and beer places (Todo / Café / Cerveza filters).
+- "+" button: pick a place and rate it with stars, drink, photo and note.
+- Search ("Buscar lugar o bebida"): try "latte".
+- A place page: photos, drinks menu with ratings.
+- Profile > Editar: change username, Privacy/Terms/Support links, and "Eliminar mi cuenta" (permanent account deletion).
+- Any check-in or profile "⋯" menu: Report content and Block user. Reports are reviewed within 24 hours; objectionable content is removed and the user banned (see Terms: https://spotmybrew.com/terminos).
+
+PERMISSIONS
+- Location (when in use): only to show nearby places and to verify you are at a place when adding a new one (must be within 300 m). Rating an existing place does not require location.
+- Camera / photos: only when you choose to attach a photo to a rating.
+
+The app contains references to alcoholic beverages (craft beer); it is rated 18+ and the Terms require users to be of legal drinking age.
+```
+
+---
+
+## Age Rating (cuestionario)
+
+| Pregunta | Respuesta |
+| --- | --- |
+| Alcohol, Tobacco, or Drug Use or References | **Frequent / Intense** (calificar cervecerías y cervezas) |
+| Contests | None |
+| Gambling / Simulated Gambling | None |
+| Horror/Fear, Profanity, Mature/Suggestive, Violence, Sexual content, Nudity | None |
+| Medical/Treatment Information | None |
+| User-Generated Content | **Yes** (calificaciones, notas y fotos; hay reportar y bloquear) |
+| Messaging and Chat | No |
+| Unrestricted Web Access | No |
+| Age assurance / parental controls | No |
+
+Resultado esperado: **18+**.
+
+---
+
+## App Privacy (etiquetas de privacidad)
+
+- **Tracking:** No (no rastreamos entre apps ni compartimos con data brokers, no hay anuncios).
+- **Data collected — todas "Linked to the user", propósito "App Functionality", "Not used for tracking":**
+
+| Categoría | Tipo |
+| --- | --- |
+| Contact Info | Email Address |
+| Contact Info | Name (nombre visible, opcional) |
+| User Content | Photos or Videos |
+| User Content | Other User Content (calificaciones, notas, bebidas) |
+| Identifiers | User ID |
+| Location | Precise Location (solo al buscar cercanos / dar de alta; las coordenadas del lugar que agregas se guardan) |
+| Usage Data | Product Interaction (seguir, calificar) |
+| Diagnostics | — no recolectamos crash logs propios (No) |
+
+---
+
+## Cuenta de revisión (no va en el repo)
+
+Configura en DigitalOcean (app `spotmybrew` → api → Environment Variables), como secretos:
+
+- `REVIEW_LOGIN_EMAIL` = un correo que no sea de nadie real, p. ej. `appreview@spotmybrew.com`
+- `REVIEW_LOGIN_CODE` = 6 dígitos que elijas
+
+Pon esos mismos dos valores en App Review Information → User name / Password. Con ese correo el API no manda email y acepta solo ese código. Cuando aprueben, puedes cambiar el código.
+
+---
+
+## Antes de "Add for Review" — checklist
+
+- [ ] `api.spotmybrew.com` responde (DNS en Cloudflare). La app de producción apunta ahí; sin DNS, el revisor no puede entrar y la rechazan.
+- [ ] Llaves de R2 cargadas (si el revisor sube una foto y falla, es rechazo).
+- [ ] `GOOGLE_PLACES_API_KEY` cargada (cercanos al calificar).
+- [ ] `REVIEW_LOGIN_EMAIL` / `REVIEW_LOGIN_CODE` cargados y probados.
+- [ ] Hay lugares y calificaciones reales en Tijuana (un revisor que ve la app vacía puede rechazar por "funcionalidad mínima", guideline 4.2).
+- [ ] El build subido incluye eliminar cuenta, reportar/bloquear y los links legales (build 1.0 (2) o posterior; el (1) que ya subiste no los tiene).
+- [ ] `/privacidad`, `/terminos` y `/soporte` publicados.
