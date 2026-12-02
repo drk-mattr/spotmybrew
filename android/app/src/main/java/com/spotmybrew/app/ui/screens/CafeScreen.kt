@@ -59,6 +59,9 @@ import com.spotmybrew.app.ui.components.PhotoItem
 import com.spotmybrew.app.ui.components.RatingNumber
 import com.spotmybrew.app.ui.components.ReviewRow
 import com.spotmybrew.app.ui.components.CheckinMenu
+import com.spotmybrew.app.ui.components.BookmarkButton
+import com.spotmybrew.app.data.FavoriteKey
+import com.spotmybrew.app.data.FavoriteType
 import com.spotmybrew.app.ui.components.LikeButton
 import com.spotmybrew.app.ui.components.RoundIconButton
 import com.spotmybrew.app.ui.components.SectionLabel
@@ -68,12 +71,12 @@ private const val DRINKS_SHOWN = 5
 
 /** Menú del lugar: una tarjeta con cada bebida, cuántas calificaciones y su promedio. */
 @Composable
-private fun DrinkMenu(drinks: List<Drink>) {
+private fun DrinkMenu(session: Session, drinks: List<Drink>) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brand.Card)) {
         drinks.forEachIndexed { i, d ->
             if (i > 0) HorizontalDivider(color = Brand.Line, thickness = 1.dp, modifier = Modifier.padding(horizontal = 18.dp))
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 13.dp),
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -82,6 +85,7 @@ private fun DrinkMenu(drinks: List<Drink>) {
                     Text(if (d.checkinsCount > 0) Format.ratings(d.checkinsCount) else "En el menú", fontSize = 12.sp, color = Brand.Muted)
                 }
                 if (d.ratingAvg != null) RatingNumber(d.ratingAvg, 18) else Text("—", fontSize = 16.sp, color = Brand.Faint)
+                BookmarkButton(session, FavoriteKey(FavoriteType.Drink, d.id), d.favorited, size = 36.dp, iconSize = 20.dp, what = d.name)
             }
         }
     }
@@ -133,7 +137,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = status + 16.dp, end = 16.dp)
+                            .padding(top = status + 17.dp, end = 70.dp)
                             .height(34.dp)
                             .clip(RoundedCornerShape(17.dp))
                             .background(Brand.Star)
@@ -191,7 +195,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                 )
                 if (drinks.isNotEmpty()) {
                     SectionLabel("Bebidas", Modifier.padding(top = 4.dp))
-                    DrinkMenu(if (allDrinks) drinks else drinks.take(DRINKS_SHOWN))
+                    DrinkMenu(session, if (allDrinks) drinks else drinks.take(DRINKS_SHOWN))
                     if (drinks.size > DRINKS_SHOWN) {
                         Text(
                             if (allDrinks) "Ver menos" else "Ver las ${drinks.size} bebidas",
@@ -211,6 +215,12 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
         // Botón flotante de regresar sobre el hero.
         Box(Modifier.padding(start = 16.dp, top = status + 12.dp)) {
             RoundIconButton(AppIcons.Back, "Regresar", background = Brand.Bg) { nav.back() }
+        }
+        // Guardar el lugar en favoritos, arriba a la derecha.
+        cafe?.let { c ->
+            Box(Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = status + 12.dp)) {
+                BookmarkButton(session, FavoriteKey(FavoriteType.Cafe, c.id), c.favorited, size = 44.dp, background = Brand.Bg, idle = Brand.Ink, what = c.name)
+            }
         }
     }
 }

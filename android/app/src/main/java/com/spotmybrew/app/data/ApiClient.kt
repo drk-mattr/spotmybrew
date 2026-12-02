@@ -74,6 +74,12 @@ interface SpotMyBrewApi {
     @POST("v1/checkins/{id}/like") suspend fun like(@Path("id") id: Int): LikeResult
     @DELETE("v1/checkins/{id}/like") suspend fun unlike(@Path("id") id: Int): LikeResult
     @GET("v1/checkins/{id}/likes") suspend fun likes(@Path("id") id: Int, @Query("before") before: Int?): Page<User>
+    @POST("v1/cafes/{id}/favorite") suspend fun favoriteCafe(@Path("id") id: Int): FavoriteResult
+    @DELETE("v1/cafes/{id}/favorite") suspend fun unfavoriteCafe(@Path("id") id: Int): FavoriteResult
+    @POST("v1/drinks/{id}/favorite") suspend fun favoriteDrink(@Path("id") id: Int): FavoriteResult
+    @DELETE("v1/drinks/{id}/favorite") suspend fun unfavoriteDrink(@Path("id") id: Int): FavoriteResult
+    /** Sin `type`: { cafes, drinks } con los primeros 30 de cada uno. */
+    @GET("v1/me/favorites") suspend fun favorites(@Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): Favorites
     @GET("v1/notifications") suspend fun notifications(@Query("before") before: Int?): NotificationsPage
     @GET("v1/notifications/unread_count") suspend fun unreadCount(): UnreadCount
     /** Sin `ids` marca todas. */

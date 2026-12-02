@@ -68,6 +68,8 @@ data class Cafe(
     val rank: Int? = null,
     val photoUrl: String? = null,
     val score: Double? = null,
+    /** Si está en mis favoritos (solo con sesión). */
+    val favorited: Boolean? = null,
 )
 
 /** Resultado de /v1/places. `id` es null si la cafetería todavía no está en nuestra base. */
@@ -145,6 +147,8 @@ data class Drink(
     val category: Kind = Kind.Coffee,
     val ratingAvg: Double? = null,
     val checkinsCount: Int = 0,
+    /** Si esta bebida de este lugar está en mis favoritos (solo con sesión). */
+    val favorited: Boolean? = null,
 )
 
 /** Resultado de /v1/drinks/search: la bebida y el lugar donde la sirven. */
@@ -198,3 +202,15 @@ data class NotificationsPage(val items: List<AppNotification>, val nextBefore: I
 
 @Serializable
 data class UnreadCount(val unreadCount: Int = 0)
+
+/** POST/DELETE de favoritos. */
+@Serializable
+data class FavoriteResult(val favorited: Boolean)
+
+/** Bebida favorita: la bebida de un lugar específico. */
+@Serializable
+data class FavoriteDrink(val drink: Drink, val cafe: Cafe, val favoritedAt: String? = null)
+
+/** GET /v1/me/favorites sin type: los primeros 30 de cada uno. */
+@Serializable
+data class Favorites(val cafes: List<Cafe> = emptyList(), val drinks: List<FavoriteDrink> = emptyList())

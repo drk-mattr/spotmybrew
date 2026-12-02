@@ -66,6 +66,12 @@ import androidx.compose.ui.unit.sp
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Checkin
 import com.spotmybrew.app.data.User
+import com.spotmybrew.app.data.Favorites
+import com.spotmybrew.app.data.FavoriteKey
+import com.spotmybrew.app.data.FavoriteType
+import com.spotmybrew.app.ui.components.BookmarkButton
+import com.spotmybrew.app.ui.components.PillToggle
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Format
 import com.spotmybrew.app.ui.Nav
@@ -91,12 +97,16 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
     var editing by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
     var confirmBlock by remember { mutableStateOf(false) }
+    var favorites by remember { mutableStateOf<Favorites?>(null) }
+    var favoriteDrinks by rememberSaveable { mutableStateOf(false) }
 
     suspend fun load(name: String) {
         runCatching {
             session.client.call {
                 user = session.client.api.user(name)
                 history = session.client.api.userCheckins(name).items
+                // Favoritos: privados, solo en mi perfil.
+                if (isMe) favorites = runCatching { session.client.api.favorites() }.getOrNull()
             }
         }.onSuccess { error = null }.onFailure { error = it.message }
     }
@@ -174,6 +184,9 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                 },
                 max = 9,
             )
+        }
+        if (isMe) item {
+            FavoritesSection(session, nav, favorites, favoriteDrinks) { favoriteDrinks = it }
         }
         item { SectionLabel(if (isMe) "Tu historial" else "Historial") }
         if (u.blocked == true) item { MutedText("Bloqueaste a ${u.handle}. No verás sus check-ins ni avisos.") }
@@ -448,5 +461,52 @@ private fun DeleteAccountDialog(session: Session, onDismiss: () -> Unit) {
             },
         )
         ErrorText(error)
+    }
+}
+
+/** "FAVORITOS" (solo en mi perfil): pestañas Lugares · Bebidas con el marcador para quitarlos. */
+@Composable
+private fun FavoritesSection(session: Session, nav: Nav, favorites: Favorites?, drinks: Boolean, onTab: (Boolean) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionLabel("Favoritos")
+        PillToggle(listOf("Lugares", "Bebidas"), if (drinks) 1 else 0) { onTab(it == 1) }
+        if (favorites == null) return@Column MutedText("Cargando…")
+        if (!drinks) {
+            // Lo que quitas aquí se queda (con el marcador vacío) hasta recargar, para poder volver a guardarlo.
+            val cafes = favorites.cafes
+            if (cafes.isEmpty()) MutedText("Guarda lugares con el marcador para tenerlos a la mano.")
+            cafes.forEach { c ->
+                CafeRow(
+                    name = c.name,
+                    subtitle = listOf(c.kind.label, Format.distance(c.distanceM), if (c.checkinsCount > 0) Format.ratings(c.checkinsCount) else "Sin calificar")
+                        .filter { it.isNotEmpty() }.joinToString(" · "),
+                    rating = c.ratingAvg,
+                    kind = c.kind,
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RatingNumber(c.ratingAvg, 20)
+                            BookmarkButton(session, FavoriteKey(FavoriteType.Cafe, c.id), c.favorited ?: true, size = 36.dp, iconSize = 20.dp, what = c.name)
+                        }
+                    },
+                ) { nav.cafe(c.id) }
+            }
+        } else {
+            val saved = favorites.drinks
+            if (saved.isEmpty()) MutedText("Guarda tus bebidas desde el menú de cada lugar.")
+            saved.forEach { f ->
+                CafeRow(
+                    name = f.drink.name,
+                    subtitle = "en ${f.cafe.name}",
+                    rating = f.drink.ratingAvg,
+                    kind = f.cafe.kind,
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RatingNumber(f.drink.ratingAvg, 20)
+                            BookmarkButton(session, FavoriteKey(FavoriteType.Drink, f.drink.id), f.drink.favorited ?: true, size = 36.dp, iconSize = 20.dp, what = f.drink.name)
+                        }
+                    },
+                ) { nav.cafe(f.cafe.id) }
+            }
+        }
     }
 }

@@ -12,6 +12,8 @@ import com.spotmybrew.app.data.TokenStore
 import com.spotmybrew.app.data.User
 import com.spotmybrew.app.data.Checkin
 import com.spotmybrew.app.data.LikeState
+import com.spotmybrew.app.data.FavoriteKey
+import com.spotmybrew.app.data.FavoriteType
 
 class SpotMyBrewApp : Application() {
     lateinit var session: Session
@@ -78,6 +80,28 @@ class Session(tokens: TokenStore) {
             .onFailure { likes[checkin.id] = before; throw it }
     }
 
+    /** Favoritos que cambiaron en esta sesión (lugar o bebida → guardado). */
+    val favorites = mutableStateMapOf<FavoriteKey, Boolean>()
+
+    fun isFavorite(key: FavoriteKey, fromApi: Boolean?): Boolean = favorites[key] ?: (fromApi == true)
+
+    /** Toque al marcador: cambio optimista y, si el API falla, regresa a como estaba. */
+    suspend fun toggleFavorite(key: FavoriteKey, fromApi: Boolean?) {
+        val before = isFavorite(key, fromApi)
+        favorites[key] = !before
+        runCatching {
+            client.call {
+                val api = client.api
+                when (key.type) {
+                    FavoriteType.Cafe -> if (before) api.unfavoriteCafe(key.id) else api.favoriteCafe(key.id)
+                    FavoriteType.Drink -> if (before) api.unfavoriteDrink(key.id) else api.favoriteDrink(key.id)
+                }
+            }
+        }
+            .onSuccess { favorites[key] = it.favorited }
+            .onFailure { favorites[key] = before; throw it }
+    }
+
     /** Seguir o dejar de seguir; regresa el usuario como lo deja el API. */
     suspend fun setFollowing(username: String, follow: Boolean): User = client.call {
         if (follow) client.api.follow(username) else client.api.unfollow(username)
@@ -101,5 +125,6 @@ class Session(tokens: TokenStore) {
         needsUsername = false
         unread = 0
         likes.clear()
+        favorites.clear()
     }
 }

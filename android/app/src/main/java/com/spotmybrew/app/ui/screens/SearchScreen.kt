@@ -50,6 +50,9 @@ import com.spotmybrew.app.ui.Format
 import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.CafeRow
+import com.spotmybrew.app.ui.components.BookmarkButton
+import com.spotmybrew.app.data.FavoriteKey
+import com.spotmybrew.app.data.FavoriteType
 import com.spotmybrew.app.ui.components.KindTile
 import com.spotmybrew.app.ui.components.NewBadge
 import com.spotmybrew.app.ui.components.RatingNumber
@@ -132,7 +135,7 @@ fun SearchScreen(session: Session, nav: Nav) {
             else -> {
                 if (r.drinks.isNotEmpty()) {
                     item { SectionLabel("Bebidas", Modifier.padding(top = 8.dp)) }
-                    items(r.drinks, key = { "d${it.drink.id}" }) { hit -> DrinkHitRow(hit) { nav.cafe(hit.cafe.id) } }
+                    items(r.drinks, key = { "d${it.drink.id}" }) { hit -> DrinkHitRow(session, hit) { nav.cafe(hit.cafe.id) } }
                 }
                 if (r.places.isNotEmpty()) {
                     item { SectionLabel("Lugares", Modifier.padding(top = 12.dp)) }
@@ -155,7 +158,7 @@ fun SearchScreen(session: Session, nav: Nav) {
 
 /** Resultado de bebida: la bebida, su calificación en ese lugar, el lugar, el tipo y la distancia. */
 @Composable
-private fun DrinkHitRow(hit: DrinkHit, onClick: () -> Unit) {
+private fun DrinkHitRow(session: Session, hit: DrinkHit, onClick: () -> Unit) {
     val cafe = hit.cafe
     Row(
         Modifier
@@ -164,7 +167,7 @@ private fun DrinkHitRow(hit: DrinkHit, onClick: () -> Unit) {
             .background(Brand.Card)
             .clickable(onClick = onClick)
             .semantics { role = Role.Button }
-            .padding(start = 12.dp, end = 18.dp, top = 12.dp, bottom = 12.dp),
+            .padding(start = 12.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -184,6 +187,7 @@ private fun DrinkHitRow(hit: DrinkHit, onClick: () -> Unit) {
                 Text("Sin calificar", fontSize = 12.sp, color = Brand.Muted)
             }
         }
+        BookmarkButton(session, FavoriteKey(FavoriteType.Drink, hit.drink.id), hit.drink.favorited, what = "${hit.drink.name} en ${cafe.name}")
     }
 }
 

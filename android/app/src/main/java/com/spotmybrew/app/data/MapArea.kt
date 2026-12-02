@@ -30,6 +30,13 @@ object MapArea {
         else -> "$count lugares en ${label(radiusM)}"
     }
 
+    /** Con el chip "Mis favoritos": "Ningún favorito en 2 km", "3 favoritos en 2 km". */
+    fun favoritesLabel(count: Int, radiusM: Int): String = when (count) {
+        0 -> "Ningún favorito en ${label(radiusM)}"
+        1 -> "1 favorito en ${label(radiusM)}"
+        else -> "$count favoritos en ${label(radiusM)}"
+    }
+
     /**
      * Zoom de MapLibre (tiles de 512 dp) para que el diámetro del círculo ocupe `fill` del lado corto visible.
      * metros por dp = C · cos(lat) / (512 · 2^z).

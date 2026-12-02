@@ -76,6 +76,10 @@ import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.color
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.CafeRow
+import com.spotmybrew.app.ui.components.BookmarkButton
+import com.spotmybrew.app.data.FavoriteKey
+import com.spotmybrew.app.data.FavoriteRules
+import com.spotmybrew.app.data.FavoriteType
 import com.spotmybrew.app.ui.components.KindTile
 import com.spotmybrew.app.ui.components.NewBadge
 import com.spotmybrew.app.ui.components.RatingNumber
@@ -143,10 +147,12 @@ fun MapScreen(session: Session, nav: Nav) {
             .onSuccess { items = it; error = null }
             .onFailure { error = it.message }
     }
-    val shown = remember(items, center, radius, kind) {
+    var onlyFavorites by rememberSaveable { mutableStateOf(false) }
+    val inRadius = remember(items, center, radius, kind) {
         val c = center ?: return@remember emptyList()
         MapArea.visible(items.orEmpty(), c, radius, kind)
     }
+    val shown = if (onlyFavorites) FavoriteRules.onlySaved(inRadius, session.favorites) else inRadius
     val selected = shown.firstOrNull { it.id == selectedId }
 
     // Encuadra el círculo al cambiar centro o radio.
@@ -201,7 +207,13 @@ fun MapScreen(session: Session, nav: Nav) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { KindChips(kind) { kindIndex = listOf(null, Kind.Coffee, Kind.Beer).indexOf(it) } }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                KindChips(kind) { kindIndex = listOf(null, Kind.Coffee, Kind.Beer).indexOf(it) }
+                FavoritesChip(onlyFavorites) { onlyFavorites = !onlyFavorites; selectedId = null }
+            }
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -256,12 +268,13 @@ fun MapScreen(session: Session, nav: Nav) {
                 }
             }
             if (selected != null) {
-                SelectedPlaceCard(selected, onClose = { selectedId = null }) { nav.cafe(selected.id) }
+                SelectedPlaceCard(session, selected, onClose = { selectedId = null }) { nav.cafe(selected.id) }
             } else {
                 PlacesSheet(
                     title = when {
                         error != null -> error!!
                         items == null -> "Buscando lugares…"
+                        onlyFavorites -> MapArea.favoritesLabel(shown.size, radius)
                         else -> MapArea.countLabel(shown.size, radius)
                     },
                     places = shown,
@@ -383,6 +396,26 @@ private fun addLayers(s: Style) {
     )
 }
 
+/** Chip "Mis favoritos": deja solo los lugares guardados. */
+@Composable
+private fun FavoritesChip(on: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .height(38.dp)
+            .clip(RoundedCornerShape(19.dp))
+            .background(if (on) Brand.Star else Brand.Card)
+            .border(1.dp, if (on) Brand.Star else Brand.Line, RoundedCornerShape(19.dp))
+            .clickable(onClick = onClick)
+            .semantics { role = Role.Switch; selected = on }
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(if (on) AppIcons.BookmarkFilled else AppIcons.Bookmark, null, tint = if (on) Brand.OnAccent else Brand.Star, modifier = Modifier.size(16.dp))
+        Text("Mis favoritos", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) Brand.OnAccent else Brand.Ink, maxLines = 1)
+    }
+}
+
 @Composable
 private fun RadiusChip(label: String, on: Boolean, onClick: () -> Unit) {
     Box(
@@ -447,7 +480,7 @@ private fun PlacesSheet(title: String, places: List<Cafe>, expanded: Boolean, on
 
 /** Tarjeta del pin tocado: tipo, nombre, distancia y calificación; tocarla abre el lugar. */
 @Composable
-private fun SelectedPlaceCard(cafe: Cafe, onClose: () -> Unit, onOpen: () -> Unit) {
+private fun SelectedPlaceCard(session: Session, cafe: Cafe, onClose: () -> Unit, onOpen: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -476,6 +509,7 @@ private fun SelectedPlaceCard(cafe: Cafe, onClose: () -> Unit, onOpen: () -> Uni
             )
         }
         if (cafe.ratingAvg != null) RatingNumber(cafe.ratingAvg, 24) else NewBadge()
+        BookmarkButton(session, FavoriteKey(FavoriteType.Cafe, cafe.id), cafe.favorited, size = 36.dp, iconSize = 20.dp, what = cafe.name)
         Box(
             Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onClose).semantics { contentDescription = "Cerrar"; role = Role.Button },
             contentAlignment = Alignment.Center,
