@@ -69,6 +69,9 @@ enum DebugLaunch {
         case "followers", "following":
             app.tab = .perfil
             app.perfilPath.append(Route.follows("rafa", screen == "followers" ? .followers : .following))
+        case "likes":
+            app.tab = .inicio
+            app.inicioPath.append(Route.likes(1))
         case "notifications":
             app.tab = .inicio
             app.inicioPath.append(Route.notifications)
@@ -225,6 +228,10 @@ enum MockData {
 
     static var unread = 3
 
+    /// Likes de ejemplo de cada calificación (algunas sin likes, algunas con el mío).
+    static func likeCount(_ checkin: Int) -> Int { max([12, 3, 0, 7, 1, 24, 5, 0, 2][abs(checkin) % 9], likedByMe(checkin) ? 1 : 0) }
+    static func likedByMe(_ checkin: Int) -> Bool { checkin % 3 == 1 }
+
     static var notifications: String {
         func at(_ minutes: Double) -> String { ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutes * 60)) }
         func like(_ id: Int, _ who: String, _ minutes: Double, checkin: Int, cafe: Int, drink: String?, photo: Bool, read: Bool) -> String {
@@ -277,7 +284,8 @@ enum MockData {
         {"id":\(id),"rating":\(rating),"drink":"\(drink)","drink_id":null,"note":\(note.map { "\"\($0)\"" } ?? "null"),
          "photo_url":\(photo ? "\"\(MockPhotos.url(id, beer: c.kind == .beer))\"" : "null"),"created_at":"\(date)",
          "user":{"id":\(id + 100),"username":"\(user)","display_name":null,"avatar_url":null},
-         "cafe":{"id":\(c.id),"kind":"\(c.kind.rawValue)","name":"\(c.name)","rating_avg":\(c.avg)}}
+         "cafe":{"id":\(c.id),"kind":"\(c.kind.rawValue)","name":"\(c.name)","rating_avg":\(c.avg)},
+         "likes_count":\(likeCount(id)),"liked":\(likedByMe(id))}
         """
     }
 
@@ -430,6 +438,16 @@ enum MockData {
         if p.count == 3, p[0] == "users", p[2] == "follow" {
             let on = method == "POST"
             return (200, user(p[1]).replacingOccurrences(of: "\"following\":\(people.first { $0.name == p[1] }?.following ?? false)", with: "\"following\":\(on)"))
+        }
+        if p.count == 3, p[0] == "checkins", p[2] == "like", let id = Int(p[1]) {
+            let on = method == "POST"
+            let base = likeCount(id) - (likedByMe(id) ? 1 : 0)
+            return (200, "{\"liked\":\(on),\"likes_count\":\(base + (on ? 1 : 0))}")
+        }
+        if p.count == 3, p[0] == "checkins", p[2] == "likes", let id = Int(p[1]) {
+            let names = people.map(\.name).filter { $0 != "rafa" }
+            let items = (0..<min(names.count, likeCount(id))).map { user(names[$0]) }
+            return (200, "{\"items\":[\(items.joined(separator: ","))],\"next_before\":null}")
         }
         if p.count == 3, p[0] == "users", p[2] == "checkins" { return (200, history) }
         if p.count >= 2, p[0] == "users" {

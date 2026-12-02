@@ -272,6 +272,8 @@ struct PhotoItem: Identifiable, Hashable {
     let url: URL
     let caption: String
     var cafeId: Int?
+    /// La calificación de la foto (para el corazón del pie).
+    var checkin: Checkin?
 }
 
 extension PhotoItem {
@@ -280,7 +282,7 @@ extension PhotoItem {
         checkins.compactMap { c in
             guard let url = c.photoUrl else { return nil }
             let who = place ? c.cafe.name : c.user.username.map { "@\($0)" }
-            return PhotoItem(id: c.id, url: url, caption: Format.dot(who, "★ \(Format.rating(c.rating))", c.drink), cafeId: c.cafe.id)
+            return PhotoItem(id: c.id, url: url, caption: Format.dot(who, "★ \(Format.rating(c.rating))", c.drink), cafeId: c.cafe.id, checkin: c)
         }
     }
 }
@@ -291,6 +293,7 @@ struct PhotoGrid: View {
     let photos: [PhotoItem]
     var max = 7
 
+    @Environment(AppState.self) private var app
     @State private var open: PhotoItem?
 
     var body: some View {
@@ -318,6 +321,7 @@ struct PhotoGrid: View {
             #endif
             .fullScreenCover(item: $open) { start in
                 PhotoViewer(photos: photos, start: start)
+                    .environment(app)
             }
         }
     }
@@ -355,8 +359,12 @@ struct PhotoGrid: View {
 
 /// Visor a pantalla completa: deslizar entre fotos, pellizcar para acercar, pie con quién y qué.
 struct PhotoViewer: View {
+    @Environment(AppState.self) private var app
     let photos: [PhotoItem]
     @State var current: Int
+    @State private var likesFor: LikesTarget?
+
+    struct LikesTarget: Identifiable { let id: Int }
     @Environment(\.dismiss) private var dismiss
 
     init(photos: [PhotoItem], start: PhotoItem) {
@@ -389,14 +397,26 @@ struct PhotoViewer: View {
             .padding(.top, 8)
         }
         .overlay(alignment: .bottom) {
-            if let photo = photos.first(where: { $0.id == current }), !photo.caption.isEmpty {
-                Text(photo.caption)
-                    .font(AppFont.text(15, .semibold))
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+            if let photo = photos.first(where: { $0.id == current }), !photo.caption.isEmpty || photo.checkin != nil {
+                HStack(spacing: 8) {
+                    Text(photo.caption)
+                        .font(AppFont.text(15, .semibold))
+                        .foregroundStyle(Theme.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let checkin = photo.checkin {
+                        LikeButton(checkin: checkin, size: 22, onShowLikes: { likesFor = LikesTarget(id: $0) }, color: Theme.ink)
+                    }
+                }
+                .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 8)
+                .background(LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
             }
+        }
+        .sheet(item: $likesFor) { target in
+            LikesSheet(checkinId: target.id)
+                .environment(app)
+                .presentationDetents([.medium, .large])
+            .presentationBackground(Theme.bg)
+            .presentationCornerRadius(32)
         }
         .preferredColorScheme(.dark)
         .statusBarHidden()

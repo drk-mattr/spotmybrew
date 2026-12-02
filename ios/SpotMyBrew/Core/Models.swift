@@ -137,6 +137,16 @@ struct Checkin: Codable, Identifiable, Hashable {
     let createdAt: Date
     let user: CheckinUser
     let cafe: CheckinCafe
+    /// Siempre viene en el API nuevo; nil en respuestas viejas.
+    var likesCount: Int? = nil
+    /// Solo con sesión: si yo le di like.
+    var liked: Bool? = nil
+}
+
+/// Respuesta de POST/DELETE /v1/checkins/:id/like.
+struct LikeResult: Codable, Hashable {
+    let liked: Bool
+    let likesCount: Int
 }
 
 /// GET /v1/cafes/map con lat/lng/radius_m: todos los lugares dentro del radio, por distancia.

@@ -3,6 +3,7 @@ import SwiftUI
 /// Fila de persona: avatar, nombre, @usuario, "Te sigue", Seguir/Siguiendo y "⋯" (Quitar seguidor, Bloquear).
 struct PersonRow: View {
     @Environment(AppState.self) private var app
+    @Environment(\.openRoute) private var openRoute
     let user: User
     /// Solo en MIS seguidores: muestra "Quitar seguidor".
     var canRemove = false
@@ -14,7 +15,10 @@ struct PersonRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Button { if let name = user.username { app.append(.user(name)) } } label: {
+            Button {
+                guard let name = user.username else { return }
+                if let openRoute { openRoute(.user(name)) } else { app.append(.user(name)) }
+            } label: {
                 HStack(spacing: 12) {
                     AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 44)
                     VStack(alignment: .leading, spacing: 2) {

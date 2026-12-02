@@ -13,7 +13,26 @@ final class SocialStore {
         user.username.flatMap { following[$0] } ?? (user.following == true)
     }
 
-    func reset() { following = [:] }
+    /// Estado de like de una calificación.
+    struct Like: Hashable {
+        var liked: Bool
+        var count: Int
+
+        /// Lo que se pinta al tocar el corazón (antes de que conteste el API).
+        func toggled() -> Like { Like(liked: !liked, count: max(0, count + (liked ? -1 : 1))) }
+    }
+
+    /// id del check-in → último estado conocido (gana sobre lo que trajo cada lista).
+    var likes: [Int: Like] = [:]
+
+    func like(_ checkin: Checkin) -> Like {
+        likes[checkin.id] ?? Like(liked: checkin.liked == true, count: checkin.likesCount ?? 0)
+    }
+
+    func reset() {
+        following = [:]
+        likes = [:]
+    }
 }
 
 extension AppState {
@@ -32,6 +51,21 @@ extension AppState {
             social.following[name] = before
             notice = on ? "No pudimos seguir a @\(name). Intenta de nuevo." : "No pudimos dejar de seguir a @\(name)."
             return false
+        }
+    }
+
+    /// Like / quitar like con cambio inmediato y vibración; si el API falla, regresa a como estaba.
+    func toggleLike(_ checkin: Checkin) async {
+        let before = social.like(checkin)
+        let next = before.toggled()
+        social.likes[checkin.id] = next
+        UIImpactFeedbackGenerator(style: next.liked ? .medium : .light).impactOccurred()
+        do {
+            let res = try await api.like(checkin.id, next.liked)
+            social.likes[checkin.id] = SocialStore.Like(liked: res.liked, count: res.likesCount)
+        } catch {
+            social.likes[checkin.id] = before
+            notice = (error as? APIError)?.status == 422 ? (error as? APIError)?.message : "No se pudo guardar tu like."
         }
     }
 

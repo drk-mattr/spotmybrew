@@ -233,6 +233,8 @@ struct CafeListRow: View {
     var isNew = false
     var ratingSize: CGFloat = 18
     var kind: PlaceKind?
+    /// Algo a la derecha de la calificación (el corazón en el historial).
+    var accessory: AnyView?
 
     var body: some View {
         HStack(spacing: 14) {
@@ -254,6 +256,7 @@ struct CafeListRow: View {
             } else if let rating {
                 RatingNumber(value: rating, size: ratingSize)
             }
+            if let accessory { accessory.padding(.trailing, -10) }
         }
         .rowStyle()
         .contentShape(Rectangle())
@@ -337,6 +340,8 @@ struct CheckinCard: View {
                         Text(Format.timeAgo(checkin.createdAt)).font(AppFont.text(12)).foregroundStyle(Theme.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    LikeButton(checkin: checkin, size: 20)
+                        .padding(.trailing, -10)
                 }
                 if let note = checkin.note {
                     Text(note).font(AppFont.text(15)).lineSpacing(15 * 0.2).foregroundStyle(Theme.body)
@@ -358,7 +363,12 @@ struct CheckinCard: View {
                         .font(AppFont.text(13)).foregroundStyle(Theme.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                RatingNumber(value: checkin.rating, size: 22)
+                VStack(alignment: .trailing, spacing: 0) {
+                    RatingNumber(value: checkin.rating, size: 22)
+                    LikeButton(checkin: checkin, size: 16)
+                        .padding(.trailing, -10)
+                }
+                .padding(.bottom, -14)
                 CheckinMenu(checkin: checkin)
                     .padding(.trailing, -8)
             }
@@ -432,6 +442,8 @@ struct ReviewRow: View {
                 if let note = checkin.note {
                     Text(note).font(AppFont.text(14)).lineSpacing(14 * 0.15).foregroundStyle(Theme.body)
                 }
+                LikeButton(checkin: checkin, size: 15)
+                    .padding(.leading, -9).padding(.vertical, -6)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             CheckinMenu(checkin: checkin, size: 28)
@@ -453,6 +465,7 @@ enum Route: Hashable {
     case notifications
     case people(String)
     case follows(String, FollowList)
+    case likes(Int)
 }
 
 extension View {
@@ -470,6 +483,7 @@ extension View {
                 case .notifications: NotificationsView()
                 case .people(let q): PeopleSearchView(initial: q)
                 case .follows(let username, let list): FollowListView(username: username, list: list)
+                case .likes(let id): LikesListView(checkinId: id)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

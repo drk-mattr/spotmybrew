@@ -49,15 +49,16 @@ struct ProfileView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         ForEach(history) { checkin in
-                            NavigationLink(value: Route.cafe(checkin.cafe.id)) {
-                                CafeListRow(
-                                    name: checkin.cafe.name,
-                                    subtitle: Format.dot(Format.day(checkin.createdAt), checkin.drink),
-                                    rating: checkin.rating,
-                                    ratingSize: 20
-                                )
-                            }
-                            .buttonStyle(.plain)
+                            // Fila tocable (no NavigationLink) para que el corazón reciba su propio toque.
+                            CafeListRow(
+                                name: checkin.cafe.name,
+                                subtitle: Format.dot(Format.day(checkin.createdAt), checkin.drink),
+                                rating: checkin.rating,
+                                ratingSize: 20,
+                                accessory: AnyView(LikeButton(checkin: checkin, size: 17))
+                            )
+                            .onTapGesture { app.append(.cafe(checkin.cafe.id)) }
+                            .accessibilityAddTraits(.isButton)
                             .contextMenu {
                                 if !isMe { Button("Reportar check-in", systemImage: "flag") { app.reporting = .checkin(checkin) } }
                             }
@@ -74,6 +75,9 @@ struct ProfileView: View {
             .padding(.bottom, Theme.navClearance)
         }
         .screenBackground()
+        #if DEBUG
+        .defaultScrollAnchor(DebugLaunch.flag("scrollBottom") ? .bottom : .top)
+        #endif
         .task(id: LoadKey(name: resolved, publishes: app.publishes)) { await load() }
         .refreshable { await load() }
         .confirmationDialog(blockTitle, isPresented: $confirmingBlock, titleVisibility: .visible) {

@@ -203,6 +203,21 @@ final class APIClient {
         try await perform("DELETE", "/v1/users/\(username)/follower")
     }
 
+    // MARK: Likes
+
+    func like(_ checkinId: Int, _ on: Bool) async throws -> LikeResult {
+        try await request(Self.likeCall(checkinId, on))
+    }
+
+    static func likeCall(_ checkinId: Int, _ on: Bool) -> Call {
+        Call(method: on ? "POST" : "DELETE", path: "/v1/checkins/\(checkinId)/like")
+    }
+
+    /// Quién le dio like a una calificación, más recientes primero.
+    func likes(_ checkinId: Int, before: Int? = nil) async throws -> Page<User> {
+        try await request("GET", "/v1/checkins/\(checkinId)/likes", query: ["before": before.map(String.init)])
+    }
+
     // MARK: Avisos
 
     func notifications(before: Int? = nil) async throws -> NotificationsPage {

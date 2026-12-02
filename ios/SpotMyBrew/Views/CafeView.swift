@@ -31,6 +31,9 @@ struct CafeView: View {
             }
         }
         .screenBackground()
+        #if DEBUG
+        .defaultScrollAnchor(DebugLaunch.flag("scrollBottom") ? .bottom : .top)
+        #endif
         .task(id: app.publishes) { await load() }
         .refreshable { await load() }
     }
