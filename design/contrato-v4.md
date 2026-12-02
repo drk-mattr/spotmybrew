@@ -84,3 +84,25 @@ UX en web / iOS / Android (buscador "Buscar lugar o bebida", búsqueda del mapa,
 - Tocar un resultado de Google con sesión → POST from_place → abre la ficha del lugar nuevo (toast "Agregamos Calendula a SpotMyBrew"). Sin sesión → tarjeta con nombre/dirección y "Entra para agregarlo y calificarlo" (→ entrar?next=…).
 - En la ficha nueva se puede calificar, guardar en favoritos, etc.
 - "¿No está? Agrégalo" (alta manual con ubicación, 300 m) sigue existiendo como último recurso debajo de los resultados de Google.
+
+## 8. Global: cualquier ciudad (no solo Tijuana)
+Una amiga en Phoenix debe ver lo mejor cerca de ella, buscar y calificar allá. Tijuana deja de ser especial; solo es el centro por defecto si no hay ubicación.
+
+Datos:
+- `cafes.city` sale de Google (addressComponents: locality, si no administrative_area_level_2/1), en minúsculas sin acentos, más `cafes.city_name` (para mostrar, ej. "Phoenix") y `cafes.country_code` ("US"/"MX"). Los existentes se rellenan (tijuana / "Tijuana" / "MX"). Alta manual: ciudad del lugar Google más cercano en nuestra base (≤ 30 km); si no hay, Google Geocoding inverso si hay llave; si no, "otra".
+- El score bayesiano sigue calculándose por (city, kind).
+
+Endpoints (todos aceptan lat/lng; sin lat/lng se comportan como hoy con Tijuana):
+- GET /v1/cafes/top?lat&lng&radius_km=25&kind → ranking de lugares dentro del radio (default 25 km, máx 100) por score; rank = posición en esa lista. Respuesta agrega `area_name` = city_name más común entre los resultados (ej. "Phoenix"); si no hay resultados, `area_name` del lugar más cercano o null.
+- GET /v1/cafes/map: sin cambios (ya global con radius_m). Sin lat/lng y sin city: Tijuana.
+- GET /v1/feed?scope=nearby&lat&lng&radius_km=50&before → check-ins de lugares dentro del radio (lo que hoy es "Tijuana"). `scope=city` se mantiene por compatibilidad. Respuesta agrega `area_name`.
+- GET /v1/places/nearby y /search, /v1/drinks/search: usan lat/lng del usuario para sesgar; si no hay lat/lng, búsqueda global sin sesgo a Tijuana (Google Text Search sin locationBias).
+- Cafe JSON agrega `city_name` y `country_code`.
+
+Copy en clientes:
+- "LO MEJOR DE TJ" → "LO MEJOR DE {AREA}" con area_name (fallback "LO MEJOR CERCA DE TI").
+- Feed: pestañas "Amigos · Cerca" (antes "Tijuana"); "AHORA EN TIJUANA" → "AHORA EN {AREA}" / "AHORA CERCA DE TI".
+- Listo: "Ya llevas N lugares" (sin "en Tijuana").
+- Ficha: "#N EN {CITY_NAME en mayúsculas}".
+- Mapa: centro = ubicación del usuario; si no la da, Tijuana con texto "Activa tu ubicación para ver lo que hay cerca de ti".
+- Distancias: km/m para todos (sin millas por ahora).
