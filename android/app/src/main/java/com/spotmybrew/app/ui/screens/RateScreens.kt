@@ -65,7 +65,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,6 +78,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Cafe
+import com.spotmybrew.app.data.Drink
+import com.spotmybrew.app.data.DrinkSuggestion
+import com.spotmybrew.app.data.Kind
+import com.spotmybrew.app.data.normalizeDrink
 import com.spotmybrew.app.data.LatLng
 import com.spotmybrew.app.data.LocationState
 import com.spotmybrew.app.data.Place
@@ -207,14 +214,16 @@ private fun SearchPill(value: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun PillField(value: String, placeholder: String, leading: Boolean = false, onChange: (String) -> Unit) {
+internal fun PillField(value: String, placeholder: String, leading: Boolean = false, autoFocus: Boolean = false, onChange: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     BasicTextField(
         value = value,
         onValueChange = onChange,
         singleLine = true,
         textStyle = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Brand.Ink),
         cursorBrush = SolidColor(Brand.Accent),
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder },
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = placeholder },
         decorationBox = { inner ->
             Row(
                 Modifier
@@ -335,6 +344,14 @@ private fun AddCafeButton(onClick: () -> Unit) {
     }
 }
 
+/** Bebidas del menú que no están ya en los chips del tipo de lugar (las más pedidas primero). */
+internal fun menuChips(kind: Kind, menu: List<Drink>, max: Int = 8): List<String> {
+    val taken = kind.drinks.map(::normalizeDrink).toMutableSet()
+    return menu.map { it.name.trim() }.filter { it.length >= 2 && taken.add(normalizeDrink(it)) }.take(max)
+}
+
+private const val OTHER = "Otro"
+
 /** 4 · Estrellas (paso 2 de 2) */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -343,12 +360,32 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
     val scope = rememberCoroutineScope()
     var value by remember { mutableDoubleStateOf(0.0) }
     var drink by remember { mutableStateOf<String?>(null) }
+    var customDrink by remember { mutableStateOf("") }
+    var suggestions by remember { mutableStateOf<List<DrinkSuggestion>>(emptyList()) }
+    var menu by remember { mutableStateOf<List<String>>(emptyList()) }
     var showNote by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var photo by remember { mutableStateOf<ByteArray?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+    // Menú del lugar (si ya está en nuestra base): chips extra.
+    LaunchedEffect(target.cafeId) {
+        val id = target.cafeId ?: return@LaunchedEffect
+        runCatching { session.client.api.cafeDrinks(id).items }.onSuccess { menu = menuChips(target.kind, it) }
+    }
+    // Autocompletar con debounce mientras escribes en "Otro".
+    LaunchedEffect(customDrink, drink) {
+        val q = customDrink.trim()
+        if (drink != OTHER || q.length < 2) {
+            suggestions = emptyList()
+            return@LaunchedEffect
+        }
+        delay(250)
+        runCatching { session.client.api.drinkSuggest(q, target.kind.api).items }
+            .onSuccess { found -> suggestions = found.filter { normalizeDrink(it.name) != normalizeDrink(q) }.take(5) }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) photo = compressPhoto(context, uri)
@@ -398,18 +435,37 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     target.kind.drinks.forEach { option ->
-                        val on = drink == option
-                        Box(
-                            Modifier
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(if (on) Brand.Accent else Brand.Card)
-                                .border(1.dp, if (on) Brand.Accent else Brand.Line, RoundedCornerShape(22.dp))
-                                .clickable { drink = if (on) null else option }
-                                .padding(horizontal = 16.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(option, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (on) Brand.OnAccent else Brand.Ink)
+                        DrinkChip(option, on = drink == option) { drink = if (drink == option) null else option }
+                    }
+                }
+                if (menu.isNotEmpty()) {
+                    Text("En el menú de este lugar", fontSize = 12.sp, color = Brand.Muted, modifier = Modifier.padding(top = 4.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        menu.forEach { option ->
+                            DrinkChip(option, on = drink == option) { drink = if (drink == option) null else option }
+                        }
+                    }
+                }
+                if (drink == OTHER) {
+                    PillField(
+                        customDrink,
+                        if (target.kind == Kind.Beer) "¿Cuál? Ej. Hazy IPA de la casa" else "¿Cuál? Ej. Honey Cinnamon Latte",
+                        autoFocus = true,
+                    ) { customDrink = it.take(60) }
+                    if (suggestions.isNotEmpty()) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.Card)) {
+                            suggestions.forEach { s ->
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { customDrink = s.name; suggestions = emptyList() }
+                                        .padding(horizontal = 18.dp, vertical = 13.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(s.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(if (s.placesCount == 1) "1 lugar" else "${s.placesCount} lugares", fontSize = 12.sp, color = Brand.Muted)
+                                }
+                            }
                         }
                     }
                 }
@@ -456,12 +512,30 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
             scope.launch {
                 busy = true
                 error = null
-                runCatching { session.client.createCheckin(target, value, drink, note.takeIf { showNote }, photo) }
+                val chosenDrink = if (drink == OTHER) customDrink.trim().ifBlank { null } else drink
+                runCatching { session.client.createCheckin(target, value, chosenDrink, note.takeIf { showNote }, photo) }
                     .onSuccess { nav.done(it.checkin.cafe.id, it.cafesCount, it.checkin.rating) }
                     .onFailure { error = it.message }
                 busy = false
             }
         }
+    }
+}
+
+@Composable
+private fun DrinkChip(text: String, on: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(if (on) Brand.Accent else Brand.Card)
+            .border(1.dp, if (on) Brand.Accent else Brand.Line, RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick)
+            .semantics { selected = on }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (on) Brand.OnAccent else Brand.Ink, maxLines = 1)
     }
 }
 

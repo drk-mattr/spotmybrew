@@ -41,6 +41,14 @@ interface SpotMyBrewApi {
     @GET("v1/cafes/{id}/checkins") suspend fun cafeCheckins(@Path("id") id: Int): Page<Checkin>
     /** Ranking por tipo; sin `kind` el API regresa café. */
     @GET("v1/cafes/top") suspend fun top(@Query("kind") kind: String, @Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): Items<Cafe>
+    @GET("v1/cafes/{id}/drinks") suspend fun cafeDrinks(@Path("id") id: Int): Items<Drink>
+    @GET("v1/drinks/suggest") suspend fun drinkSuggest(@Query("q") q: String?, @Query("kind") kind: String? = null): Items<DrinkSuggestion>
+    @GET("v1/drinks/search") suspend fun drinkSearch(
+        @Query("q") q: String,
+        @Query("kind") kind: String? = null,
+        @Query("lat") lat: Double? = null,
+        @Query("lng") lng: Double? = null,
+    ): Items<DrinkHit>
     @GET("v1/users/{username}") suspend fun user(@Path("username") username: String): User
     @GET("v1/users/{username}/checkins") suspend fun userCheckins(@Path("username") username: String): Page<Checkin>
     @POST("v1/users/{username}/follow") suspend fun follow(@Path("username") username: String): User

@@ -133,6 +133,12 @@ data class Drink(
 @Serializable
 data class DrinkHit(val drink: Drink, val cafe: Cafe)
 
+/** Nombre de bebida comparable: minúsculas, sin acentos ni espacios de más (como el API). */
+fun normalizeDrink(name: String): String =
+    java.text.Normalizer.normalize(name.trim().lowercase(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "")
+        .replace(Regex("\\s+"), " ")
+
 /** Resultado de /v1/drinks/suggest (autocompletar). */
 @Serializable
 data class DrinkSuggestion(val name: String, val placesCount: Int = 0)
