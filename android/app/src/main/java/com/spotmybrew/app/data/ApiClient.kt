@@ -66,6 +66,11 @@ interface SpotMyBrewApi {
     @DELETE("v1/users/{username}/follow") suspend fun unfollow(@Path("username") username: String): User
     @POST("v1/users/{username}/block") suspend fun block(@Path("username") username: String): User
     @DELETE("v1/users/{username}/block") suspend fun unblock(@Path("username") username: String): User
+    @GET("v1/users/search") suspend fun searchUsers(@Query("q") q: String, @Query("limit") limit: Int = 20): Items<User>
+    @GET("v1/users/{username}/followers") suspend fun followers(@Path("username") username: String, @Query("q") q: String?, @Query("before") before: Int?): Page<User>
+    @GET("v1/users/{username}/following") suspend fun followingList(@Path("username") username: String, @Query("q") q: String?, @Query("before") before: Int?): Page<User>
+    /** Quita a esa persona de MIS seguidores. */
+    @DELETE("v1/users/{username}/follower") suspend fun removeFollower(@Path("username") username: String): retrofit2.Response<Unit>
     @GET("v1/notifications") suspend fun notifications(@Query("before") before: Int?): NotificationsPage
     @GET("v1/notifications/unread_count") suspend fun unreadCount(): UnreadCount
     /** Sin `ids` marca todas. */

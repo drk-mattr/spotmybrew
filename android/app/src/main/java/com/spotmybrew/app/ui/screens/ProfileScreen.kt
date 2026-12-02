@@ -23,6 +23,8 @@ import com.spotmybrew.app.data.ReportTarget
 import com.spotmybrew.app.data.deleteConfirmed
 import com.spotmybrew.app.ui.Inter
 import com.spotmybrew.app.ui.components.AppIcons
+import com.spotmybrew.app.ui.components.BellButton
+import com.spotmybrew.app.ui.components.RoundIconButton
 import com.spotmybrew.app.ui.components.CheckinMenu
 import com.spotmybrew.app.ui.components.ConfirmDialog
 import com.spotmybrew.app.ui.components.MenuAction
@@ -114,6 +116,13 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
 
     ScreenList(spacing = 20.dp) {
         error?.let { item { ErrorText(it) } }
+        if (isMe) item {
+            // Arriba a la derecha: buscar personas y la campana de avisos.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+                RoundIconButton(AppIcons.People, "Buscar personas") { nav.people() }
+                BellButton(session.unread) { nav.notifications() }
+            }
+        }
         val u = user ?: return@ScreenList
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -151,7 +160,9 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                 }
             }
         }
-        item { StatsCard(u) }
+        item {
+            StatsCard(u) { followers -> u.username?.let { name -> if (u.blocked != true) nav.follows(name, followers) } }
+        }
         // Si lo bloqueaste no mostramos sus fotos ni su historial.
         val history = if (u.blocked == true) emptyList() else history
         item {
@@ -220,7 +231,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
 
 /** Tarjeta de stats: lugares descubiertos en grande + check-ins, siguiendo y seguidores. */
 @Composable
-private fun StatsCard(u: User) {
+private fun StatsCard(u: User, onFollows: (followers: Boolean) -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brand.Card).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -235,7 +246,18 @@ private fun StatsCard(u: User) {
         HorizontalDivider(color = Brand.Line, thickness = 1.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(u.checkinsCount to "Check-ins", u.followingCount to "Siguiendo", u.followersCount to "Seguidores").forEach { (n, label) ->
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val open: (() -> Unit)? = when (label) {
+                    "Siguiendo" -> { { onFollows(false) } }
+                    "Seguidores" -> { { onFollows(true) } }
+                    else -> null
+                }
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .then(if (open != null) Modifier.clickable(onClickLabel = "Ver $label", onClick = open) else Modifier),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text("$n", style = Brand.display(24, tracking = 0.0, lineHeight = 1.1))
                     Text(label, fontSize = 12.sp, color = Brand.Muted)
                 }

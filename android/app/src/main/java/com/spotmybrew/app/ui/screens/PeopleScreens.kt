@@ -1,0 +1,255 @@
+package com.spotmybrew.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
+import com.spotmybrew.app.Session
+import com.spotmybrew.app.data.Page
+import com.spotmybrew.app.data.People
+import com.spotmybrew.app.data.User
+import com.spotmybrew.app.ui.Nav
+import com.spotmybrew.app.ui.components.AppIcons
+import com.spotmybrew.app.ui.components.ConfirmDialog
+import com.spotmybrew.app.ui.components.MenuAction
+import com.spotmybrew.app.ui.components.OverflowMenu
+import com.spotmybrew.app.ui.components.PersonRow
+import com.spotmybrew.app.ui.components.PillToggle
+import com.spotmybrew.app.ui.components.RoundIconButton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Lista de personas con cambios optimistas: seguir, dejar de seguir (con confirmación),
+ * quitar seguidor y bloquear (con confirmación). Si el API falla, se deshace.
+ */
+class PeopleState(private val session: Session, private val scope: CoroutineScope, private val haptics: HapticFeedback) {
+    val users = mutableStateListOf<User>()
+    var error by mutableStateOf<String?>(null)
+    var confirmUnfollow by mutableStateOf<User?>(null)
+    var confirmBlock by mutableStateOf<User?>(null)
+
+    private fun replace(username: String, f: (User) -> User) {
+        val i = users.indexOfFirst { it.username == username }
+        if (i >= 0) users[i] = f(users[i])
+    }
+
+    /** Seguir es directo; dejar de seguir pide confirmación. */
+    fun tapFollow(u: User) {
+        if (u.following == true) confirmUnfollow = u else setFollowing(u, true)
+    }
+
+    fun setFollowing(u: User, follow: Boolean) {
+        val name = u.username ?: return
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        replace(name) { People.withFollowing(it, follow) }
+        scope.launch {
+            runCatching { session.setFollowing(name, follow) }
+                .onSuccess { fresh -> replace(name) { it.copy(following = fresh.following ?: follow) } }
+                .onFailure { e -> replace(name) { People.withFollowing(it, !follow) }; error = e.message }
+        }
+    }
+
+    private fun removeOptimistic(u: User, call: suspend () -> Unit) {
+        val i = users.indexOfFirst { it.username == u.username }
+        if (i < 0) return
+        val removed = users.removeAt(i)
+        scope.launch {
+            runCatching { session.client.call { call() } }
+                .onFailure { e -> users.add(i.coerceAtMost(users.size), removed); error = e.message }
+        }
+    }
+
+    fun removeFollower(u: User) {
+        val name = u.username ?: return
+        removeOptimistic(u) {
+            val res = session.client.api.removeFollower(name)
+            if (!res.isSuccessful) throw retrofit2.HttpException(res)
+        }
+    }
+
+    fun block(u: User) {
+        val name = u.username ?: return
+        removeOptimistic(u) { session.client.api.block(name) }
+    }
+
+    /** Página nueva (o siguiente) sin repetir a nadie. */
+    fun take(page: List<User>, more: Boolean) {
+        if (!more) users.clear()
+        users.addAll(People.dedupe(users, page))
+    }
+}
+
+@Composable
+fun rememberPeopleState(session: Session): PeopleState {
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    return remember { PeopleState(session, scope, haptics) }
+}
+
+/** Diálogos de "Dejar de seguir" y "Bloquear". */
+@Composable
+fun PeopleDialogs(state: PeopleState) {
+    state.confirmUnfollow?.let { u ->
+        ConfirmDialog(
+            title = "¿Dejar de seguir a ${u.handle}?",
+            text = "Dejarás de ver sus check-ins en Amigos. Puedes volver a seguirle cuando quieras.",
+            confirm = "Dejar de seguir",
+            onConfirm = { state.confirmUnfollow = null; state.setFollowing(u, false) },
+            onDismiss = { state.confirmUnfollow = null },
+        )
+    }
+    state.confirmBlock?.let { u ->
+        ConfirmDialog(
+            title = "¿Bloquear a ${u.handle}?",
+            text = "Ya no verás sus check-ins ni sus avisos, y dejarán de seguirse entre ustedes. " +
+                "No podrá seguirte mientras esté bloqueado. No le avisamos y puedes desbloquearlo cuando quieras.",
+            confirm = "Bloquear",
+            onConfirm = { state.confirmBlock = null; state.block(u) },
+            onDismiss = { state.confirmBlock = null },
+        )
+    }
+}
+
+/** Una fila de la lista con su menú (Quitar seguidor solo en MIS seguidores; Bloquear siempre que no seas tú). */
+@Composable
+internal fun PeopleRow(state: PeopleState, session: Session, nav: Nav, u: User, canRemoveFollower: Boolean, showFollowsYou: Boolean = true) {
+    val me = u.username == session.username
+    PersonRow(
+        user = u,
+        me = me,
+        showFollowsYou = showFollowsYou,
+        onOpen = { u.username?.let(nav::user) },
+        onFollow = { state.tapFollow(u) },
+        menu = if (me || u.username == null || u.blocked == true) null else {
+            {
+                OverflowMenu(
+                    "Opciones de ${u.handle}",
+                    listOfNotNull(
+                        if (canRemoveFollower) MenuAction("Quitar seguidor") { state.removeFollower(u) } else null,
+                        MenuAction("Bloquear", danger = true) { state.confirmBlock = u },
+                    ),
+                )
+            }
+        },
+    )
+}
+
+/** Buscar personas por @usuario o nombre (GET /v1/users/search). */
+@Composable
+fun PeopleSearchScreen(session: Session, nav: Nav) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val state = rememberPeopleState(session)
+    var searched by remember { mutableStateOf<String?>(null) }
+    val q = query.trim()
+
+    LaunchedEffect(q) {
+        if (q.isEmpty()) { state.users.clear(); searched = null; return@LaunchedEffect }
+        delay(300)
+        runCatching { session.client.call { session.client.api.searchUsers(q).items } }
+            .onSuccess { state.take(it, more = false); state.error = null; searched = q }
+            .onFailure { state.error = it.message }
+    }
+
+    ScreenList(modifier = Modifier.fillMaxSize().imePadding(), top = 12.dp, spacing = 4.dp) {
+        item {
+            Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                RoundIconButton(AppIcons.Back, "Regresar") { nav.back() }
+                Box(Modifier.weight(1f)) { PillField(query, "Buscar personas", leading = true, autoFocus = true) { query = it.take(40) } }
+            }
+        }
+        state.error?.let { item { ErrorText(it) } }
+        when {
+            q.isEmpty() -> item { MutedText("Busca por @usuario o por nombre.") }
+            searched != q -> item { MutedText("Buscando…") }
+            state.users.isEmpty() -> item { MutedText("Nadie con “$q”.") }
+        }
+        if (q.isNotEmpty()) items(state.users, key = { it.id }) { u -> PeopleRow(state, session, nav, u, canRemoveFollower = false) }
+    }
+    PeopleDialogs(state)
+}
+
+/** Seguidores / Siguiendo de una persona, con buscador y páginas de 30. */
+@Composable
+fun FollowsScreen(session: Session, nav: Nav, username: String, startFollowers: Boolean) {
+    var followers by rememberSaveable { mutableStateOf(startFollowers) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val state = rememberPeopleState(session)
+    var nextBefore by remember { mutableStateOf<Int?>(null) }
+    var loaded by remember { mutableStateOf(false) }
+    val mine = username == session.username
+    val q = query.trim()
+
+    suspend fun load(more: Boolean) {
+        if (more && nextBefore == null) return
+        val before = if (more) nextBefore else null
+        runCatching {
+            session.client.call {
+                val api = session.client.api
+                if (followers) api.followers(username, q.ifEmpty { null }, before) else api.followingList(username, q.ifEmpty { null }, before)
+            }
+        }.onSuccess { page: Page<User> ->
+            state.take(page.items, more)
+            nextBefore = page.nextBefore
+            state.error = null
+        }.onFailure { state.error = it.message }
+        loaded = true
+    }
+
+    LaunchedEffect(followers, q) {
+        if (q.isNotEmpty()) delay(300)
+        load(more = false)
+    }
+
+    ScreenList(modifier = Modifier.fillMaxSize().imePadding(), top = 12.dp, spacing = 4.dp) {
+        item {
+            Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    RoundIconButton(AppIcons.Back, "Regresar") { nav.back() }
+                    ScreenTitle("@$username", size = 26)
+                }
+                PillToggle(listOf("Seguidores", "Siguiendo"), if (followers) 0 else 1) { followers = it == 0; nextBefore = null; loaded = false }
+                PillField(query, if (followers) "Buscar en seguidores…" else "Buscar en siguiendo…", leading = true) { query = it.take(40) }
+            }
+        }
+        state.error?.let { item { ErrorText(it) } }
+        if (loaded && state.users.isEmpty() && state.error == null) {
+            item {
+                MutedText(
+                    when {
+                        q.isNotEmpty() -> "Nadie con “$q”."
+                        followers -> if (mine) "Todavía nadie te sigue." else "Todavía nadie le sigue."
+                        else -> if (mine) "Todavía no sigues a nadie." else "Todavía no sigue a nadie."
+                    },
+                )
+            }
+        }
+        items(state.users, key = { it.id }) { u ->
+            // En MIS seguidores todos te siguen: no repetimos "Te sigue".
+            PeopleRow(state, session, nav, u, canRemoveFollower = mine && followers, showFollowsYou = !(mine && followers))
+            if (u == state.users.last()) LaunchedEffect(u.id, followers) { load(more = true) }
+        }
+    }
+    PeopleDialogs(state)
+}

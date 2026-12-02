@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.semantics.Role
@@ -101,6 +103,8 @@ fun ExploreScreen(session: Session, nav: Nav) {
             Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { ScreenTitle("Lo mejor de TJ") }
+                    RoundIconButton(AppIcons.People, "Buscar personas") { nav.people() }
+                    Spacer(Modifier.width(10.dp))
                     RoundIconButton(AppIcons.Search, "Buscar lugar o bebida") { nav.search() }
                 }
                 PillToggle(listOf("Top Tijuana", "Cerca de ti"), if (showTop) 0 else 1) { showTop = it == 0 }

@@ -64,6 +64,8 @@ import com.spotmybrew.app.ui.screens.FeedScreen
 import com.spotmybrew.app.ui.screens.LoginScreen
 import com.spotmybrew.app.ui.screens.MapScreen
 import com.spotmybrew.app.ui.screens.NotificationsScreen
+import com.spotmybrew.app.ui.screens.FollowsScreen
+import com.spotmybrew.app.ui.screens.PeopleSearchScreen
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -99,6 +101,8 @@ class Nav(val controller: NavHostController) {
             "&cafeId=${target.cafeId ?: -1}&placeId=${Uri.encode(target.placeId ?: "")}&kind=${target.kind.api}"
     ) { if (replacing != null) popUpTo(replacing) { inclusive = true } }
     fun addPlace() = controller.navigate("agregar")
+    fun people() = controller.navigate("personas")
+    fun follows(username: String, followers: Boolean) = controller.navigate("follows/${Uri.encode(username)}?followers=$followers")
     fun notifications() = controller.navigate("avisos") { launchSingleTop = true }
     fun done(cafeId: Int, count: Int, rating: Double) = controller.navigate("done/$cafeId/$count?rating=$rating")
     fun tab(route: String) = controller.navigate(route) {
@@ -154,6 +158,10 @@ private fun MainNav(session: Session) {
             composable("explorar") { ExploreScreen(session, nav) }
             composable("mapa") { MapScreen(session, nav) }
             composable("avisos") { NotificationsScreen(session, nav) }
+            composable("personas") { PeopleSearchScreen(session, nav) }
+            composable("follows/{username}?followers={followers}", listOf(navArgument("followers") { type = NavType.BoolType; defaultValue = true })) {
+                FollowsScreen(session, nav, it.arguments?.getString("username").orEmpty(), it.arguments!!.getBoolean("followers"))
+            }
             composable("calificar") { WhereScreen(session, nav) }
             composable("agregar") { AddPlaceScreen(session, nav) }
             composable("buscar") { SearchScreen(session, nav) }

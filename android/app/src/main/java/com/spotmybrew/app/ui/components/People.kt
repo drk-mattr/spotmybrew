@@ -91,6 +91,7 @@ fun FollowsYouTag() {
 fun PersonRow(
     user: User,
     me: Boolean,
+    showFollowsYou: Boolean = true,
     onOpen: () -> Unit,
     onFollow: (() -> Unit)?,
     menu: (@Composable () -> Unit)? = null,
@@ -112,7 +113,7 @@ fun PersonRow(
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(user.handle, fontSize = 13.sp, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (user.followsYou == true && !me) FollowsYouTag()
+                if (showFollowsYou && user.followsYou == true && !me) FollowsYouTag()
             }
         }
         if (!me && onFollow != null) {
