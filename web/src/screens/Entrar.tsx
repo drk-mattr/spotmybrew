@@ -60,11 +60,15 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
     const linkEmail = params.get("e");
     const linkCode = params.get("c");
     if (!linkEmail || !linkCode || !/^\d{6}$/.test(linkCode)) return;
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    setEmail(linkEmail);
-    setDigits(linkCode.split(""));
-    setStep("code");
-    verify(linkCode, linkEmail);
+    // Fuera del render del efecto; el cleanup evita doble envío en StrictMode.
+    const timer = setTimeout(() => {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      setEmail(linkEmail);
+      setDigits(linkCode.split(""));
+      setStep("code");
+      verify(linkCode, linkEmail);
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
