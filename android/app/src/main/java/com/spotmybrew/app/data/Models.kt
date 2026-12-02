@@ -30,6 +30,8 @@ data class User(
     val followingCount: Int = 0,
     val followersCount: Int = 0,
     val following: Boolean? = null,
+    /** Si lo bloqueaste (solo viene con sesión y si no eres tú). */
+    val blocked: Boolean? = null,
 ) {
     val handle: String get() = username?.let { "@$it" } ?: "Alguien"
 }

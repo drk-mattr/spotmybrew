@@ -37,6 +37,7 @@ import com.spotmybrew.app.ui.components.RoundIconButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import com.spotmybrew.app.ui.components.CheckinCard
+import com.spotmybrew.app.ui.components.CheckinMenu
 import com.spotmybrew.app.ui.components.PillToggle
 
 /** 2 · Inicio (feed Amigos / Tijuana). */
@@ -98,7 +99,7 @@ fun FeedScreen(session: Session, nav: Nav) {
             item { PrimaryButton("Calificar un lugar") { nav.tab("calificar") } }
         }
         items(checkins, key = { it.id }) { checkin ->
-            CheckinCard(checkin, onUser = nav::user, onCafe = nav::cafe)
+            CheckinCard(checkin, onUser = nav::user, onCafe = nav::cafe) { CheckinMenu(session, checkin) }
             if (checkin == checkins.last()) LaunchedEffect(checkin.id) { load(more = true) }
         }
     }

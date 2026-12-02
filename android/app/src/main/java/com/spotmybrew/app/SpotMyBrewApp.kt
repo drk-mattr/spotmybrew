@@ -48,8 +48,19 @@ class Session(tokens: TokenStore) {
 
     suspend fun logout() {
         client.logout()
+        clear()
+    }
+
+    /** Elimina la cuenta en el API y cierra la sesión local igual que [logout]. */
+    suspend fun deleteAccount() {
+        client.deleteAccount()
+        clear()
+    }
+
+    private fun clear() {
         signedIn = false
         username = null
         displayName = null
+        needsUsername = false
     }
 }

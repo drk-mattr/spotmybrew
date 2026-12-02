@@ -24,6 +24,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -56,6 +57,11 @@ interface SpotMyBrewApi {
     @GET("v1/users/{username}/checkins") suspend fun userCheckins(@Path("username") username: String): Page<Checkin>
     @POST("v1/users/{username}/follow") suspend fun follow(@Path("username") username: String): User
     @DELETE("v1/users/{username}/follow") suspend fun unfollow(@Path("username") username: String): User
+    @POST("v1/users/{username}/block") suspend fun block(@Path("username") username: String): User
+    @DELETE("v1/users/{username}/block") suspend fun unblock(@Path("username") username: String): User
+    @POST("v1/reports") suspend fun report(@Body body: JsonObject): ReportResult
+    /** Elimina la cuenta; el API pide {"confirm":"ELIMINAR"} en el cuerpo del DELETE. */
+    @HTTP(method = "DELETE", path = "v1/me", hasBody = true) suspend fun deleteMe(@Body body: JsonObject): retrofit2.Response<Unit>
     @POST("v1/uploads") suspend fun upload(@Body body: JsonObject): UploadResponse
     @POST("v1/checkins") suspend fun createCheckin(@Body body: JsonObject): CheckinResult
 }
@@ -109,6 +115,17 @@ class ApiClient(private val tokens: TokenStore, private val onUnauthorized: () -
         tokens.token = null
     }
 
+    /** Borra la cuenta y todos sus datos (DELETE /v1/me) y olvida el token. */
+    suspend fun deleteAccount() = call {
+        val res = api.deleteMe(buildJsonObject { put("confirm", DELETE_CONFIRM_WORD) })
+        if (!res.isSuccessful) throw HttpException(res)
+        tokens.token = null
+    }
+
+    suspend fun report(target: ReportTarget, reason: ReportReason, details: String?): ReportResult = call {
+        api.report(reportBody(target, reason, details))
+    }
+
     /** Publica el check-in. `photo` es el signed_id de [uploadPhoto] (se sube antes para poder reintentar). */
     suspend fun createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photo: String?): CheckinResult = call {
         api.createCheckin(buildJsonObject {
@@ -159,6 +176,14 @@ class ApiClient(private val tokens: TokenStore, private val onUnauthorized: () -
     } catch (e: java.io.IOException) {
         throw ApiException("Sin conexión. Intenta de nuevo.")
     }
+}
+
+/** Cuerpo de POST /v1/reports (detalles opcionales, recortados a 500). */
+fun reportBody(target: ReportTarget, reason: ReportReason, details: String?): JsonObject = buildJsonObject {
+    put("target_type", target.type)
+    put("target_id", target.id)
+    put("reason", reason.api)
+    details?.trim()?.takeIf { it.isNotEmpty() }?.let { put("details", it.take(REPORT_DETAILS_MAX)) }
 }
 
 class ApiException(message: String) : Exception(message)

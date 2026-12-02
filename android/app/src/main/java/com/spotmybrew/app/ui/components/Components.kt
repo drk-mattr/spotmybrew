@@ -330,12 +330,12 @@ private fun Modifier.accentUnderline(): Modifier = drawBehind {
  * Sin foto: versión compacta con miniatura de 64 dp y la calificación a la derecha.
  */
 @Composable
-fun CheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit) {
-    if (checkin.photoUrl != null) PhotoCheckinCard(checkin, onUser, onCafe) else CompactCheckinCard(checkin, onUser, onCafe)
+fun CheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit, menu: (@Composable () -> Unit)? = null) {
+    if (checkin.photoUrl != null) PhotoCheckinCard(checkin, onUser, onCafe, menu) else CompactCheckinCard(checkin, onUser, onCafe, menu)
 }
 
 @Composable
-private fun PhotoCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit) {
+private fun PhotoCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit, menu: (@Composable () -> Unit)?) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brand.Card)) {
         Box(Modifier.fillMaxWidth().height(230.dp).background(Brand.Tint)) {
             AsyncImage(
@@ -376,6 +376,7 @@ private fun PhotoCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe:
                     CheckinHeadline(checkin, underline = true, onUser = onUser, onCafe = onCafe)
                     Text(Format.timeAgo(checkin.createdAt), fontSize = 12.sp, color = Brand.Muted)
                 }
+                menu?.invoke()
             }
             checkin.note?.let { Text(it, fontSize = 15.sp, lineHeight = 1.45.em, color = Brand.InkSoft) }
         }
@@ -383,7 +384,7 @@ private fun PhotoCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe:
 }
 
 @Composable
-private fun CompactCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit) {
+private fun CompactCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit, menu: (@Composable () -> Unit)?) {
     Row(
         Modifier.card(padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)),
         verticalAlignment = Alignment.CenterVertically,
@@ -399,6 +400,7 @@ private fun CompactCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCaf
             checkin.note?.let { Text(it, fontSize = 14.sp, lineHeight = 1.4.em, color = Brand.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
         RatingNumber(checkin.rating, 22)
+        menu?.invoke()
     }
 }
 
@@ -421,7 +423,7 @@ private fun DrinkThumb(kind: Kind, drink: String?) {
 
 /** Comentario compacto en la cafetería: "@ana ★ 4.5 · Latte" y la nota. */
 @Composable
-fun ReviewRow(checkin: Checkin, onUser: (String) -> Unit) {
+fun ReviewRow(checkin: Checkin, onUser: (String) -> Unit, menu: (@Composable () -> Unit)? = null) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
         Box(Modifier.clickable(enabled = checkin.user.username != null) { checkin.user.username?.let(onUser) }) {
             Avatar(checkin.user.displayName ?: checkin.user.username, checkin.user.avatarUrl, size = 36.dp)
@@ -438,6 +440,7 @@ fun ReviewRow(checkin: Checkin, onUser: (String) -> Unit) {
             )
             checkin.note?.let { Text(it, fontSize = 14.sp, lineHeight = 1.4.em, color = Brand.InkSoft) }
         }
+        menu?.invoke()
     }
 }
 

@@ -58,6 +58,7 @@ import com.spotmybrew.app.ui.components.PhotoGrid
 import com.spotmybrew.app.ui.components.PhotoItem
 import com.spotmybrew.app.ui.components.RatingNumber
 import com.spotmybrew.app.ui.components.ReviewRow
+import com.spotmybrew.app.ui.components.CheckinMenu
 import com.spotmybrew.app.ui.components.RoundIconButton
 import com.spotmybrew.app.ui.components.SectionLabel
 import com.spotmybrew.app.ui.components.Stars
@@ -199,7 +200,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                 }
                 SectionLabel("Lo que dice la gente", Modifier.padding(top = 4.dp))
                 if (checkins.isEmpty()) MutedText("Nadie lo ha calificado todavía.")
-                checkins.forEach { ReviewRow(it, onUser = nav::user) }
+                checkins.forEach { ck -> ReviewRow(ck, onUser = nav::user) { CheckinMenu(session, ck) } }
             }
         }
 

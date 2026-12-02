@@ -1,6 +1,34 @@
 package com.spotmybrew.app.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.spotmybrew.app.data.DELETE_CONFIRM_WORD
+import com.spotmybrew.app.data.ReportTarget
+import com.spotmybrew.app.data.deleteConfirmed
+import com.spotmybrew.app.ui.Inter
+import com.spotmybrew.app.ui.components.AppIcons
+import com.spotmybrew.app.ui.components.CheckinMenu
+import com.spotmybrew.app.ui.components.ConfirmDialog
+import com.spotmybrew.app.ui.components.MenuAction
+import com.spotmybrew.app.ui.components.OverflowMenu
+import com.spotmybrew.app.ui.components.RatingNumber
+import com.spotmybrew.app.ui.components.ReportSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,15 +86,30 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
     var history by remember { mutableStateOf<List<Checkin>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
+    var reporting by remember { mutableStateOf(false) }
+    var confirmBlock by remember { mutableStateOf(false) }
 
-    LaunchedEffect(resolved) {
-        val name = resolved ?: return@LaunchedEffect
+    suspend fun load(name: String) {
         runCatching {
             session.client.call {
                 user = session.client.api.user(name)
                 history = session.client.api.userCheckins(name).items
             }
-        }.onFailure { error = it.message }
+        }.onSuccess { error = null }.onFailure { error = it.message }
+    }
+
+    /** Bloquea o desbloquea y vuelve a cargar el perfil (el API deja de seguirse en ambos sentidos). */
+    fun setBlocked(name: String, block: Boolean) {
+        scope.launch {
+            runCatching { session.client.call { if (block) session.client.api.block(name) else session.client.api.unblock(name) } }
+                .onSuccess { user = it; load(name) }
+                .onFailure { error = it.message }
+        }
+    }
+
+    LaunchedEffect(resolved) {
+        val name = resolved ?: return@LaunchedEffect
+        load(name)
     }
 
     ScreenList(spacing = 20.dp) {
@@ -81,19 +124,36 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                 }
                 if (isMe) {
                     SmallPill("Editar") { editing = true }
+                } else if (u.blocked == true) {
+                    SmallPill("Desbloquear") { u.username?.let { setBlocked(it, block = false) } }
                 } else {
                     val following = u.following == true
                     SmallPill(if (following) "Siguiendo" else "Seguir", accent = !following) {
                         scope.launch {
                             val name = u.username ?: return@launch
-                            runCatching { if (following) session.client.api.unfollow(name) else session.client.api.follow(name) }
+                            runCatching { session.client.call { if (following) session.client.api.unfollow(name) else session.client.api.follow(name) } }
                                 .onSuccess { user = it }
+                                .onFailure { error = it.message }
                         }
                     }
+                }
+                if (!isMe && u.username != null) {
+                    OverflowMenu(
+                        "Más opciones",
+                        listOf(
+                            MenuAction("Reportar") { reporting = true },
+                            if (u.blocked == true) MenuAction("Desbloquear") { setBlocked(u.username, block = false) }
+                            else MenuAction("Bloquear", danger = true) { confirmBlock = true },
+                        ),
+                        size = 40.dp,
+                        background = Brand.Card,
+                    )
                 }
             }
         }
         item { StatsCard(u) }
+        // Si lo bloqueaste no mostramos sus fotos ni su historial.
+        val history = if (u.blocked == true) emptyList() else history
         item {
             PhotoGrid(
                 if (isMe) "Tus fotos" else "Fotos",
@@ -104,7 +164,8 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
             )
         }
         item { SectionLabel(if (isMe) "Tu historial" else "Historial") }
-        if (history.isEmpty()) item { MutedText(if (isMe) "Aún no calificas ningún lugar." else "Aún no tiene check-ins.") }
+        if (u.blocked == true) item { MutedText("Bloqueaste a ${u.handle}. No verás sus check-ins ni avisos.") }
+        else if (history.isEmpty()) item { MutedText(if (isMe) "Aún no calificas ningún lugar." else "Aún no tiene check-ins.") }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 history.forEach { c ->
@@ -114,6 +175,14 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                         rating = c.rating,
                         kind = c.cafe.kind,
                         ratingSize = 20,
+                        trailing = if (isMe) null else {
+                            {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RatingNumber(c.rating, 20)
+                                    CheckinMenu(session, c)
+                                }
+                            }
+                        },
                     ) { nav.cafe(c.cafe.id) }
                 }
             }
@@ -130,6 +199,21 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                 editing = false
             },
             onDismiss = { editing = false },
+        )
+    }
+
+    val u = user
+    if (reporting && u != null) {
+        ReportSheet(session, ReportTarget.UserTarget(u.id), "Reportar a ${u.handle}") { reporting = false }
+    }
+    if (confirmBlock && u?.username != null) {
+        ConfirmDialog(
+            title = "¿Bloquear a ${u.handle}?",
+            text = "Ya no verás sus check-ins ni sus avisos, y dejarán de seguirse entre ustedes. " +
+                "No podrá seguirte mientras esté bloqueado. No le avisamos y puedes desbloquearlo cuando quieras.",
+            confirm = "Bloquear",
+            onConfirm = { confirmBlock = false; setBlocked(u.username, block = true) },
+            onDismiss = { confirmBlock = false },
         )
     }
 }
@@ -176,7 +260,7 @@ private fun SmallPill(text: String, accent: Boolean = false, onClick: () -> Unit
     }
 }
 
-/** Hoja "Editar": cambiar @usuario (PATCH /v1/me) y cerrar sesión. */
+/** Hoja "Editar": cambiar @usuario (PATCH /v1/me), cerrar sesión, enlaces legales y eliminar la cuenta. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EditProfileSheet(session: Session, current: String, onSaved: (com.spotmybrew.app.data.Me) -> Unit, onDismiss: () -> Unit) {
@@ -184,6 +268,7 @@ private fun EditProfileSheet(session: Session, current: String, onSaved: (com.sp
     var username by remember { mutableStateOf(current) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var deleting by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -192,7 +277,12 @@ private fun EditProfileSheet(session: Session, current: String, onSaved: (com.sp
         contentColor = Brand.Ink,
     ) {
         Column(
-            Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding().imePadding(),
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp)
+                .navigationBarsPadding()
+                .imePadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("Editar perfil", style = Brand.display(28, tracking = -0.03, lineHeight = 1.0))
@@ -215,6 +305,126 @@ private fun EditProfileSheet(session: Session, current: String, onSaved: (com.sp
             TextButton(onClick = { scope.launch { session.logout() } }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text("Cerrar sesión", color = Brand.Error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
+            AboutLinks()
+            DangerZone { deleting = true }
         }
+    }
+
+    if (deleting) {
+        DeleteAccountDialog(session, onDismiss = { deleting = false })
+    }
+}
+
+/** Páginas legales y de soporte en la web. */
+val LegalLinks = listOf(
+    "Privacidad" to "https://spotmybrew.com/privacidad",
+    "Términos" to "https://spotmybrew.com/terminos",
+    "Soporte" to "https://spotmybrew.com/soporte",
+)
+
+/** "Acerca de": Privacidad, Términos y Soporte abren la web. */
+@Composable
+private fun AboutLinks() {
+    val uri = LocalUriHandler.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel("Acerca de")
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.Bg)) {
+            LegalLinks.forEachIndexed { i, (label, url) ->
+                if (i > 0) HorizontalDivider(color = Brand.Line, thickness = 1.dp, modifier = Modifier.padding(horizontal = 16.dp))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clickable(onClickLabel = "Abrir $label en el navegador") { runCatching { uri.openUri(url) } }
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Icon(AppIcons.Arrow, null, tint = Brand.Muted, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Zona de peligro: explica qué se borra y abre la confirmación. */
+@Composable
+private fun DangerZone(onDelete: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).border(1.dp, Brand.Error.copy(alpha = 0.45f), shape).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("Eliminar mi cuenta", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.Error)
+        Text(
+            "Se borran tu perfil, tus calificaciones, tus fotos, a quién sigues y quién te sigue, y tus avisos. " +
+                "Los lugares que diste de alta se quedan, pero sin tu nombre. No se puede deshacer.",
+            fontSize = 14.sp, color = Brand.InkSoft, lineHeight = 20.sp,
+        )
+        Box(
+            Modifier
+                .height(44.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Brand.Error.copy(alpha = 0.14f))
+                .clickable(onClick = onDelete)
+                .semantics { role = Role.Button }
+                .padding(horizontal = 18.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Eliminar mi cuenta", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.Error)
+        }
+    }
+}
+
+/** Confirmación: hay que escribir ELIMINAR; luego DELETE /v1/me y cierre de sesión local. */
+@Composable
+private fun DeleteAccountDialog(session: Session, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var typed by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    ConfirmDialog(
+        title = "¿Eliminar tu cuenta?",
+        text = "Se borra todo para siempre y no se puede deshacer. Escribe $DELETE_CONFIRM_WORD para confirmar.",
+        confirm = if (busy) "Eliminando…" else "Eliminar",
+        confirmEnabled = !busy && deleteConfirmed(typed),
+        onConfirm = {
+            scope.launch {
+                busy = true
+                error = null
+                runCatching { session.deleteAccount() }
+                    .onSuccess { Toast.makeText(context, "Tu cuenta se eliminó.", Toast.LENGTH_LONG).show() }
+                    .onFailure { error = it.message; busy = false }
+            }
+        },
+        onDismiss = { if (!busy) onDismiss() },
+    ) {
+        BasicTextField(
+            value = typed,
+            onValueChange = { typed = it.take(20) },
+            singleLine = true,
+            enabled = !busy,
+            textStyle = TextStyle(fontFamily = Inter, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink),
+            cursorBrush = SolidColor(Brand.Error),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Escribe $DELETE_CONFIRM_WORD" },
+            decorationBox = { inner ->
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .background(Brand.Bg, RoundedCornerShape(16.dp))
+                        .border(1.dp, if (deleteConfirmed(typed)) Brand.Error else Brand.Line, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (typed.isEmpty()) Text(DELETE_CONFIRM_WORD, fontSize = 17.sp, color = Brand.Faint)
+                    inner()
+                }
+            },
+        )
+        ErrorText(error)
     }
 }
