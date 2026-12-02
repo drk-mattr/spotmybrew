@@ -23,7 +23,7 @@ Si prefieres terminal, genera el wrapper una vez con `gradle wrapper` y luego:
 | `data/` | `ApiClient` (Retrofit + kotlinx.serialization, bearer token, subida directa de fotos con progreso), modelos (`Kind` café/cerveza, bebidas), `TokenStore` (token cifrado con Android Keystore), ubicación, `Geo` (recorte a 150 m), `Photos` (2000 px, JPEG q80, EXIF) |
 | `ui/` | Tema, navegación con barra inferior, formato |
 | `ui/components/` | Estrellas, selector de estrellas con medias, tarjetas, filas, badges de tipo, cuadrícula y visor de fotos, mapa con pin (`PinMap`) |
-| `ui/screens/` | Entrar, Inicio, ¿Dónde estás?, Estrellas, Listo, Lugar, Explorar, Perfil, Buscar lugar o bebida y Agregar lugar |
+| `ui/screens/` | Entrar, Bloqueo, Inicio, ¿Dónde estás?, Estrellas, Listo, Lugar, Explorar, Mapa, Avisos, Personas, Seguidores, Les gustó, Perfil, Buscar lugar o bebida y Agregar lugar |
 
 ## Café y cerveza
 
@@ -35,6 +35,20 @@ Si prefieres terminal, genera el wrapper una vez con `gradle wrapper` y luego:
   El mapa usa tiles raster de OpenStreetMap con Coil (sin API key ni dependencias nuevas), invertidos con un `ColorMatrix`
   para que se vean Night Roast, con atribución y `User-Agent` propio como pide la política de tiles de OSM.
 - Fotos: galería (Photo Picker) o cámara (`TakePicture` + `FileProvider`, sin permiso de cámara), reducidas antes de subir.
+
+## Contrato v4
+
+- **Mapa** (pestaña Mapa): MapLibre Native (`org.maplibre.gl:android-sdk` 13.0.2, la última que no sube Kotlin/stdlib) con el estilo
+  Dark Matter de CARTO (sin key, atribución visible). `GET /v1/cafes/map?lat&lng&radius_m&kind`; chips de radio 500 m–10 km (2 km),
+  "Buscar en esta zona", hoja "N lugares en X km", chip "Mis favoritos". Sin permiso centra en Tijuana y lo dice.
+- **Avisos**: campana con badge en Inicio y Perfil; `unread_count` cada 60 s con la app al frente. Kinds `follow` y `like`; los demás se ignoran.
+- **Personas**: buscar personas, Seguidores/Siguiendo con buscador y páginas, Quitar seguidor y Bloquear. Cambios optimistas.
+- **Likes**: corazón en cada calificación (feed, lugar, historial, visor) y "Les gustó".
+- **Favoritos**: marcador (no corazón) en lugares y bebidas; "FAVORITOS" en mi perfil.
+- **Google Maps**: "EN GOOGLE MAPS" en las búsquedas; un toque hace `POST /v1/cafes/from_place`.
+- **Global**: nada dice Tijuana fijo; ranking y feed "Cerca" con tu ubicación (`area_name`).
+- **Huella o rostro** (`androidx.biometric` 1.1.0): el token se cifra con una llave del Keystore que pide BIOMETRIC_STRONG en cada uso
+  y se invalida con huellas nuevas; se pide al abrir en frío o tras 5 min en segundo plano.
 
 ## A Play Console (internal testing)
 
