@@ -9,6 +9,8 @@ module V1
     allow_public_access only: PUBLIC_ACTIONS
     public_rate_limit to: 120, only: :map
     public_rate_limit to: 300, only: %i[show top checkins]
+    rate_limit to: 30, within: 1.hour, only: :from_place, name: "from-place", by: -> { Current.user&.id || request.remote_ip },
+      with: -> { render json: { error: "Agregaste muchos lugares. Intenta más tarde." }, status: :too_many_requests }
 
     # GET /v1/cafes/:id?lat=&lng=
     def show
@@ -70,6 +72,22 @@ module V1
 
       cafe = Cafe.create!(attrs.merge(city: Rails.configuration.x.default_city, created_by: current_user))
       render json: ApiJson.cafe(cafe), status: :created
+    end
+
+    # POST /v1/cafes/from_place { place_id } — agrega un lugar desde Google (o regresa el que ya tenemos).
+    # No pide ubicación: Google ya confirma que existe. 201 nuevo, 200 existente.
+    def from_place
+      place_id = params.require(:place_id).to_s
+      if (existing = Cafe.find_by(google_place_id: place_id))
+        return render(json: ApiJson.cafe(existing, rank: existing.rank, photo: existing.latest_photo))
+      end
+
+      cafe = Cafe.from_place!(place_id, creator: current_user, strict_kind: true)
+      render json: ApiJson.cafe(cafe, rank: cafe.rank, photo: cafe.latest_photo), status: cafe.previously_new_record? ? :created : :ok
+    rescue Cafe::NotABrewPlace
+      render json: { error: "Ese lugar no es cafetería ni cervecería" }, status: :unprocessable_entity
+    rescue PlacesClient::Error
+      render json: { error: "No pudimos encontrar ese lugar. Intenta de nuevo." }, status: :bad_gateway
     end
 
     private

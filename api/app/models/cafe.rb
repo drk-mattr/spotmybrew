@@ -6,6 +6,9 @@ class Cafe < ApplicationRecord
   KINDS = %w[coffee beer].freeze
   DEFAULT_KIND = "coffee"
 
+  # Google dice que el lugar no es café ni cerveza (solo con `strict_kind: true`).
+  class NotABrewPlace < StandardError; end
+
   belongs_to :created_by, class_name: "User", optional: true
   has_many :checkins, dependent: :destroy
   has_many :drinks, dependent: :destroy
@@ -32,10 +35,13 @@ class Cafe < ApplicationRecord
     where(lat: (lat - dlat)..(lat + dlat), lng: (lng - dlng)..(lng + dlng))
   }
 
-  # Busca la cafetería por place_id o la crea pidiendo los detalles a Google.
-  def self.from_place!(place_id, creator: nil)
+  # Busca la cafetería por place_id o la crea pidiendo los detalles a Google. Con `strict_kind`, si Google
+  # no lo reconoce como café ni cerveza lanza NotABrewPlace en vez de darlo de alta como café.
+  def self.from_place!(place_id, creator: nil, strict_kind: false)
     find_by(google_place_id: place_id) || begin
       place = PlacesClient.new.details(place_id)
+      raise NotABrewPlace if strict_kind && place[:kind].nil?
+
       create!(
         google_place_id: place[:place_id],
         name: place[:name],
@@ -116,6 +122,14 @@ class Cafe < ApplicationRecord
     positions = where.not(score: nil).where("(cafes.city, cafes.kind) IN (#{pairs})")
       .select(:id, "row_number() OVER (PARTITION BY city, kind ORDER BY score DESC, checkins_count DESC, id ASC) AS position")
     from(positions, :cafes).where(id: scored.map(&:id)).pluck(:id, :position).to_h
+  end
+
+  # Lugares cuyo nombre contiene `query`, sin importar acentos ni mayúsculas (sin extensiones de Postgres).
+  def self.name_matching(query)
+    phrase = Drink.normalize_name(query)
+    return none if phrase.empty?
+
+    where("translate(lower(cafes.name), 'áàäâéèëêíìïîóòöôúùüûñç', 'aaaaeeeeiiiioooouuuunc') LIKE ?", "%#{sanitize_sql_like(phrase)}%")
   end
 
   def distance_to(lat, lng)

@@ -21,6 +21,8 @@ class PlacesClient
   NEARBY_RADIUS_M = 1500.0
   SEARCH_RADIUS_M = 10_000.0
   CACHE_TTL = 10.minutes
+  # La búsqueda por texto es lo más caro de Google: se cachea 24 h por (q normalizada, lat/lng a 2 decimales, kind).
+  SEARCH_CACHE_TTL = 24.hours
 
   def initialize(api_key: ENV["GOOGLE_PLACES_API_KEY"])
     @api_key = api_key
@@ -52,8 +54,8 @@ class PlacesClient
 
   # Sin kind no mandamos includedType; en ambos casos descartamos lo que no sea café ni cerveza.
   def search(query:, lat: nil, lng: nil, kind: nil)
-    key = [ "places-search", query.to_s.downcase.squish, lat&.to_f&.round(2), lng&.to_f&.round(2), kind ]
-    Rails.cache.fetch(key, expires_in: CACHE_TTL) do
+    key = [ "places-search", Drink.normalize_name(query), lat&.to_f&.round(2), lng&.to_f&.round(2), kind ]
+    Rails.cache.fetch(key, expires_in: SEARCH_CACHE_TTL) do
       body = { textQuery: query, pageSize: 20 }
       body[:includedType] = SEARCH_TYPE[kind] if kind
       if lat && lng

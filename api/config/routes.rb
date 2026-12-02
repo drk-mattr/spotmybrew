@@ -16,6 +16,7 @@ Rails.application.routes.draw do
     resources :cafes, only: %i[show create] do
       get :top, on: :collection
       get :map, on: :collection
+      post :from_place, on: :collection
       get :checkins, on: :member
       resources :drinks, only: %i[index create]
       resource :favorite, only: %i[create destroy]
