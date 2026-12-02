@@ -74,8 +74,12 @@ final class APIClient {
         return res.items
     }
 
-    func addCafe(name: String, lat: Double, lng: Double) async throws -> Cafe {
-        try await request("POST", "/v1/cafes", json: ["cafe": ["name": name, "lat": "\(lat)", "lng": "\(lng)"]])
+    /// Alta manual. `user` es tu ubicación actual: el API exige que el lugar quede a menos de 300 m de ti.
+    func addCafe(name: String, kind: PlaceKind, at spot: (lat: Double, lng: Double), user: (lat: Double, lng: Double)) async throws -> Cafe {
+        try await request("POST", "/v1/cafes", json: [
+            "cafe": ["name": name, "lat": spot.lat, "lng": spot.lng, "kind": kind.rawValue] as [String: Any],
+            "user_lat": user.lat, "user_lng": user.lng,
+        ])
     }
 
     /// Con `lat`/`lng` el API también regresa `distance_m`.
@@ -94,6 +98,28 @@ final class APIClient {
     /// Lugares calificados de la ciudad (los dos tipos sin `kind`), en orden de score. Público.
     func map(kind: PlaceKind? = nil) async throws -> [Cafe] {
         let res: Items<Cafe> = try await request("GET", "/v1/cafes/map", query: ["kind": kind?.rawValue])
+        return res.items
+    }
+
+    // MARK: Bebidas
+
+    /// El menú del lugar, lo más pedido primero.
+    func cafeDrinks(_ id: Int) async throws -> [Drink] {
+        let res: Items<Drink> = try await request("GET", "/v1/cafes/\(id)/drinks")
+        return res.items
+    }
+
+    /// Autocompletar: nombres distintos en todos los lugares (máx. 10).
+    func suggestDrinks(_ q: String, kind: PlaceKind?) async throws -> [DrinkSuggestion] {
+        let res: Items<DrinkSuggestion> = try await request("GET", "/v1/drinks/suggest", query: ["q": q, "kind": kind?.rawValue])
+        return res.items
+    }
+
+    /// "¿Dónde hay Honey Cinnamon Latte?". Con `lat`/`lng` desempata por distancia y regresa `distance_m`.
+    func searchDrinks(_ q: String, kind: PlaceKind?, lat: Double?, lng: Double?) async throws -> [DrinkHit] {
+        let res: Items<DrinkHit> = try await request("GET", "/v1/drinks/search", query: [
+            "q": q, "kind": kind?.rawValue, "lat": lat.map { "\($0)" }, "lng": lng.map { "\($0)" },
+        ])
         return res.items
     }
 

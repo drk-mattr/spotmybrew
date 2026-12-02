@@ -54,18 +54,26 @@ struct FeedView: View {
     private struct LoadKey: Hashable { let friends: Bool?; let publishes: Int }
 
     private var header: some View {
-        HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
                 Text("Hola, \(app.greetingName)").font(AppFont.text(14)).foregroundStyle(Theme.muted)
-                Text("¿Qué tomamos hoy?").display(34, tracking: -0.03, lineHeight: 1)
-                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                NavigationLink(value: Route.search) {
+                    Icon(name: .search, size: 20, lineWidth: 2.2)
+                        .foregroundStyle(Theme.ink)
+                        .frame(width: 44, height: 44)
+                        .background(Theme.card, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Buscar lugar o bebida")
+                Button { app.select(.perfil) } label: {
+                    AvatarView(name: app.displayName ?? app.username, url: nil, size: 44, style: .me)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Tu perfil")
             }
-            Spacer()
-            Button { app.select(.perfil) } label: {
-                AvatarView(name: app.displayName ?? app.username, url: nil, size: 44, style: .me)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Tu perfil")
+            Text("¿Qué tomamos hoy?").display(34, tracking: -0.03, lineHeight: 1)
+                .accessibilityAddTraits(.isHeader)
         }
     }
 

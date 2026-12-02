@@ -19,6 +19,7 @@ struct ExploreView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Lo mejor de TJ").display(40, tracking: -0.035, lineHeight: 1)
                     .accessibilityAddTraits(.isHeader)
+                SearchButton()
                 PillToggle(options: [(true, "Top Tijuana"), (false, "Cerca de ti")], selection: $showTop)
                 KindChips(selection: $kind)
             }
@@ -175,5 +176,25 @@ struct TopCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
+    }
+}
+
+/// Campo de búsqueda falso que abre "Buscar lugar o bebida".
+struct SearchButton: View {
+    var body: some View {
+        NavigationLink(value: Route.search) {
+            HStack(spacing: 10) {
+                Icon(name: .search, size: 20).foregroundStyle(Theme.muted)
+                Text("Buscar lugar o bebida").font(AppFont.text(16)).foregroundStyle(Theme.muted)
+                Spacer()
+            }
+            .padding(.horizontal, 18)
+            .frame(minHeight: 52)
+            .background(Theme.card, in: Capsule())
+            .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Buscar lugar o bebida")
     }
 }

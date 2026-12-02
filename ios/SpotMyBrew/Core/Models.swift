@@ -127,3 +127,48 @@ struct DoneInfo: Hashable {
         self.init(cafeId: result.checkin.cafe.id, cafeName: result.checkin.cafe.name, count: result.cafesCount, myRating: result.checkin.rating)
     }
 }
+
+/// Una bebida del menú de un lugar. `category` es el `kind` del lugar.
+struct Drink: Codable, Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let category: PlaceKind
+    let ratingAvg: Double?
+    let checkinsCount: Int
+}
+
+/// Resultado de /v1/drinks/search: la bebida y el lugar donde la sirven.
+struct DrinkHit: Codable, Hashable, Identifiable {
+    let drink: Drink
+    let cafe: Cafe
+    var id: Int { drink.id }
+}
+
+/// Autocompletar de /v1/drinks/suggest.
+struct DrinkSuggestion: Codable, Hashable {
+    let name: String
+    let placesCount: Int
+}
+
+enum DrinkName {
+    /// Como agrupa el API: sin mayúsculas, acentos ni espacios de más ("latté " == "Latte").
+    static func normalize(_ name: String) -> String {
+        name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es_MX"))
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// Chips de "¿Qué tomaste?": los del tipo y luego lo más pedido del menú que no esté repetido; "Otro" al final.
+    static func chips(kind: PlaceKind, menu: [Drink], limit: Int = 6) -> [String] {
+        let base = kind.drinks.filter { $0 != "Otro" }
+        var seen = Set(base.map(normalize))
+        var extra: [String] = []
+        for drink in menu where extra.count < limit {
+            let key = normalize(drink.name)
+            if key.count >= 2, !seen.contains(key) {
+                seen.insert(key)
+                extra.append(drink.name)
+            }
+        }
+        return base + extra + ["Otro"]
+    }
+}

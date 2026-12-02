@@ -439,6 +439,8 @@ enum Route: Hashable {
     case user(String)
     case rate(RateTarget)
     case done(DoneInfo)
+    case search
+    case addPlace
 }
 
 extension View {
@@ -451,6 +453,8 @@ extension View {
                 case .user(let username): ProfileView(username: username)
                 case .rate(let target): RateView(target: target)
                 case .done(let info): DoneView(info: info)
+                case .search: SearchView()
+                case .addPlace: AddPlaceView()
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

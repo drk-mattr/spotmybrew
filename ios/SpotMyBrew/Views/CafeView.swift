@@ -8,6 +8,8 @@ struct CafeView: View {
     let cafeId: Int
     @State private var cafe: Cafe?
     @State private var checkins: [Checkin] = []
+    @State private var menu: [Drink] = []
+    @State private var allDrinks = false
     @State private var error: String?
     @State private var location = LocationProvider()
 
@@ -92,6 +94,8 @@ struct CafeView: View {
                 }
                 .frame(height: 56)
 
+                if !menu.isEmpty { drinksSection(cafe.kind) }
+
                 SectionLabel(text: "LO QUE DICE LA GENTE").padding(.top, 4)
                 if checkins.isEmpty {
                     Text("Nadie lo ha calificado todavía.").font(AppFont.text(14)).foregroundStyle(Theme.muted)
@@ -110,13 +114,47 @@ struct CafeView: View {
         .background(Theme.bg, in: UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous))
     }
 
+    /// "BEBIDAS": el menú con la calificación de cada bebida aquí, lo más pedido primero.
+    private func drinksSection(_ kind: PlaceKind) -> some View {
+        let shown = allDrinks ? menu : Array(menu.prefix(5))
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                SectionLabel(text: "BEBIDAS")
+                Text("\(menu.count)").font(AppFont.text(13, .bold)).foregroundStyle(Theme.faint)
+            }
+            VStack(spacing: 0) {
+                ForEach(Array(shown.enumerated()), id: \.element.id) { index, drink in
+                    DrinkMenuRow(drink: drink)
+                    if index < shown.count - 1 {
+                        Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 16)
+                    }
+                }
+                if menu.count > 5 {
+                    Rectangle().fill(Theme.line).frame(height: 1)
+                    Button { withAnimation(.snappy) { allDrinks.toggle() } } label: {
+                        Text(allDrinks ? "Ver menos" : "Ver las \(menu.count) bebidas")
+                            .font(AppFont.text(14, .semibold))
+                            .foregroundStyle(kind.color)
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .padding(.top, 4)
+    }
+
     private func load() async {
         let here = await location.currentIfAuthorized()
         do {
             async let c = app.api.cafe(cafeId, lat: here?.latitude, lng: here?.longitude)
             async let list = app.api.cafeCheckins(cafeId)
+            async let drinks = app.api.cafeDrinks(cafeId)
             cafe = try await c
             checkins = try await list.items
+            menu = (try? await drinks) ?? []
             error = nil
         } catch {
             self.error = error.localizedDescription

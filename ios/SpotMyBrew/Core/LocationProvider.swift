@@ -16,7 +16,29 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
     }
 
+    /// Permiso actual. En el modo de ejemplo se puede forzar con `-location denied|undetermined`.
+    var status: CLAuthorizationStatus {
+        #if DEBUG
+        if let forced = DebugLaunch.locationStatus { return forced }
+        #endif
+        return manager.authorizationStatus
+    }
+
+    var authorized: Bool { status == .authorizedWhenInUse || status == .authorizedAlways }
+
+    /// Pide permiso (si no se ha decidido) y espera la respuesta. Regresa si quedó autorizado.
+    func requestAuthorization() async -> Bool {
+        guard status == .notDetermined else { return authorized }
+        return (try? await current()) != nil
+    }
+
     func current() async throws -> CLLocationCoordinate2D {
+        #if DEBUG
+        if DebugLaunch.enabled {
+            guard authorized else { throw Denied() }
+            return CLLocationCoordinate2D(latitude: MockData.base.lat, longitude: MockData.base.lng)
+        }
+        #endif
         if let cached = manager.location, cached.timestamp.timeIntervalSinceNow > -60 {
             return cached.coordinate
         }
@@ -32,7 +54,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
 
     /// Ubicación sin pedir permiso: nil si el usuario no la ha autorizado o falla.
     func currentIfAuthorized() async -> CLLocationCoordinate2D? {
-        switch manager.authorizationStatus {
+        switch status {
         case .authorizedWhenInUse, .authorizedAlways: return try? await current()
         default: return nil
         }

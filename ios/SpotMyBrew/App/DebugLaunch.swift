@@ -1,4 +1,5 @@
 #if DEBUG
+import CoreLocation
 import Foundation
 
 /// Solo en Debug: con `-mock YES` el app responde con datos de ejemplo (sin backend) y
@@ -6,8 +7,10 @@ import Foundation
 ///
 ///     xcrun simctl launch booted com.spotmybrew.app -mock YES -screen cafe
 ///
-/// Pantallas: login, feed, explore, profile, where, rate, done, cafe.
-/// `-rating 4` preselecciona estrellas; `-kind beer` usa una cervecería en rate/cafe y filtra Explorar.
+/// Pantallas: login, feed, explore, profile, where, addplace, rate, done, cafe, search.
+/// `-rating 4` preselecciona estrellas; `-kind beer` usa una cervecería en rate/cafe y filtra Explorar;
+/// `-q ipa` llena la búsqueda; addplace con `-location denied|undetermined` finge el permiso y
+/// `-placeName "Lejos"` llena el nombre (con "Lejos" el alta responde el 422 del API).
 @MainActor
 enum DebugLaunch {
     static var enabled: Bool { UserDefaults.standard.bool(forKey: "mock") }
@@ -18,6 +21,16 @@ enum DebugLaunch {
     static var kind: PlaceKind? {
         guard enabled else { return nil }
         return UserDefaults.standard.string(forKey: "kind").flatMap(PlaceKind.init(rawValue:))
+    }
+
+    /// En el modo de ejemplo la ubicación es fija (centro de MockData) y el permiso se finge.
+    static var locationStatus: CLAuthorizationStatus? {
+        guard enabled else { return nil }
+        switch UserDefaults.standard.string(forKey: "location") {
+        case "denied": return .denied
+        case "undetermined": return .notDetermined
+        default: return .authorizedWhenInUse
+        }
     }
 
     static func configure(_ app: AppState) {
@@ -40,7 +53,13 @@ enum DebugLaunch {
         case "cafe":
             app.tab = .explorar
             app.explorarPath.append(Route.cafe(cafeId))
+        case "search":
+            app.tab = .explorar
+            app.explorarPath.append(Route.search)
         case "where": app.startRating()
+        case "addplace":
+            app.startRating()
+            app.calificarPath.append(Route.addPlace)
         case "rate":
             app.startRating(RateTarget(cafe: try! decoder.decode(Cafe.self, from: Data(MockData.cafe(cafeId).utf8))))
         case "done":
@@ -63,13 +82,29 @@ final class MockURLProtocol: URLProtocol {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
 
+    /// En un URLProtocol el body llega como stream.
+    static func body(of request: URLRequest) -> [String: Any] {
+        var data = request.httpBody ?? Data()
+        if data.isEmpty, let stream = request.httpBodyStream {
+            stream.open()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let n = stream.read(&buffer, maxLength: buffer.count)
+                if n <= 0 { break }
+                data.append(buffer, count: n)
+            }
+            stream.close()
+        }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+    }
+
     override func startLoading() {
         let url = request.url!
         let query = Dictionary(
             (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") },
             uniquingKeysWith: { a, _ in a }
         )
-        let (status, body) = MockData.response(method: request.httpMethod ?? "GET", path: url.path, query: query)
+        let (status, body) = MockData.response(method: request.httpMethod ?? "GET", path: url.path, query: query, body: Self.body(of: request))
         let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(body.utf8))
@@ -148,9 +183,37 @@ enum MockData {
         """
     }
 
+    static let coffeeMenu: [(String, Double?, Int)] = [
+        ("Latte", 4.6, 14), ("Americano", 4.4, 9), ("Honey Cinnamon Latte", 4.8, 5), ("Cappuccino", 4.5, 6),
+        ("Cold brew", 4.7, 4), ("Chai Latte", 4.0, 2), ("Mocha", nil, 0),
+    ]
+    static let beerMenu: [(String, Double?, Int)] = [
+        ("Lupulosa Hazy IPA", 4.8, 7), ("Pale Ale", 4.5, 5), ("Stout de Café", 4.6, 4), ("Lager", 4.2, 3),
+        ("Sour de Maracuyá", 4.3, 2), ("Porter", nil, 0),
+    ]
+
+    /// Menú de un lugar: el del tipo, con calificaciones un poco distintas en cada lugar.
+    static func menu(_ c: Spot) -> [(id: Int, name: String, avg: Double?, count: Int)] {
+        let base = c.kind == .beer ? beerMenu : coffeeMenu
+        let rotated = c.id % 2 == 0 ? base : Array(base.prefix(4))
+        return rotated.enumerated().map { i, d in
+            let avg = d.1.map { min(5, max(1, $0 - Double(c.id % 3) * 0.15)) }
+            return (c.id * 100 + i, d.0, avg, max(0, d.2 - c.id % 3))
+        }
+    }
+
+    static func drink(_ d: (id: Int, name: String, avg: Double?, count: Int), kind: PlaceKind) -> String {
+        "{\"id\":\(d.id),\"name\":\"\(d.name)\",\"category\":\"\(kind.rawValue)\",\"rating_avg\":\(d.avg.map { String(format: "%.2f", $0) } ?? "null"),\"checkins_count\":\(d.count)}"
+    }
+
+    static func matches(_ name: String, _ q: String) -> Bool {
+        let n = DrinkName.normalize(name)
+        return DrinkName.normalize(q).split(separator: " ").allSatisfy { n.contains($0) }
+    }
+
     static func list(_ items: [String]) -> String { "{\"items\":[\(items.joined(separator: ","))]}" }
 
-    static func response(method: String, path: String, query: [String: String]) -> (Int, String) {
+    static func response(method: String, path: String, query: [String: String], body: [String: Any] = [:]) -> (Int, String) {
         let p = Array(path.split(separator: "/").map(String.init).dropFirst()) // sin "v1"
         let kind = query["kind"].flatMap(PlaceKind.init(rawValue:))
         let ofKind = spots.filter { kind == nil || $0.kind == kind }
@@ -164,6 +227,24 @@ enum MockData {
         }
         if p == ["cafes", "top"] { return (200, list(spots.filter { $0.kind == (kind ?? .coffee) }.map { cafe($0.id) })) }
         if p == ["cafes", "map"] { return (200, list(ofKind.map { cafe($0.id) })) }
+        if p == ["drinks", "search"] {
+            let q = query["q"] ?? ""
+            guard !q.isEmpty else { return (200, list([])) }
+            let hits = ofKind.flatMap { c in menu(c).filter { matches($0.name, q) }.map { (c, $0) } }
+                .sorted { ($0.1.avg ?? 0, $1.0.m) > ($1.1.avg ?? 0, $0.0.m) }
+            return (200, list(hits.prefix(50).map { "{\"drink\":\(drink($0.1, kind: $0.0.kind)),\"cafe\":\(cafe($0.0.id).replacingOccurrences(of: "\"rank\":\($0.0.rank)", with: "\"rank\":null"))}" }))
+        }
+        if p == ["drinks", "suggest"] {
+            let q = query["q"] ?? ""
+            var counts: [String: Int] = [:]
+            for c in ofKind { for d in menu(c) where q.isEmpty || matches(d.name, q) { counts[d.name, default: 0] += 1 } }
+            let top = counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(q.isEmpty ? 8 : 10)
+            return (200, list(top.map { "{\"name\":\"\($0.key)\",\"places_count\":\($0.value)}" }))
+        }
+        if p.count == 3, p[0] == "cafes", p[2] == "drinks" {
+            let c = find(Int(p[1]) ?? 2)
+            return (200, list(menu(c).map { drink($0, kind: c.kind) }))
+        }
         if p.count == 3, p[0] == "cafes", p[2] == "checkins" { return (200, reviews(Int(p[1]) ?? 2)) }
         if p.count == 2, p[0] == "cafes" { return (200, cafe(Int(p[1]) ?? 2)) }
         if p.count == 3, p[0] == "users", p[2] == "checkins" { return (200, history) }
@@ -172,6 +253,21 @@ enum MockData {
             return (200, """
             {"id":1,"username":"\(name)","display_name":"\(name == "rafa" ? "Rafael" : name.capitalized)","avatar_url":null,
              "checkins_count":12,"cafes_count":9,"following_count":24,"followers_count":31,"following":\(name == "rafa" ? "null" : "false")}
+            """)
+        }
+        if method == "POST", p == ["cafes"] {
+            let cafe = body["cafe"] as? [String: Any] ?? [:]
+            let name = cafe["name"] as? String ?? "Lugar nuevo"
+            guard body["user_lat"] is Double else {
+                return (422, #"{"error":"Necesitamos tu ubicación para dar de alta un lugar"}"#)
+            }
+            if name.localizedCaseInsensitiveContains("lejos") {
+                return (422, #"{"error":"El lugar tiene que estar a menos de 300 m de ti. Ve al lugar para darlo de alta."}"#)
+            }
+            let lat = cafe["lat"] as? Double ?? base.lat, lng = cafe["lng"] as? Double ?? base.lng
+            return (201, """
+            {"id":99,"kind":"\(cafe["kind"] as? String ?? "coffee")","place_id":null,"name":"\(name)","address":null,"lat":\(lat),"lng":\(lng),
+             "city":"tijuana","rating_avg":null,"checkins_count":0,"score":null,"distance_m":null,"rank":null,"photo_url":null}
             """)
         }
         if method == "POST", p == ["checkins"] {

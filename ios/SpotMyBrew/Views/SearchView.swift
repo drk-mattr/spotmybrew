@@ -1,0 +1,223 @@
+import CoreLocation
+import SwiftUI
+
+/// "Buscar lugar o bebida": lugares calificados (filtrados aquí) y bebidas con /v1/drinks/search.
+struct SearchView: View {
+    @Environment(AppState.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var kind: PlaceKind?
+    @State private var drinks: [DrinkHit]?
+    @State private var allPlaces: [Cafe] = []
+    @State private var popular: [DrinkSuggestion] = []
+    @State private var here: CLLocationCoordinate2D?
+    @State private var location = LocationProvider()
+    @State private var error: String?
+    @FocusState private var focused: Bool
+
+    private var q: String { query.trimmingCharacters(in: .whitespaces) }
+    private var searching: Bool { q.count >= 2 }
+
+    /// Lugares cuyo nombre tiene todas las palabras de la búsqueda, sin importar acentos.
+    private var places: [Cafe] {
+        let words = DrinkName.normalize(q).split(separator: " ")
+        return allPlaces
+            .filter { kind == nil || $0.kind == kind }
+            .filter { cafe in
+                let name = DrinkName.normalize(cafe.name)
+                return words.allSatisfy { name.contains($0) }
+            }
+            .prefix(5).map { $0 }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 10) {
+                    CircleIconButton(icon: .back, label: "Regresar") { dismiss() }
+                    field
+                }
+                KindChips(selection: $kind)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, Theme.top(56))
+
+            VStack(alignment: .leading, spacing: 10) {
+                if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
+                if searching { results } else { idle }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+            .padding(.bottom, Theme.navClearance)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .screenBackground()
+        .onAppear {
+            if query.isEmpty { focused = true }
+            #if DEBUG
+            if query.isEmpty, let preset = UserDefaults.standard.string(forKey: "q"), DebugLaunch.enabled { query = preset; focused = false }
+            #endif
+        }
+        .task {
+            here = await location.currentIfAuthorized()
+            allPlaces = (try? await app.api.map()) ?? []
+        }
+        .task(id: kind) { popular = (try? await app.api.suggestDrinks("", kind: kind)) ?? [] }
+        .task(id: SearchKey(q: q, kind: kind, located: here != nil)) {
+            guard searching else { drinks = nil; return }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            do {
+                drinks = try await app.api.searchDrinks(q, kind: kind, lat: here?.latitude, lng: here?.longitude)
+                error = nil
+            } catch {
+                if !Task.isCancelled { self.error = error.localizedDescription }
+            }
+        }
+    }
+
+    private struct SearchKey: Hashable { let q: String; let kind: PlaceKind?; let located: Bool }
+
+    private var field: some View {
+        HStack(spacing: 10) {
+            Icon(name: .search, size: 20).foregroundStyle(Theme.muted)
+            TextField("", text: $query, prompt: Text("Buscar lugar o bebida").foregroundStyle(Theme.muted))
+                .font(AppFont.text(16))
+                .foregroundStyle(Theme.ink)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused($focused)
+                .accessibilityLabel("Buscar lugar o bebida")
+            if !query.isEmpty {
+                Button { query = ""; focused = true } label: {
+                    Icon(name: .close, size: 16, lineWidth: 2.4).foregroundStyle(Theme.muted).frame(width: 28, height: 28)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Borrar búsqueda")
+            }
+        }
+        .padding(.horizontal, 18)
+        .frame(minHeight: 52)
+        .background(Theme.card, in: Capsule())
+        .overlay(Capsule().stroke(focused ? Theme.accent : Theme.line, lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private var idle: some View {
+        Text("¿Dónde hay Honey Cinnamon Latte? ¿Quién tiene la mejor Hazy IPA? Busca una bebida y te decimos dónde la sirven y qué tan buena es.")
+            .font(AppFont.text(15)).lineSpacing(15 * 0.25).foregroundStyle(Theme.muted)
+        if !popular.isEmpty {
+            SectionLabel(text: "LO MÁS PEDIDO").padding(.top, 10)
+            FlowLayout(spacing: 8) {
+                ForEach(popular, id: \.name) { s in
+                    Button { query = s.name; focused = false } label: {
+                        Text(s.name)
+                            .font(AppFont.text(15, .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .padding(.horizontal, 16).frame(minHeight: 40)
+                            .background(Theme.card, in: Capsule())
+                            .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var results: some View {
+        let places = places
+        if !places.isEmpty {
+            SectionLabel(text: "LUGARES")
+            ForEach(places) { cafe in
+                NavigationLink(value: Route.cafe(cafe.id)) {
+                    CafeListRow(
+                        name: cafe.name,
+                        subtitle: Format.dot(Format.ratings(cafe.checkinsCount), distance(to: cafe)),
+                        rating: cafe.ratingAvg,
+                        kind: cafe.kind
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        if let drinks {
+            if !drinks.isEmpty {
+                SectionLabel(text: "BEBIDAS").padding(.top, places.isEmpty ? 0 : 12)
+                ForEach(drinks) { hit in
+                    NavigationLink(value: Route.cafe(hit.cafe.id)) { DrinkHitRow(hit: hit, distance: distance(to: hit.cafe)) }
+                        .buttonStyle(.plain)
+                }
+            } else if places.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Nada con “\(q)” todavía.").font(AppFont.text(16, .semibold)).foregroundStyle(Theme.ink)
+                    Text("Si la pruebas en algún lugar, califícala y escribe su nombre: así aparece aquí para todos.")
+                        .font(AppFont.text(14)).lineSpacing(14 * 0.25).foregroundStyle(Theme.muted)
+                }
+                .padding(.top, 8)
+            }
+        } else {
+            ProgressView().frame(maxWidth: .infinity).padding()
+        }
+    }
+
+    private func distance(to cafe: Cafe) -> String {
+        if let m = cafe.distanceM { return Format.distance(m) }
+        guard let here else { return "" }
+        return Format.distance(Int(Geo.distance(here, CLLocationCoordinate2D(latitude: cafe.lat, longitude: cafe.lng))))
+    }
+}
+
+/// Resultado de bebida: nombre, su calificación en ese lugar y el lugar.
+struct DrinkHitRow: View {
+    let hit: DrinkHit
+    let distance: String
+
+    var body: some View {
+        HStack(spacing: 14) {
+            KindIcon(kind: hit.cafe.kind, size: 24, lineWidth: 2)
+                .foregroundStyle(hit.cafe.kind.color)
+                .frame(width: 48, height: 48)
+                .background(Theme.photo, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(hit.drink.name).font(AppFont.text(16, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(Format.dot(hit.cafe.name, hit.cafe.kind.label, distance))
+                    .font(AppFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .trailing, spacing: 1) {
+                RatingNumber(value: hit.drink.ratingAvg, size: 20)
+                Text(hit.drink.checkinsCount == 1 ? "1 calif." : "\(hit.drink.checkinsCount) calif.")
+                    .font(AppFont.text(11)).foregroundStyle(Theme.muted)
+            }
+        }
+        .padding(.leading, 10).padding(.trailing, 16).padding(.vertical, 10)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Renglón del menú en la ficha del lugar.
+struct DrinkMenuRow: View {
+    let drink: Drink
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(drink.name).font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(drink.checkinsCount == 0 ? "Sin calificar" : Format.ratings(drink.checkinsCount))
+                    .font(AppFont.text(13)).foregroundStyle(Theme.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if drink.ratingAvg != nil {
+                HStack(spacing: 4) {
+                    StarShape().fill(Theme.star).frame(width: 14, height: 14)
+                    RatingNumber(value: drink.ratingAvg, size: 18)
+                }
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
+    }
+}

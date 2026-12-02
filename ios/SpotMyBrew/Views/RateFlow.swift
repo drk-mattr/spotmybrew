@@ -11,8 +11,6 @@ struct WhereView: View {
     @State private var results: [Place]?
     @State private var query = ""
     @State private var error: String?
-    @State private var adding = false
-    @State private var newName = ""
 
     private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
     private var places: [Place] { (searching ? results : nearby) ?? [] }
@@ -58,7 +56,7 @@ struct WhereView: View {
                     .buttonStyle(.plain)
                 }
 
-                Button { adding = true } label: {
+                NavigationLink(value: Route.addPlace) {
                     HStack(spacing: 8) {
                         Icon(name: .plus, size: 18, lineWidth: 2.2)
                         Text("¿No está? Agrégala").font(AppFont.text(15, .semibold))
@@ -88,13 +86,6 @@ struct WhereView: View {
                 self.error = error.localizedDescription
             }
         }
-        .alert("Agregar cafetería", isPresented: $adding) {
-            TextField("Nombre", text: $newName)
-            Button("Agregar y calificar") { Task { await addCafe() } }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("La guardamos en tu ubicación actual.")
-        }
     }
 
     private var searchField: some View {
@@ -122,17 +113,6 @@ struct WhereView: View {
         } catch {
             self.error = error.localizedDescription
             nearby = nearby ?? []
-        }
-    }
-
-    private func addCafe() async {
-        guard let c = coordinate, newName.trimmingCharacters(in: .whitespaces).count >= 2 else { return }
-        do {
-            let cafe = try await app.api.addCafe(name: newName, lat: c.latitude, lng: c.longitude)
-            newName = ""
-            app.calificarPath.append(Route.rate(RateTarget(cafe: cafe)))
-        } catch {
-            self.error = error.localizedDescription
         }
     }
 }
@@ -233,7 +213,7 @@ struct RateView: View {
     let target: RateTarget
 
     @State private var value: Double = 0
-    @State private var drink: String?
+    @State private var drink = ""
     @State private var writing = false
     @State private var note = ""
     @State private var photoItem: PhotosPickerItem?
@@ -241,8 +221,6 @@ struct RateView: View {
     @State private var busy = false
     @State private var error: String?
     @FocusState private var noteFocused: Bool
-
-    private var drinks: [String] { target.kind.drinks }
 
     var body: some View {
         ScrollView {
@@ -260,24 +238,7 @@ struct RateView: View {
 
                 ratingCard
 
-                VStack(alignment: .leading, spacing: 10) {
-                    (Text("¿Qué tomaste? ").font(AppFont.text(14, .semibold)) + Text("opcional").font(AppFont.text(14)).foregroundColor(Theme.muted))
-                    FlowLayout(spacing: 8) {
-                        ForEach(drinks, id: \.self) { option in
-                            let on = drink == option
-                            Button { drink = on ? nil : option } label: {
-                                Text(option)
-                                    .font(AppFont.text(15, .semibold))
-                                    .foregroundStyle(on ? Theme.onAccent : Theme.ink)
-                                    .padding(.horizontal, 16).frame(minHeight: 44)
-                                    .background(on ? Theme.accent : Theme.card, in: Capsule())
-                                    .overlay(Capsule().stroke(on ? Theme.accent : Theme.line, lineWidth: 1))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(on ? .isSelected : [])
-                        }
-                    }
-                }
+                DrinkPicker(kind: target.kind, cafeId: target.cafeId, text: $drink)
 
                 HStack(spacing: 10) {
                     PhotosPicker(selection: $photoItem, matching: .images) {
@@ -327,7 +288,7 @@ struct RateView: View {
             }
         }
         #if DEBUG
-        .onAppear { if value == 0, let preset = DebugLaunch.presetRating { value = preset; drink = "Latte" } }
+        .onAppear { if value == 0, let preset = DebugLaunch.presetRating { value = preset; drink = target.kind == .beer ? "IPA" : "Latte" } }
         #endif
     }
 
@@ -374,7 +335,8 @@ struct RateView: View {
         error = nil
         do {
             let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
-            let result = try await app.api.createCheckin(target: target, rating: value, drink: drink, note: trimmed.isEmpty ? nil : trimmed, photo: photo)
+            let typed = String(drink.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
+            let result = try await app.api.createCheckin(target: target, rating: value, drink: typed.isEmpty ? nil : typed, note: trimmed.isEmpty ? nil : trimmed, photo: photo)
             app.publishes += 1
             app.calificarPath.append(Route.done(DoneInfo(result: result)))
         } catch {
