@@ -22,6 +22,7 @@ struct ProfileView: View {
                 if let user {
                     header(user)
                     stats(user)
+                    PhotoGrid(title: isMe ? "TUS FOTOS" : "FOTOS", photos: PhotoItem.from(history, place: true))
                     SectionLabel(text: isMe ? "TU HISTORIAL" : "HISTORIAL")
                     VStack(spacing: 8) {
                         if history.isEmpty {

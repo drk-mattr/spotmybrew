@@ -94,6 +94,9 @@ struct CafeView: View {
                 }
                 .frame(height: 56)
 
+                PhotoGrid(title: "FOTOS", photos: PhotoItem.from(checkins, place: false))
+                    .padding(.top, 4)
+
                 if !menu.isEmpty { drinksSection(cafe.kind) }
 
                 SectionLabel(text: "LO QUE DICE LA GENTE").padding(.top, 4)

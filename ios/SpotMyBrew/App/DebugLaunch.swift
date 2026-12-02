@@ -1,6 +1,8 @@
 #if DEBUG
 import CoreLocation
 import Foundation
+import SwiftUI
+import UIKit
 
 /// Solo en Debug: con `-mock YES` el app responde con datos de ejemplo (sin backend) y
 /// `-screen <nombre>` abre directo una pantalla. Sirve para capturas y para revisar el diseño.
@@ -10,7 +12,9 @@ import Foundation
 /// Pantallas: login, feed, explore, profile, where, addplace, rate, done, cafe, search.
 /// `-rating 4` preselecciona estrellas; `-kind beer` usa una cervecería en rate/cafe y filtra Explorar;
 /// `-q ipa` llena la búsqueda; addplace con `-location denied|undetermined` finge el permiso y
-/// `-placeName "Lejos"` llena el nombre (con "Lejos" el alta responde el 422 del API).
+/// `-placeName "Lejos"` llena el nombre (con "Lejos" el alta responde el 422 del API);
+/// rate con `-photo YES` trae una foto elegida, `-autopublish YES` publica solo y `-uploadFail YES` hace fallar
+/// la subida; cafe/profile con `-viewer YES` abren el visor de fotos.
 @MainActor
 enum DebugLaunch {
     static var enabled: Bool { UserDefaults.standard.bool(forKey: "mock") }
@@ -78,7 +82,9 @@ enum DebugLaunch {
 
 /// Responde las rutas del API con los datos de MockData.
 final class MockURLProtocol: URLProtocol {
-    override class func canInit(with request: URLRequest) -> Bool { request.url?.path.hasPrefix("/v1/") == true }
+    override class func canInit(with request: URLRequest) -> Bool {
+        request.url?.host == MockPhotos.host || request.url?.path.hasPrefix("/v1/") == true
+    }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
 
@@ -100,6 +106,16 @@ final class MockURLProtocol: URLProtocol {
 
     override func startLoading() {
         let url = request.url!
+        if url.host == MockPhotos.host {
+            // Fotos generadas y el PUT de la subida directa.
+            let fail = request.httpMethod == "PUT" && UserDefaults.standard.bool(forKey: "uploadFail")
+            let data = request.httpMethod == "PUT" ? Data() : MockPhotos.jpeg(url.deletingPathExtension().lastPathComponent)
+            let response = HTTPURLResponse(url: url, statusCode: fail ? 500 : 200, httpVersion: nil, headerFields: ["Content-Type": "image/jpeg"])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .allowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+            return
+        }
         let query = Dictionary(
             (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") },
             uniquingKeysWith: { a, _ in a }
@@ -152,7 +168,7 @@ enum MockData {
         let date = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutesAgo * 60))
         return """
         {"id":\(id),"rating":\(rating),"drink":"\(drink)","drink_id":null,"note":\(note.map { "\"\($0)\"" } ?? "null"),
-         "photo_url":\(photo ? "\"https://example.invalid/foto.jpg\"" : "null"),"created_at":"\(date)",
+         "photo_url":\(photo ? "\"\(MockPhotos.url(id, beer: c.kind == .beer))\"" : "null"),"created_at":"\(date)",
          "user":{"id":\(id + 100),"username":"\(user)","display_name":null,"avatar_url":null},
          "cafe":{"id":\(c.id),"kind":"\(c.kind.rawValue)","name":"\(c.name)","rating_avg":\(c.avg)}}
         """
@@ -168,17 +184,34 @@ enum MockData {
 
     static func reviews(_ cafe: Int) -> String {
         let beer = find(cafe).kind == .beer
-        return """
-        {"items":[\(checkin(3, user: "ana", rating: 4.5, drink: beer ? "Stout" : "Latte", note: beer ? "Cremosa, con notas de chocolate." : "El arte latte bien bonito y la leche en su punto.", cafe: cafe, minutesAgo: 12, photo: false)),
-        \(checkin(4, user: "misa", rating: 4.0, drink: beer ? "IPA" : "Americano", note: beer ? "Buena terraza, se llena los viernes." : "Buen café, se llena a la hora de la comida.", cafe: cafe, minutesAgo: 300, photo: false))],"next_before":null}
-        """
+        let rows: [(String, Double, String, String?, Bool)] = beer ? [
+            ("ana", 4.5, "Stout", "Cremosa, con notas de chocolate.", true),
+            ("misa", 4.0, "IPA", "Buena terraza, se llena los viernes.", true),
+            ("beto", 5.0, "Lupulosa Hazy IPA", nil, true),
+            ("caro", 4.5, "Pale Ale", nil, false),
+            ("luis", 4.0, "Lager", nil, true),
+        ] : [
+            ("ana", 4.5, "Latte", "El arte latte bien bonito y la leche en su punto.", true),
+            ("misa", 4.0, "Americano", "Buen café, se llena a la hora de la comida.", true),
+            ("beto", 5.0, "Honey Cinnamon Latte", nil, true),
+            ("caro", 4.5, "Cappuccino", nil, true),
+            ("luis", 4.0, "Cold brew", nil, false),
+            ("pau", 4.5, "Latte", nil, true),
+            ("dani", 5.0, "Americano", nil, true),
+            ("rafa", 4.0, "Mocha", nil, true),
+            ("sofi", 4.5, "Chai Latte", nil, true),
+        ]
+        let items = rows.enumerated().map { i, r in
+            checkin(20 + i + (beer ? 10 : 0), user: r.0, rating: r.1, drink: r.2, note: r.3, cafe: cafe, minutesAgo: Double(12 + i * 140), photo: r.4)
+        }
+        return "{\"items\":[\(items.joined(separator: ","))],\"next_before\":null}"
     }
 
     static var history: String {
         """
-        {"items":[\(checkin(5, user: "rafa", rating: 4.0, drink: "Latte", note: nil, cafe: 2, minutesAgo: 1, photo: false)),
-        \(checkin(6, user: "rafa", rating: 4.5, drink: "Pale Ale", note: nil, cafe: 12, minutesAgo: 60 * 5, photo: false)),
-        \(checkin(7, user: "rafa", rating: 5.0, drink: "Cold brew", note: nil, cafe: 1, minutesAgo: 60 * 24, photo: false)),
+        {"items":[\(checkin(5, user: "rafa", rating: 4.0, drink: "Latte", note: nil, cafe: 2, minutesAgo: 1, photo: true)),
+        \(checkin(6, user: "rafa", rating: 4.5, drink: "Pale Ale", note: nil, cafe: 12, minutesAgo: 60 * 5, photo: true)),
+        \(checkin(7, user: "rafa", rating: 5.0, drink: "Cold brew", note: nil, cafe: 1, minutesAgo: 60 * 24, photo: true)),
         \(checkin(8, user: "rafa", rating: 4.5, drink: "Americano", note: nil, cafe: 3, minutesAgo: 60 * 24 * 3, photo: false))],"next_before":null}
         """
     }
@@ -270,10 +303,59 @@ enum MockData {
              "city":"tijuana","rating_avg":null,"checkins_count":0,"score":null,"distance_m":null,"rank":null,"photo_url":null}
             """)
         }
+        if method == "POST", p == ["uploads"] {
+            return (200, #"{"signed_id":"mock-signed-id","direct_upload":{"url":"https://\#(MockPhotos.host)/put/1","headers":{"Content-Type":"image/jpeg"}}}"#)
+        }
         if method == "POST", p == ["checkins"] {
             return (201, "{\"checkin\":\(checkin(9, user: "rafa", rating: 4, drink: "Latte", note: nil, cafe: 2, minutesAgo: 0, photo: false)),\"cafes_count\":12}")
         }
         return (200, "{}")
+    }
+}
+/// Fotos de ejemplo dibujadas aquí mismo (sin red): tazas y tarros sobre fondos cálidos.
+enum MockPhotos {
+    static let host = "mock.spotmybrew.test"
+
+    static func url(_ id: Int, beer: Bool) -> String { "https://\(host)/photos/\(id % 8)\(beer ? "b" : "c").jpg" }
+
+    static func jpeg(_ name: String) -> Data {
+        let index = Int(name.filter(\.isNumber)) ?? 0
+        return image(index, beer: name.hasSuffix("b"), size: CGSize(width: 800, height: 800)).jpegData(compressionQuality: 0.8) ?? Data()
+    }
+
+    static func image(_ index: Int, beer: Bool, size: CGSize) -> UIImage {
+        let palettes: [(UInt32, UInt32)] = [(0x6B3A1F, 0x2A1A10), (0xC27A3A, 0x4A2614), (0x3D5A4A, 0x1C241E), (0x8A4B2A, 0x24140C),
+                                            (0xB8862E, 0x3A2408), (0x5B3B5E, 0x1E1420), (0xD49A5A, 0x5A3418), (0x2F4A5C, 0x121C24)]
+        let (top, bottom) = palettes[abs(index) % palettes.count]
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let cg = ctx.cgContext
+            let colors = [UIColor(Color(hex: top)).cgColor, UIColor(Color(hex: bottom)).cgColor] as CFArray
+            let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1])!
+            cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width * 0.3, y: size.height), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            // Mesa
+            UIColor(Color(hex: 0x1A120C)).withAlphaComponent(0.55).setFill()
+            cg.fill(CGRect(x: 0, y: size.height * 0.68, width: size.width, height: size.height * 0.32))
+            let w = min(size.width, size.height)
+            let cx = size.width * (0.42 + CGFloat(index % 3) * 0.08), cy = size.height * 0.5
+            if beer {
+                let glass = CGRect(x: cx - w * 0.16, y: cy - w * 0.24, width: w * 0.32, height: w * 0.46)
+                UIColor(Color(hex: 0xF2A93B)).setFill()
+                UIBezierPath(roundedRect: glass, cornerRadius: w * 0.04).fill()
+                UIColor(Color(hex: 0xFFF3DC)).setFill()
+                UIBezierPath(roundedRect: CGRect(x: glass.minX - w * 0.01, y: glass.minY - w * 0.05, width: glass.width + w * 0.02, height: w * 0.1), cornerRadius: w * 0.05).fill()
+                UIColor.white.withAlphaComponent(0.25).setFill()
+                cg.fill(CGRect(x: glass.minX + w * 0.04, y: glass.minY + w * 0.08, width: w * 0.03, height: glass.height * 0.7))
+            } else {
+                UIColor(Color(hex: 0xEFE4D6)).setFill()
+                UIBezierPath(ovalIn: CGRect(x: cx - w * 0.3, y: cy - w * 0.22, width: w * 0.6, height: w * 0.44)).fill()
+                UIColor(Color(hex: 0x9A5A2B)).setFill()
+                UIBezierPath(ovalIn: CGRect(x: cx - w * 0.23, y: cy - w * 0.16, width: w * 0.46, height: w * 0.32)).fill()
+                UIColor(Color(hex: 0xF3E3CC)).setFill()
+                UIBezierPath(ovalIn: CGRect(x: cx - w * 0.08, y: cy - w * 0.07, width: w * 0.16, height: w * 0.13)).fill()
+            }
+        }
     }
 }
 #endif

@@ -131,17 +131,19 @@ final class APIClient {
         try await request(on ? "POST" : "DELETE", "/v1/users/\(username)/follow")
     }
 
-    func createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photo: Data?) async throws -> CheckinResult {
+    /// `photoId` es el signed_id de una foto ya subida con `upload(jpeg:progress:)`.
+    func createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photoId: String?) async throws -> CheckinResult {
         var body: [String: Any] = ["rating": rating]
         if let id = target.cafeId { body["cafe_id"] = id } else if let place = target.placeId { body["place_id"] = place }
         if let drink { body["drink"] = drink }
         if let note, !note.isEmpty { body["note"] = note }
-        if let photo { body["photo"] = try await upload(jpeg: photo) }
+        if let photoId { body["photo"] = photoId }
         return try await request("POST", "/v1/checkins", json: body)
     }
 
-    /// Sube la foto directo a R2 y regresa el signed_id.
-    func upload(jpeg: Data) async throws -> String {
+    /// Sube la foto directo a R2 (direct upload de Active Storage) y regresa el signed_id.
+    /// `progress` va de 0 a 1 mientras se manda el archivo.
+    func upload(jpeg: Data, progress: (@Sendable (Double) -> Void)? = nil) async throws -> String {
         struct Direct: Decodable { let url: URL; let headers: [String: String] }
         struct Response: Decodable { let signedId: String; let directUpload: Direct }
 
@@ -152,11 +154,22 @@ final class APIClient {
         var put = URLRequest(url: res.directUpload.url)
         put.httpMethod = "PUT"
         res.directUpload.headers.forEach { put.setValue($0.value, forHTTPHeaderField: $0.key) }
-        let (_, response) = try await session.upload(for: put, from: jpeg)
+        let (_, response) = try await session.upload(for: put, from: jpeg, delegate: UploadProgress(progress))
         guard (response as? HTTPURLResponse)?.statusCode ?? 500 < 300 else {
             throw APIError(status: 500, message: "No se pudo subir la foto")
         }
+        progress?(1)
         return res.signedId
+    }
+
+    private final class UploadProgress: NSObject, URLSessionTaskDelegate {
+        let onProgress: (@Sendable (Double) -> Void)?
+        init(_ onProgress: (@Sendable (Double) -> Void)?) { self.onProgress = onProgress }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+            guard totalBytesExpectedToSend > 0 else { return }
+            onProgress?(Double(totalBytesSent) / Double(totalBytesExpectedToSend))
+        }
     }
 
     // MARK: - Transporte

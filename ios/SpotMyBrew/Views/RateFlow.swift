@@ -216,8 +216,7 @@ struct RateView: View {
     @State private var drink = ""
     @State private var writing = false
     @State private var note = ""
-    @State private var photoItem: PhotosPickerItem?
-    @State private var photo: Data?
+    @State private var photo = PhotoDraft()
     @State private var busy = false
     @State private var error: String?
     @FocusState private var noteFocused: Bool
@@ -238,22 +237,17 @@ struct RateView: View {
 
                 ratingCard
 
+                PhotoPickerSection(draft: photo, busy: busy)
+
                 DrinkPicker(kind: target.kind, cafeId: target.cafeId, text: $drink)
 
-                HStack(spacing: 10) {
-                    PhotosPicker(selection: $photoItem, matching: .images) {
-                        extraLabel(.camera, "Foto", active: photo != nil)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityValue(photo != nil ? "Foto agregada" : "")
-                    Button {
-                        writing.toggle()
-                        noteFocused = writing
-                    } label: {
-                        extraLabel(.pencil, "Nota", active: writing || !note.isEmpty)
-                    }
-                    .buttonStyle(.plain)
+                Button {
+                    writing.toggle()
+                    noteFocused = writing
+                } label: {
+                    extraLabel(.pencil, note.isEmpty ? "Agregar nota" : "Nota agregada", active: writing || !note.isEmpty)
                 }
+                .buttonStyle(.plain)
 
                 if writing {
                     TextField("¿Qué te gustó?", text: $note, axis: .vertical)
@@ -273,22 +267,26 @@ struct RateView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            Button(busy ? "Publicando…" : "Publicar calificación") { Task { await publish() } }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(value == 0 || busy)
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .background(Theme.bg)
+            VStack(spacing: 10) {
+                if let message = photo.error, photo.image != nil, !busy {
+                    PhotoUploadError(message: message) { withPhoto in Task { await publish(withPhoto: withPhoto) } }
+                } else {
+                    Button(publishTitle) { Task { await publish(withPhoto: true) } }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(value == 0 || busy)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .background(Theme.bg)
         }
         .screenBackground()
-        .onChange(of: photoItem) { _, item in
-            Task {
-                guard let data = try? await item?.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
-                photo = image.resized(maxSide: 1600).jpegData(compressionQuality: 0.8)
-            }
-        }
         #if DEBUG
-        .onAppear { if value == 0, let preset = DebugLaunch.presetRating { value = preset; drink = target.kind == .beer ? "IPA" : "Latte" } }
+        .onAppear {
+            if value == 0, let preset = DebugLaunch.presetRating { value = preset; drink = target.kind == .beer ? "IPA" : "Latte" }
+            if photo.image == nil, UserDefaults.standard.bool(forKey: "photo") { photo.set(MockPhotos.image(target.kind == .beer ? 4 : 1, beer: target.kind == .beer, size: CGSize(width: 1600, height: 1200))) }
+            if DebugLaunch.enabled, UserDefaults.standard.bool(forKey: "autopublish"), !busy { Task { await publish(withPhoto: true) } }
+        }
         #endif
     }
 
@@ -330,13 +328,28 @@ struct RateView: View {
         .contentShape(Rectangle())
     }
 
-    private func publish() async {
+    private var publishTitle: String {
+        if let progress = photo.progress { return "Subiendo foto… \(Int(progress * 100))%" }
+        return busy ? "Publicando…" : "Publicar calificación"
+    }
+
+    /// Sube la foto (si hay y no se ha subido) y publica. Si la foto falla, se puede reintentar o publicar sin ella.
+    private func publish(withPhoto: Bool) async {
         busy = true
         error = nil
+        photo.error = nil
+        var photoId: String?
+        if withPhoto, photo.image != nil {
+            photoId = await photo.upload(with: app.api)
+            if photoId == nil {
+                busy = false
+                return
+            }
+        }
         do {
             let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
             let typed = String(drink.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
-            let result = try await app.api.createCheckin(target: target, rating: value, drink: typed.isEmpty ? nil : typed, note: trimmed.isEmpty ? nil : trimmed, photo: photo)
+            let result = try await app.api.createCheckin(target: target, rating: value, drink: typed.isEmpty ? nil : typed, note: trimmed.isEmpty ? nil : trimmed, photoId: photoId)
             app.publishes += 1
             app.calificarPath.append(Route.done(DoneInfo(result: result)))
         } catch {
@@ -473,14 +486,5 @@ struct FlowLayout: Layout {
             rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height)
         }
         return rows
-    }
-}
-
-extension UIImage {
-    func resized(maxSide: CGFloat) -> UIImage {
-        let scale = min(1, maxSide / max(size.width, size.height))
-        guard scale < 1 else { return self }
-        let target = CGSize(width: size.width * scale, height: size.height * scale)
-        return UIGraphicsImageRenderer(size: target).image { _ in draw(in: CGRect(origin: .zero, size: target)) }
     }
 }
