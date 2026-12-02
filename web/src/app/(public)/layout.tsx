@@ -1,4 +1,5 @@
 import { getToken } from "@/lib/api";
+import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import TabBar from "@/components/TabBar";
 
@@ -10,6 +11,7 @@ export default async function PublicLayout({ children }: { children: React.React
     <>
       <SiteHeader />
       {children}
+      <SiteFooter />
       {loggedIn && <TabBar />}
     </>
   );

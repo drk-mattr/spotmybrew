@@ -1,0 +1,123 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import LegalPage, { Section, legal } from "@/components/LegalPage";
+import { LEGAL } from "@/lib/copy";
+
+export const metadata: Metadata = {
+  title: "Términos de uso",
+  description: "Las reglas de SpotMyBrew: quién puede usarlo, qué se vale publicar y qué pasa si alguien rompe las reglas.",
+  alternates: { canonical: "/terminos" },
+};
+
+const TOC = [
+  { id: "aceptacion", label: "Aceptación" },
+  { id: "edad", label: "Solo mayores de 18" },
+  { id: "cuenta", label: "Tu cuenta" },
+  { id: "contenido", label: "Tu contenido" },
+  { id: "reglas", label: "Reglas de la comunidad" },
+  { id: "moderacion", label: "Reportes y moderación" },
+  { id: "alcohol", label: "Consumo responsable" },
+  { id: "servicio", label: "El servicio" },
+  { id: "terminar", label: "Cerrar tu cuenta" },
+  { id: "ley", label: "Ley aplicable y contacto" },
+];
+
+const mail = <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>;
+
+export default function TerminosPage() {
+  return (
+    <LegalPage
+      eyebrow="TÉRMINOS"
+      title="Términos de uso"
+      lead="Las reglas para usar SpotMyBrew en la app de iPhone, Android y en spotmybrew.com. Son cortas a propósito: léelas."
+      updated={LEGAL.updated}
+      toc={TOC}
+    >
+      <Section id="aceptacion" title="Aceptación">
+        <p>
+          Al crear una cuenta o usar SpotMyBrew aceptas estos términos y el <Link href="/privacidad">Aviso de privacidad</Link>. Si no estás de acuerdo, no uses el servicio.
+        </p>
+      </Section>
+
+      <Section id="edad" title="Solo mayores de 18 años">
+        <p>
+          SpotMyBrew trata sobre cafés y también sobre cervezas y otros lugares donde se sirve alcohol. Para usarlo debes tener <strong>18 años o más</strong>, la edad legal para consumir alcohol en México, o la que marque la ley de tu país si es mayor. Al crear tu cuenta confirmas que cumples con esa edad. Borraremos las cuentas de menores.
+        </p>
+      </Section>
+
+      <Section id="cuenta" title="Tu cuenta">
+        <ul>
+          <li>Entras con un código que te mandamos al correo. Cuida el acceso a tu correo: quien lo tenga puede entrar a tu cuenta.</li>
+          <li>Una cuenta por persona. No te hagas pasar por otra persona, marca o lugar, y no uses un @usuario ofensivo o engañoso.</li>
+          <li>Eres responsable de lo que se haga desde tu cuenta.</li>
+        </ul>
+      </Section>
+
+      <Section id="contenido" title="Tu contenido">
+        <p>
+          Lo que publicas (calificaciones, notas, fotos, lugares y bebidas) sigue siendo tuyo. Para poder mostrarlo nos das un permiso gratuito, mundial y no exclusivo para guardarlo, mostrarlo, adaptarlo (por ejemplo, reducir el tamaño de una foto) y usarlo para calcular rankings y promedios, mientras esté publicado. Los promedios de los lugares que se calcularon con tus calificaciones se recalculan sin ellas cuando las borras.
+        </p>
+        <p>Solo sube fotos y textos que sean tuyos o que tengas derecho a publicar, y que reflejen tu experiencia real.</p>
+      </Section>
+
+      <Section id="reglas" title="Reglas de la comunidad: cero tolerancia">
+        <div className={`${legal.callout} ${legal.hot}`}>
+          <p>
+            <strong>En SpotMyBrew no hay tolerancia para el contenido objetable ni para usuarios abusivos.</strong> Quitamos el contenido que rompa estas reglas y suspendemos o eliminamos, sin previo aviso, las cuentas de quien lo publique.
+          </p>
+        </div>
+        <p>No se vale publicar:</p>
+        <ul>
+          <li>Insultos, acoso, amenazas, intimidación o ataques contra cualquier persona o grupo.</li>
+          <li>Discurso de odio o discriminación por origen, raza, religión, género, orientación sexual, discapacidad o cualquier otra condición.</li>
+          <li>Contenido sexual o desnudos, violencia explícita, o cualquier contenido que involucre a menores de forma inapropiada.</li>
+          <li>Promoción de drogas, del consumo excesivo de alcohol, del consumo por menores o de manejar después de tomar.</li>
+          <li>Spam, publicidad, enlaces engañosos, calificaciones falsas o pagadas, o calificar un lugar al que no fuiste.</li>
+          <li>Datos personales de otras personas (teléfonos, direcciones, fotos de alguien sin su permiso).</li>
+          <li>Contenido ilegal o que infrinja derechos de autor, marcas o la privacidad de alguien.</li>
+          <li>Suplantar a otras personas, lugares o marcas.</li>
+        </ul>
+        <p>
+          Tampoco se vale intentar vulnerar el servicio, automatizar cuentas o descargar contenido de forma masiva, ni usar SpotMyBrew para fines ilegales.
+        </p>
+      </Section>
+
+      <Section id="moderacion" title="Reportes y moderación">
+        <p>
+          Cualquier persona con cuenta puede <strong>reportar</strong> un check-in o un usuario desde el menú “⋯”, y <strong>bloquear</strong> a un usuario desde su perfil. Al bloquear a alguien dejas de ver su contenido y sus avisos, y dejan de seguirse.
+        </p>
+        <p>
+          <strong>Revisamos todos los reportes en menos de 24 horas.</strong> Si el contenido rompe estas reglas, lo quitamos y tomamos acción contra la cuenta que lo publicó, incluida su eliminación. También puedes reportar algo escribiendo a {mail}.
+        </p>
+        <p>Podemos quitar contenido o limitar cuentas cuando sea necesario para proteger a la comunidad, aunque nadie lo haya reportado.</p>
+      </Section>
+
+      <Section id="alcohol" title="Consumo responsable">
+        <p>
+          Las calificaciones son opiniones de la comunidad, no recomendaciones nuestras. Si tomas alcohol, hazlo con moderación y nunca manejes después de tomar. SpotMyBrew no vende alcohol ni tiene relación con los lugares que aparecen, salvo que se diga lo contrario.
+        </p>
+      </Section>
+
+      <Section id="servicio" title="El servicio">
+        <ul>
+          <li>SpotMyBrew es gratuito y se ofrece “tal cual”. Hacemos lo posible para que funcione bien, pero puede tener fallas, cambiar o dejar de estar disponible.</li>
+          <li>La información de los lugares (horarios, direcciones, si siguen abiertos) puede no estar al día. Verifícala antes de ir.</li>
+          <li>En la medida que lo permita la ley, no somos responsables por daños indirectos derivados del uso del servicio ni por lo que publiquen otras personas.</li>
+          <li>Los nombres y marcas de los lugares pertenecen a sus dueños.</li>
+        </ul>
+      </Section>
+
+      <Section id="terminar" title="Cerrar tu cuenta">
+        <p>
+          Puedes borrar tu cuenta cuando quieras en <strong>Perfil → Editar → Eliminar mi cuenta</strong>. Se borran tus datos como explica el <Link href="/privacidad#derechos">Aviso de privacidad</Link>. Nosotros podemos suspender o borrar cuentas que rompan estos términos.
+        </p>
+      </Section>
+
+      <Section id="ley" title="Ley aplicable, cambios y contacto">
+        <p>
+          Estos términos se rigen por las leyes de México. Cualquier controversia se resolverá ante los tribunales competentes de Tijuana, Baja California, salvo que la ley te dé derecho a otro fuero. Si cambiamos estos términos publicaremos la nueva versión aquí; si el cambio es importante te avisaremos en la app. Dudas: {mail}.
+        </p>
+      </Section>
+    </LegalPage>
+  );
+}

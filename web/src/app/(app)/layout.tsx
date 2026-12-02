@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getToken } from "@/lib/api";
+import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import TabBar from "@/components/TabBar";
 
@@ -10,6 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <>
       <SiteHeader />
       {children}
+      <SiteFooter />
       <TabBar />
     </>
   );

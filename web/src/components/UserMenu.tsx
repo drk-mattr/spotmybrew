@@ -39,6 +39,7 @@ export default function UserMenu({ viewer }: { viewer: Viewer }) {
         <Link href="/perfil">Mi perfil</Link>
         <Link href="/inicio">Mi feed</Link>
         <Link href="/calificar">Calificar un lugar</Link>
+        <Link href="/soporte">Ayuda y soporte</Link>
         <button type="button" onClick={logout}>
           Cerrar sesión
         </button>
