@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Cafe
+import com.spotmybrew.app.data.Area
 import com.spotmybrew.app.data.Drink
 import com.spotmybrew.app.data.DrinkSuggestion
 import com.spotmybrew.app.data.Kind
@@ -729,7 +730,7 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
             Text("CALIFICACIÓN PUBLICADA", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.1.em, color = Brand.OnAccent)
             Text("¡Listo!", style = Brand.display(88, tracking = -0.05, lineHeight = 0.85, color = Brand.OnAccent))
             Text(
-                "Ya llevas ${Format.places(count)} en Tijuana.",
+                Area.doneLine(count),
                 fontSize = 20.sp, lineHeight = 1.35.em, fontWeight = FontWeight.SemiBold, color = Brand.OnAccent,
                 modifier = Modifier.widthIn(max = 200.dp),
             )

@@ -37,7 +37,13 @@ interface SpotMyBrewApi {
     @DELETE("v1/auth/session") suspend fun logout(): retrofit2.Response<Unit>
     @GET("v1/me") suspend fun me(): Me
     @PATCH("v1/me") suspend fun updateMe(@Body body: JsonObject): Me
-    @GET("v1/feed") suspend fun feed(@Query("scope") scope: String, @Query("before") before: Int?): Page<Checkin>
+    /** scope = friends | nearby (con lat/lng) | city (sin ubicación, como antes). */
+    @GET("v1/feed") suspend fun feed(
+        @Query("scope") scope: String,
+        @Query("before") before: Int?,
+        @Query("lat") lat: Double? = null,
+        @Query("lng") lng: Double? = null,
+    ): FeedPage
     @GET("v1/places/nearby") suspend fun nearby(@Query("lat") lat: Double, @Query("lng") lng: Double, @Query("kind") kind: String? = null): Items<Place>
     @GET("v1/places/search") suspend fun search(@Query("q") q: String, @Query("lat") lat: Double?, @Query("lng") lng: Double?, @Query("kind") kind: String? = null): Items<Place>
     @POST("v1/cafes") suspend fun addCafe(@Body body: JsonObject): Cafe
@@ -45,8 +51,13 @@ interface SpotMyBrewApi {
     @POST("v1/cafes/from_place") suspend fun cafeFromPlace(@Body body: JsonObject): Cafe
     @GET("v1/cafes/{id}") suspend fun cafe(@Path("id") id: Int, @Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): Cafe
     @GET("v1/cafes/{id}/checkins") suspend fun cafeCheckins(@Path("id") id: Int): Page<Checkin>
-    /** Ranking por tipo; sin `kind` el API regresa café. */
-    @GET("v1/cafes/top") suspend fun top(@Query("kind") kind: String, @Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): Items<Cafe>
+    /** Ranking por tipo dentro de `radius_km` de lat/lng (sin ubicación: Tijuana); sin `kind` el API regresa café. */
+    @GET("v1/cafes/top") suspend fun top(
+        @Query("kind") kind: String,
+        @Query("lat") lat: Double? = null,
+        @Query("lng") lng: Double? = null,
+        @Query("radius_km") radiusKm: Int? = null,
+    ): TopResponse
     /** Mapa con radio: todos los lugares a `radiusM` del centro, ordenados por distancia (máx. 500). */
     @GET("v1/cafes/map") suspend fun map(
         @Query("lat") lat: Double,

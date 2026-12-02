@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Cafe
+import com.spotmybrew.app.data.Area
 import com.spotmybrew.app.data.Checkin
 import com.spotmybrew.app.data.Drink
 import com.spotmybrew.app.data.LocationState
@@ -144,7 +145,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("#$rank EN TIJUANA", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Brand.OnAccent)
+                        Text(Area.rankBadge(rank, c.cityName), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Brand.OnAccent)
                     }
                 }
             }

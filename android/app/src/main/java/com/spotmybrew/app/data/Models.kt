@@ -64,12 +64,15 @@ data class Cafe(
     val ratingAvg: Double? = null,
     val checkinsCount: Int = 0,
     val distanceM: Int? = null,
-    /** Lugar en el ranking de Tijuana (null si todavía no entra). */
+    /** Lugar en el ranking de su zona (null si todavía no entra). */
     val rank: Int? = null,
     val photoUrl: String? = null,
     val score: Double? = null,
     /** Si está en mis favoritos (solo con sesión). */
     val favorited: Boolean? = null,
+    /** Ciudad para mostrar ("Phoenix") y país ("US"/"MX"). */
+    val cityName: String? = null,
+    val countryCode: String? = null,
 )
 
 /** Resultado de /v1/places. `id` es null si la cafetería todavía no está en nuestra base. */
@@ -126,6 +129,14 @@ data class MapResponse(val items: List<Cafe>, val center: MapCenter? = null, val
 
 @Serializable
 data class Page<T>(val items: List<T>, val nextBefore: Int? = null)
+
+/** Feed con el nombre de la zona (scope=nearby): "Phoenix". */
+@Serializable
+data class FeedPage(val items: List<Checkin>, val nextBefore: Int? = null, val areaName: String? = null)
+
+/** Ranking de la zona: lugares dentro de radius_km y el nombre de la zona más común. */
+@Serializable
+data class TopResponse(val items: List<Cafe>, val areaName: String? = null)
 
 @Serializable
 data class Items<T>(val items: List<T>)

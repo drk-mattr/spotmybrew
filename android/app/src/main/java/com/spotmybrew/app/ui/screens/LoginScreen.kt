@@ -118,7 +118,7 @@ fun LoginScreen(session: Session) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("THE BREW SOCIAL NETWORK", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.14.em, color = Brand.Accent)
                         Text("Tu próximo lugar favorito está a la vuelta.", style = Brand.display(52, tracking = -0.035))
-                        Text("Califica cada café y cada cerveza. Descubre lo mejor de Tijuana.", fontSize = 16.sp, lineHeight = 1.5.em, color = Brand.Muted)
+                        Text("Califica cada café y cada cerveza. Descubre lo mejor cerca de ti.", fontSize = 16.sp, lineHeight = 1.5.em, color = Brand.Muted)
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

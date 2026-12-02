@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Checkin
+import com.spotmybrew.app.data.Area
+import com.spotmybrew.app.data.LocationState
+import com.spotmybrew.app.data.rememberCurrentLocation
 import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.PrimaryButton
@@ -42,7 +45,7 @@ import com.spotmybrew.app.ui.components.CheckinMenu
 import com.spotmybrew.app.ui.components.LikeButton
 import com.spotmybrew.app.ui.components.PillToggle
 
-/** 2 · Inicio (feed Amigos / Tijuana). */
+/** 2 · Inicio (feed Amigos / Cerca). */
 @Composable
 fun FeedScreen(session: Session, nav: Nav) {
     var friends by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -50,11 +53,16 @@ fun FeedScreen(session: Session, nav: Nav) {
     var nextBefore by remember { mutableStateOf<Int?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // "Cerca" usa tu ubicación si ya diste permiso (aquí no lo pedimos); sin ella, la ciudad por defecto.
+    val location = rememberCurrentLocation(prompt = false)
+    val position = (location as? LocationState.Ready)?.position
 
     suspend fun load(more: Boolean = false) {
         val scopeFriends = friends ?: return
         if (more && nextBefore == null) return
-        runCatching { session.client.call { session.client.api.feed(if (scopeFriends) "friends" else "city", if (more) nextBefore else null) } }
+        val scope = Area.feedScope(scopeFriends, position)
+        val near = position.takeIf { scope == "nearby" }
+        runCatching { session.client.call { session.client.api.feed(scope, if (more) nextBefore else null, near?.lat, near?.lng) } }
             .onSuccess { page ->
                 if (!more) checkins.clear()
                 checkins.addAll(page.items)
@@ -67,11 +75,15 @@ fun FeedScreen(session: Session, nav: Nav) {
 
     LaunchedEffect(Unit) {
         if (friends == null) {
-            // Si todavía no sigues a nadie, el feed abre en Tijuana.
+            // Si todavía no sigues a nadie, el feed abre en Cerca.
             friends = runCatching { session.client.api.me().followingCount > 0 }.getOrDefault(false)
         }
     }
-    LaunchedEffect(friends) { load() }
+    LaunchedEffect(friends, position, location == LocationState.Loading) {
+        // Cerca espera a saber si hay ubicación para no cargar dos veces.
+        if (friends == false && location == LocationState.Loading) return@LaunchedEffect
+        load()
+    }
 
     ScreenList(spacing = 16.dp) {
         item {
@@ -95,12 +107,12 @@ fun FeedScreen(session: Session, nav: Nav) {
                     }
                     Text("¿Qué tomamos hoy?", style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
                 }
-                PillToggle(listOf("Amigos", "Tijuana"), if (friends == false) 1 else 0) { friends = it == 0 }
+                PillToggle(listOf("Amigos", "Cerca"), if (friends == false) 1 else 0) { friends = it == 0 }
             }
         }
         error?.let { item { ErrorText(it) } }
         if (loaded && checkins.isEmpty() && error == null) {
-            item { MutedText(if (friends == true) "Aún no hay check-ins de la gente que sigues." else "Nadie ha calificado todavía. ¡Sé el primero!") }
+            item { MutedText(if (friends == true) "Aún no hay check-ins de la gente que sigues." else "Nadie ha calificado cerca todavía. ¡Sé el primero!") }
             item { PrimaryButton("Calificar un lugar") { nav.tab("calificar") } }
         }
         items(checkins, key = { it.id }) { checkin ->

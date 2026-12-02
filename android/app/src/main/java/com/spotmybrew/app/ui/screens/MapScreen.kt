@@ -65,6 +65,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Cafe
+import com.spotmybrew.app.data.Area
 import com.spotmybrew.app.data.Kind
 import com.spotmybrew.app.data.LatLng
 import com.spotmybrew.app.data.LocationState
@@ -112,7 +113,7 @@ private const val ME = "smb-me"
 /** Pin de lugar sin calificaciones. */
 private val Unrated = Brand.Faint
 
-/** Mapa: lugares alrededor de ti (o de Tijuana) dentro de un radio, con lista por distancia. */
+/** Mapa: lugares alrededor de ti dentro de un radio, con lista por distancia (sin ubicación, centro de Tijuana). */
 @Composable
 fun MapScreen(session: Session, nav: Nav) {
     val location = rememberCurrentLocation()
@@ -221,6 +222,18 @@ fun MapScreen(session: Session, nav: Nav) {
                 MapArea.RADII_M.forEach { r ->
                     RadiusChip(MapArea.label(r), on = r == radius) { radius = r; selectedId = null }
                 }
+            }
+            if (location == LocationState.Denied) {
+                Text(
+                    Area.ASK_LOCATION,
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brand.Card.copy(alpha = 0.92f))
+                        .border(1.dp, Brand.Line, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
             }
             AnimatedVisibility(moved, enter = fadeIn(), exit = fadeOut()) {
                 Row(

@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.spotmybrew.app.data.Kind
+import com.spotmybrew.app.data.Area
 import com.spotmybrew.app.ui.color
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.KindBadge
@@ -70,44 +71,51 @@ private val KIND_FILTERS: List<Kind?> = listOf(null, Kind.Coffee, Kind.Beer)
 internal fun mergeTops(coffee: List<Cafe>, beer: List<Cafe>): List<Cafe> =
     (coffee + beer).sortedWith(compareByDescending<Cafe> { it.score ?: it.ratingAvg ?: 0.0 }.thenByDescending { it.checkinsCount })
 
-/** 7 · Explorar: "Lo mejor de TJ" */
+/** 7 · Explorar: "Lo mejor de {zona}" alrededor de ti (Tijuana si no hay ubicación). */
 @Composable
 fun ExploreScreen(session: Session, nav: Nav) {
     var showTop by rememberSaveable { mutableStateOf(true) }
     var kindIndex by rememberSaveable { mutableIntStateOf(0) }
     val kind = KIND_FILTERS[kindIndex]
-    // Para las distancias del ranking usamos la ubicación solo si ya hay permiso.
-    val location = rememberCurrentLocation(prompt = false)
+    // El ranking es de la zona donde estás: pedimos la ubicación; sin ella, Tijuana.
+    val location = rememberCurrentLocation()
     val position = (location as? LocationState.Ready)?.position
     var top by remember { mutableStateOf<List<Cafe>?>(null) }
+    var areaName by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    // Carga de inmediato; cuando llega la ubicación, recarga con distancias.
-    LaunchedEffect(position, kind) {
+    LaunchedEffect(position, kind, location == LocationState.Loading) {
+        if (location == LocationState.Loading) return@LaunchedEffect
+        val lat = position?.lat
+        val lng = position?.lng
+        val radius = position?.let { Area.TOP_RADIUS_KM }
         runCatching {
             session.client.call {
                 val api = session.client.api
                 if (kind != null) {
-                    api.top(kind.api, position?.lat, position?.lng).items
+                    api.top(kind.api, lat, lng, radius).let { it.items to it.areaName }
                 } else coroutineScope {
-                    val coffee = async { api.top(Kind.Coffee.api, position?.lat, position?.lng).items }
-                    val beer = async { api.top(Kind.Beer.api, position?.lat, position?.lng).items }
-                    mergeTops(coffee.await(), beer.await())
+                    val coffee = async { api.top(Kind.Coffee.api, lat, lng, radius) }
+                    val beer = async { api.top(Kind.Beer.api, lat, lng, radius) }
+                    val c = coffee.await()
+                    val b = beer.await()
+                    mergeTops(c.items, b.items) to Area.commonArea(c.areaName, b.areaName)
                 }
             }
-        }.onSuccess { top = it; error = null }.onFailure { error = it.message }
+        }.onSuccess { (items, area) -> top = items; areaName = area; error = null }.onFailure { error = it.message }
     }
 
     ScreenList(spacing = 10.dp) {
         item {
             Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { ScreenTitle("Lo mejor de TJ") }
+                    Box(Modifier.weight(1f)) { ScreenTitle(Area.bestTitle(areaName), size = 36) }
                     RoundIconButton(AppIcons.People, "Buscar personas") { nav.people() }
                     Spacer(Modifier.width(10.dp))
                     RoundIconButton(AppIcons.Search, "Buscar lugar o bebida") { nav.search() }
                 }
-                PillToggle(listOf("Top Tijuana", "Cerca de ti"), if (showTop) 0 else 1) { showTop = it == 0 }
+                if (location == LocationState.Denied) MutedText(Area.ASK_LOCATION)
+                PillToggle(listOf("Ranking", "Cerca de ti"), if (showTop) 0 else 1) { showTop = it == 0 }
                 KindChips(kind) { kindIndex = KIND_FILTERS.indexOf(it) }
             }
         }
