@@ -42,8 +42,8 @@ struct CafeView: View {
         PhotoBlock(url: cafe?.photoUrl ?? checkins.first(where: { $0.photoUrl != nil })?.photoUrl, kind: cafe?.kind, iconSize: 64)
             .frame(height: 300 - 47 + safeTop)
             .overlay(alignment: .topTrailing) {
-                if let rank = cafe?.rank {
-                    Text("#\(rank) EN TIJUANA")
+                if let label = cafe?.rankLabel {
+                    Text(label)
                         .font(AppFont.text(13, .heavy))
                         .foregroundStyle(Theme.onAccent)
                         .padding(.horizontal, 12).frame(height: 34)

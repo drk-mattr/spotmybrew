@@ -29,7 +29,7 @@ struct LoginView: View {
                             Text("THE BREW SOCIAL NETWORK").eyebrow(12, weight: .heavy, tracking: 0.12)
                                 .foregroundStyle(Theme.accent)
                             TightTitle(text: "Tu próximo lugar favorito está a la vuelta.", size: 52, lineHeight: 0.95, tracking: -0.035)
-                            Text("Califica cada café y cada cerveza. Descubre lo mejor de Tijuana.")
+                            Text("Califica cada café y cada cerveza. Descubre lo mejor cerca de ti.")
                                 .font(AppFont.text(16)).lineSpacing(16 * 0.3)
                                 .foregroundStyle(Theme.muted)
                         }

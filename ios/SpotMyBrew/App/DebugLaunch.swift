@@ -167,13 +167,28 @@ final class MockURLProtocol: URLProtocol {
 }
 
 enum MockData {
-    static let base = (lat: 32.5300, lng: -117.0200)
+    /// `-city phoenix`: la misma app con lugares de Phoenix (para probar que no hay nada fijo en Tijuana).
+    static var phoenix: Bool { UserDefaults.standard.string(forKey: "city") == "phoenix" }
+    static var base: (lat: Double, lng: Double) { phoenix ? (33.4484, -112.0740) : (32.5300, -117.0200) }
+    static var cityName: String { phoenix ? "Phoenix" : "Tijuana" }
+    static var cityJSON: String { phoenix ? #""city":"phoenix","city_name":"Phoenix","country_code":"US""# : #""city":"tijuana","city_name":"Tijuana","country_code":"MX""# }
+    static let phoenixNames: [Int: String] = [
+        1: "Cartel Coffee Lab", 2: "Press Coffee", 3: "Lux Central", 4: "Songbird Coffee",
+        11: "Wren House Brewing", 12: "Arizona Wilderness", 13: "Helton Brewing", 14: "OHSO Brewery",
+        21: "Futuro", 22: "Greenwood Brewing", 23: "Copper Star Coffee", 24: "Pedal Haus", 25: "Infusion Coffee",
+        26: "Four Peaks Brewing", 27: "Provision Coffee",
+    ]
 
     struct Spot {
         let id: Int, kind: PlaceKind, name: String, avg: Double, count: Int, m: Int, dLat: Double, dLng: Double, rank: Int
     }
 
-    static let spots: [Spot] = [
+    static var spots: [Spot] {
+        guard phoenix else { return tjSpots }
+        return tjSpots.map { Spot(id: $0.id, kind: $0.kind, name: phoenixNames[$0.id] ?? $0.name, avg: $0.avg, count: $0.count, m: $0.m, dLat: $0.dLat, dLng: $0.dLng, rank: $0.rank) }
+    }
+
+    static let tjSpots: [Spot] = [
         Spot(id: 1, kind: .coffee, name: "Café La Mesa", avg: 4.8, count: 21, m: 220, dLat: 0.0012, dLng: 0.0017, rank: 1),
         Spot(id: 2, kind: .coffee, name: "Tostador Norte", avg: 4.6, count: 39, m: 40, dLat: 0.0003, dLng: 0.0002, rank: 2),
         Spot(id: 3, kind: .coffee, name: "Barra 664", avg: 4.3, count: 9, m: 350, dLat: -0.0025, dLng: -0.0019, rank: 3),
@@ -185,7 +200,11 @@ enum MockData {
     ]
 
     /// Lugares sin calificaciones (solo salen en el mapa con radio), más lejos para probar 5 y 10 km.
-    static let unrated: [(id: Int, kind: PlaceKind, name: String, dLat: Double, dLng: Double)] = [
+    static var unrated: [(id: Int, kind: PlaceKind, name: String, dLat: Double, dLng: Double)] {
+        tjUnrated.map { ($0.id, $0.kind, phoenix ? phoenixNames[$0.id] ?? $0.name : $0.name, $0.dLat, $0.dLng) }
+    }
+
+    static let tjUnrated: [(id: Int, kind: PlaceKind, name: String, dLat: Double, dLng: Double)] = [
         (21, .coffee, "Café Revolución", 0.0068, -0.0024),
         (22, .beer, "Taproom Cacho", -0.0052, 0.0091),
         (23, .coffee, "Molino Coffee", 0.0145, 0.0122),
@@ -205,7 +224,7 @@ enum MockData {
             guard d <= radius else { return }
             rows.append((d, """
             {"id":\(id),"kind":"\(k.rawValue)","place_id":null,"name":"\(name)","address":"Zona Río","lat":\(la),"lng":\(ln),
-             "rating_avg":\(avg.map { "\($0)" } ?? "null"),"checkins_count":\(count),"rank":\(rank.map(String.init) ?? "null"),
+             \(cityJSON),"rating_avg":\(avg.map { "\($0)" } ?? "null"),"checkins_count":\(count),"rank":\(rank.map(String.init) ?? "null"),
              "photo_url":\(avg == nil ? "null" : "\"\(MockPhotos.url(id, beer: k == .beer))\""),"distance_m":\(d),"favorited":\(favCafes.contains(id))}
             """))
         }
@@ -289,8 +308,8 @@ enum MockData {
     static func cafe(_ id: Int) -> String {
         let c = find(id)
         return """
-        {"id":\(c.id),"kind":"\(c.kind.rawValue)","place_id":null,"name":"\(c.name)","address":"Blvd. Agua Caliente 123","lat":\(base.lat + c.dLat),"lng":\(base.lng + c.dLng),
-         "city":"tijuana","rating_avg":\(c.avg),"checkins_count":\(c.count),"score":\(c.avg - 0.2),"distance_m":\(c.m),"rank":\(c.rank),"photo_url":null,"favorited":\(favCafes.contains(c.id))}
+        {"id":\(c.id),"kind":"\(c.kind.rawValue)","place_id":null,"name":"\(c.name)","address":"\(phoenix ? "1 N Central Ave" : "Blvd. Agua Caliente 123")","lat":\(base.lat + c.dLat),"lng":\(base.lng + c.dLng),
+         \(cityJSON),"rating_avg":\(c.avg),"checkins_count":\(c.count),"score":\(c.avg - 0.2),"distance_m":\(c.m),"rank":\(c.rank),"photo_url":null,"favorited":\(favCafes.contains(c.id))}
         """
     }
 
@@ -413,7 +432,10 @@ enum MockData {
             if UserDefaults.standard.bool(forKey: "keepUnread") { return (200, "{\"unread_count\":3}") }
             return (200, "{\"unread_count\":\(unread)}")
         }
-        if p == ["feed"] { return (200, feed) }
+        if p == ["feed"] {
+            let area = query["scope"] == "nearby" ? ",\"area_name\":\"\(cityName)\"" : ""
+            return (200, feed.replacingOccurrences(of: "\"next_before\":null}", with: "\"next_before\":null\(area)}"))
+        }
         if p == ["places", "search"] {
             let q = DrinkName.normalize(query["q"] ?? "")
             let words = q.split(separator: " ")
@@ -447,7 +469,12 @@ enum MockData {
             let near = ofKind.sorted { $0.m < $1.m }.prefix(6).map { place($0) }
             return (200, list(near + (kind == .beer ? [] : [place(spots[3], new: true)])))
         }
-        if p == ["cafes", "top"] { return (200, list(spots.filter { $0.kind == (kind ?? .coffee) }.map { cafe($0.id) })) }
+        if p == ["cafes", "top"] {
+            // Sin lat/lng el API da Tijuana; con ubicación, la zona del usuario.
+            let area = query["lat"] == nil ? "Tijuana" : cityName
+            let items = spots.filter { $0.kind == (kind ?? .coffee) }.map { cafe($0.id) }
+            return (200, "{\"items\":[\(items.joined(separator: ","))],\"area_name\":\"\(area)\"}")
+        }
         if p == ["cafes", "map"] {
             if let lat = query["lat"].flatMap(Double.init), let lng = query["lng"].flatMap(Double.init) {
                 return (200, mapAround(lat: lat, lng: lng, radius: Int(query["radius_m"] ?? "") ?? 2000, kind: kind))

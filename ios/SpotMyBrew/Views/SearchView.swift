@@ -64,7 +64,12 @@ struct SearchView: View {
         }
         .task {
             here = await location.currentIfAuthorized()
-            allPlaces = (try? await app.api.map()) ?? []
+            // Lugares para filtrar al escribir: los de 20 km a la redonda (sin ubicación, los de siempre).
+            if let here {
+                allPlaces = (try? await app.api.map(lat: here.latitude, lng: here.longitude, radius: 20_000, kind: nil).items) ?? []
+            } else {
+                allPlaces = (try? await app.api.map()) ?? []
+            }
         }
         .task(id: kind) { popular = (try? await app.api.suggestDrinks("", kind: kind)) ?? [] }
         .task(id: SearchKey(q: q, kind: kind, located: here != nil)) {

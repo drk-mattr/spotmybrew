@@ -10,6 +10,9 @@ struct ExploreView: View {
     @State private var location = LocationProvider()
     @State private var loading = false
     @State private var error: String?
+    /// "Phoenix", del ranking; nil mientras no se sabe.
+    @State private var areaName: String?
+    @State private var located = true
 
     /// Con "Todo" el ranking se ve en dos secciones, una por tipo: cada tipo tiene su #1.
     private var kinds: [PlaceKind] { kind.map { [$0] } ?? PlaceKind.allCases }
@@ -17,7 +20,8 @@ struct ExploreView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Lo mejor de TJ").display(40, tracking: -0.035, lineHeight: 1)
+                Text(Area.bestTitle(areaName)).display(40, tracking: -0.035, lineHeight: 1)
+                    .lineLimit(2).minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 10) {
                     SearchButton()
@@ -32,7 +36,8 @@ struct ExploreView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Buscar personas")
                 }
-                PillToggle(options: [(true, "Top Tijuana"), (false, "Cerca de ti")], selection: $showTop)
+                PillToggle(options: [(true, Area.clean(areaName).map { "Top \($0)" } ?? "Ranking"), (false, "Cerca de ti")], selection: $showTop)
+                if !located { LocationHint() }
                 KindChips(selection: $kind)
             }
             .padding(.horizontal, 20)
@@ -139,11 +144,15 @@ struct ExploreView: View {
         do {
             if showTop {
                 let here = await location.currentIfAuthorized()
-                try await withThrowingTaskGroup(of: (PlaceKind, [Cafe]).self) { group in
+                located = here != nil
+                try await withThrowingTaskGroup(of: (PlaceKind, Ranking).self) { group in
                     for k in kinds {
                         group.addTask { [api = app.api] in (k, try await api.top(kind: k, lat: here?.latitude, lng: here?.longitude)) }
                     }
-                    for try await (k, list) in group { top[k] = list }
+                    for try await (k, ranking) in group {
+                        top[k] = ranking.items
+                        if let name = Area.clean(ranking.areaName) { areaName = name }
+                    }
                 }
             } else {
                 nearby = nil
@@ -208,5 +217,26 @@ struct SearchButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Buscar lugar o bebida")
+    }
+}
+
+/// Sin ubicación: "Activa tu ubicación para ver lo que hay cerca de ti" (y mostramos Tijuana).
+struct LocationHint: View {
+    var body: some View {
+        Button {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        } label: {
+            HStack(spacing: 10) {
+                Icon(name: .pin, size: 18).foregroundStyle(Theme.accent)
+                Text("Activa tu ubicación para ver lo que hay cerca de ti")
+                    .font(AppFont.text(13, .semibold)).foregroundStyle(Theme.body)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.faint)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Abre Ajustes")
     }
 }

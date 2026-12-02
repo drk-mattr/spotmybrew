@@ -7,12 +7,13 @@ struct FeedView: View {
     @State private var items: [Checkin] = []
     @State private var nextBefore: Int?
     @State private var error: String?
+    @State private var location = LocationProvider()
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header
-                PillToggle(options: [(true, "Amigos"), (false, "Tijuana")], selection: Binding(get: { friends ?? false }, set: { friends = $0 }))
+                PillToggle(options: [(true, "Amigos"), (false, "Cerca")], selection: Binding(get: { friends ?? false }, set: { friends = $0 }))
             }
             .padding(.horizontal, 20)
             .padding(.top, Theme.top(60))
@@ -22,7 +23,7 @@ struct FeedView: View {
 
                 if items.isEmpty && error == nil && friends != nil {
                     VStack(spacing: 16) {
-                        Text(friends == true ? "Aún no hay check-ins de la gente que sigues." : "Nadie ha calificado todavía. ¡Sé el primero!")
+                        Text(friends == true ? "Aún no hay check-ins de la gente que sigues." : "Nadie ha calificado cerca de ti todavía. ¡Sé el primero!")
                             .font(AppFont.text(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                         Button("Calificar un lugar") { app.startRating() }
                             .buttonStyle(PrimaryButtonStyle())
@@ -43,7 +44,7 @@ struct FeedView: View {
         .refreshable { await load() }
         .task {
             if friends == nil {
-                // Si todavía no sigues a nadie, el feed abre en Tijuana.
+                // Si todavía no sigues a nadie, el feed abre en Cerca.
                 let me = try? await app.api.me()
                 friends = (me?.followingCount ?? 0) > 0
             }
@@ -82,7 +83,9 @@ struct FeedView: View {
         guard let friends else { return }
         if more && nextBefore == nil { return }
         do {
-            let page = try await app.api.feed(friends: friends, before: more ? nextBefore : nil)
+            // Cerca: con ubicación, lo de 50 km a la redonda; sin ella, el feed de siempre.
+            let here = friends ? nil : await location.currentIfAuthorized()
+            let page = try await app.api.feed(friends: friends, near: here.map { ($0.latitude, $0.longitude) }, before: more ? nextBefore : nil)
             items = more ? items + page.items : page.items
             nextBefore = page.nextBefore
             error = nil

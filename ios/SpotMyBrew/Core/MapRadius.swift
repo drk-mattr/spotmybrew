@@ -6,7 +6,7 @@ enum MapRadius: Int, CaseIterable, Identifiable, Hashable {
     case m500 = 500, km1 = 1000, km2 = 2000, km5 = 5000, km10 = 10000
 
     static let `default`: MapRadius = .km2
-    /// Sin permiso de ubicación el mapa abre en el centro de Tijuana.
+    /// Sin permiso de ubicación el mapa (y lo demás) usa el centro de Tijuana por defecto.
     static let tijuana = CLLocationCoordinate2D(latitude: 32.5149, longitude: -117.0382)
 
     var id: Int { rawValue }

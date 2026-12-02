@@ -93,11 +93,44 @@ struct Cafe: Codable, Identifiable, Hashable {
     let ratingAvg: Double?
     let checkinsCount: Int
     let distanceM: Int?
-    /// Lugar en el ranking de Tijuana (opcional: el API lo manda cuando lo conoce).
+    /// Lugar en el ranking de su zona (opcional: el API lo manda cuando lo conoce).
     let rank: Int?
     let photoUrl: URL?
     /// Con sesión: si lo tengo en favoritos.
     var favorited: Bool? = nil
+    /// Ciudad para mostrar ("Phoenix") y país ("US"); nil en respuestas viejas.
+    var cityName: String? = nil
+    var countryCode: String? = nil
+
+    /// "#2 EN PHOENIX" (sin ciudad conocida: "#2 EN LA ZONA").
+    var rankLabel: String? {
+        rank.map { "#\($0) EN \(Area.upper(cityName))" }
+    }
+}
+
+/// Nombre de la zona ("Phoenix") que manda el API en el ranking y el feed cercano; nil = no se sabe.
+enum Area {
+    /// "Lo mejor de Phoenix" / "Lo mejor cerca de ti".
+    static func bestTitle(_ area: String?) -> String {
+        guard let area = clean(area) else { return "Lo mejor cerca de ti" }
+        return "Lo mejor de \(area)"
+    }
+
+    /// "LO MEJOR DE PHOENIX" / "LO MEJOR CERCA DE TI".
+    static func bestEyebrow(_ area: String?) -> String { bestTitle(area).uppercased() }
+
+    static func upper(_ city: String?) -> String { clean(city)?.uppercased() ?? "LA ZONA" }
+
+    static func clean(_ area: String?) -> String? {
+        guard let t = area?.trimmingCharacters(in: .whitespaces), !t.isEmpty, t.lowercased() != "otra" else { return nil }
+        return t
+    }
+}
+
+/// GET /v1/cafes/top: el ranking y el nombre de la zona.
+struct Ranking: Decodable {
+    let items: [Cafe]
+    var areaName: String? = nil
 }
 
 /// Resultado de /v1/places. `id` es nil si el lugar todavía no está en nuestra base.
@@ -167,6 +200,8 @@ struct MapResult: Codable {
 struct Page<T: Codable>: Codable {
     let items: [T]
     let nextBefore: Int?
+    /// En el feed cercano: el nombre de la zona ("Phoenix").
+    var areaName: String? = nil
 }
 
 struct Items<T: Codable>: Codable {

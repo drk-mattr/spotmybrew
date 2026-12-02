@@ -393,7 +393,7 @@ struct DoneView: View {
             Text("CALIFICACIÓN PUBLICADA").eyebrow(13, weight: .heavy, tracking: 0.1)
             Text("¡Listo!").display(88, tracking: -0.05, lineHeight: 0.85)
                 .accessibilityAddTraits(.isHeader)
-            Text("Ya llevas \(Format.places(info.count)) en Tijuana.")
+            Text("Ya llevas \(Format.places(info.count)).")
                 .font(AppFont.text(20, .semibold)).lineSpacing(20 * 0.15)
                 .frame(maxWidth: 200, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)

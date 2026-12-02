@@ -48,6 +48,7 @@ Pantallas: `login`, `feed`, `map`, `explore`, `profile`, `where`, `addplace`, `r
 | `-placeName "Lejos"` | Llena el nombre en `addplace`; con "Lejos" el alta responde el 422 del API |
 | `-viewer YES` | Abre el visor de fotos en `cafe` o `profile` |
 | `-mapCard YES` / `-mapList YES` / `-mapMoved YES` / `-mapFavorites YES` | Mapa con la tarjeta de un lugar, la lista abierta, "Buscar en esta zona" o el filtro Mis favoritos |
+| `-city phoenix` | Los mismos datos en Phoenix (ubicación, nombres, `city_name` y `area_name`) para probar que nada está fijo en Tijuana |
 | `-emptyNotifications YES` | Avisos vacíos |
 | `-q calendula -autoAdd YES` | En `search` o `where`, muestra EN GOOGLE MAPS y agrega el primero |
 | `-scrollBottom YES` / `-scrollFavorites YES` / `-favDrinks YES` | Baja hasta las reseñas o el historial, o hasta FAVORITOS (en Bebidas) |

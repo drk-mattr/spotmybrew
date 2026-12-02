@@ -106,7 +106,7 @@ struct AvatarView: View {
 
 // MARK: - Controles
 
-/// Toggle en píldora (Amigos/Tijuana, Top Tijuana/Cerca de ti).
+/// Toggle en píldora (Amigos/Cerca, Top/Cerca de ti).
 struct PillToggle<Value: Hashable>: View {
     let options: [(Value, String)]
     @Binding var selection: Value

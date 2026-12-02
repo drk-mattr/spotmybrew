@@ -136,7 +136,7 @@ struct MapScreen: View {
         HStack(alignment: .top, spacing: 12) {
             Icon(name: .pin, size: 20).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 8) {
-                Text("Te mostramos el centro de Tijuana. Activa tu ubicación para ver lo que tienes cerca.")
+                Text("Activa tu ubicación para ver lo que hay cerca de ti.")
                     .font(AppFont.text(13)).foregroundStyle(Theme.body)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Activar ubicación") { Task { await enableLocation() } }

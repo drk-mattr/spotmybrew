@@ -98,8 +98,24 @@ final class APIClient {
         try await request("PATCH", "/v1/me", json: ["username": username])
     }
 
-    func feed(friends: Bool, before: Int? = nil) async throws -> Page<Checkin> {
-        try await request("GET", "/v1/feed", query: ["scope": friends ? "friends" : "city", "before": before.map(String.init)])
+    /// Amigos, o "Cerca": con ubicación `scope=nearby` (50 km); sin ella, `scope=city` (como antes).
+    func feed(friends: Bool, near: (lat: Double, lng: Double)? = nil, before: Int? = nil) async throws -> Page<Checkin> {
+        try await request(Self.feedCall(friends: friends, near: near, before: before))
+    }
+
+    static func feedCall(friends: Bool, near: (lat: Double, lng: Double)?, before: Int?) -> Call {
+        var query: [String: String?] = ["before": before.map(String.init)]
+        if friends {
+            query["scope"] = "friends"
+        } else if let near {
+            query["scope"] = "nearby"
+            query["lat"] = String(format: "%.6f", near.lat)
+            query["lng"] = String(format: "%.6f", near.lng)
+            query["radius_km"] = "50"
+        } else {
+            query["scope"] = "city"
+        }
+        return Call(method: "GET", path: "/v1/feed", query: query)
     }
 
     func nearby(lat: Double, lng: Double, kind: PlaceKind? = nil) async throws -> [Place] {
@@ -143,10 +159,17 @@ final class APIClient {
 
     func cafeCheckins(_ id: Int) async throws -> Page<Checkin> { try await request("GET", "/v1/cafes/\(id)/checkins") }
 
-    /// Ranking por tipo (sin `kind` el API regresa café).
-    func top(kind: PlaceKind, lat: Double? = nil, lng: Double? = nil) async throws -> [Cafe] {
-        let res: Items<Cafe> = try await request("GET", "/v1/cafes/top", query: ["kind": kind.rawValue, "lat": lat.map { "\($0)" }, "lng": lng.map { "\($0)" }])
-        return res.items
+    /// Ranking por tipo dentro de `radiusKm` de ti (sin ubicación, el de Tijuana). Trae `area_name`.
+    func top(kind: PlaceKind, lat: Double? = nil, lng: Double? = nil, radiusKm: Int = 25) async throws -> Ranking {
+        try await request(Self.topCall(kind: kind, lat: lat, lng: lng, radiusKm: radiusKm))
+    }
+
+    static func topCall(kind: PlaceKind, lat: Double?, lng: Double?, radiusKm: Int = 25) -> Call {
+        let located = lat != nil && lng != nil
+        return Call(method: "GET", path: "/v1/cafes/top", query: [
+            "kind": kind.rawValue, "lat": lat.map { "\($0)" }, "lng": lng.map { "\($0)" },
+            "radius_km": located ? String(min(100, max(1, radiusKm))) : nil,
+        ])
     }
 
     /// Lugares calificados de la ciudad (los dos tipos sin `kind`), en orden de score. Público.
