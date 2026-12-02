@@ -14,16 +14,15 @@ export const metadata: Metadata = {
   title: { default: `${BRAND} · ${TAGLINE}`, template: `%s · ${BRAND}` },
   description: HOME.metaDescription,
   applicationName: BRAND,
-  icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
   openGraph: {
     type: "website",
     siteName: BRAND,
     locale: "es_MX",
     title: `${BRAND} · ${TAGLINE}`,
     description: HOME.metaDescription,
-    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: BRAND }],
   },
-  twitter: { card: "summary", title: `${BRAND} · ${TAGLINE}`, description: HOME.metaDescription, images: ["/icon-512.png"] },
+  // Íconos e imagen para compartir: archivos favicon.ico, icon.png, apple-icon.png y opengraph-image.png en app/.
+  twitter: { card: "summary_large_image", title: `${BRAND} · ${TAGLINE}`, description: HOME.metaDescription },
 };
 
 export const viewport: Viewport = {
