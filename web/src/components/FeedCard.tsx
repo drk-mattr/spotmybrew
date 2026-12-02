@@ -4,6 +4,7 @@ import { rating, timeAgo } from "@/lib/format";
 import Avatar from "./Avatar";
 import { ColdBrew, Cup } from "./Icons";
 import KindIcon from "./KindIcon";
+import ZoomPhoto from "./ZoomPhoto";
 
 function Who({ checkin }: { checkin: Checkin }) {
   const { user, cafe } = checkin;
@@ -49,8 +50,14 @@ export default function FeedCard({ checkin }: { checkin: Checkin }) {
   return (
     <article className="post">
       <div className="post-photo">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={checkin.photo_url} alt={`Foto en ${checkin.cafe.name}`} loading="lazy" />
+        <ZoomPhoto
+          photo={{
+            src: checkin.photo_url,
+            alt: `Foto en ${checkin.cafe.name}`,
+            caption: `${checkin.user.username ? `@${checkin.user.username} en ` : ""}${checkin.cafe.name} · ★ ${rating(checkin.rating)}`,
+            href: `/cafeterias/${checkin.cafe.id}`,
+          }}
+        />
         <span className="post-badge">★ {rating(checkin.rating)}</span>
         {checkin.drink && <span className="post-drink">{checkin.drink}</span>}
       </div>

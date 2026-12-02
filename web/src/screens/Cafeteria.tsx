@@ -4,6 +4,7 @@ import { KIND, kindOf } from "@/lib/kinds";
 import { loginHref, rateHref } from "@/lib/links";
 import KindIcon from "@/components/KindIcon";
 import MiniMap from "@/components/MiniMap";
+import PhotoGrid from "@/components/PhotoGrid";
 import { calificaciones, rating } from "@/lib/format";
 import Avatar from "@/components/Avatar";
 import Distance from "@/components/Distance";
@@ -75,6 +76,18 @@ export default function Cafeteria({ cafe, checkins, loggedIn = true }: { cafe: C
         </section>
 
         <section className="cafe-reviews">
+        <PhotoGrid
+          title="FOTOS"
+          max={5}
+          photos={checkins.items
+            .filter((c) => c.photo_url)
+            .map((c) => ({
+              src: c.photo_url!,
+              alt: `Foto de ${c.user.username ? `@${c.user.username}` : "alguien"} en ${cafe.name}`,
+              caption: [c.user.username && `@${c.user.username}`, `★ ${rating(c.rating)}`, c.drink].filter(Boolean).join(" · "),
+              href: c.user.username ? `/u/${c.user.username}` : undefined,
+            }))}
+        />
         <span className="eyebrow" style={{ marginTop: 4 }}>
           LO QUE DICE LA GENTE
         </span>

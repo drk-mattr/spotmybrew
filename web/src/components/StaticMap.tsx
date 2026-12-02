@@ -29,6 +29,8 @@ export default function StaticMap({ points, zoom = 14.5, href }: { points: MapPo
           interactive: false,
           attributionControl: { compact: true },
         });
+        // La atribución compacta arranca abierta; en un mapa sin interacción la dejamos como botón (i).
+        map.once("load", () => box.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
         if (points.length > 1) map.fitBounds(core(points), { padding: 48, maxZoom: 14.5, duration: 0 });
         const pins = new Map<number, { el: HTMLElement }>();
         [...points].reverse().forEach((p, i) => {

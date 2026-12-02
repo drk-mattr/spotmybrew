@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+import { Close } from "./Icons";
+
+export type Photo = { src: string; alt: string; caption?: string; href?: string };
+
+// Visor a pantalla completa: flechas, Escape, deslizar en móvil. Un <dialog> nativo para el foco y el fondo.
+export default function Lightbox({ photos, index, onIndex, onClose }: { photos: Photo[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const touch = useRef<number | null>(null);
+  const photo = photos[index];
+  const many = photos.length > 1;
+  const go = (d: number) => onIndex((index + d + photos.length) % photos.length);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight" && many) onIndex((index + 1) % photos.length);
+      if (e.key === "ArrowLeft" && many) onIndex((index - 1 + photos.length) % photos.length);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [index, many, photos.length, onIndex]);
+
+  return (
+    <dialog
+      ref={ref}
+      className="lightbox"
+      aria-label={photo.alt}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
+      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (touch.current == null || !many) return;
+        const dx = e.changedTouches[0].clientX - touch.current;
+        if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+        touch.current = null;
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={photo.src} alt={photo.alt} className="lightbox-img" />
+      <button type="button" className="lightbox-close" onClick={() => ref.current?.close()} aria-label="Cerrar">
+        <Close size={22} />
+      </button>
+      {many && (
+        <>
+          <button type="button" className="lightbox-nav prev" onClick={() => go(-1)} aria-label="Foto anterior">
+            ‹
+          </button>
+          <button type="button" className="lightbox-nav next" onClick={() => go(1)} aria-label="Foto siguiente">
+            ›
+          </button>
+        </>
+      )}
+      {(photo.caption || many) && (
+        <div className="lightbox-bar">
+          {photo.caption && (photo.href ? <Link href={photo.href}>{photo.caption}</Link> : <span>{photo.caption}</span>)}
+          {many && (
+            <span className="lightbox-count">
+              {index + 1} / {photos.length}
+            </span>
+          )}
+        </div>
+      )}
+    </dialog>
+  );
+}

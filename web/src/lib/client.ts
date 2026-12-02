@@ -16,15 +16,55 @@ export async function clientApi<T>(path: string, init: RequestInit = {}): Promis
   return body as T;
 }
 
-async function md5Base64(file: File) {
+async function md5Base64(file: Blob) {
   const buffer = await file.arrayBuffer();
   const hex = SparkMD5.ArrayBuffer.hash(buffer);
   const bytes = hex.match(/.{2}/g)!.map((h) => parseInt(h, 16));
   return btoa(String.fromCharCode(...bytes));
 }
 
+export const PHOTO_MAX_PX = 2000;
+
+// Reduce la foto a máximo PHOTO_MAX_PX por lado y la pasa a JPEG antes de subirla.
+// Si el navegador no puede decodificarla (p. ej. HEIC en Chrome), se sube tal cual y el servidor la procesa.
+export async function preparePhoto(file: File): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, PHOTO_MAX_PX / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.type === "image/jpeg" && file.size < 4_000_000) {
+      bitmap.close();
+      return file;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.86));
+    if (!blob) return file;
+    const name = (file.name || "foto").replace(/\.[^.]+$/, "") + ".jpg";
+    return new File([blob], name, { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
+
+// PUT a R2 con XHR para tener progreso. Solo manda los headers que regresó el API (Content-Type, Content-MD5, …).
+function put(url: string, headers: Record<string, string>, body: Blob, onProgress?: (fraction: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    Object.entries(headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error("No se pudo subir la foto. Intenta de nuevo.")));
+    xhr.onerror = () => reject(new Error("No se pudo subir la foto. Revisa tu conexión e intenta de nuevo."));
+    xhr.send(body);
+  });
+}
+
 // Sube una foto directo a R2 y regresa el signed_id para mandarlo en el check-in.
-export async function uploadPhoto(file: File): Promise<string> {
+export async function uploadPhoto(original: File, onProgress?: (fraction: number) => void): Promise<string> {
+  const file = await preparePhoto(original);
   const checksum = await md5Base64(file);
   const { signed_id, direct_upload } = await clientApi<{
     signed_id: string;
@@ -36,8 +76,7 @@ export async function uploadPhoto(file: File): Promise<string> {
     }),
   });
 
-  const put = await fetch(direct_upload.url, { method: "PUT", headers: direct_upload.headers, body: file });
-  if (!put.ok) throw new Error("No se pudo subir la foto");
+  await put(direct_upload.url, direct_upload.headers, file, onProgress);
   return signed_id;
 }
 

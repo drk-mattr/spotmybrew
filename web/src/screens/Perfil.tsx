@@ -5,6 +5,7 @@ import Avatar from "@/components/Avatar";
 import EditProfile from "@/components/EditProfile";
 import FollowButton from "@/components/FollowButton";
 import KindIcon from "@/components/KindIcon";
+import PhotoGrid from "@/components/PhotoGrid";
 import { loginHref } from "@/lib/links";
 import { KIND, kindOf } from "@/lib/kinds";
 
@@ -66,6 +67,13 @@ export default function Perfil({ user, history, isMe, loggedIn = true }: { user:
       </section>
 
       <section className="wrap profile-body">
+      <PhotoGrid
+        title={isMe ? "TUS FOTOS" : "FOTOS"}
+        max={10}
+        photos={history.items
+          .filter((c) => c.photo_url)
+          .map((c) => ({ src: c.photo_url!, alt: `Foto en ${c.cafe.name}`, caption: `${c.cafe.name} · ★ ${rating(c.rating)}`, href: `/cafeterias/${c.cafe.id}` }))}
+      />
       <span className="eyebrow">{isMe ? "TU HISTORIAL" : "HISTORIAL"}</span>
       {history.items.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
