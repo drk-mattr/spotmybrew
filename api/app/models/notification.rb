@@ -11,11 +11,14 @@ class Notification < ApplicationRecord
   validates :kind, inclusion: { in: KINDS }
 
   scope :unread, -> { where(read_at: nil) }
+  # Sin avisos de usuarios que el destinatario bloqueó.
+  scope :visible_to, ->(user) { where.not(actor_id: user.blocked_ids) }
   scope :with_includes, -> { includes(:subject, actor: { avatar_attachment: :blob }) }
 
   # Crea el aviso salvo que ya haya uno igual reciente (solo se toca) o que sea para uno mismo.
   def self.deliver(recipient:, actor:, kind:, subject: nil)
     return if recipient.nil? || actor.nil? || recipient.id == actor.id
+    return if recipient.blocking?(actor)
 
     recent = where(recipient: recipient, actor: actor, kind: kind, subject: subject)
       .where(created_at: DEDUPE_WINDOW.ago..).order(id: :desc).first

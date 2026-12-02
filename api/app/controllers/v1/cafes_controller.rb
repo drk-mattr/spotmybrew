@@ -38,7 +38,7 @@ module V1
     # GET /v1/cafes/:id/checkins?before=<id>
     def checkins
       cafe = Cafe.find(params[:id])
-      render json: ApiJson.page(paginate(cafe.checkins.with_includes)) { ApiJson.checkin(_1) }
+      render json: ApiJson.page(paginate(cafe.checkins.visible_to(current_user).with_includes)) { ApiJson.checkin(_1) }
     end
 
     # Qué tan lejos de ti puede quedar un lugar que das de alta a mano.

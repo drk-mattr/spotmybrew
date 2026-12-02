@@ -1,0 +1,16 @@
+Reporte #<%= @report.id %> — revisar en menos de 24 h.
+
+Motivo: <%= @report.reason %>
+<% if @report.details.present? %>Detalles: <%= @report.details %>
+<% end %>Reportó: @<%= @report.reporter.username || "(sin usuario)" %> (id <%= @report.reporter_id %>)
+
+<% if @target.is_a?(Checkin) %>Check-in id: <%= @target.id %>
+Autor: @<%= @target.user.username %> (id <%= @target.user_id %>)
+Lugar: <%= @target.cafe.name %> (id <%= @target.cafe_id %>)
+Calificación: <%= @target.rating.to_f %><% if @target.drink.present? %> — <%= @target.drink %><% end %>
+<% if @target.note.present? %>Nota: <%= @target.note %>
+<% end %><% if @target.photo.attached? %>Foto: <%= Rails.application.routes.url_helpers.rails_blob_url(@target.photo) %>
+<% end %><% else %>Usuario: @<%= @target.username %> (id <%= @target.id %>)
+Nombre: <%= @target.display_name %>
+<% end %>
+Ver: <%= @link %>

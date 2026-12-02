@@ -9,7 +9,7 @@ module V1
     def index
       return require_authentication if params[:scope] == "friends" && current_user.nil?
 
-      scope = Checkin.with_includes
+      scope = Checkin.visible_to(current_user).with_includes
 
       scope =
         if params[:scope] == "friends"

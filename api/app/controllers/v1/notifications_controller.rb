@@ -10,7 +10,7 @@ module V1
 
     # GET /v1/notifications?before=<id>
     def index
-      scope = current_user.notifications.with_includes
+      scope = current_user.notifications.visible_to(current_user).with_includes
       scope = scope.where(id: ...params[:before].to_i) if params[:before].present?
       records = scope.order(id: :desc).limit(PAGE_SIZE).to_a
       follows = follow_info(records.map(&:actor_id).uniq)
@@ -36,7 +36,7 @@ module V1
 
     private
       def unread_count_value
-        current_user.notifications.unread.count
+        current_user.notifications.visible_to(current_user).unread.count
       end
 
       # Tres consultas para toda la página, no tres por fila.

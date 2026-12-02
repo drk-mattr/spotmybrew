@@ -4,12 +4,17 @@ class Follow < ApplicationRecord
 
   validates :followed_id, uniqueness: { scope: :follower_id }
   validate :not_self
+  validate :not_blocked, on: :create
 
   after_create :notify_followed
 
   private
     def notify_followed
       Notification.deliver(recipient: followed, actor: follower, kind: "follow")
+    end
+
+    def not_blocked
+      errors.add(:base, "No puedes seguir a este usuario") if Block.between?(follower, followed)
     end
 
     def not_self

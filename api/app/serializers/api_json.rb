@@ -3,8 +3,10 @@ module ApiJson
   extend self
 
   # Los conteos y `following` se pueden pasar ya calculados (listas) para no consultar por fila.
+  # `blocked` (si el viewer bloqueó a este usuario) solo va cuando hay sesión y no es uno mismo.
   def user(user, viewer: nil, following: nil, following_count: nil, followers_count: nil)
     following = viewer.following?(user) if following.nil? && viewer && viewer != user
+    blocked = viewer.blocking?(user) if viewer && viewer != user
     {
       id: user.id,
       username: user.username,
@@ -14,12 +16,14 @@ module ApiJson
       cafes_count: user.cafes_count,
       following_count: following_count || user.active_follows.size,
       followers_count: followers_count || user.passive_follows.size,
-      following: following
+      following: following,
+      blocked: blocked
     }.compact
   end
 
   def me(user)
-    self.user(user).merge(email: user.email, needs_username: user.username.nil?, unread_notifications: user.notifications.unread.count)
+    self.user(user).merge(email: user.email, needs_username: user.username.nil?,
+      unread_notifications: user.notifications.visible_to(user).unread.count)
   end
 
   # `actor.following` = si quien recibe el aviso ya sigue al actor (para "Seguir también").

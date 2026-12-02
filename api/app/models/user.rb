@@ -8,6 +8,10 @@ class User < ApplicationRecord
   has_many :following, through: :active_follows, source: :followed
   has_many :followers, through: :passive_follows, source: :follower
   has_many :notifications, foreign_key: :recipient_id, dependent: :delete_all, inverse_of: :recipient
+  has_many :active_blocks, class_name: "Block", foreign_key: :blocker_id, dependent: :delete_all, inverse_of: :blocker
+  has_many :passive_blocks, class_name: "Block", foreign_key: :blocked_id, dependent: :delete_all, inverse_of: :blocked
+  has_many :reports, foreign_key: :reporter_id, dependent: :delete_all, inverse_of: :reporter
+  has_many :reports_against, class_name: "Report", as: :target, dependent: :delete_all
   has_many :sent_notifications, class_name: "Notification", foreign_key: :actor_id, dependent: :delete_all, inverse_of: :actor
 
   has_one_attached :avatar do |attachable|
@@ -30,6 +34,15 @@ class User < ApplicationRecord
 
   def following?(other)
     active_follows.exists?(followed_id: other.id)
+  end
+
+  def blocking?(other)
+    active_blocks.exists?(blocked_id: other.id)
+  end
+
+  # Ids de los usuarios que bloqueé (subconsulta, para excluir su contenido de lo que veo).
+  def blocked_ids
+    active_blocks.select(:blocked_id)
   end
 
   def refresh_counts!

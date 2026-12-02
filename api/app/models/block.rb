@@ -1,0 +1,27 @@
+# Bloqueo: quien bloquea deja de ver los check-ins y avisos del bloqueado, y se cortan los follows
+# en los dos sentidos. Mientras exista, ninguno de los dos puede seguir al otro.
+class Block < ApplicationRecord
+  belongs_to :blocker, class_name: "User", inverse_of: :active_blocks
+  belongs_to :blocked, class_name: "User"
+
+  validates :blocked_id, uniqueness: { scope: :blocker_id }
+  validate :not_self
+
+  after_create :cut_ties
+
+  def self.between?(a, b)
+    return false if a.nil? || b.nil?
+
+    where(blocker_id: a.id, blocked_id: b.id).or(where(blocker_id: b.id, blocked_id: a.id)).exists?
+  end
+
+  private
+    def cut_ties
+      Follow.where(follower_id: blocker_id, followed_id: blocked_id)
+        .or(Follow.where(follower_id: blocked_id, followed_id: blocker_id)).destroy_all
+    end
+
+    def not_self
+      errors.add(:blocked, "no puedes bloquearte a ti mismo") if blocker_id.present? && blocker_id == blocked_id
+    end
+end
