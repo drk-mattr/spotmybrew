@@ -1,0 +1,15 @@
+{
+  "places": [
+    {
+      "id": "place_cartel",
+      "displayName": { "text": "Cartel Coffee Lab", "languageCode": "en" },
+      "formattedAddress": "1 N 1st St, Phoenix, AZ 85004, EE. UU.",
+      "location": { "latitude": 33.4484, "longitude": -112.0740 },
+      "primaryType": "coffee_shop",
+      "addressComponents": [
+        { "longText": "Phoenix", "shortText": "Phoenix", "types": ["locality", "political"], "languageCode": "es" },
+        { "longText": "Estados Unidos", "shortText": "US", "types": ["country", "political"], "languageCode": "es" }
+      ]
+    }
+  ]
+}

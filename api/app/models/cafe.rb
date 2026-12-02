@@ -5,6 +5,10 @@ class Cafe < ApplicationRecord
   # Tipo de lugar. Cada tipo tiene su propio ranking por ciudad.
   KINDS = %w[coffee beer].freeze
   DEFAULT_KIND = "coffee"
+  # Ciudad de un alta manual cuando no hay ningún lugar de Google cerca.
+  OTHER_CITY = "otra"
+  # Hasta dónde buscamos un lugar de Google para copiarle la ciudad a un alta manual.
+  CITY_LOOKUP_RADIUS_M = 30_000
 
   # Google dice que el lugar no es café ni cerveza (solo con `strict_kind: true`).
   class NotABrewPlace < StandardError; end
@@ -14,7 +18,8 @@ class Cafe < ApplicationRecord
   has_many :drinks, dependent: :destroy
   has_many :favorites, as: :favoritable, dependent: :delete_all
 
-  normalizes :city, with: ->(city) { city.strip.downcase }
+  normalizes :city, with: ->(city) { normalize_city(city) }
+  normalizes :country_code, with: ->(code) { code.strip.upcase.presence }
 
   validates :name, presence: true, length: { maximum: 120 }
   validates :lat, numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 }
@@ -23,17 +28,25 @@ class Cafe < ApplicationRecord
   validates :google_place_id, uniqueness: true, allow_nil: true
   validates :kind, inclusion: { in: KINDS }
 
-  scope :in_city, ->(city) { where(city: city.to_s.downcase) }
+  scope :in_city, ->(city) { where(city: normalize_city(city)) }
   scope :of_kind, ->(kind) { kind.present? ? where(kind: kind) : all }
   # El id desempata para que el orden (y el rank) sea estable.
   scope :ranked, -> { where.not(score: nil).order(score: :desc, checkins_count: :desc, id: :asc) }
 
   # Cafeterías dentro de un cuadro de ~radius metros. Suficiente para el fallback cuando Google falla.
   scope :near, ->(lat, lng, radius = 1500) {
-    dlat = radius / 111_000.0
-    dlng = radius / (111_000.0 * Math.cos(lat.to_f * Math::PI / 180)).abs.clamp(1, Float::INFINITY)
-    where(lat: (lat - dlat)..(lat + dlat), lng: (lng - dlng)..(lng + dlng))
+    lats, lngs = bounding_box(lat, lng, radius)
+    where(lat: lats, lng: lngs)
   }
+
+  # [rango de lat, rango de lng] del cuadro de ~radius metros alrededor de (lat, lng).
+  def self.bounding_box(lat, lng, radius)
+    lat = lat.to_f
+    lng = lng.to_f
+    dlat = radius / 111_000.0
+    dlng = radius / (111_000.0 * Math.cos(lat * Math::PI / 180)).abs.clamp(1, Float::INFINITY)
+    [ (lat - dlat)..(lat + dlat), (lng - dlng)..(lng + dlng) ]
+  end
 
   # Busca la cafetería por place_id o la crea pidiendo los detalles a Google. Con `strict_kind`, si Google
   # no lo reconoce como café ni cerveza lanza NotABrewPlace en vez de darlo de alta como café.
@@ -42,19 +55,69 @@ class Cafe < ApplicationRecord
       place = PlacesClient.new.details(place_id)
       raise NotABrewPlace if strict_kind && place[:kind].nil?
 
+      location = place[:city] ? place.slice(:city, :city_name, :country_code) : location_for(place[:lat], place[:lng])
       create!(
         google_place_id: place[:place_id],
         name: place[:name],
         address: place[:address],
         lat: place[:lat],
         lng: place[:lng],
-        city: Rails.configuration.x.default_city,
         kind: place[:kind] || DEFAULT_KIND,
-        created_by: creator
+        created_by: creator,
+        **location
       )
     end
   rescue ActiveRecord::RecordNotUnique
     find_by!(google_place_id: place_id)
+  end
+
+  # Llave de ciudad: minúsculas, sin acentos, espacios simples ("San José del Cabo" → "san jose del cabo").
+  # Si la transliteración pierde letras (otro alfabeto), se queda el nombre en minúsculas.
+  def self.normalize_city(name)
+    name = name.to_s.unicode_normalize(:nfc).squish.downcase
+    ascii = I18n.transliterate(name).downcase
+    ascii.include?("?") ? name : ascii
+  end
+
+  # { city:, city_name:, country_code: } para un lugar sin datos de ciudad (alta manual): los del lugar de
+  # Google más cercano en nuestra base a menos de CITY_LOOKUP_RADIUS_M; si no hay, "otra".
+  def self.location_for(lat, lng)
+    if lat && lng
+      nearest = where.not(google_place_id: nil).where.not(city: OTHER_CITY).nearest_to(lat, lng, CITY_LOOKUP_RADIUS_M)
+      return { city: nearest.city, city_name: nearest.city_name, country_code: nearest.country_code } if nearest
+    end
+    { city: OTHER_CITY, city_name: nil, country_code: nil }
+  end
+
+  # El lugar más cercano a (lat, lng) dentro de `radius` metros (o en cualquier lado si radius es nil).
+  def self.nearest_to(lat, lng, radius = nil)
+    lat = lat.to_f
+    lng = lng.to_f
+    scope = radius ? near(lat, lng, radius) : all
+    cos = Math.cos(lat * Math::PI / 180).abs
+    order_sql = sanitize_sql_array([ "power(cafes.lat - ?, 2) + power((cafes.lng - ?) * ?, 2), cafes.id", lat, lng, cos ])
+    found = scope.order(Arel.sql(order_sql)).limit(radius ? 20 : 1).to_a
+    found = found.select { _1.distance_to(lat, lng) <= radius } if radius
+    found.min_by { [ _1.distance_to(lat, lng), _1.id ] }
+  end
+
+  # Lugares (con o sin calificaciones) a menos de `radius` metros, con su distancia: [[cafe, metros], ...].
+  # Cuadro (bounding box) en SQL y luego la distancia exacta en Ruby; sin PostGIS.
+  def self.within(lat, lng, radius)
+    near(lat, lng, radius).to_a.filter_map do |cafe|
+      distance = cafe.distance_to(lat, lng)
+      [ cafe, distance ] if distance <= radius
+    end
+  end
+
+  # Nombre de la zona: el city_name más común entre `cafes` (empate: el que sale primero); si no hay,
+  # el del lugar más cercano a (lat, lng); nil si no hay ninguno.
+  def self.area_name(cafes, lat: nil, lng: nil)
+    names = cafes.filter_map(&:city_name)
+    return names.tally.max_by { |name, count| [ count, -names.index(name) ] }.first if names.any?
+    return unless lat && lng
+
+    where.not(city_name: nil).nearest_to(lat, lng)&.city_name
   end
 
   # Promedio de la ciudad para ese tipo de lugar (el café y la cerveza no se califican igual).

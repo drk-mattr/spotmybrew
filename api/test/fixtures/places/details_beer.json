@@ -1,8 +1,50 @@
 {
   "id": "place_norte_tap",
-  "displayName": { "text": "Taproom del Norte", "languageCode": "es" },
+  "displayName": {
+    "text": "Taproom del Norte",
+    "languageCode": "es"
+  },
   "formattedAddress": "Calle Sexta 456, Tijuana, B.C.",
-  "location": { "latitude": 32.5330, "longitude": -117.0370 },
+  "location": {
+    "latitude": 32.533,
+    "longitude": -117.037
+  },
   "primaryType": "brewpub",
-  "types": ["brewpub", "bar", "restaurant", "food", "point_of_interest", "establishment"]
+  "types": [
+    "brewpub",
+    "bar",
+    "restaurant",
+    "food",
+    "point_of_interest",
+    "establishment"
+  ],
+  "addressComponents": [
+    {
+      "longText": "Tijuana",
+      "shortText": "Tijuana",
+      "types": [
+        "locality",
+        "political"
+      ],
+      "languageCode": "es"
+    },
+    {
+      "longText": "Baja California",
+      "shortText": "B.C.",
+      "types": [
+        "administrative_area_level_1",
+        "political"
+      ],
+      "languageCode": "es"
+    },
+    {
+      "longText": "México",
+      "shortText": "MX",
+      "types": [
+        "country",
+        "political"
+      ],
+      "languageCode": "es"
+    }
+  ]
 }

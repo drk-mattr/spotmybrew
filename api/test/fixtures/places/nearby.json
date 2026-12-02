@@ -2,27 +2,149 @@
   "places": [
     {
       "id": "place_tostador",
-      "displayName": { "text": "Tostador Norte", "languageCode": "es" },
+      "displayName": {
+        "text": "Tostador Norte",
+        "languageCode": "es"
+      },
       "formattedAddress": "Av. Ejemplo 123, Tijuana, B.C.",
-      "location": { "latitude": 32.5149, "longitude": -117.0382 },
+      "location": {
+        "latitude": 32.5149,
+        "longitude": -117.0382
+      },
       "primaryType": "coffee_shop",
-      "types": ["coffee_shop", "cafe", "food", "point_of_interest", "establishment"]
+      "types": [
+        "coffee_shop",
+        "cafe",
+        "food",
+        "point_of_interest",
+        "establishment"
+      ],
+      "addressComponents": [
+        {
+          "longText": "Tijuana",
+          "shortText": "Tijuana",
+          "types": [
+            "locality",
+            "political"
+          ],
+          "languageCode": "es"
+        },
+        {
+          "longText": "Baja California",
+          "shortText": "B.C.",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ],
+          "languageCode": "es"
+        },
+        {
+          "longText": "México",
+          "shortText": "MX",
+          "types": [
+            "country",
+            "political"
+          ],
+          "languageCode": "es"
+        }
+      ]
     },
     {
       "id": "place_lamesa",
-      "displayName": { "text": "Café La Mesa", "languageCode": "es" },
+      "displayName": {
+        "text": "Café La Mesa",
+        "languageCode": "es"
+      },
       "formattedAddress": "Blvd. Ejemplo 456, Tijuana, B.C.",
-      "location": { "latitude": 32.5160, "longitude": -117.0400 },
+      "location": {
+        "latitude": 32.516,
+        "longitude": -117.04
+      },
       "primaryType": "cafe",
-      "types": ["cafe", "food", "point_of_interest", "establishment"]
+      "types": [
+        "cafe",
+        "food",
+        "point_of_interest",
+        "establishment"
+      ],
+      "addressComponents": [
+        {
+          "longText": "Tijuana",
+          "shortText": "Tijuana",
+          "types": [
+            "locality",
+            "political"
+          ],
+          "languageCode": "es"
+        },
+        {
+          "longText": "Baja California",
+          "shortText": "B.C.",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ],
+          "languageCode": "es"
+        },
+        {
+          "longText": "México",
+          "shortText": "MX",
+          "types": [
+            "country",
+            "political"
+          ],
+          "languageCode": "es"
+        }
+      ]
     },
     {
       "id": "place_insurgente",
-      "displayName": { "text": "Cervecería Insurgente", "languageCode": "es" },
+      "displayName": {
+        "text": "Cervecería Insurgente",
+        "languageCode": "es"
+      },
       "formattedAddress": "Calle Ejemplo 789, Tijuana, B.C.",
-      "location": { "latitude": 32.5170, "longitude": -117.0410 },
+      "location": {
+        "latitude": 32.517,
+        "longitude": -117.041
+      },
       "primaryType": "brewery",
-      "types": ["brewery", "bar", "food", "point_of_interest", "establishment"]
+      "types": [
+        "brewery",
+        "bar",
+        "food",
+        "point_of_interest",
+        "establishment"
+      ],
+      "addressComponents": [
+        {
+          "longText": "Tijuana",
+          "shortText": "Tijuana",
+          "types": [
+            "locality",
+            "political"
+          ],
+          "languageCode": "es"
+        },
+        {
+          "longText": "Baja California",
+          "shortText": "B.C.",
+          "types": [
+            "administrative_area_level_1",
+            "political"
+          ],
+          "languageCode": "es"
+        },
+        {
+          "longText": "México",
+          "shortText": "MX",
+          "types": [
+            "country",
+            "political"
+          ],
+          "languageCode": "es"
+        }
+      ]
     }
   ]
 }

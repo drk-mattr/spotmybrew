@@ -70,7 +70,8 @@ module V1
         return render json: { error: "El lugar tiene que estar a menos de #{MAX_ADD_DISTANCE_M} m de ti. Ve al lugar para darlo de alta." }, status: :unprocessable_entity
       end
 
-      cafe = Cafe.create!(attrs.merge(city: Rails.configuration.x.default_city, created_by: current_user))
+      # La ciudad sale del lugar de Google más cercano que ya tengamos (≤ 30 km); si no hay, "otra".
+      cafe = Cafe.create!(attrs.merge(Cafe.location_for(lat, lng)).merge(created_by: current_user))
       render json: ApiJson.cafe(cafe), status: :created
     end
 

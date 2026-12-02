@@ -98,6 +98,8 @@ module ApiJson
       lat: cafe.lat.to_f,
       lng: cafe.lng.to_f,
       city: cafe.city,
+      city_name: cafe.city_name,
+      country_code: cafe.country_code,
       rating_avg: cafe.rating_avg&.to_f,
       checkins_count: cafe.checkins_count,
       score: cafe.score&.to_f,

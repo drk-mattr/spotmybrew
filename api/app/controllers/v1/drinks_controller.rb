@@ -4,6 +4,8 @@ module V1
     PUBLIC_ACTIONS = %i[search suggest index].freeze
     # Candidatas que traemos antes de desempatar por distancia en Ruby.
     SEARCH_CANDIDATES = 200
+    # Con lat/lng, las bebidas de lugares a menos de esto van primero.
+    NEARBY_BIAS_M = 50_000
 
     allow_public_access only: PUBLIC_ACTIONS
     public_rate_limit to: 120, only: %i[search suggest]
@@ -12,16 +14,21 @@ module V1
       by: -> { Current.user&.id || request.remote_ip },
       with: -> { render json: { error: "Vas muy rápido. Espera un minuto." }, status: :too_many_requests }
 
-    # GET /v1/drinks/search?q=&kind=coffee|beer&lat=&lng=&city=tijuana
+    # GET /v1/drinks/search?q=&kind=coffee|beer&lat=&lng=&city=
+    # Global: sin city busca en todas las ciudades. Con lat/lng van primero los lugares a menos de
+    # NEARBY_BIAS_M (y entre ellos, el mejor calificado); sin lat/lng, sin sesgo a ninguna ciudad.
     def search
       lat, lng = coords
-      drinks = Drink.matching(params[:q]).of_category(kind_param)
-        .joins(:cafe).merge(Cafe.in_city(city)).preload(:cafe)
-        .order(Arel.sql("match_quality ASC, drinks.rating_avg DESC NULLS LAST, drinks.checkins_count DESC, drinks.id ASC"))
-        .limit(SEARCH_CANDIDATES).to_a
+      scope = Drink.matching(params[:q]).of_category(kind_param).joins(:cafe).preload(:cafe)
+      scope = scope.merge(Cafe.in_city(params[:city])) if params[:city].present?
+      order = [ "match_quality ASC" ]
+      order << near_first_sql(lat, lng) if lat
+      order << "drinks.rating_avg DESC NULLS LAST, drinks.checkins_count DESC, drinks.id ASC"
+      drinks = scope.order(Arel.sql(order.join(", "))).limit(SEARCH_CANDIDATES).to_a
       if lat && lng
         drinks = drinks.each_with_index.sort_by do |drink, i|
-          [ drink.match_quality, -(drink.rating_avg || -1), -drink.checkins_count, drink.cafe.distance_to(lat, lng), i ]
+          distance = drink.cafe.distance_to(lat, lng)
+          [ drink.match_quality, distance <= NEARBY_BIAS_M ? 0 : 1, -(drink.rating_avg || -1), -drink.checkins_count, distance, i ]
         end.map(&:first)
       end
       drinks = drinks.first(Drink::SEARCH_LIMIT)
@@ -60,8 +67,13 @@ module V1
     end
 
     private
-      def city
-        params.fetch(:city, Rails.configuration.x.default_city)
+      # 0 si el lugar cae en el cuadro de NEARBY_BIAS_M alrededor de (lat, lng), 1 si no (para ORDER BY).
+      def near_first_sql(lat, lng)
+        lats, lngs = Cafe.bounding_box(lat, lng, NEARBY_BIAS_M)
+        Cafe.sanitize_sql_array([
+          "CASE WHEN cafes.lat BETWEEN ? AND ? AND cafes.lng BETWEEN ? AND ? THEN 0 ELSE 1 END ASC",
+          lats.begin, lats.end, lngs.begin, lngs.end
+        ])
       end
   end
 end

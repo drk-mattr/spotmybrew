@@ -1,0 +1,7 @@
+{
+  "id": "place_sin_ciudad",
+  "displayName": { "text": "Café del Desierto", "languageCode": "es" },
+  "formattedAddress": "Carretera 5, km 12",
+  "location": { "latitude": 33.4600, "longitude": -112.0800 },
+  "primaryType": "cafe"
+}

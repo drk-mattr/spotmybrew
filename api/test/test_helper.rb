@@ -16,7 +16,7 @@ module ActiveSupport
     end
 
     def create_cafe(name: "Tostador Norte", place_id: "place_tostador", lat: 32.5149, lng: -117.0382)
-      Cafe.create!(name: name, google_place_id: place_id, lat: lat, lng: lng, city: "tijuana")
+      Cafe.create!(name: name, google_place_id: place_id, lat: lat, lng: lng, city: "tijuana", city_name: "Tijuana", country_code: "MX")
     end
 
     def places_fixture(name)

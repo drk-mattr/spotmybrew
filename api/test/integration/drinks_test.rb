@@ -22,9 +22,9 @@ class DrinksTest < ActionDispatch::IntegrationTest
     get "/v1/drinks/search", params: { q: "cinnamon latte" }
     assert_response :success
     items = response.parsed_body["items"]
-    # Las tres contienen la frase; desempata la calificación (Lejos aún no tiene).
-    assert_equal [ @norte.id, @milo.id, @lejos.id ], items.map { _1["cafe"]["id"] }
-    first = items.second
+    # Todas contienen la frase y es global (también Ensenada); desempata la calificación (Lejos aún no tiene).
+    assert_equal [ @norte.id, @ensenada.id, @milo.id, @lejos.id ], items.map { _1["cafe"]["id"] }
+    first = items.third
     assert_equal %w[category checkins_count id name rating_avg], first["drink"].keys.sort
     assert_equal "Honey Cinnamon Latte", first["drink"]["name"]
     assert_equal 2, first["drink"]["checkins_count"]
@@ -36,7 +36,7 @@ class DrinksTest < ActionDispatch::IntegrationTest
 
   test "frase exacta gana a coincidencia por palabras, y la calificación desempata" do
     get "/v1/drinks/search", params: { q: "honey cinnamon latte" }
-    assert_equal [ @milo.id, @lejos.id, @norte.id ], response.parsed_body["items"].map { _1["cafe"]["id"] }
+    assert_equal [ @ensenada.id, @milo.id, @lejos.id, @norte.id ], response.parsed_body["items"].map { _1["cafe"]["id"] }
   end
 
   test "acentos y mayúsculas no importan" do
@@ -65,6 +65,24 @@ class DrinksTest < ActionDispatch::IntegrationTest
     assert_equal [ @norte.id, @milo.id ], response.parsed_body["items"].map { _1["cafe"]["id"] }
   end
 
+  test "sin lat/lng es global; con lat/lng primero los lugares cercanos (Phoenix)" do
+    phx = Cafe.create!(name: "Cartel Coffee Lab", lat: 33.4484, lng: -112.0740, city: "Phoenix", city_name: "Phoenix", country_code: "US")
+    Checkin.create!(user: @ana, cafe: phx, rating: 3, drink: "Honey Cinnamon Latte")
+
+    get "/v1/drinks/search", params: { q: "honey cinnamon latte" }
+    ids = response.parsed_body["items"].map { _1["cafe"]["id"] }
+    assert_includes ids, phx.id
+    assert_not_equal phx.id, ids.first
+
+    get "/v1/drinks/search", params: { q: "honey cinnamon latte", lat: 33.4484, lng: -112.0740 }
+    items = response.parsed_body["items"]
+    assert_equal phx.id, items.first["cafe"]["id"]
+    assert_equal "Phoenix", items.first["cafe"]["city_name"]
+    assert_equal "US", items.first["cafe"]["country_code"]
+    # Los de Tijuana/Ensenada siguen saliendo, después.
+    assert_includes items.map { _1["cafe"]["id"] }, @milo.id
+  end
+
   test "sin q no regresa nada" do
     get "/v1/drinks/search"
     assert_response :success
@@ -76,7 +94,7 @@ class DrinksTest < ActionDispatch::IntegrationTest
     count = 0
     counter = ->(*, payload) { count += 1 unless payload[:name].in?(%w[SCHEMA TRANSACTION]) || payload[:cached] }
     ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get "/v1/drinks/search", params: { q: "latte" } }
-    assert_equal 8, response.parsed_body["items"].size
+    assert_equal 9, response.parsed_body["items"].size
     assert_operator count, :<=, 4
   end
 

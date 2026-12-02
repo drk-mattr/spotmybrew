@@ -7,7 +7,11 @@ class PlacesClient
 
   BASE_URL = "https://places.googleapis.com/v1"
   # primaryType y types están en el mismo SKU (Pro) que displayName/location: no suben el costo.
-  FIELDS = %w[id displayName formattedAddress location primaryType types].freeze
+  # addressComponents (de ahí sale la ciudad) es Essentials en Place Details y Pro en Text/Nearby Search:
+  # tampoco sube el costo. https://developers.google.com/maps/documentation/places/web-service/data-fields
+  FIELDS = %w[id displayName formattedAddress location primaryType types addressComponents].freeze
+  # De dónde sale la ciudad, en orden de preferencia.
+  CITY_COMPONENTS = %w[locality administrative_area_level_2 administrative_area_level_1].freeze
 
   # Tipos de Places API (New), Tabla A → nuestro `kind`. Verificados en
   # https://developers.google.com/maps/documentation/places/web-service/place-types
@@ -36,6 +40,17 @@ class PlacesClient
     nil
   end
 
+  # { city:, city_name:, country_code: } a partir de addressComponents (city es la llave normalizada).
+  # Sin componentes de ciudad, city y city_name quedan nil.
+  def self.city_from(components)
+    components = Array(components)
+    find = ->(type) { components.find { Array(_1["types"]).include?(type) } }
+    place = CITY_COMPONENTS.lazy.filter_map { find.(_1) }.first
+    name = place && (place["longText"].presence || place["shortText"])
+    country = find.("country")&.dig("shortText").to_s.upcase.presence
+    { city: Cafe.normalize_city(name).presence, city_name: name.presence, country_code: country&.first(2) }
+  end
+
   # Una sola llamada con todos los tipos pedidos (includedTypes acepta una lista).
   def nearby(lat:, lng:, kind: nil)
     Rails.cache.fetch([ "places-nearby", lat.to_f.round(3), lng.to_f.round(3), kind ], expires_in: CACHE_TTL) do
@@ -53,6 +68,7 @@ class PlacesClient
   end
 
   # Sin kind no mandamos includedType; en ambos casos descartamos lo que no sea café ni cerveza.
+  # Sin lat/lng la búsqueda es global (sin locationBias).
   def search(query:, lat: nil, lng: nil, kind: nil)
     key = [ "places-search", Drink.normalize_name(query), lat&.to_f&.round(2), lng&.to_f&.round(2), kind ]
     Rails.cache.fetch(key, expires_in: SEARCH_CACHE_TTL) do
@@ -90,7 +106,7 @@ class PlacesClient
         address: place["formattedAddress"],
         lat: place.dig("location", "latitude"),
         lng: place.dig("location", "longitude")
-      }
+      }.merge(self.class.city_from(place["addressComponents"]))
     end
 
     def post(path, body, field_mask:)
