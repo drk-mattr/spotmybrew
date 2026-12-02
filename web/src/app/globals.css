@@ -800,13 +800,13 @@ button.circle { border: 0; padding: 0; cursor: pointer; }
 .fav-icon { width: 34px; height: 34px; border-radius: 17px; }
 .fav-icon:hover { background: var(--line); color: var(--ink); }
 .fav-icon[data-on]:hover { color: var(--star); }
-.fav-label { height: 56px; padding: 0 20px; border-radius: 28px; background: var(--card); color: var(--ink); font-size: 15px; }
+.fav-label { height: 56px; padding: 0 20px; white-space: nowrap; border-radius: 28px; background: var(--card); color: var(--ink); font-size: 15px; }
 .fav-label:hover { background: #261f1a; }
 .fav-label[data-on] { background: var(--star-on-bg); color: var(--star); }
 .cafe-actions { grid-template-columns: 3fr 2fr; }
 .cafe-actions .fav-label { grid-column: 1 / -1; height: 48px; }
 @media (min-width: 1024px) {
-  .cafe-actions { grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1.5fr); }
+  .cafe-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr) auto; }
   .cafe-actions .fav-label { grid-column: auto; height: 56px; }
 }
 .menu-row .fav-icon { margin: 0 -4px; }
