@@ -45,6 +45,13 @@ interface SpotMyBrewApi {
     @GET("v1/cafes/{id}/checkins") suspend fun cafeCheckins(@Path("id") id: Int): Page<Checkin>
     /** Ranking por tipo; sin `kind` el API regresa café. */
     @GET("v1/cafes/top") suspend fun top(@Query("kind") kind: String, @Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): Items<Cafe>
+    /** Mapa con radio: todos los lugares a `radiusM` del centro, ordenados por distancia (máx. 500). */
+    @GET("v1/cafes/map") suspend fun map(
+        @Query("lat") lat: Double,
+        @Query("lng") lng: Double,
+        @Query("radius_m") radiusM: Int,
+        @Query("kind") kind: String? = null,
+    ): MapResponse
     @GET("v1/cafes/{id}/drinks") suspend fun cafeDrinks(@Path("id") id: Int): Items<Drink>
     @GET("v1/drinks/suggest") suspend fun drinkSuggest(@Query("q") q: String?, @Query("kind") kind: String? = null): Items<DrinkSuggestion>
     @GET("v1/drinks/search") suspend fun drinkSearch(

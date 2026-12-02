@@ -62,6 +62,7 @@ import com.spotmybrew.app.ui.screens.DoneScreen
 import com.spotmybrew.app.ui.screens.ExploreScreen
 import com.spotmybrew.app.ui.screens.FeedScreen
 import com.spotmybrew.app.ui.screens.LoginScreen
+import com.spotmybrew.app.ui.screens.MapScreen
 import com.spotmybrew.app.ui.screens.ProfileScreen
 import com.spotmybrew.app.ui.screens.RateScreen
 import com.spotmybrew.app.ui.screens.SearchScreen
@@ -71,8 +72,8 @@ import com.spotmybrew.app.ui.screens.WhereScreen
 private data class TabItem(val route: String, val label: String, val icon: ImageVector)
 
 private val leftTabs = listOf(TabItem("inicio", "Inicio", AppIcons.Home), TabItem("explorar", "Explorar", AppIcons.Explore))
-private val rightTabs = listOf(TabItem("perfil", "Perfil", AppIcons.Person))
-private val tabRoutes = setOf("inicio", "explorar", "perfil")
+private val rightTabs = listOf(TabItem("mapa", "Mapa", AppIcons.Map), TabItem("perfil", "Perfil", AppIcons.Person))
+private val tabRoutes = setOf("inicio", "explorar", "mapa", "perfil")
 
 /** Rutas del flujo de calificar: pantalla completa, sin barra. */
 private fun hidesNav(route: String?) =
@@ -133,6 +134,7 @@ private fun MainNav(session: Session) {
         NavHost(controller, startDestination = "inicio", modifier = Modifier.fillMaxSize()) {
             composable("inicio") { FeedScreen(session, nav) }
             composable("explorar") { ExploreScreen(session, nav) }
+            composable("mapa") { MapScreen(session, nav) }
             composable("calificar") { WhereScreen(session, nav) }
             composable("agregar") { AddPlaceScreen(session, nav) }
             composable("buscar") { SearchScreen(session, nav) }

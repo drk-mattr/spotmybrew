@@ -101,6 +101,13 @@ data class Checkin(
 )
 
 @Serializable
+data class MapCenter(val lat: Double, val lng: Double)
+
+/** GET /v1/cafes/map con lat/lng/radius_m: lugares dentro del radio (con o sin calificaciones) y `distance_m`. */
+@Serializable
+data class MapResponse(val items: List<Cafe>, val center: MapCenter? = null, val radiusM: Int? = null)
+
+@Serializable
 data class Page<T>(val items: List<T>, val nextBefore: Int? = null)
 
 @Serializable
@@ -150,3 +157,4 @@ data class RateTarget(val name: String, val address: String?, val cafeId: Int?, 
 
 fun Place.toTarget() = RateTarget(name, address, id, placeId, kind)
 fun Cafe.toTarget() = RateTarget(name, address, id, placeId, kind)
+

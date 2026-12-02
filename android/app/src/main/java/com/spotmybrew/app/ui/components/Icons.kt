@@ -56,5 +56,31 @@ object AppIcons {
     )
     val Cup = icon("cup", 1.8f, "M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z", "M16 10h1.5a2.5 2.5 0 0 1 0 5H16", "M9 3v2M12 3v2")
 
+    val Map = icon("map", 2f, "M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z", "M9 4v13.5M15 6.5V20")
+    val Locate = icon("locate", 2f, circle(12f, 12f, 7f), circle(12f, 12f, 2.5f), "M12 2v3M12 19v3M2 12h3M19 12h3")
+    val Bell = icon("bell", 2f, "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z", "M10 20.5a2 2 0 0 0 4 0")
+    val People = icon(
+        "people", 2f, circle(9f, 8f, 3.5f), "M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5", "M15.5 4.6a3.5 3.5 0 0 1 0 6.8", "M17.5 14.7c2 .6 3.5 2.3 3.5 5.3",
+    )
+    private const val HEART = "M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"
+    private const val BOOKMARK = "M6.5 4h11v16.5L12 16.5l-5.5 4z"
+    val Heart = icon("heart", 2f, HEART)
+    val HeartFilled = filled("heart-filled", HEART)
+    val Bookmark = icon("bookmark", 2f, BOOKMARK)
+    val BookmarkFilled = filled("bookmark-filled", BOOKMARK)
+
+    /** Versión rellena (mismo trazo + relleno) para el estado activo. */
+    private fun filled(name: String, path: String) =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+            addPath(
+                pathData = addPathNodes(path),
+                fill = SolidColor(Color.Black),
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }.build()
+
     fun kind(kind: Kind): ImageVector = if (kind == Kind.Beer) Beer else Coffee
 }

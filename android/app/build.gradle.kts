@@ -13,7 +13,7 @@ android {
         applicationId = "com.spotmybrew.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -59,5 +59,6 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.play.location)
     implementation(libs.coroutines.play)
+    implementation(libs.maplibre)
     testImplementation(libs.junit)
 }
