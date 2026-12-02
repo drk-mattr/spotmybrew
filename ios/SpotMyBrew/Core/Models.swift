@@ -125,6 +125,14 @@ struct Checkin: Codable, Identifiable, Hashable {
     let cafe: CheckinCafe
 }
 
+/// GET /v1/cafes/map con lat/lng/radius_m: todos los lugares dentro del radio, por distancia.
+struct MapResult: Codable {
+    struct Center: Codable, Hashable { let lat: Double; let lng: Double }
+    let items: [Cafe]
+    let center: Center?
+    let radiusM: Int?
+}
+
 struct Page<T: Codable>: Codable {
     let items: [T]
     let nextBefore: Int?

@@ -62,6 +62,7 @@ enum DebugLaunch {
         let cafeId = kind == .beer ? 11 : 2
         switch screen {
         case "explore": app.tab = .explorar
+        case "map": app.tab = .mapa
         case "profile": app.tab = .perfil
         case "cafe":
             app.tab = .explorar
@@ -161,6 +162,37 @@ enum MockData {
         Spot(id: 13, kind: .beer, name: "Border Psycho", avg: 4.4, count: 12, m: 900, dLat: 0.0062, dLng: 0.0048, rank: 3),
         Spot(id: 14, kind: .beer, name: "Norte Brewing", avg: 4.2, count: 7, m: 1300, dLat: -0.0090, dLng: -0.0071, rank: 4),
     ]
+
+    /// Lugares sin calificaciones (solo salen en el mapa con radio), más lejos para probar 5 y 10 km.
+    static let unrated: [(id: Int, kind: PlaceKind, name: String, dLat: Double, dLng: Double)] = [
+        (21, .coffee, "Café Revolución", 0.0068, -0.0024),
+        (22, .beer, "Taproom Cacho", -0.0052, 0.0091),
+        (23, .coffee, "Molino Coffee", 0.0145, 0.0122),
+        (24, .beer, "Wendlandt TJ", -0.0210, -0.0160),
+        (25, .coffee, "Kahvi Playas", -0.0060, -0.0560),
+        (26, .beer, "Cervecería Otay", -0.0350, 0.0640),
+        (27, .coffee, "Café del Río", 0.0012, 0.0225),
+    ]
+
+    /// /v1/cafes/map con lat/lng/radius_m: calificados y sin calificar, con `distance_m` desde el centro.
+    static func mapAround(lat: Double, lng: Double, radius: Int, kind: PlaceKind?) -> String {
+        let center = CLLocationCoordinate2D(latitude: lat, longitude: lng)
+        var rows: [(Int, String)] = []
+        func add(_ id: Int, _ k: PlaceKind, _ name: String, _ la: Double, _ ln: Double, _ avg: Double?, _ count: Int, _ rank: Int?) {
+            guard kind == nil || kind == k else { return }
+            let d = Int(Geo.distance(center, CLLocationCoordinate2D(latitude: la, longitude: ln)))
+            guard d <= radius else { return }
+            rows.append((d, """
+            {"id":\(id),"kind":"\(k.rawValue)","place_id":null,"name":"\(name)","address":"Zona Río","lat":\(la),"lng":\(ln),
+             "rating_avg":\(avg.map { "\($0)" } ?? "null"),"checkins_count":\(count),"rank":\(rank.map(String.init) ?? "null"),
+             "photo_url":\(avg == nil ? "null" : "\"\(MockPhotos.url(id, beer: k == .beer))\""),"distance_m":\(d)}
+            """))
+        }
+        for c in spots { add(c.id, c.kind, c.name, base.lat + c.dLat, base.lng + c.dLng, c.avg, c.count, c.rank) }
+        for u in unrated { add(u.id, u.kind, u.name, base.lat + u.dLat, base.lng + u.dLng, nil, 0, nil) }
+        let items = rows.sorted { $0.0 < $1.0 }.map(\.1)
+        return "{\"items\":[\(items.joined(separator: ","))],\"center\":{\"lat\":\(lat),\"lng\":\(lng)},\"radius_m\":\(radius)}"
+    }
 
     static func find(_ id: Int) -> Spot { spots.first { $0.id == id } ?? spots[1] }
 
@@ -289,7 +321,12 @@ enum MockData {
             return (200, list(near + (kind == .beer ? [] : [place(spots[3], new: true)])))
         }
         if p == ["cafes", "top"] { return (200, list(spots.filter { $0.kind == (kind ?? .coffee) }.map { cafe($0.id) })) }
-        if p == ["cafes", "map"] { return (200, list(ofKind.map { cafe($0.id) })) }
+        if p == ["cafes", "map"] {
+            if let lat = query["lat"].flatMap(Double.init), let lng = query["lng"].flatMap(Double.init) {
+                return (200, mapAround(lat: lat, lng: lng, radius: Int(query["radius_m"] ?? "") ?? 2000, kind: kind))
+            }
+            return (200, list(ofKind.map { cafe($0.id) }))
+        }
         if p == ["drinks", "search"] {
             let q = query["q"] ?? ""
             guard !q.isEmpty else { return (200, list([])) }

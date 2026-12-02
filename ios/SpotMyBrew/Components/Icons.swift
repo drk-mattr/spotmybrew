@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Íconos de línea de los mockups (viewBox 24×24, stroke-linecap round).
 enum IconName {
-    case home, compass, plus, person, search, close, back, arrow, camera, pencil, pin, glass, cup, coffee, beer, photo
+    case home, map, compass, plus, person, search, close, back, arrow, camera, pencil, pin, glass, cup, coffee, beer, photo
 }
 
 struct Icon: View {
@@ -61,6 +61,10 @@ struct IconShape: Shape {
             path.addLine(to: p(4, 21))
             path.addQuadCurve(to: p(3, 20), control: p(3, 21))
             path.closeSubpath()
+        case .map:
+            lines(&path, [(3, 6.5), (9, 3.5), (15, 6.5), (21, 3.5), (21, 17.5), (15, 20.5), (9, 17.5), (3, 20.5)], close: true)
+            lines(&path, [(9, 3.5), (9, 17.5)])
+            lines(&path, [(15, 6.5), (15, 20.5)])
         case .compass:
             path.addEllipse(in: circle(12, 12, 9))
             lines(&path, [(15.5, 8.5), (13.5, 13.5), (8.5, 15.5), (10.5, 10.5)], close: true)

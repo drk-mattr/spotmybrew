@@ -14,7 +14,7 @@ struct SpotMyBrewApp: App {
     }
 }
 
-enum Tab: Hashable { case inicio, explorar, perfil }
+enum Tab: Hashable { case inicio, mapa, explorar, perfil }
 
 @Observable
 @MainActor
@@ -25,6 +25,7 @@ final class AppState {
     var displayName: String?
     var tab: Tab = .inicio
     var inicioPath = NavigationPath()
+    var mapaPath = NavigationPath()
     var explorarPath = NavigationPath()
     var perfilPath = NavigationPath()
 
@@ -85,6 +86,7 @@ final class AppState {
     func append(_ route: Route) {
         switch tab {
         case .inicio: inicioPath.append(route)
+        case .mapa: mapaPath.append(route)
         case .explorar: explorarPath.append(route)
         case .perfil: perfilPath.append(route)
         }
@@ -95,6 +97,7 @@ final class AppState {
         if next == tab {
             switch next {
             case .inicio: inicioPath = NavigationPath()
+            case .mapa: mapaPath = NavigationPath()
             case .explorar: explorarPath = NavigationPath()
             case .perfil: perfilPath = NavigationPath()
             }
@@ -128,6 +131,7 @@ final class AppState {
         reporting = nil
         tab = .inicio
         inicioPath = NavigationPath()
+        mapaPath = NavigationPath()
         explorarPath = NavigationPath()
         perfilPath = NavigationPath()
     }
@@ -159,6 +163,7 @@ struct MainTabs: View {
         @Bindable var app = app
         ZStack {
             tabStack(.inicio, path: $app.inicioPath) { FeedView() }
+            tabStack(.mapa, path: $app.mapaPath) { MapScreen() }
             tabStack(.explorar, path: $app.explorarPath) { ExploreView() }
             tabStack(.perfil, path: $app.perfilPath) { ProfileView(username: nil) }
         }
@@ -183,7 +188,7 @@ struct MainTabs: View {
         }
     }
 
-    /// Las tres pilas viven siempre para no perder el scroll al cambiar de pestaña.
+    /// Las cuatro pilas viven siempre para no perder el scroll al cambiar de pestaña.
     private func tabStack<Content: View>(_ tab: Tab, path: Binding<NavigationPath>, @ViewBuilder root: () -> Content) -> some View {
         let active = app.tab == tab
         return NavigationStack(path: path) { root().appDestinations() }
@@ -200,18 +205,20 @@ struct FloatingNav: View {
     var body: some View {
         HStack(spacing: 0) {
             item(.inicio, "Inicio", .home)
-            item(.explorar, "Explorar", .compass)
+            item(.mapa, "Mapa", .map)
             Button { app.startRating() } label: {
                 Icon(name: .plus, size: 26, lineWidth: 2.6)
                     .foregroundStyle(Theme.onAccent)
                     .frame(width: 56, height: 56)
                     .background(Theme.accent, in: Circle())
-                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.plain)
+            .padding(.horizontal, 4)
             .accessibilityLabel("Calificar")
+            item(.explorar, "Explorar", .compass)
             item(.perfil, "Perfil", .person)
         }
+        .padding(.horizontal, 8)
         .frame(height: 72)
         .background(Theme.card, in: Capsule())
         .overlay(Capsule().stroke(Theme.line, lineWidth: 1))

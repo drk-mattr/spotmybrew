@@ -137,6 +137,18 @@ final class APIClient {
         return res.items
     }
 
+    /// Todos los lugares (aunque no tengan calificaciones) a `radius` de un punto, más cercanos primero.
+    func map(lat: Double, lng: Double, radius: Int, kind: PlaceKind?) async throws -> MapResult {
+        try await request(Self.mapCall(lat: lat, lng: lng, radius: radius, kind: kind))
+    }
+
+    static func mapCall(lat: Double, lng: Double, radius: Int, kind: PlaceKind?) -> Call {
+        Call(method: "GET", path: "/v1/cafes/map", query: [
+            "lat": String(format: "%.6f", lat), "lng": String(format: "%.6f", lng),
+            "radius_m": String(min(20000, max(100, radius))), "kind": kind?.rawValue,
+        ])
+    }
+
     // MARK: Bebidas
 
     /// El menú del lugar, lo más pedido primero.
