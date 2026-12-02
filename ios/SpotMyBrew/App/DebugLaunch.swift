@@ -60,6 +60,14 @@ enum DebugLaunch {
         app.username = "rafa"
         app.displayName = "Rafael"
         let cafeId = kind == .beer ? 11 : 2
+        // Face ID: en el modo de ejemplo arranca apagado salvo que se pida.
+        app.biometricEnabled = screen == "lock" || UserDefaults.standard.bool(forKey: "faceIDOn")
+        if screen == "lock" {
+            app.api.token = nil
+            app.locked = true
+            return
+        }
+        if screen == "faceidOffer" { app.offerBiometrics = true }
         switch screen {
         case "explore": app.tab = .explorar
         case "map": app.tab = .mapa

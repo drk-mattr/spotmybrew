@@ -8,7 +8,7 @@ options:
 settings:
   base:
     MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
     SWIFT_VERSION: "5.10"
     DEVELOPMENT_TEAM: N7C26WC5U7
     CODE_SIGN_STYLE: Automatic
@@ -32,6 +32,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Usamos tu ubicación para mostrarte los lugares que tienes cerca y para confirmar que estás en el lugar que das de alta."
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Para que entres a SpotMyBrew sin escribir el código."
         INFOPLIST_KEY_NSCameraUsageDescription: "Para tomarle foto a tu bebida y agregarla a tu calificación."
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
       configs:

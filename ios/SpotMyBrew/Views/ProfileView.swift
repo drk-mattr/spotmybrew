@@ -300,6 +300,11 @@ struct EditProfileSheet: View {
                 }
                 .buttonStyle(SecondaryButtonStyle(height: 60))
 
+                if Biometry.current.available {
+                    SectionLabel(text: "SEGURIDAD").padding(.top, 10)
+                    BiometricToggleRow()
+                }
+
                 SectionLabel(text: "ACERCA DE").padding(.top, 10)
                 LegalLinks()
 

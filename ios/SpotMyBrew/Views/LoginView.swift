@@ -140,6 +140,7 @@ struct LoginView: View {
         await run {
             let me = try await app.api.verify(email: email.trimmingCharacters(in: .whitespaces), code: code)
             app.signedIn(as: me)
+            app.offerBiometricsIfAvailable()
         }
     }
 

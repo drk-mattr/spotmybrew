@@ -47,9 +47,27 @@ final class AppState {
     /// "Hola, {nombre}": el nombre si lo hay, si no el @usuario.
     var greetingName: String { displayName?.split(separator: " ").first.map(String.init) ?? username ?? "" }
 
+    /// Con Face ID activado: la app pide Face ID antes de mostrar nada.
+    var locked = false
+    var biometricEnabled = BiometricSettings.enabled
+    /// "¿Entrar con Face ID la próxima vez?" después de entrar con el código.
+    var offerBiometrics = false
+    var unlocking = false
+    var backgroundedAt: Date?
+
     init() {
         signedIn = api.token != nil
         api.onUnauthorized = { [weak self] in self?.signOutLocally() }
+        if biometricEnabled {
+            api.persistsToken = false
+            if SecureToken.exists {
+                // Hay sesión, pero el token se lee hasta pasar Face ID.
+                signedIn = true
+                locked = true
+            } else {
+                disableBiometrics()
+            }
+        }
         #if DEBUG
         DebugLaunch.configure(self)
         #endif
@@ -109,8 +127,97 @@ final class AppState {
         tab = next
     }
 
+    // MARK: Face ID
+
+    /// Después de entrar con el código: ofrecer Face ID una vez (si hay y no dijo "Ahora no").
+    func offerBiometricsIfAvailable() {
+        offerBiometrics = BiometricSettings.shouldOffer(biometry: .current, enabled: biometricEnabled, declined: BiometricSettings.declined)
+    }
+
+    /// Activa Face ID: confirma con Face ID y guarda el token en el item protegido. false si no se pudo.
+    @discardableResult
+    func enableBiometrics() async -> Bool {
+        guard let token = api.token else { return false }
+        let biometry = Biometry.current
+        #if DEBUG
+        if DebugLaunch.enabled {
+            biometricEnabled = true
+            BiometricSettings.enabled = true
+            return true
+        }
+        #endif
+        guard await SecureToken.confirm(reason: "Activa \(biometry.name) para entrar a SpotMyBrew sin escribir el código.") else { return false }
+        do {
+            try SecureToken.save(token)
+        } catch {
+            notice = "No pudimos activar \(biometry.name)."
+            return false
+        }
+        Keychain.save(nil, for: "token")
+        api.persistsToken = false
+        biometricEnabled = true
+        BiometricSettings.enabled = true
+        return true
+    }
+
+    /// Apaga Face ID: borra el item protegido y, si hay sesión, regresa el token al llavero normal.
+    func disableBiometrics() {
+        SecureToken.delete()
+        api.persistsToken = true
+        if let token = api.token { Keychain.save(token, for: "token") }
+        biometricEnabled = false
+        BiometricSettings.enabled = false
+    }
+
+    /// Pide Face ID y, si pasa, deja entrar. Si cambió la biometría, manda a entrar con el correo.
+    func unlock() async {
+        guard locked, !unlocking else { return }
+        unlocking = true
+        defer { unlocking = false }
+        let biometry = Biometry.current
+        #if DEBUG
+        if DebugLaunch.enabled {
+            try? await Task.sleep(for: .milliseconds(400))
+            if UserDefaults.standard.bool(forKey: "lockFail") { return }
+            api.token = "mock"
+            locked = false
+            return
+        }
+        #endif
+        switch await SecureToken.read(reason: "Entra a SpotMyBrew con \(biometry.name)") {
+        case .success(let token):
+            api.token = token
+            locked = false
+            await refreshMe()
+        case .failure(.canceled):
+            break
+        case .failure:
+            disableBiometrics()
+            signOutLocally()
+            notice = "Tu \(biometry.available ? biometry.name : "Face ID") cambió. Entra con tu correo y vuelve a activarlo en Perfil › Editar."
+        }
+    }
+
+    /// "Usar mi correo": olvida esta sesión y entra con el código.
+    func useEmailInstead() {
+        disableBiometrics()
+        signOutLocally()
+    }
+
+    /// Al volver de segundo plano después de más de 5 min, vuelve a pedir Face ID.
+    func sceneChanged(active: Bool, now: Date = .now) {
+        if !active {
+            if backgroundedAt == nil { backgroundedAt = now }
+            return
+        }
+        defer { backgroundedAt = nil }
+        guard signedIn, !locked, LockPolicy.shouldLock(enabled: biometricEnabled, backgroundedAt: backgroundedAt, now: now) else { return }
+        api.token = nil // con Face ID no toca el llavero: solo lo olvida en memoria
+        locked = true
+    }
+
     func refreshMe() async {
-        guard signedIn, let me = try? await api.me() else { return }
+        guard signedIn, !locked, let me = try? await api.me() else { return }
         apply(me)
     }
 
@@ -127,6 +234,15 @@ final class AppState {
     }
 
     func signOutLocally() {
+        // Sin sesión no hay nada que proteger: Face ID queda apagado hasta volver a entrar con el código.
+        if biometricEnabled || SecureToken.exists {
+            SecureToken.delete()
+            biometricEnabled = false
+            BiometricSettings.enabled = false
+        }
+        api.persistsToken = true
+        locked = false
+        offerBiometrics = false
         signedIn = false
         username = nil
         displayName = nil
@@ -145,10 +261,13 @@ final class AppState {
 
 struct RootView: View {
     @Environment(AppState.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
-            if !app.signedIn {
+            if app.locked {
+                LockView()
+            } else if !app.signedIn {
                 LoginView()
             } else if app.needsUsername {
                 UsernameView()
@@ -159,6 +278,20 @@ struct RootView: View {
         .background(Theme.bg.ignoresSafeArea())
         .overlay(alignment: .top) { NoticeBanner() }
         .task(id: app.signedIn) { await app.refreshMe() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { app.sceneChanged(active: false) }
+            if phase == .active { app.sceneChanged(active: true) }
+        }
+        .sheet(isPresented: Binding(
+            get: { app.offerBiometrics && app.signedIn && !app.needsUsername && !app.locked },
+            set: { if !$0 { app.offerBiometrics = false } }
+        )) {
+            BiometricOfferSheet()
+                .environment(app)
+                .presentationDetents([.height(460)])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
     }
 }
 

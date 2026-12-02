@@ -13,8 +13,10 @@ final class APIClient {
 
     let baseURL: URL
     var token: String? {
-        didSet { Keychain.save(token, for: "token") }
+        didSet { if persistsToken { Keychain.save(token, for: "token") } }
     }
+    /// Con Face ID el token vive en un item protegido (SecureToken), no en el llavero normal.
+    var persistsToken = true
     var onUnauthorized: (() -> Void)?
 
     private let session = URLSession.shared
