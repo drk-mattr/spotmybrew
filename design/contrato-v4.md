@@ -58,3 +58,7 @@ GET    /v1/me/favorites?type=cafe|drink&lat=&lng=&before=   (auth)
 - Borrar cuenta borra sus favoritos. Si se borra un lugar o bebida, se borran sus favoritos.
 
 Copy: corazón/estrella "Guardar en favoritos" / "En favoritos". Sección "FAVORITOS" en Perfil (pestañas Lugares · Bebidas), solo en mi perfil. En el mapa, filtro "Mis favoritos".
+
+## Notas del API
+
+- **Mapa (§1)**: el modo por radio se activa cuando viene `radius_m`. Si `radius_m` no es numérico o `lat`/`lng` faltan o son inválidos → 422. Si `radius_m` es numérico pero fuera de 100..20000 se ajusta (clamp) al límite y la respuesta trae el `radius_m` usado. Sin `radius_m` (aunque vengan `lat`/`lng`) es el comportamiento anterior y la respuesta solo trae `items`. `rank` es la posición del lugar en el ranking de su propia ciudad y tipo (null sin calificaciones). Empates de distancia se ordenan por id.

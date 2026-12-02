@@ -104,6 +104,19 @@ class Cafe < ApplicationRecord
     cafes.to_h { [ _1.id, counters[_1.kind] += 1 ] }
   end
 
+  # { cafe_id => rank } para cafeterías de cualquier ciudad y tipo, en una sola consulta (mismo orden que
+  # `ranked` dentro de cada ciudad y tipo). Las que no tienen score no salen.
+  def self.ranks_for(cafes)
+    scored = cafes.select(&:score)
+    return {} if scored.empty?
+
+    groups = scored.map { [ _1.city, _1.kind ] }.uniq
+    pairs = groups.map { |c, k| sanitize_sql_array([ "(?, ?)", c, k ]) }.join(", ")
+    positions = where.not(score: nil).where("(cafes.city, cafes.kind) IN (#{pairs})")
+      .select(:id, "row_number() OVER (PARTITION BY city, kind ORDER BY score DESC, checkins_count DESC, id ASC) AS position")
+    from(positions, :cafes).where(id: scored.map(&:id)).pluck(:id, :position).to_h
+  end
+
   def distance_to(lat, lng)
     Geo.distance_m(lat, lng, self.lat, self.lng)
   end

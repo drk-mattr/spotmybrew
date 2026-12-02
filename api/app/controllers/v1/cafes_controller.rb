@@ -2,6 +2,9 @@ module V1
   class CafesController < ApplicationController
     PUBLIC_ACTIONS = %i[show top checkins map].freeze
     MAP_LIMIT = 1000
+    # Búsqueda por radio en el mapa: metros permitidos (fuera de rango se ajusta al límite) y máximo de lugares.
+    MAP_RADIUS_M = 100..20_000
+    MAP_RADIUS_LIMIT = 500
 
     allow_public_access only: PUBLIC_ACTIONS
     public_rate_limit to: 120, only: :map
@@ -26,7 +29,12 @@ module V1
 
     # GET /v1/cafes/map?city=tijuana&kind=coffee|beer — los lugares calificados de la ciudad, en orden de score.
     # Sin kind regresa los dos tipos; rank siempre es la posición dentro de su tipo.
+    #
+    # Con lat, lng y radius_m: todos los lugares de la base dentro del radio (con o sin calificaciones, de
+    # cualquier ciudad), más cercano primero, con distance_m. Respuesta: { items, center, radius_m }.
     def map
+      return map_radius if params.key?(:radius_m)
+
       cafes = Cafe.in_city(city).of_kind(kind_param).ranked.where(checkins_count: 1..)
         .select(:id, :kind, :name, :address, :lat, :lng, :rating_avg, :checkins_count, :score).limit(MAP_LIMIT).to_a
       photos = Cafe.latest_photos(cafes.map(&:id))
@@ -65,6 +73,33 @@ module V1
     end
 
     private
+      # Cuadro (bounding box) en SQL y luego la distancia exacta en Ruby; sin PostGIS.
+      def map_radius
+        lat, lng = coords
+        radius = Float(params[:radius_m].to_s, exception: false)
+        radius = nil unless radius&.finite?
+        unless lat && radius
+          return render json: { error: "lat, lng y radius_m (metros) son obligatorios" }, status: :unprocessable_entity
+        end
+        radius = radius.round.clamp(MAP_RADIUS_M)
+
+        candidates = Cafe.of_kind(kind_param).near(lat, lng, radius)
+          .select(:id, :kind, :city, :name, :address, :lat, :lng, :rating_avg, :checkins_count, :score).to_a
+        nearby = candidates.filter_map do |cafe|
+          distance = cafe.distance_to(lat, lng)
+          [ cafe, distance ] if distance <= radius
+        end
+        nearby = nearby.sort_by { |cafe, distance| [ distance, cafe.id ] }.first(MAP_RADIUS_LIMIT)
+
+        cafes = nearby.map(&:first)
+        photos = Cafe.latest_photos(cafes.map(&:id))
+        ranks = Cafe.ranks_for(cafes)
+        items = nearby.map do |cafe, distance|
+          ApiJson.map_cafe(cafe, rank: ranks[cafe.id], photo: photos[cafe.id]).merge(distance_m: distance)
+        end
+        render json: { items: items, center: { lat: lat, lng: lng }, radius_m: radius }
+      end
+
       def city
         params.fetch(:city, Rails.configuration.x.default_city)
       end
