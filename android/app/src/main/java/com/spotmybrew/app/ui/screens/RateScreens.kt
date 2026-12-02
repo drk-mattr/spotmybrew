@@ -40,10 +40,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -102,8 +100,6 @@ import com.spotmybrew.app.ui.components.StepHeader
 import com.spotmybrew.app.ui.components.dashedBorder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 import kotlin.math.abs
@@ -112,14 +108,11 @@ import kotlin.math.cos
 /** 3 · ¿Dónde estás? (paso 1 de 2) */
 @Composable
 fun WhereScreen(session: Session, nav: Nav) {
-    val scope = rememberCoroutineScope()
     val location = rememberCurrentLocation()
     val position = (location as? LocationState.Ready)?.position
     var places by remember { mutableStateOf<List<Place>?>(null) }
     var query by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    var adding by remember { mutableStateOf(false) }
-    var newName by remember { mutableStateOf("") }
     val searching = query.trim().length >= 2
 
     LaunchedEffect(location) {
@@ -170,40 +163,7 @@ fun WhereScreen(session: Session, nav: Nav) {
                 ) { nav.rate(place.toTarget()) }
             }
         }
-        item { AddCafeButton { adding = true } }
-    }
-
-    if (adding) {
-        AlertDialog(
-            onDismissRequest = { adding = false },
-            containerColor = Brand.Card,
-            title = { Text("Agregar lugar", style = Brand.display(24, tracking = -0.02, lineHeight = 1.0)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillField(newName, "Nombre del lugar") { newName = it.take(120) }
-                    Text("La guardamos en tu ubicación actual.", color = Brand.Muted, fontSize = 13.sp)
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = newName.trim().length >= 2 && position != null, onClick = {
-                    val p = position ?: return@TextButton
-                    scope.launch {
-                        runCatching {
-                            session.client.call {
-                                session.client.api.addCafe(buildJsonObject {
-                                    put("cafe", buildJsonObject { put("name", newName.trim()); put("lat", p.lat); put("lng", p.lng) })
-                                })
-                            }
-                        }.onSuccess { cafe: Cafe ->
-                            adding = false
-                            newName = ""
-                            nav.rate(cafe.toTarget())
-                        }.onFailure { error = it.message; adding = false }
-                    }
-                }) { Text("Agregar y calificar", color = Brand.Accent, fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancelar", color = Brand.Muted) } },
-        )
+        item { AddCafeButton { nav.addPlace() } }
     }
 }
 

@@ -51,6 +51,7 @@ import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Kind
 import com.spotmybrew.app.data.RateTarget
 import com.spotmybrew.app.ui.components.AppIcons
+import com.spotmybrew.app.ui.screens.AddPlaceScreen
 import com.spotmybrew.app.ui.screens.CafeScreen
 import com.spotmybrew.app.ui.screens.DoneScreen
 import com.spotmybrew.app.ui.screens.ExploreScreen
@@ -70,7 +71,7 @@ private val tabRoutes = setOf("inicio", "explorar", "perfil")
 
 /** Rutas del flujo de calificar: pantalla completa, sin barra. */
 private fun hidesNav(route: String?) =
-    route == null || route == "calificar" || route == "buscar" || route.startsWith("rate") || route.startsWith("done")
+    route == null || route == "calificar" || route == "buscar" || route == "agregar" || route.startsWith("rate") || route.startsWith("done")
 
 /** Navegación entre pantallas, con helpers para no repetir rutas. */
 class Nav(val controller: NavHostController) {
@@ -80,10 +81,12 @@ class Nav(val controller: NavHostController) {
     fun cafeAfterRating(id: Int) = controller.navigate("cafe/$id") { popUpTo("inicio") }
     fun search() = controller.navigate("buscar")
     fun user(username: String) = controller.navigate("user/${Uri.encode(username)}")
-    fun rate(target: RateTarget) = controller.navigate(
+    /** Abre Estrellas; con `replacing` saca esa ruta del back stack (p. ej. el alta del lugar). */
+    fun rate(target: RateTarget, replacing: String? = null) = controller.navigate(
         "rate?name=${Uri.encode(target.name)}&address=${Uri.encode(target.address ?: "")}" +
             "&cafeId=${target.cafeId ?: -1}&placeId=${Uri.encode(target.placeId ?: "")}&kind=${target.kind.api}"
-    )
+    ) { if (replacing != null) popUpTo(replacing) { inclusive = true } }
+    fun addPlace() = controller.navigate("agregar")
     fun done(cafeId: Int, count: Int, rating: Double) = controller.navigate("done/$cafeId/$count?rating=$rating")
     fun tab(route: String) = controller.navigate(route) {
         popUpTo(controller.graph.findStartDestination().id) { saveState = true }
@@ -123,6 +126,7 @@ private fun MainNav(session: Session) {
             composable("inicio") { FeedScreen(session, nav) }
             composable("explorar") { ExploreScreen(session, nav) }
             composable("calificar") { WhereScreen(session, nav) }
+            composable("agregar") { AddPlaceScreen(session, nav) }
             composable("buscar") { SearchScreen(session, nav) }
             composable("perfil") { ProfileScreen(session, nav, username = null) }
             composable("cafe/{id}", listOf(navArgument("id") { type = NavType.IntType })) {

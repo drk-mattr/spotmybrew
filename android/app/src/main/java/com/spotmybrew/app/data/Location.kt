@@ -27,14 +27,16 @@ sealed interface LocationState {
     data class Ready(val position: LatLng) : LocationState
 }
 
-private fun hasPermission(context: Context) =
+fun hasLocationPermission(context: Context) =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+/** Ubicación actual. `precise` pide GPS (para dar de alta un lugar hay que estar ahí). */
 @SuppressLint("MissingPermission")
-private suspend fun currentPosition(context: Context): LatLng? {
+suspend fun currentPosition(context: Context, precise: Boolean = false): LatLng? {
     val client = LocationServices.getFusedLocationProviderClient(context)
+    val priority = if (precise) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY
     // getCurrentLocation puede no regresar nunca si no hay fix (emulador, interiores): máx. 8 s.
-    val location = withTimeoutOrNull(8_000) { client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null).await() }
+    val location = withTimeoutOrNull(8_000) { client.getCurrentLocation(priority, null).await() }
         ?: client.lastLocation.await()
     return location?.let { LatLng(it.latitude, it.longitude) }
 }
@@ -47,7 +49,7 @@ private suspend fun currentPosition(context: Context): LatLng? {
 fun rememberCurrentLocation(prompt: Boolean = true): LocationState {
     val context = LocalContext.current
     var state by remember { mutableStateOf<LocationState>(LocationState.Loading) }
-    var granted by remember { mutableStateOf(hasPermission(context)) }
+    var granted by remember { mutableStateOf(hasLocationPermission(context)) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         granted = result.values.any { it }
