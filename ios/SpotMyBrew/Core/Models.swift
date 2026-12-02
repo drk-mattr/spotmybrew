@@ -23,8 +23,10 @@ struct Me: Codable {
     let followingCount: Int
 }
 
+/// Un lugar nuestro (cafetería o cervecería). El API lo sigue llamando "cafe".
 struct Cafe: Codable, Identifiable, Hashable {
     let id: Int
+    let kind: PlaceKind
     let placeId: String?
     let name: String
     let address: String?
@@ -38,9 +40,10 @@ struct Cafe: Codable, Identifiable, Hashable {
     let photoUrl: URL?
 }
 
-/// Resultado de /v1/places. `id` es nil si la cafetería todavía no está en nuestra base.
+/// Resultado de /v1/places. `id` es nil si el lugar todavía no está en nuestra base.
 struct Place: Codable, Hashable, Identifiable {
     let id: Int?
+    let kind: PlaceKind
     let placeId: String?
     let name: String
     let address: String?
@@ -62,6 +65,7 @@ struct CheckinUser: Codable, Hashable {
 
 struct CheckinCafe: Codable, Hashable {
     let id: Int
+    let kind: PlaceKind
     let name: String
     let ratingAvg: Double?
 }
@@ -86,19 +90,20 @@ struct Items<T: Codable>: Codable {
     let items: [T]
 }
 
-/// Lo que necesita la pantalla de estrellas: una cafetería nuestra o un lugar de Google.
+/// Lo que necesita la pantalla de estrellas: un lugar nuestro o uno de Google.
 struct RateTarget: Hashable {
     let name: String
     let address: String?
     let cafeId: Int?
     let placeId: String?
+    let kind: PlaceKind
 
     init(place: Place) {
-        name = place.name; address = place.address; cafeId = place.id; placeId = place.placeId
+        name = place.name; address = place.address; cafeId = place.id; placeId = place.placeId; kind = place.kind
     }
 
     init(cafe: Cafe) {
-        name = cafe.name; address = cafe.address; cafeId = cafe.id; placeId = cafe.placeId
+        name = cafe.name; address = cafe.address; cafeId = cafe.id; placeId = cafe.placeId; kind = cafe.kind
     }
 }
 

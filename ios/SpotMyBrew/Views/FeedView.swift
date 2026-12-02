@@ -24,7 +24,7 @@ struct FeedView: View {
                     VStack(spacing: 16) {
                         Text(friends == true ? "Aún no hay check-ins de la gente que sigues." : "Nadie ha calificado todavía. ¡Sé el primero!")
                             .font(AppFont.text(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-                        Button("Calificar una cafetería") { app.startRating() }
+                        Button("Calificar un lugar") { app.startRating() }
                             .buttonStyle(PrimaryButtonStyle())
                     }
                     .padding(.vertical, 32)
@@ -57,7 +57,7 @@ struct FeedView: View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Hola, \(app.greetingName)").font(AppFont.text(14)).foregroundStyle(Theme.muted)
-                Text("¿Qué café hoy?").display(34, tracking: -0.03, lineHeight: 1)
+                Text("¿Qué tomamos hoy?").display(34, tracking: -0.03, lineHeight: 1)
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer()

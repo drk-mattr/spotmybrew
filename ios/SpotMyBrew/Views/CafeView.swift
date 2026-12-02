@@ -1,7 +1,7 @@
 import MapKit
 import SwiftUI
 
-/// 6 · Cafetería
+/// 6 · Lugar (cafetería o cervecería)
 struct CafeView: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -34,7 +34,7 @@ struct CafeView: View {
     }
 
     private func hero(safeTop: CGFloat) -> some View {
-        PhotoBlock(url: cafe?.photoUrl ?? checkins.first(where: { $0.photoUrl != nil })?.photoUrl)
+        PhotoBlock(url: cafe?.photoUrl ?? checkins.first(where: { $0.photoUrl != nil })?.photoUrl, kind: cafe?.kind, iconSize: 64)
             .frame(height: 300 - 47 + safeTop)
             .overlay(alignment: .topTrailing) {
                 if let rank = cafe?.rank {
@@ -54,6 +54,7 @@ struct CafeView: View {
         VStack(alignment: .leading, spacing: 18) {
             if let cafe {
                 VStack(alignment: .leading, spacing: 6) {
+                    KindTag(kind: cafe.kind)
                     TightTitle(text: cafe.name, size: 38, lineHeight: 0.95, tracking: -0.035)
                     let place = Format.dot(cafe.address, cafe.distanceM.map { "a \(Format.distance($0)) de ti" })
                     if !place.isEmpty {
@@ -93,7 +94,7 @@ struct CafeView: View {
 
                 SectionLabel(text: "LO QUE DICE LA GENTE").padding(.top, 4)
                 if checkins.isEmpty {
-                    Text("Nadie la ha calificado todavía.").font(AppFont.text(14)).foregroundStyle(Theme.muted)
+                    Text("Nadie lo ha calificado todavía.").font(AppFont.text(14)).foregroundStyle(Theme.muted)
                 }
                 ForEach(checkins) { ReviewRow(checkin: $0) }
             } else if let error {

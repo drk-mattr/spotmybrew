@@ -55,7 +55,8 @@ final class FormatTests: XCTestCase {
     func testPlurals() {
         XCTAssertEqual(Format.ratings(1), "1 calificación")
         XCTAssertEqual(Format.ratings(39), "39 calificaciones")
-        XCTAssertEqual(Format.cafes(12), "12 cafeterías")
+        XCTAssertEqual(Format.places(12), "12 lugares")
+        XCTAssertEqual(Format.places(1), "1 lugar")
         XCTAssertEqual(Format.dot("Hoy", nil, "", "Latte"), "Hoy · Latte")
     }
 

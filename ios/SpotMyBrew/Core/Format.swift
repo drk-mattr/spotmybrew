@@ -46,9 +46,9 @@ enum Format {
         count == 1 ? "1 calificación" : "\(count) calificaciones"
     }
 
-    /// "1 cafetería" / "12 cafeterías".
-    static func cafes(_ count: Int) -> String {
-        count == 1 ? "1 cafetería" : "\(count) cafeterías"
+    /// "1 lugar" / "12 lugares" (café y cerveza cuentan igual).
+    static func places(_ count: Int) -> String {
+        count == 1 ? "1 lugar" : "\(count) lugares"
     }
 
     static func initials(_ name: String?) -> String {

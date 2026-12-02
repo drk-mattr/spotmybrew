@@ -180,15 +180,20 @@ struct SectionLabel: View {
     }
 }
 
-/// Foto con placeholder #2B1C12 mientras no hay imagen.
+/// Foto con placeholder #2B1C12 mientras no hay imagen. Sin foto y con `kind`, la taza o el tarro al centro.
 struct PhotoBlock: View {
     let url: URL?
+    var kind: PlaceKind?
+    var iconSize: CGFloat = 56
 
     var body: some View {
         Theme.photo
             .overlay {
                 if let url {
                     AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                } else if let kind {
+                    KindIcon(kind: kind, size: iconSize, lineWidth: 1.6)
+                        .foregroundStyle(kind.color.opacity(0.85))
                 }
             }
             .clipped()
@@ -209,7 +214,7 @@ struct RatingNumber: View {
     }
 }
 
-/// Badge "NUEVA" para cafeterías sin calificaciones.
+/// Badge "NUEVA" para lugares sin calificaciones.
 struct NewBadge: View {
     var body: some View {
         Text("NUEVA")
@@ -220,20 +225,27 @@ struct NewBadge: View {
     }
 }
 
-/// Fila de cafetería: nombre, metadatos y calificación (o NUEVA).
+/// Fila de lugar: nombre, metadatos (con el ícono del tipo) y calificación (o NUEVA).
 struct CafeListRow: View {
     let name: String
     let subtitle: String
     let rating: Double?
     var isNew = false
     var ratingSize: CGFloat = 18
+    var kind: PlaceKind?
 
     var body: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(name).font(AppFont.text(16, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
-                if !subtitle.isEmpty {
-                    Text(subtitle).font(AppFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
+                if !subtitle.isEmpty || kind != nil {
+                    HStack(spacing: 5) {
+                        if let kind {
+                            KindIcon(kind: kind, size: 14, lineWidth: 2.4).foregroundStyle(kind.color)
+                                .accessibilityLabel(kind.label)
+                        }
+                        Text(subtitle).font(AppFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -248,18 +260,19 @@ struct CafeListRow: View {
     }
 }
 
-/// Fila del ranking con cuadro de 56 y el número en naranja.
+/// Fila del ranking con cuadro de 56 y el número en el color del tipo.
 struct RankRow: View {
     let rank: Int
     let name: String
     let subtitle: String
     let rating: Double?
+    var kind: PlaceKind = .coffee
 
     var body: some View {
         HStack(spacing: 14) {
             Text("\(rank)")
                 .font(AppFont.display(22))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(kind.color)
                 .frame(width: 56, height: 56)
                 .background(Theme.photo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
@@ -334,10 +347,7 @@ struct CheckinCard: View {
     private var compactCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
-                Icon(name: checkin.drink?.localizedCaseInsensitiveContains("cold") == true ? .glass : .cup, size: 34, lineWidth: 1.8)
-                    .foregroundStyle(Color(hex: 0x9FC3D9))
-                    .frame(width: 64, height: 64)
-                    .background(Color(hex: 0x26313A), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                tile
                 VStack(alignment: .leading, spacing: 3) {
                     headline(underline: false)
                     Text(Format.dot(checkin.drink, Format.timeAgo(checkin.createdAt)))
@@ -354,11 +364,21 @@ struct CheckinCard: View {
         .cardStyle()
     }
 
+    /// Cuadro de la tarjeta sin foto: tarro para cerveza, vaso para cold brew, taza para lo demás.
+    private var tile: some View {
+        let beer = checkin.cafe.kind == .beer
+        let cold = !beer && checkin.drink?.localizedCaseInsensitiveContains("cold") == true
+        return Icon(name: beer ? .beer : cold ? .glass : .coffee, size: 34, lineWidth: 1.8)
+            .foregroundStyle(beer ? Color(hex: 0xF2C27A) : cold ? Color(hex: 0x9FC3D9) : Theme.avatarBg)
+            .frame(width: 64, height: 64)
+            .background(beer ? Color(hex: 0x2E2210) : cold ? Color(hex: 0x26313A) : Theme.photo, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
     private func userAvatar(size: CGFloat) -> some View {
         AvatarView(name: checkin.user.displayName ?? checkin.user.username, url: checkin.user.avatarUrl, size: size)
     }
 
-    /// "@ana en Tostador Norte": usuario y cafetería son links.
+    /// "@ana en Tostador Norte": usuario y lugar son links.
     private func headline(underline: Bool) -> some View {
         HStack(spacing: 0) {
             if let username = checkin.user.username {
@@ -383,7 +403,7 @@ struct CheckinCard: View {
     }
 }
 
-/// Reseña compacta en la pantalla de cafetería.
+/// Reseña compacta en la pantalla del lugar.
 struct ReviewRow: View {
     let checkin: Checkin
 

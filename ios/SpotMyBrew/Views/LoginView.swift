@@ -26,8 +26,10 @@ struct LoginView: View {
 
                     VStack(alignment: .leading, spacing: 24) {
                         VStack(alignment: .leading, spacing: 14) {
-                            TightTitle(text: "Tu próximo café favorito está a la vuelta.", size: 52, lineHeight: 0.95, tracking: -0.035)
-                            Text("Califica cada taza. Descubre lo mejor de Tijuana.")
+                            Text("THE BREW SOCIAL NETWORK").eyebrow(12, weight: .heavy, tracking: 0.12)
+                                .foregroundStyle(Theme.accent)
+                            TightTitle(text: "Tu próximo lugar favorito está a la vuelta.", size: 52, lineHeight: 0.95, tracking: -0.035)
+                            Text("Califica cada café y cada cerveza. Descubre lo mejor de Tijuana.")
                                 .font(AppFont.text(16)).lineSpacing(16 * 0.3)
                                 .foregroundStyle(Theme.muted)
                         }

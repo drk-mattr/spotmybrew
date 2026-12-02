@@ -64,8 +64,8 @@ final class APIClient {
         try await request("GET", "/v1/feed", query: ["scope": friends ? "friends" : "city", "before": before.map(String.init)])
     }
 
-    func nearby(lat: Double, lng: Double) async throws -> [Place] {
-        let res: Items<Place> = try await request("GET", "/v1/places/nearby", query: ["lat": "\(lat)", "lng": "\(lng)"])
+    func nearby(lat: Double, lng: Double, kind: PlaceKind? = nil) async throws -> [Place] {
+        let res: Items<Place> = try await request("GET", "/v1/places/nearby", query: ["lat": "\(lat)", "lng": "\(lng)", "kind": kind?.rawValue])
         return res.items
     }
 
@@ -85,8 +85,15 @@ final class APIClient {
 
     func cafeCheckins(_ id: Int) async throws -> Page<Checkin> { try await request("GET", "/v1/cafes/\(id)/checkins") }
 
-    func top(lat: Double? = nil, lng: Double? = nil) async throws -> [Cafe] {
-        let res: Items<Cafe> = try await request("GET", "/v1/cafes/top", query: ["lat": lat.map { "\($0)" }, "lng": lng.map { "\($0)" }])
+    /// Ranking por tipo (sin `kind` el API regresa café).
+    func top(kind: PlaceKind, lat: Double? = nil, lng: Double? = nil) async throws -> [Cafe] {
+        let res: Items<Cafe> = try await request("GET", "/v1/cafes/top", query: ["kind": kind.rawValue, "lat": lat.map { "\($0)" }, "lng": lng.map { "\($0)" }])
+        return res.items
+    }
+
+    /// Lugares calificados de la ciudad (los dos tipos sin `kind`), en orden de score. Público.
+    func map(kind: PlaceKind? = nil) async throws -> [Cafe] {
+        let res: Items<Cafe> = try await request("GET", "/v1/cafes/map", query: ["kind": kind?.rawValue])
         return res.items
     }
 

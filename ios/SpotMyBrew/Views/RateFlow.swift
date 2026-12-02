@@ -36,7 +36,7 @@ struct WhereView: View {
             VStack(alignment: .leading, spacing: 10) {
                 if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
                 if (searching ? results : nearby) == nil && error == nil {
-                    ProgressView("Buscando cafeterías cerca…")
+                    ProgressView("Buscando lugares cerca…")
                         .font(AppFont.text(14)).foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity).padding()
                 }
@@ -50,7 +50,8 @@ struct WhereView: View {
                                 name: place.name,
                                 subtitle: Format.dot(Format.distance(place.distanceM), place.checkinsCount > 0 ? Format.ratings(place.checkinsCount) : "Sé el primero"),
                                 rating: place.ratingAvg,
-                                isNew: place.checkinsCount == 0
+                                isNew: place.checkinsCount == 0,
+                                kind: place.kind
                             )
                         }
                     }
@@ -99,12 +100,12 @@ struct WhereView: View {
     private var searchField: some View {
         HStack(spacing: 10) {
             Icon(name: .search, size: 20).foregroundStyle(Theme.muted)
-            TextField("", text: $query, prompt: Text("Buscar cafetería").foregroundStyle(Theme.muted))
+            TextField("", text: $query, prompt: Text("Buscar café o cerveza").foregroundStyle(Theme.muted))
                 .font(AppFont.text(16))
                 .foregroundStyle(Theme.ink)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
-                .accessibilityLabel("Buscar cafetería")
+                .accessibilityLabel("Buscar café o cerveza")
         }
         .padding(.horizontal, 18)
         .frame(minHeight: 52)
@@ -136,33 +137,36 @@ struct WhereView: View {
     }
 }
 
-/// La cafetería más cercana: tarjeta naranja sólida.
+/// El lugar más cercano: tarjeta sólida en el color del tipo.
 private struct NearestCard: View {
     let place: Place
 
     var body: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(Format.dot("MÁS CERCANA", Format.distance(place.distanceM).uppercased()))
-                    .eyebrow(11, weight: .heavy)
+                HStack(spacing: 5) {
+                    KindIcon(kind: place.kind, size: 13, lineWidth: 2.6)
+                    Text(Format.dot("MÁS CERCA", place.kind.label.uppercased(), Format.distance(place.distanceM).uppercased()))
+                        .eyebrow(11, weight: .heavy)
+                }
                 Text(place.name).display(24, tracking: -0.02).lineLimit(2)
                 Text(place.checkinsCount > 0 ? "★ \(Format.rating(place.ratingAvg)) · \(Format.ratings(place.checkinsCount))" : "Sé el primero")
                     .font(AppFont.text(13, .semibold))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Icon(name: .arrow, size: 20, lineWidth: 2.4)
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(place.kind.color)
                 .frame(width: 44, height: 44)
                 .background(Theme.onAccent, in: Circle())
         }
         .foregroundStyle(Theme.onAccent)
         .padding(18)
-        .background(Theme.accent, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(place.kind.color, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .contentShape(Rectangle())
     }
 }
 
-/// Mini mapa ilustrado: calles, tú al centro y las cafeterías alrededor.
+/// Mini mapa ilustrado: calles, tú al centro y los lugares alrededor.
 struct MiniMap: View {
     let user: CLLocationCoordinate2D?
     let places: [Place]
@@ -182,7 +186,7 @@ struct MiniMap: View {
                 .stroke(Theme.mapRoad, lineWidth: 10)
 
                 ForEach(Array(points(center: center, size: geo.size).enumerated()), id: \.offset) { index, point in
-                    Circle().fill(index == 0 ? Theme.star : Theme.ink)
+                    Circle().fill(index == 0 ? Theme.star : (places[index].kind == .beer ? Theme.beer : Theme.ink))
                         .frame(width: 12, height: 12)
                         .position(point)
                 }
@@ -196,7 +200,7 @@ struct MiniMap: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .accessibilityElement()
-        .accessibilityLabel("Mapa con tu ubicación y cafeterías cercanas")
+        .accessibilityLabel("Mapa con tu ubicación y lugares cercanos")
     }
 
     /// Proyección equirectangular centrada en el usuario, escalada para que quepan todas.
@@ -238,15 +242,18 @@ struct RateView: View {
     @State private var error: String?
     @FocusState private var noteFocused: Bool
 
-    private let drinks = ["Americano", "Latte", "Cappuccino", "Cold brew", "Otro"]
+    private var drinks: [String] { target.kind.drinks }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                StepHeader(step: 2, icon: .back, label: "Cambiar cafetería") { dismiss() }
+                StepHeader(step: 2, icon: .back, label: "Cambiar lugar") { dismiss() }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Estás en").font(AppFont.text(14)).foregroundStyle(Theme.muted)
+                    HStack(spacing: 8) {
+                        Text("Estás en").font(AppFont.text(14)).foregroundStyle(Theme.muted)
+                        KindTag(kind: target.kind)
+                    }
                     Text(target.name).display(34, tracking: -0.03, lineHeight: 1)
                         .accessibilityAddTraits(.isHeader)
                 }
@@ -388,7 +395,7 @@ struct DoneView: View {
             Text("CALIFICACIÓN PUBLICADA").eyebrow(13, weight: .heavy, tracking: 0.1)
             Text("¡Listo!").display(88, tracking: -0.05, lineHeight: 0.85)
                 .accessibilityAddTraits(.isHeader)
-            Text("Ya llevas \(Format.cafes(info.count)) en Tijuana.")
+            Text("Ya llevas \(Format.places(info.count)) en Tijuana.")
                 .font(AppFont.text(20, .semibold)).lineSpacing(20 * 0.15)
                 .frame(maxWidth: 200, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -410,7 +417,7 @@ struct DoneView: View {
 
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
-                    Button("Ver cafetería") { app.finishRating(goHome: false, cafe: info.cafeId) }
+                    Button("Ver lugar") { app.finishRating(goHome: false, cafe: info.cafeId) }
                         .font(AppFont.text(16, .bold))
                         .foregroundStyle(Theme.ink)
                         .frame(maxWidth: .infinity, minHeight: 58)
@@ -450,11 +457,11 @@ struct DoneView: View {
         .task { cafe = try? await app.api.cafe(info.cafeId) }
     }
 
-    /// Sello punteado girado −12° con el número de cafeterías.
+    /// Sello punteado girado −12° con el número de lugares.
     private var stamp: some View {
         VStack(spacing: 0) {
             Text("#\(info.count)").display(96, tracking: -0.05, lineHeight: 0.9)
-            Text(info.count == 1 ? "CAFETERÍA" : "CAFETERÍAS").eyebrow(13, weight: .heavy, tracking: 0.12)
+            Text(info.count == 1 ? "LUGAR" : "LUGARES").eyebrow(13, weight: .heavy, tracking: 0.12)
         }
         .foregroundStyle(Theme.onAccent)
         .frame(width: 260, height: 260)

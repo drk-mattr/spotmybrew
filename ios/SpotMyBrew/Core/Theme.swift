@@ -12,6 +12,9 @@ enum Theme {
     static let muted = Color(hex: 0xB5A595)
     static let faint = Color(hex: 0x8C7B6B)
     static let accent = Color(hex: 0xFF6A2B)
+    /// Pin y acento de cada tipo de lugar.
+    static let coffee = Color(hex: 0xFF6A2B)
+    static let beer = Color(hex: 0xF2A93B)
     static let onAccent = Color(hex: 0x120E0B)
     static let star = Color(hex: 0xFFC53D)
     static let starOff = Color(hex: 0x4A3D33)

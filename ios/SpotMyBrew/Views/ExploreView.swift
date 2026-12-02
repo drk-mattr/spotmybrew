@@ -4,10 +4,15 @@ import SwiftUI
 struct ExploreView: View {
     @Environment(AppState.self) private var app
     @State private var showTop = true
-    @State private var top: [Cafe]?
+    @State private var kind: PlaceKind?
+    @State private var top: [PlaceKind: [Cafe]] = [:]
     @State private var nearby: [Place]?
     @State private var location = LocationProvider()
+    @State private var loading = false
     @State private var error: String?
+
+    /// Con "Todo" el ranking se ve en dos secciones, una por tipo: cada tipo tiene su #1.
+    private var kinds: [PlaceKind] { kind.map { [$0] } ?? PlaceKind.allCases }
 
     var body: some View {
         ScrollView {
@@ -15,50 +20,90 @@ struct ExploreView: View {
                 Text("Lo mejor de TJ").display(40, tracking: -0.035, lineHeight: 1)
                     .accessibilityAddTraits(.isHeader)
                 PillToggle(options: [(true, "Top Tijuana"), (false, "Cerca de ti")], selection: $showTop)
+                KindChips(selection: $kind)
             }
             .padding(.horizontal, 20)
             .padding(.top, Theme.top(60))
 
             VStack(alignment: .leading, spacing: 10) {
                 if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
-                if showTop { topList } else { nearbyList }
+                if showTop { topSections } else { nearbyList }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 16)
+            .padding(.top, 18)
             .padding(.bottom, Theme.navClearance)
         }
         .screenBackground()
         .refreshable { await load() }
-        .task(id: showTop) { await load() }
+        .task(id: LoadKey(top: showTop, kind: kind)) { await load() }
+        #if DEBUG
+        .onAppear { if let preset = DebugLaunch.kind, kind == nil { kind = preset } }
+        #endif
     }
 
+    private struct LoadKey: Hashable { let top: Bool; let kind: PlaceKind? }
+
     @ViewBuilder
-    private var topList: some View {
-        if top == nil && error == nil { ProgressView().frame(maxWidth: .infinity).padding() }
-        if top?.isEmpty == true {
-            Text("Todavía no hay cafeterías calificadas.").font(AppFont.text(15)).foregroundStyle(Theme.muted)
+    private var topSections: some View {
+        let lists = kinds.compactMap { k in top[k].map { (k, $0) } }
+        if lists.count < kinds.count && error == nil { ProgressView().frame(maxWidth: .infinity).padding() }
+        if lists.count == kinds.count && lists.allSatisfy({ $0.1.isEmpty }) {
+            Text("Todavía no hay lugares calificados.").font(AppFont.text(15)).foregroundStyle(Theme.muted)
         }
-        ForEach(Array((top ?? []).enumerated()), id: \.element.id) { index, cafe in
-            let rank = cafe.rank ?? index + 1
-            NavigationLink(value: Route.cafe(cafe.id)) {
-                if index == 0 {
-                    TopCard(cafe: cafe, rank: rank)
-                } else {
-                    RankRow(rank: rank, name: cafe.name, subtitle: Format.dot(Format.ratings(cafe.checkinsCount), Format.distance(cafe.distanceM)), rating: cafe.ratingAvg)
-                }
+        ForEach(lists, id: \.0) { k, cafes in
+            if !cafes.isEmpty {
+                if kind == nil { sectionHeader(k, more: cafes.count > 5).padding(.top, k == lists.first?.0 ? 0 : 14) }
+                ranking(k, Array(cafes.prefix(kind == nil ? 5 : cafes.count)))
             }
-            .buttonStyle(.plain)
         }
-        if top?.isEmpty == false {
+        if lists.contains(where: { !$0.1.isEmpty }) {
             Text("El ranking pesa cuántas calificaciones tiene cada lugar: una sola de 5 no le gana a muchas de 4.6.")
                 .font(AppFont.text(12)).lineSpacing(12 * 0.3).foregroundStyle(Theme.muted)
                 .padding(.horizontal, 4).padding(.top, 4)
         }
     }
 
+    private func sectionHeader(_ k: PlaceKind, more: Bool) -> some View {
+        HStack(spacing: 8) {
+            KindIcon(kind: k, size: 18).foregroundStyle(k.color)
+            Text(k == .beer ? "CERVEZA" : "CAFÉ").eyebrow().foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            if more {
+                Button { kind = k } label: {
+                    HStack(spacing: 4) {
+                        Text("Ver todo").font(AppFont.text(14, .semibold))
+                        Icon(name: .arrow, size: 14, lineWidth: 2.4)
+                    }
+                    .foregroundStyle(k.color)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder
+    private func ranking(_ k: PlaceKind, _ cafes: [Cafe]) -> some View {
+        ForEach(Array(cafes.enumerated()), id: \.element.id) { index, cafe in
+            let rank = cafe.rank ?? index + 1
+            NavigationLink(value: Route.cafe(cafe.id)) {
+                if index == 0 {
+                    TopCard(cafe: cafe, rank: rank)
+                } else {
+                    RankRow(rank: rank, name: cafe.name, subtitle: Format.dot(Format.ratings(cafe.checkinsCount), Format.distance(cafe.distanceM)), rating: cafe.ratingAvg, kind: k)
+                }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     @ViewBuilder
     private var nearbyList: some View {
         if nearby == nil && error == nil { ProgressView().frame(maxWidth: .infinity).padding() }
+        if nearby?.isEmpty == true {
+            Text("No encontramos lugares cerca.").font(AppFont.text(15)).foregroundStyle(Theme.muted)
+        }
         ForEach(nearby ?? [], id: \.key) { place in
             Button {
                 if let id = place.id { app.append(Route.cafe(id)) } else { app.startRating(RateTarget(place: place)) }
@@ -68,7 +113,8 @@ struct ExploreView: View {
                     subtitle: Format.dot(Format.distance(place.distanceM), place.checkinsCount > 0 ? Format.ratings(place.checkinsCount) : "Sé el primero"),
                     rating: place.ratingAvg,
                     isNew: place.checkinsCount == 0,
-                    ratingSize: 20
+                    ratingSize: 20,
+                    kind: place.kind
                 )
             }
             .buttonStyle(.plain)
@@ -80,29 +126,37 @@ struct ExploreView: View {
         do {
             if showTop {
                 let here = await location.currentIfAuthorized()
-                top = try await app.api.top(lat: here?.latitude, lng: here?.longitude)
+                try await withThrowingTaskGroup(of: (PlaceKind, [Cafe]).self) { group in
+                    for k in kinds {
+                        group.addTask { [api = app.api] in (k, try await api.top(kind: k, lat: here?.latitude, lng: here?.longitude)) }
+                    }
+                    for try await (k, list) in group { top[k] = list }
+                }
             } else {
+                nearby = nil
                 let c = try await location.current()
-                nearby = try await app.api.nearby(lat: c.latitude, lng: c.longitude)
+                nearby = try await app.api.nearby(lat: c.latitude, lng: c.longitude, kind: kind)
             }
+        } catch is CancellationError {
         } catch {
+            if (error as? URLError)?.code == .cancelled { return }
             self.error = error.localizedDescription
         }
     }
 }
 
-/// El #1: tarjeta con foto y un "1" grande en naranja.
-private struct TopCard: View {
+/// El #1: tarjeta con foto (o el ícono del tipo) y un número grande.
+struct TopCard: View {
     let cafe: Cafe
     let rank: Int
 
     var body: some View {
-        PhotoBlock(url: cafe.photoUrl)
+        PhotoBlock(url: cafe.photoUrl, kind: cafe.kind)
             .frame(height: 200)
             .overlay(alignment: .topLeading) {
                 Text("\(rank)")
                     .display(96, tracking: -0.06, lineHeight: 1)
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(cafe.kind.color)
                     .padding(.leading, 18).padding(.top, 6)
             }
             .overlay(alignment: .bottom) {

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Íconos de línea de los mockups (viewBox 24×24, stroke-linecap round).
 enum IconName {
-    case home, compass, plus, person, search, close, back, arrow, camera, pencil, pin, glass, cup
+    case home, compass, plus, person, search, close, back, arrow, camera, pencil, pin, glass, cup, coffee, beer, photo
 }
 
 struct Icon: View {
@@ -31,6 +31,19 @@ struct IconShape: Shape {
             path.move(to: p(pts[0].0, pts[0].1))
             pts.dropFirst().forEach { path.addLine(to: p($0.0, $0.1)) }
             if close { path.closeSubpath() }
+        }
+        /// Arco de SVG con radio `r`, large-arc 0 y sweep 1 (los únicos que usan los íconos).
+        func arc(_ path: inout Path, to x: CGFloat, _ y: CGFloat, r: CGFloat) {
+            let start = path.currentPoint ?? p(x, y)
+            let end = p(x, y)
+            let radius = r * s
+            let mx = (start.x - end.x) / 2, my = (start.y - end.y) / 2
+            let d2 = mx * mx + my * my
+            let k = d2 > 0 ? max(0, (radius * radius - d2) / d2).squareRoot() : 0
+            let center = CGPoint(x: k * my + (start.x + end.x) / 2, y: -k * mx + (start.y + end.y) / 2)
+            let a1 = atan2(start.y - center.y, start.x - center.x)
+            let a2 = atan2(end.y - center.y, end.x - center.x)
+            path.addArc(center: center, radius: max(radius, d2.squareRoot()), startAngle: .radians(a1), endAngle: .radians(a2), clockwise: false)
         }
 
         var path = Path()
@@ -93,6 +106,36 @@ struct IconShape: Shape {
             path.addCurve(to: p(17, 15), control1: p(20.5, 10), control2: p(20.5, 15))
             lines(&path, [(9, 3), (9, 5)])
             lines(&path, [(13, 3), (13, 5)])
+        case .coffee:
+            // KindIcon de la web: taza con asa y vapor.
+            path.move(to: p(4, 9)); path.addLine(to: p(16, 9)); path.addLine(to: p(16, 15))
+            arc(&path, to: 11, 20, r: 5); path.addLine(to: p(9, 20))
+            arc(&path, to: 4, 15, r: 5); path.closeSubpath()
+            path.move(to: p(16, 11)); path.addLine(to: p(17.5, 11))
+            arc(&path, to: 17.5, 16, r: 2.5); path.addLine(to: p(16, 16))
+            for x in [8.0, 12.0] {
+                path.move(to: p(x, 3))
+                path.addCurve(to: p(x, 5.5), control1: p(x - 0.6, 3.8), control2: p(x - 0.6, 4.7))
+            }
+        case .beer:
+            // KindIcon de la web: tarro con espuma.
+            path.move(to: p(6, 8)); path.addLine(to: p(15, 8)); path.addLine(to: p(15, 19))
+            arc(&path, to: 13, 21, r: 2); path.addLine(to: p(8, 21))
+            arc(&path, to: 6, 19, r: 2); path.closeSubpath()
+            path.move(to: p(15, 11)); path.addLine(to: p(17, 11))
+            arc(&path, to: 19, 13, r: 2); path.addLine(to: p(19, 15))
+            arc(&path, to: 17, 17, r: 2); path.addLine(to: p(15, 17))
+            path.move(to: p(6, 8))
+            arc(&path, to: 7.5, 3.5, r: 2.5)
+            arc(&path, to: 12, 3, r: 3)
+            arc(&path, to: 15, 6, r: 2.8)
+            path.addLine(to: p(15, 8))
+            lines(&path, [(9.5, 12), (9.5, 17)])
+            lines(&path, [(12, 12), (12, 17)])
+        case .photo:
+            path.addRoundedRect(in: CGRect(x: rect.minX + 3 * s, y: rect.minY + 4 * s, width: 18 * s, height: 16 * s), cornerSize: CGSize(width: 2.5 * s, height: 2.5 * s))
+            path.addEllipse(in: circle(9, 9.5, 1.8))
+            lines(&path, [(3.5, 17.5), (9, 13), (13, 16.5), (16, 14), (20.5, 17.5)])
         }
         return path
     }

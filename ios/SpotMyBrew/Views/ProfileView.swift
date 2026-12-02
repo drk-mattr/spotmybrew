@@ -25,7 +25,7 @@ struct ProfileView: View {
                     SectionLabel(text: isMe ? "TU HISTORIAL" : "HISTORIAL")
                     VStack(spacing: 8) {
                         if history.isEmpty {
-                            Text(isMe ? "Aún no calificas ninguna cafetería." : "Aún no tiene check-ins.")
+                            Text(isMe ? "Aún no calificas ningún lugar." : "Aún no tiene check-ins.")
                                 .font(AppFont.text(15)).foregroundStyle(Theme.muted)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -101,7 +101,7 @@ struct ProfileView: View {
                 Text("\(user.cafesCount)")
                     .display(72, tracking: -0.05, lineHeight: 0.85)
                     .foregroundStyle(Theme.accent)
-                Text(user.cafesCount == 1 ? "cafetería\ndescubierta" : "cafeterías\ndescubiertas")
+                Text(user.cafesCount == 1 ? "lugar\ndescubierto" : "lugares\ndescubiertos")
                     .font(AppFont.display(20))
                     .lineSpacing(20 * (1.1 - 1.2))
             }
