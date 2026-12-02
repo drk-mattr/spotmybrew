@@ -105,9 +105,25 @@ final class APIClient {
         return res.items
     }
 
-    func search(_ q: String, lat: Double?, lng: Double?) async throws -> [Place] {
-        let res: Items<Place> = try await request("GET", "/v1/places/search", query: ["q": q, "lat": lat.map { "\($0)" }, "lng": lng.map { "\($0)" }])
+    /// Nuestros lugares y, con q de 3 letras o más, los de Google Maps que no tenemos (`source_item`).
+    func search(_ q: String, lat: Double?, lng: Double?, kind: PlaceKind? = nil) async throws -> [Place] {
+        let res: Items<Place> = try await request(Self.placesSearchCall(q, lat: lat, lng: lng, kind: kind))
         return res.items
+    }
+
+    static func placesSearchCall(_ q: String, lat: Double?, lng: Double?, kind: PlaceKind?) -> Call {
+        Call(method: "GET", path: "/v1/places/search", query: [
+            "q": q.trimmingCharacters(in: .whitespaces), "lat": lat.map { "\($0)" }, "lng": lng.map { "\($0)" }, "kind": kind?.rawValue,
+        ])
+    }
+
+    /// Agrega un lugar de Google Maps a SpotMyBrew (o regresa el que ya existe). No pide ubicación.
+    func addFromGoogle(placeId: String) async throws -> Cafe {
+        try await request(Self.fromPlaceCall(placeId))
+    }
+
+    static func fromPlaceCall(_ placeId: String) -> Call {
+        Call(method: "POST", path: "/v1/cafes/from_place", json: ["place_id": placeId])
     }
 
     /// Alta manual. `user` es tu ubicación actual: el API exige que el lugar quede a menos de 300 m de ti.

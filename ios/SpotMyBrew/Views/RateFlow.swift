@@ -13,7 +13,11 @@ struct WhereView: View {
     @State private var error: String?
 
     private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
-    private var places: [Place] { (searching ? results : nearby) ?? [] }
+    @State private var adding: String?
+
+    /// Nuestros lugares (o cercanos); los de Google van aparte, en "EN GOOGLE MAPS".
+    private var places: [Place] { ((searching ? results : nearby) ?? []).filter { !searching || !$0.isGoogle } }
+    private var google: [Place] { searching ? (results ?? []).filter(\.isGoogle) : [] }
 
     var body: some View {
         ScrollView {
@@ -56,17 +60,20 @@ struct WhereView: View {
                     .buttonStyle(.plain)
                 }
 
-                NavigationLink(value: Route.addPlace) {
-                    HStack(spacing: 8) {
-                        Icon(name: .plus, size: 18, lineWidth: 2.2)
-                        Text("¿No está? Agrégala").font(AppFont.text(15, .semibold))
+                if !google.isEmpty {
+                    GoogleSectionLabel().padding(.top, places.isEmpty ? 0 : 8)
+                    ForEach(google, id: \.key) { place in
+                        Button { Task { await rateFromGoogle(place) } } label: {
+                            GooglePlaceRow(place: place, busy: adding == place.key, actionLabel: "Calificar")
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(adding != nil)
                     }
-                    .foregroundStyle(Theme.ink)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .overlay(Capsule().strokeBorder(Theme.starOff, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
-                    .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+
+                NavigationLink(value: Route.addPlace) { AddManuallyButton() }
+                    .buttonStyle(.plain)
+                    .padding(.top, google.isEmpty ? 0 : 8)
             }
             .padding(.horizontal, 20)
             .padding(.top, 18)
@@ -75,12 +82,20 @@ struct WhereView: View {
         .scrollDismissesKeyboard(.interactively)
         .screenBackground()
         .task { await loadNearby() }
+        #if DEBUG
+        .onAppear { if query.isEmpty, DebugLaunch.enabled, let preset = UserDefaults.standard.string(forKey: "q") { query = preset } }
+        #endif
         .task(id: query) {
             guard searching else { results = nil; return }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             do {
                 results = try await app.api.search(query, lat: coordinate?.latitude, lng: coordinate?.longitude)
+                #if DEBUG
+                if DebugLaunch.enabled, UserDefaults.standard.bool(forKey: "autoAdd"), let first = results?.first(where: \.isGoogle) {
+                    await rateFromGoogle(first)
+                }
+                #endif
                 error = nil
             } catch {
                 self.error = error.localizedDescription
@@ -102,6 +117,14 @@ struct WhereView: View {
         .frame(minHeight: 52)
         .background(Theme.card, in: Capsule())
         .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+    }
+
+    /// Lo agregamos desde Google y vamos directo a las estrellas.
+    private func rateFromGoogle(_ place: Place) async {
+        adding = place.key
+        defer { adding = nil }
+        guard let cafe = await app.addFromGoogle(place) else { return }
+        app.calificarPath.append(Route.rate(RateTarget(cafe: cafe)))
     }
 
     private func loadNearby() async {

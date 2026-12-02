@@ -112,8 +112,13 @@ struct Place: Codable, Hashable, Identifiable {
     let ratingAvg: Double?
     let checkinsCount: Int
     let distanceM: Int?
+    /// "spotmybrew" (ya está en nuestra base) o "google" (solo existe en Google Maps).
+    var sourceItem: String? = nil
 
     var key: String { placeId ?? "cafe-\(id ?? 0)" }
+
+    /// Resultado de Google que todavía no tenemos: se agrega con POST /v1/cafes/from_place.
+    var isGoogle: Bool { sourceItem == "google" || (sourceItem == nil && id == nil) }
 }
 
 struct CheckinUser: Codable, Hashable {

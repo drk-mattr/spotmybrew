@@ -228,6 +228,17 @@ enum MockData {
 
     static var unread = 3
 
+    /// Resultados de Google Maps de ejemplo (no están en nuestra base). "Calendula Flores" no es café ni cerveza.
+    static let googlePlaces: [(id: String, kind: PlaceKind, name: String, address: String, dLat: Double, dLng: Double)] = [
+        ("gp-calendula", .coffee, "Calendula", "Av. Revolución 1102, Zona Centro", 0.0040, 0.0031),
+        ("gp-calendula-lab", .coffee, "Calendula Coffee Lab", "Blvd. Sánchez Taboada 10488", -0.0072, 0.0105),
+        ("gp-calendula-flores", .coffee, "Calendula Flores", "Calle 3ra 7845, Zona Centro", 0.0021, -0.0050),
+        ("gp-pacifico", .coffee, "Tostadores del Pacífico", "Paseo de los Héroes 9350", 0.0110, 0.0090),
+        ("gp-taproom", .beer, "Norte Brewing Taproom", "Calle 5ta 8124", -0.0040, -0.0021),
+    ]
+    /// Lugares agregados desde Google en esta sesión (id → JSON).
+    static var created: [Int: String] = [:]
+
     /// Favoritos de ejemplo (cambian al tocar el marcador).
     static var favCafes: Set<Int> = [1, 12, 21]
     static var favDrinks: Set<Int> = [200, 202, 1100]
@@ -394,6 +405,35 @@ enum MockData {
             return (200, "{\"unread_count\":\(unread)}")
         }
         if p == ["feed"] { return (200, feed) }
+        if p == ["places", "search"] {
+            let q = DrinkName.normalize(query["q"] ?? "")
+            let words = q.split(separator: " ")
+            func hit(_ name: String) -> Bool { let n = DrinkName.normalize(name); return !words.isEmpty && words.allSatisfy { n.contains($0) } }
+            let ours = ofKind.filter { hit($0.name) }.map { place($0).replacingOccurrences(of: "}", with: ",\"source_item\":\"spotmybrew\"}") }
+            let fromGoogle: [String] = q.count < 3 ? [] : googlePlaces.filter { (kind == nil || $0.kind == kind) && hit($0.name) }.map { g -> String in
+                let d = Int(Geo.distance(CLLocationCoordinate2D(latitude: base.lat, longitude: base.lng), CLLocationCoordinate2D(latitude: base.lat + g.dLat, longitude: base.lng + g.dLng)))
+                return """
+                {"id":null,"kind":"\(g.kind.rawValue)","place_id":"\(g.id)","name":"\(g.name)","address":"\(g.address)","lat":\(base.lat + g.dLat),"lng":\(base.lng + g.dLng),
+                 "rating_avg":null,"checkins_count":0,"distance_m":\(d),"source_item":"google"}
+                """
+            }
+            return (200, "{\"items\":[\((ours + fromGoogle).joined(separator: ","))],\"source\":\"\(q.count < 3 ? "local" : "google")\"}")
+        }
+        if method == "POST", p == ["cafes", "from_place"] {
+            guard let g = googlePlaces.first(where: { $0.id == body["place_id"] as? String }) else { return (404, #"{"error":"No encontramos ese lugar"}"#) }
+            if g.name.contains("Flores") { return (422, #"{"error":"Ese lugar no es cafetería ni cervecería"}"#) }
+            let id = 90 + (googlePlaces.firstIndex { $0.id == g.id } ?? 0)
+            let json = """
+            {"id":\(id),"kind":"\(g.kind.rawValue)","place_id":"\(g.id)","name":"\(g.name)","address":"\(g.address)","lat":\(base.lat + g.dLat),"lng":\(base.lng + g.dLng),
+             "city":"tijuana","rating_avg":null,"checkins_count":0,"score":null,"distance_m":420,"rank":null,"photo_url":null,"favorited":false}
+            """
+            let existed = created[id] != nil
+            created[id] = json
+            return (existed ? 200 : 201, json)
+        }
+        if p.count >= 2, p[0] == "cafes", let id = Int(p[1]), let json = created[id] {
+            return (200, p.count == 2 ? json : (p.last == "checkins" ? #"{"items":[],"next_before":null}"# : list([])))
+        }
         if p.first == "places" {
             let near = ofKind.sorted { $0.m < $1.m }.prefix(6).map { place($0) }
             return (200, list(near + (kind == .beer ? [] : [place(spots[3], new: true)])))

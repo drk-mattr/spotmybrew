@@ -9,6 +9,9 @@ struct SearchView: View {
     @State private var kind: PlaceKind?
     @State private var drinks: [DrinkHit]?
     @State private var people: [User] = []
+    /// Lugares de Google Maps que no tenemos (q ≥ 3).
+    @State private var google: [Place] = []
+    @State private var adding: String?
     @State private var allPlaces: [Cafe] = []
     @State private var popular: [DrinkSuggestion] = []
     @State private var here: CLLocationCoordinate2D?
@@ -69,9 +72,15 @@ struct SearchView: View {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             async let found = try? app.api.searchUsers(q, limit: 3)
+            async let maps: [Place]? = GoogleSearch.shouldQuery(q)
+                ? try? app.api.search(q, lat: here?.latitude, lng: here?.longitude, kind: kind) : []
             do {
                 drinks = try await app.api.searchDrinks(q, kind: kind, lat: here?.latitude, lng: here?.longitude)
                 people = await found ?? []
+                google = (await maps ?? []).filter(\.isGoogle)
+                #if DEBUG
+                if DebugLaunch.enabled, UserDefaults.standard.bool(forKey: "autoAdd"), let first = google.first { await add(first) }
+                #endif
                 error = nil
             } catch {
                 if !Task.isCancelled { self.error = error.localizedDescription }
@@ -152,7 +161,7 @@ struct SearchView: View {
                         .onTapGesture { app.append(.cafe(hit.cafe.id)) }
                         .accessibilityAddTraits(.isButton)
                 }
-            } else if places.isEmpty && people.isEmpty {
+            } else if places.isEmpty && people.isEmpty && google.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Nada con “\(q)” todavía.").font(AppFont.text(16, .semibold)).foregroundStyle(Theme.ink)
                     Text("Si la pruebas en algún lugar, califícala y escribe su nombre: así aparece aquí para todos.")
@@ -178,9 +187,34 @@ struct SearchView: View {
                 .padding(.horizontal, 14).padding(.vertical, 4)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
+            if !google.isEmpty {
+                GoogleSectionLabel().padding(.top, 12)
+                ForEach(google, id: \.key) { place in
+                    Button { Task { await add(place) } } label: {
+                        GooglePlaceRow(place: place, busy: adding == place.key)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(adding != nil)
+                }
+            }
+            Button {
+                app.startRating()
+                app.calificarPath.append(Route.addPlace)
+            } label: { AddManuallyButton() }
+                .buttonStyle(.plain)
+                .padding(.top, 12)
         } else {
             ProgressView().frame(maxWidth: .infinity).padding()
         }
+    }
+
+    /// Toca un resultado de Google: lo agregamos y abrimos su ficha.
+    private func add(_ place: Place) async {
+        adding = place.key
+        defer { adding = nil }
+        guard let cafe = await app.addFromGoogle(place) else { return }
+        google.removeAll { $0.key == place.key }
+        app.append(.cafe(cafe.id))
     }
 
     private func distance(to cafe: Cafe) -> String {

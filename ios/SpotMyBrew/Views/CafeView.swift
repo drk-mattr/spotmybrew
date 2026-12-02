@@ -72,7 +72,14 @@ struct CafeView: View {
                     }
                 }
 
-                HStack(spacing: 14) {
+if cafe.ratingAvg == nil {
+                    // Recién agregado (p. ej. desde Google Maps): todavía sin número que mostrar.
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Sin calificaciones todavía").font(AppFont.text(17, .bold)).foregroundStyle(Theme.ink)
+                        Text("Sé el primero en calificarlo.").font(AppFont.text(14)).foregroundStyle(Theme.muted)
+                    }
+                } else {
+                                HStack(spacing: 14) {
                     Text(Format.rating(cafe.ratingAvg))
                         .display(56, tracking: -0.04, lineHeight: 0.9)
                         .foregroundStyle(Theme.star)
@@ -82,6 +89,7 @@ struct CafeView: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
+                }
 
                 GeometryReader { g in
                     let unit = (g.size.width - 10) / 5
