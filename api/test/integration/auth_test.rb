@@ -46,3 +46,61 @@ class AuthTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 end
+
+class ReviewLoginTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
+
+  setup do
+    @old = ENV.values_at("REVIEW_LOGIN_EMAIL", "REVIEW_LOGIN_CODE")
+    ENV["REVIEW_LOGIN_EMAIL"] = "Revision@Example.com"
+    ENV["REVIEW_LOGIN_CODE"] = "246810"
+  end
+
+  teardown do
+    ENV["REVIEW_LOGIN_EMAIL"], ENV["REVIEW_LOGIN_CODE"] = @old
+  end
+
+  test "la cuenta de revisión no recibe correo y entra con el código fijo" do
+    assert_no_enqueued_emails do
+      post "/v1/auth/code", params: { email: "revision@example.com" }, as: :json
+    end
+    assert_response :accepted
+    assert_equal 0, LoginCode.count
+
+    post "/v1/auth/verify", params: { email: "revision@example.com", code: "000000" }, as: :json
+    assert_response :unauthorized
+
+    post "/v1/auth/verify", params: { email: " REVISION@example.com ", code: "246810" }, as: :json
+    assert_response :created
+    assert response.parsed_body["token"].present?
+    assert_equal "revision@example.com", response.parsed_body.dig("user", "email")
+  end
+
+  test "el código fijo no sirve para otros emails" do
+    assert_enqueued_emails 1 do
+      post "/v1/auth/code", params: { email: "rafa@example.com" }, as: :json
+    end
+    post "/v1/auth/verify", params: { email: "rafa@example.com", code: "246810" }, as: :json
+    assert_response :unauthorized
+  end
+
+  test "sin las variables (o con un código que no es de 6 dígitos) no cambia nada" do
+    ENV["REVIEW_LOGIN_CODE"] = nil
+    assert_enqueued_emails 1 do
+      post "/v1/auth/code", params: { email: "revision@example.com" }, as: :json
+    end
+    post "/v1/auth/verify", params: { email: "revision@example.com", code: "246810" }, as: :json
+    assert_response :unauthorized
+
+    ENV["REVIEW_LOGIN_CODE"] = "1234"
+    post "/v1/auth/verify", params: { email: "revision@example.com", code: "1234" }, as: :json
+    assert_response :unauthorized
+  end
+
+  test "sigue con límite de intentos" do
+    11.times { post "/v1/auth/verify", params: { email: "revision@example.com", code: "111111" }, as: :json }
+    assert_response :too_many_requests
+    post "/v1/auth/verify", params: { email: "revision@example.com", code: "246810" }, as: :json
+    assert_response :too_many_requests
+  end
+end

@@ -23,6 +23,12 @@ Requiere Ruby 3.4, PostgreSQL 16 y libvips (para las variantes de fotos).
 | `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Fotos y avatares en Cloudflare R2 |
 | `SMTP_ADDRESS`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Correo con el código de acceso |
 | `API_HOST`, `APP_HOST`, `WEB_ORIGINS` | Dominios (`api.spotmybrew.com`, `spotmybrew.com`) |
+| `REPORTS_EMAIL` | Opcional. A dónde llega el aviso de cada reporte nuevo (sin ella no se manda correo; los reportes igual se guardan en `reports`) |
+| `REVIEW_LOGIN_EMAIL`, `REVIEW_LOGIN_CODE` | Opcionales. Cuenta demo para App Review / Google Play (ver abajo) |
+
+### Cuenta demo para revisión de tiendas
+
+Los revisores de Apple y Google no pueden recibir nuestro correo con el código. Si configuras **las dos** variables `REVIEW_LOGIN_EMAIL` (cualquier email, sin importar mayúsculas) y `REVIEW_LOGIN_CODE` (exactamente 6 dígitos), entonces para ese email `POST /v1/auth/code` no manda correo y `POST /v1/auth/verify` acepta solo ese código (comparación en tiempo constante, con el mismo límite de intentos). Los demás emails no cambian, y sin las variables no cambia nada. Pon los valores como secretos en App Platform y en las notas de revisión de App Store Connect / Play Console; no los commitees. Para desactivarla, borra las variables.
 
 ## Deploy
 
@@ -52,7 +58,9 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `GET /v1/cafes/:id/drinks` | Público. Menú del lugar, lo más pedido primero |
 | `POST /v1/cafes/:id/drinks` `{name}` | Agregar bebida al menú sin calificarla (idempotente: 201 nueva, 200 si ya estaba) |
 | `GET /v1/users/:username`, `/v1/users/:username/checkins` | Perfil público e historial |
-| `POST/DELETE /v1/users/:username/follow` | Seguir / dejar de seguir. Seguir le crea una notificación `follow` al otro usuario |
+| `POST/DELETE /v1/users/:username/follow` | Seguir / dejar de seguir. Seguir le crea una notificación `follow` al otro usuario. 422 si hay un bloqueo entre los dos |
+| `POST/DELETE /v1/users/:username/block` | Bloquear / desbloquear. Bloquear deja de seguirse en los dos sentidos y oculta sus check-ins (feeds, lugar, perfil) y avisos para quien bloquea. Con sesión, el usuario trae `blocked` |
+| `POST /v1/reports` `{target_type: checkin\|user, target_id, reason: spam\|ofensivo\|inapropiado\|otro, details?}` | Reportar contenido (20/hora por usuario). Mismo reporte dos veces no duplica. Manda correo a `REPORTS_EMAIL` si está configurado |
 | `GET /v1/notifications?before=<id>` | Mis notificaciones, más nuevas primero, de 30 en 30: `{items, next_before, unread_count}` |
 | `GET /v1/notifications/unread_count` | `{unread_count}`. Barato, para polling (240/min por usuario) |
 | `POST /v1/notifications/read` `{ids?}` | Marca leídas esas `ids` (solo las mías); sin `ids`, todas. Regresa `{unread_count}` |

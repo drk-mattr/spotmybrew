@@ -12,6 +12,8 @@ module V1
 
     # POST /v1/auth/code { email }
     def code
+      return head(:accepted) if ReviewLogin.email?(params.require(:email))
+
       _record, code = LoginCode.issue!(params.require(:email))
       LoginCodeMailer.code(params[:email].to_s.strip.downcase, code).deliver_later
       head :accepted
@@ -21,7 +23,9 @@ module V1
     def verify
       email = params.require(:email)
 
-      unless LoginCode.redeem(email, params.require(:code))
+      code = params.require(:code)
+      valid = ReviewLogin.email?(email) ? ReviewLogin.valid_code?(code) : LoginCode.redeem(email, code)
+      unless valid
         return render json: { error: "Código incorrecto o vencido" }, status: :unauthorized
       end
 
