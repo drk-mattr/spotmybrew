@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getViewer, toViewer } from "@/lib/viewer";
 import { BRAND, HOME, TAGLINE } from "@/lib/copy";
-import { Plus, Search } from "./Icons";
+import { Plus } from "./Icons";
+import SiteSearch from "./search/SiteSearch";
 import NotificationBell from "./NotificationBell";
 import SiteNav from "./SiteNav";
 import UserMenu from "./UserMenu";
@@ -22,10 +23,7 @@ export default async function SiteHeader({ onMap = false, query = "" }: { onMap?
           </span>
         </Link>
         <SiteNav loggedIn={Boolean(viewer)} />
-        <form action="/buscar" className="search site-search" role="search">
-          <Search size={18} />
-          <input type="search" name="q" defaultValue={query} placeholder={HOME.searchSite} aria-label={HOME.searchSite} />
-        </form>
+        <SiteSearch initial={query} loggedIn={Boolean(viewer)} />
         <div className="site-actions">
           {viewer ? (
             <>

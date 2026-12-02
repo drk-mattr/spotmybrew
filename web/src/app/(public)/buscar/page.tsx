@@ -3,7 +3,12 @@ import Link from "next/link";
 import { getToken, publicApi } from "@/lib/api";
 import type { DrinkResult, MapCafe } from "@/lib/types";
 import { KIND, KINDS, kindOf, parseKind, type Kind } from "@/lib/kinds";
-import { HOME } from "@/lib/copy";
+import { HOME, PEOPLE } from "@/lib/copy";
+import { getViewer } from "@/lib/viewer";
+import { getLoc, locQuery } from "@/lib/location";
+import PeopleResults, { GoogleResults } from "@/components/people/PeopleResults";
+import type { Person } from "@/components/people/PersonRow";
+import { PeopleGroup } from "@/components/search/Groups";
 import { calificaciones, rating } from "@/lib/format";
 import { loginHref } from "@/lib/links";
 import KindIcon from "@/components/KindIcon";
@@ -11,26 +16,32 @@ import Distance from "@/components/Distance";
 import MiniMap from "@/components/MiniMap";
 import { Search } from "@/components/Icons";
 
-type Props = { searchParams: Promise<{ q?: string; kind?: string }> };
+type Props = { searchParams: Promise<{ q?: string; kind?: string; tab?: string }> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const { q } = await searchParams;
-  return { title: q ? `“${q}” en Tijuana` : "Buscar", robots: { index: false } };
+  return { title: q ? `“${q}”` : "Buscar", robots: { index: false } };
 }
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
 // "Ver todos": lugares por nombre y bebidas (GET /v1/drinks/search) con mapa al lado en escritorio.
 export default async function BuscarPage({ searchParams }: Props) {
-  const { q: raw, kind: rawKind } = await searchParams;
+  const { q: raw, kind: rawKind, tab: rawTab } = await searchParams;
+  const tab = rawTab === "personas" ? "personas" : "todo";
   const q = (typeof raw === "string" ? raw : "").trim().slice(0, 80);
   const kind: Kind | null = parseKind(rawKind);
-  const qs = new URLSearchParams({ q, ...(kind ? { kind } : {}) });
-  const [map, drinks, token] = await Promise.all([
-    q ? publicApi<{ items: MapCafe[] }>("/v1/cafes/map?city=tijuana") : null,
-    q.length >= 2 ? publicApi<{ items: DrinkResult[] }>(`/v1/drinks/search?${qs}`) : null,
+  const loc = await getLoc();
+  const qs = locQuery(loc, { q, ...(kind ? { kind } : {}) });
+  const [map, drinks, token, people, me] = await Promise.all([
+    q && tab === "todo" ? publicApi<{ items: MapCafe[] }>(loc ? `/v1/cafes/map?${locQuery(loc, { radius_m: "20000" })}` : "/v1/cafes/map?city=tijuana") : null,
+    q.length >= 2 && tab === "todo" ? publicApi<{ items: DrinkResult[] }>(`/v1/drinks/search?${qs}`) : null,
     getToken(),
+    q ? publicApi<{ items: Person[] }>(`/v1/users/search?${new URLSearchParams({ q, limit: tab === "personas" ? "20" : "4" })}`) : null,
+    getViewer(),
   ]);
+  const viewer = me ? { id: me.id, username: me.username } : null;
+  const tabHref = (t: "todo" | "personas") => `/buscar?${new URLSearchParams({ ...(q ? { q } : {}), ...(t === "personas" ? { tab: t } : kind ? { kind } : {}) })}`;
   const words = fold(q).split(/\s+/).filter(Boolean);
   const places = (map?.items ?? []).filter((c) => (!kind || c.kind === kind) && words.length > 0 && words.every((w) => fold(c.name).includes(w)));
   const drinkItems = drinks?.items ?? [];
@@ -45,9 +56,19 @@ export default async function BuscarPage({ searchParams }: Props) {
           <h1 className="h1 page-title">{q ? <>“{q}”</> : "Buscar"}</h1>
           <form action="/buscar" className="search" role="search">
             <Search size={18} />
-            <input type="search" name="q" defaultValue={q} placeholder={HOME.search} aria-label={HOME.search} autoFocus={!q} />
-            {kind && <input type="hidden" name="kind" value={kind} />}
+            <input type="search" name="q" defaultValue={q} placeholder={tab === "personas" ? PEOPLE.search : HOME.searchSite} aria-label={tab === "personas" ? PEOPLE.search : HOME.searchSite} autoFocus={!q} />
+            {kind && tab === "todo" && <input type="hidden" name="kind" value={kind} />}
+            {tab === "personas" && <input type="hidden" name="tab" value="personas" />}
           </form>
+          <nav className="pills" aria-label="Qué buscar">
+            <Link href={tabHref("todo")} aria-current={tab === "todo" ? "page" : undefined}>
+              {PEOPLE.tabPlaces}
+            </Link>
+            <Link href={tabHref("personas")} aria-current={tab === "personas" ? "page" : undefined}>
+              {PEOPLE.tabPeople}
+            </Link>
+          </nav>
+          {tab === "todo" && (
           <nav className="kind-chips" aria-label="Tipo de lugar">
             <Link href={href(null)} className="kind-chip" aria-current={!kind ? "page" : undefined} style={{ ["--k" as string]: "var(--ink)" }}>
               {HOME.filters.all}
@@ -59,9 +80,19 @@ export default async function BuscarPage({ searchParams }: Props) {
               </Link>
             ))}
           </nav>
+          )}
         </div>
 
-        {q && (
+        {q && tab === "personas" && (
+          <div className="list" style={{ gap: 12 }}>
+            <span className="eyebrow">{people ? `${HOME.groupPeople} · ${PEOPLE.peopleCount(people.items.length)}` : HOME.groupPeople}</span>
+            <div className="people-card">
+              <PeopleResults key={q} people={people?.items ?? []} viewer={viewer} query={q} />
+            </div>
+          </div>
+        )}
+
+        {q && tab === "todo" && (
           <div className="list" style={{ gap: 22 }}>
             {places.length > 0 && (
               <section className="result-group">
@@ -121,10 +152,19 @@ export default async function BuscarPage({ searchParams }: Props) {
                 })
               )}
             </section>
+
+            {people && people.items.length > 0 && (
+              <div className="result-group people-group">
+                <PeopleGroup people={people.items} seeAll={tabHref("personas")} />
+              </div>
+            )}
+            <div className="result-group">
+              <GoogleResults query={q} kind={kind} loggedIn={Boolean(token)} />
+            </div>
           </div>
         )}
       </main>
-      {points.length > 0 && (
+      {tab === "todo" && points.length > 0 && (
         <aside className="col-side">
           <div className="side-card sticky-map" aria-label="Mapa de resultados">
             <MiniMap points={points} linkToPlace />

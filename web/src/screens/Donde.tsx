@@ -10,6 +10,8 @@ import KindIcon from "@/components/KindIcon";
 import AddPlace from "@/components/AddPlace";
 import { KIND, kindOf, type Kind } from "@/lib/kinds";
 import { FlowLink, useFlow, useFlowGo } from "@/components/Flow";
+import { GOOGLE } from "@/lib/copy";
+import { isGoogle, type PlaceHit } from "@/lib/search";
 
 type Pos = { lat: number; lng: number };
 
@@ -138,6 +140,10 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
   const searching = query.trim().length >= 2;
   const [first, ...rest] = places ?? [];
   const featured = !searching && pos && first ? first : null;
+  // Buscando: primero los nuestros y luego, aparte, los de Google Maps que aún no tenemos (un toque y a calificar).
+  const listed = featured ? rest : (places ?? []);
+  const ours = searching ? listed.filter((p) => !isGoogle(p as PlaceHit)) : listed;
+  const fromGoogle = searching ? listed.filter((p) => isGoogle(p as PlaceHit)) : [];
 
   return (
     <main className="flow">
@@ -170,9 +176,19 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
         {error && <p className="error">{error}</p>}
         {places === null && <p className="muted" style={{ margin: 0 }}>Buscando lugares cerca…</p>}
         {featured && <Nearest p={featured} />}
-        {(featured ? rest : (places ?? [])).map((p) => (
+        {ours.map((p) => (
           <PlaceRow key={p.place_id ?? `cafe-${p.id}`} p={p} />
         ))}
+        {fromGoogle.length > 0 && (
+          <>
+            <span className="eyebrow" style={{ marginTop: 8 }}>
+              {GOOGLE.title}
+            </span>
+            {fromGoogle.map((p) => (
+              <PlaceRow key={p.place_id ?? `cafe-${p.id}`} p={p} />
+            ))}
+          </>
+        )}
 
         {adding ? (
           <AddPlace onCancel={() => setAdding(false)} onCreated={(cafe) => go(rateHref({ ...cafe, distance_m: 0 }))} />
