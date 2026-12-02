@@ -31,7 +31,7 @@ struct CafeView: View {
             }
         }
         .screenBackground()
-        .task { await load() }
+        .task(id: app.publishes) { await load() }
         .refreshable { await load() }
     }
 

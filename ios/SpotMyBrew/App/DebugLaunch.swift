@@ -15,6 +15,9 @@ import UIKit
 /// `-placeName "Lejos"` llena el nombre (con "Lejos" el alta responde el 422 del API);
 /// rate con `-photo YES` trae una foto elegida, `-autopublish YES` publica solo y `-uploadFail YES` hace fallar
 /// la subida; cafe/profile con `-viewer YES` abren el visor de fotos.
+/// Moderación: profile con `-edit YES` abre "Editar" (y `-deleteConfirm YES -deleteTyped ELIMINAR` la confirmación);
+/// `report` abre "Reportar" sobre el feed (`-reason ofensivo` lo preselecciona); `user` abre el perfil de `-user ana`
+/// (`-confirmBlock YES` muestra la confirmación de bloquear); `-notice "texto" -stickyNotice YES` deja fijo el aviso.
 @MainActor
 enum DebugLaunch {
     static var enabled: Bool { UserDefaults.standard.bool(forKey: "mock") }
@@ -22,6 +25,12 @@ enum DebugLaunch {
         let value = UserDefaults.standard.double(forKey: "rating")
         return enabled && value > 0 ? value : nil
     }
+    static func flag(_ key: String) -> Bool { enabled && UserDefaults.standard.bool(forKey: key) }
+    static var presetReason: ReportReason? {
+        guard enabled else { return nil }
+        return UserDefaults.standard.string(forKey: "reason").flatMap(ReportReason.init(rawValue:))
+    }
+
     static var kind: PlaceKind? {
         guard enabled else { return nil }
         return UserDefaults.standard.string(forKey: "kind").flatMap(PlaceKind.init(rawValue:))
@@ -69,8 +78,15 @@ enum DebugLaunch {
         case "done":
             app.rating = true
             app.calificarPath.append(Route.done(DoneInfo(cafeId: cafeId, cafeName: MockData.find(cafeId).name, count: 12, myRating: 4)))
+        case "report":
+            app.tab = .inicio
+            app.reporting = ReportTarget(kind: .checkin, targetId: "1", label: "el check-in de @ana")
+        case "user":
+            app.tab = .inicio
+            app.inicioPath.append(Route.user(UserDefaults.standard.string(forKey: "user") ?? "ana"))
         default: app.tab = .inicio
         }
+        if let notice = UserDefaults.standard.string(forKey: "notice") { app.notice = notice }
     }
 
     private static let decoder: JSONDecoder = {
@@ -250,6 +266,20 @@ enum MockData {
         let p = Array(path.split(separator: "/").map(String.init).dropFirst()) // sin "v1"
         let kind = query["kind"].flatMap(PlaceKind.init(rawValue:))
         let ofKind = spots.filter { kind == nil || $0.kind == kind }
+        if method == "DELETE", p == ["me"] {
+            guard body["confirm"] as? String == "ELIMINAR" else { return (422, #"{"error":"Escribe ELIMINAR para confirmar."}"#) }
+            return (204, "")
+        }
+        if method == "POST", p == ["reports"] {
+            return (201, "{\"id\":1,\"reason\":\"\(body["reason"] as? String ?? "otro")\",\"created_at\":\"2026-12-01T12:00:00Z\"}")
+        }
+        if p.count == 3, p[0] == "users", p[2] == "block" {
+            let on = method == "POST"
+            return (on ? 201 : 200, """
+            {"id":2,"username":"\(p[1])","display_name":"\(p[1].capitalized)","avatar_url":null,
+             "checkins_count":12,"cafes_count":9,"following_count":24,"followers_count":\(on ? 30 : 31),"following":false,"blocked":\(on)}
+            """)
+        }
         if p == ["me"] {
             return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24}"#)
         }
@@ -285,7 +315,7 @@ enum MockData {
             let name = p[1]
             return (200, """
             {"id":1,"username":"\(name)","display_name":"\(name == "rafa" ? "Rafael" : name.capitalized)","avatar_url":null,
-             "checkins_count":12,"cafes_count":9,"following_count":24,"followers_count":31,"following":\(name == "rafa" ? "null" : "false")}
+             "checkins_count":12,"cafes_count":9,"following_count":24,"followers_count":31,"following":\(name == "rafa" ? "null" : "false"),"blocked":\(name == "rafa" ? "null" : "false")}
             """)
         }
         if method == "POST", p == ["cafes"] {

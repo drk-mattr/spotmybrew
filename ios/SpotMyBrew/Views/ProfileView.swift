@@ -9,6 +9,7 @@ struct ProfileView: View {
     @State private var history: [Checkin] = []
     @State private var error: String?
     @State private var editing = false
+    @State private var confirmingBlock = false
 
     private var resolved: String? { username ?? app.username }
     private var isMe: Bool { resolved == app.username }
@@ -19,7 +20,10 @@ struct ProfileView: View {
                 if username != nil {
                     CircleIconButton(icon: .back, label: "Regresar") { dismiss() }
                 }
-                if let user {
+                if let user, user.blocked == true {
+                    header(user)
+                    blockedNotice(user)
+                } else if let user {
                     header(user)
                     stats(user)
                     PhotoGrid(title: isMe ? "TUS FOTOS" : "FOTOS", photos: PhotoItem.from(history, place: true))
@@ -40,6 +44,9 @@ struct ProfileView: View {
                                 )
                             }
                             .buttonStyle(.plain)
+                            .contextMenu {
+                                if !isMe { Button("Reportar check-in", systemImage: "flag") { app.reporting = .checkin(checkin) } }
+                            }
                         }
                     }
                 } else if let error {
@@ -55,9 +62,23 @@ struct ProfileView: View {
         .screenBackground()
         .task(id: LoadKey(name: resolved, publishes: app.publishes)) { await load() }
         .refreshable { await load() }
+        .confirmationDialog(blockTitle, isPresented: $confirmingBlock, titleVisibility: .visible) {
+            Button("Bloquear", role: .destructive) { Task { await setBlocked(true) } }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("No verás sus check-ins ni sus avisos, y dejan de seguirse los dos. No le avisamos. Puedes desbloquear cuando quieras.")
+        }
+        #if DEBUG
+        .onAppear {
+            if DebugLaunch.flag("edit"), isMe, user == nil { editing = true }
+            if DebugLaunch.flag("confirmBlock"), !isMe, user == nil {
+                Task { try? await Task.sleep(for: .seconds(0.8)); confirmingBlock = true }
+            }
+        }
+        #endif
         .sheet(isPresented: $editing) {
             EditProfileSheet { await load() }
-                .presentationDetents([.medium])
+                .presentationDetents([.large])
                 .presentationBackground(Theme.bg)
                 .presentationCornerRadius(32)
         }
@@ -79,10 +100,51 @@ struct ProfileView: View {
             if isMe {
                 pill("Editar", filled: false) { editing = true }
             } else {
-                let following = user.following == true
-                pill(following ? "Siguiendo" : "Seguir", filled: !following) { Task { await toggleFollow(user) } }
+                if user.blocked == true {
+                    pill("Desbloquear", filled: false) { Task { await setBlocked(false) } }
+                } else {
+                    let following = user.following == true
+                    pill(following ? "Siguiendo" : "Seguir", filled: !following) { Task { await toggleFollow(user) } }
+                }
+                moreMenu(user)
             }
         }
+    }
+
+    private var blockTitle: String { "¿Bloquear a \(user?.handle ?? "esta persona")?" }
+
+    /// "⋯" en el perfil de alguien más: reportar y bloquear.
+    private func moreMenu(_ user: User) -> some View {
+        Menu {
+            if let name = user.username {
+                Button("Reportar a @\(name)", systemImage: "flag") { app.reporting = .user(name) }
+            }
+            if user.blocked == true {
+                Button("Desbloquear", systemImage: "hand.raised.slash") { Task { await setBlocked(false) } }
+            } else {
+                Button("Bloquear", systemImage: "hand.raised", role: .destructive) { confirmingBlock = true }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 40, height: 40)
+                .background(Theme.card, in: Circle())
+                .contentShape(Circle())
+        }
+        .menuOrder(.fixed)
+        .accessibilityLabel("Más opciones")
+    }
+
+    private func blockedNotice(_ user: User) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Bloqueaste a \(user.handle)").font(AppFont.text(17, .bold)).foregroundStyle(Theme.ink)
+            Text("No ves sus check-ins ni sus avisos, y no se siguen. Si lo desbloqueas, puedes volver a seguirlo.")
+                .font(AppFont.text(14)).lineSpacing(14 * 0.2).foregroundStyle(Theme.muted)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardStyle()
     }
 
     private func pill(_ title: String, filled: Bool, action: @escaping () -> Void) -> some View {
@@ -134,11 +196,27 @@ struct ProfileView: View {
         do {
             async let u = app.api.user(name)
             async let h = app.api.userCheckins(name)
-            user = try await u
-            history = try await h.items
+            let loaded = try await u
+            user = loaded
+            let items = try await h.items
+            history = loaded.blocked == true ? [] : items
             error = nil
         } catch {
             self.error = error.localizedDescription
+        }
+    }
+
+    private func setBlocked(_ on: Bool) async {
+        guard let name = user?.username else { return }
+        do {
+            let updated = try await app.api.block(name, on)
+            user = updated
+            if on { history = [] }
+            // El feed y los lugares se recargan sin sus check-ins (o con ellos de vuelta).
+            app.publishes += 1
+            app.notice = on ? "Bloqueaste a @\(name)." : "Desbloqueaste a @\(name)."
+        } catch {
+            app.notice = error.localizedDescription
         }
     }
 
@@ -150,7 +228,7 @@ struct ProfileView: View {
     }
 }
 
-/// "Editar": cambiar @usuario y cerrar sesión.
+/// "Editar": cambiar @usuario, cerrar sesión, ligas legales y eliminar la cuenta.
 struct EditProfileSheet: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -158,24 +236,55 @@ struct EditProfileSheet: View {
     @State private var username = ""
     @State private var busy = false
     @State private var error: String?
+    @State private var deleting = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Editar perfil").display(30, tracking: -0.03, lineHeight: 1)
-            UsernameField(username: $username)
-            if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
-            Button(busy ? "Guardando…" : "Guardar") { Task { await save() } }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(busy || username.count < 3 || username == app.username)
-            Button("Cerrar sesión") {
-                dismiss()
-                Task { await app.logout() }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Editar perfil").display(30, tracking: -0.03, lineHeight: 1)
+                UsernameField(username: $username)
+                if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
+                Button(busy ? "Guardando…" : "Guardar") { Task { await save() } }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(busy || username.count < 3 || username == app.username)
+                Button("Cerrar sesión") {
+                    dismiss()
+                    Task { await app.logout() }
+                }
+                .buttonStyle(SecondaryButtonStyle(height: 60))
+
+                SectionLabel(text: "ACERCA DE").padding(.top, 10)
+                LegalLinks()
+
+                SectionLabel(text: "ZONA DE PELIGRO").padding(.top, 10)
+                DeleteAccountZone { deleting = true }
+
+                Text(appVersion).font(AppFont.text(12)).foregroundStyle(Theme.faint)
+                    .frame(maxWidth: .infinity).padding(.top, 4)
             }
-            .buttonStyle(SecondaryButtonStyle(height: 60))
-            Spacer(minLength: 0)
+            .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 32)
         }
-        .padding(.horizontal, 20).padding(.top, 28)
-        .onAppear { username = app.username ?? "" }
+        .scrollDismissesKeyboard(.interactively)
+        .onAppear {
+            username = app.username ?? ""
+            #if DEBUG
+            if DebugLaunch.flag("deleteConfirm") { deleting = true }
+            #endif
+        }
+        .sheet(isPresented: $deleting) {
+            DeleteAccountSheet()
+                .environment(app)
+                .presentationDetents([.large])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
+    }
+
+    private var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? ""
+        let build = info?["CFBundleVersion"] as? String ?? ""
+        return "SpotMyBrew \(version) (\(build))"
     }
 
     private func save() async {

@@ -33,6 +33,10 @@ final class AppState {
     var calificarPath = NavigationPath()
     /// Sube cada vez que se publica algo, para que el feed y el perfil se recarguen.
     var publishes = 0
+    /// Hoja de "Reportar" abierta (check-in o persona).
+    var reporting: ReportTarget?
+    /// Aviso flotante de un momento ("Gracias. Revisamos…").
+    var notice: String?
 
     let api = APIClient.shared
 
@@ -108,12 +112,20 @@ final class AppState {
         signOutLocally()
     }
 
-    private func signOutLocally() {
+    /// Borra la cuenta en el API y cierra la sesión aquí (el token ya quedó fuera del llavero).
+    func deleteAccount() async throws {
+        try await api.deleteAccount()
+        signOutLocally()
+        notice = "Listo. Tu cuenta y tus datos se eliminaron."
+    }
+
+    func signOutLocally() {
         signedIn = false
         username = nil
         displayName = nil
         needsUsername = false
         rating = false
+        reporting = nil
         tab = .inicio
         inicioPath = NavigationPath()
         explorarPath = NavigationPath()
@@ -135,6 +147,7 @@ struct RootView: View {
             }
         }
         .background(Theme.bg.ignoresSafeArea())
+        .overlay(alignment: .top) { NoticeBanner() }
         .task(id: app.signedIn) { await app.refreshMe() }
     }
 }
@@ -153,6 +166,13 @@ struct MainTabs: View {
             FloatingNav()
         }
         .ignoresSafeArea(.keyboard)
+        .sheet(item: $app.reporting) { target in
+            ReportSheet(target: target)
+                .environment(app)
+                .presentationDetents([.large])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
         .fullScreenCover(isPresented: $app.rating) {
             NavigationStack(path: $app.calificarPath) {
                 WhereView().appDestinations()

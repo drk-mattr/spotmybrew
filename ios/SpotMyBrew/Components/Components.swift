@@ -315,6 +315,10 @@ struct CheckinCard: View {
                     .padding(16)
                     .accessibilityLabel("\(Format.rating(checkin.rating)) estrellas")
                 }
+                .overlay(alignment: .topTrailing) {
+                    CheckinMenu(checkin: checkin, background: Theme.bg.opacity(0.75), size: 36)
+                        .padding(16)
+                }
                 .overlay(alignment: .bottomLeading) {
                     if let drink = checkin.drink {
                         Text(drink)
@@ -355,6 +359,8 @@ struct CheckinCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 RatingNumber(value: checkin.rating, size: 22)
+                CheckinMenu(checkin: checkin)
+                    .padding(.trailing, -8)
             }
             if let note = checkin.note {
                 Text(note).font(AppFont.text(15)).lineSpacing(15 * 0.2).foregroundStyle(Theme.body)
@@ -428,6 +434,9 @@ struct ReviewRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            CheckinMenu(checkin: checkin, size: 28)
+                .foregroundStyle(Theme.muted)
+                .padding(.top, -4)
         }
     }
 }

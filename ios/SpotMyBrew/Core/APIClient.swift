@@ -36,6 +36,12 @@ final class APIClient {
         token = Keychain.load("token")
     }
 
+    /// Para pruebas: no lee ni escribe el llavero al crearse.
+    init(baseURL: URL, token: String?) {
+        self.baseURL = baseURL
+        self.token = token
+    }
+
     // MARK: - Endpoints
 
     func requestCode(email: String) async throws {
@@ -55,6 +61,36 @@ final class APIClient {
     }
 
     func me() async throws -> Me { try await request("GET", "/v1/me") }
+
+    /// Borra la cuenta y todo lo suyo para siempre. El API pide la palabra de confirmación.
+    func deleteAccount() async throws {
+        try await perform(Self.deleteAccountCall())
+        token = nil
+    }
+
+    static func deleteAccountCall() -> Call {
+        Call(method: "DELETE", path: "/v1/me", json: ["confirm": "ELIMINAR"])
+    }
+
+    func report(_ target: ReportTarget, reason: ReportReason, details: String?) async throws {
+        try await perform(Self.reportCall(target, reason: reason, details: details))
+    }
+
+    static func reportCall(_ target: ReportTarget, reason: ReportReason, details: String?) -> Call {
+        var body: [String: Any] = ["target_type": target.kind.rawValue, "target_id": target.targetId, "reason": reason.rawValue]
+        let trimmed = details?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !trimmed.isEmpty { body["details"] = String(trimmed.prefix(500)) }
+        return Call(method: "POST", path: "/v1/reports", json: body)
+    }
+
+    /// Bloquear también deja de seguirse en los dos sentidos. Regresa el usuario con `blocked`.
+    func block(_ username: String, _ on: Bool) async throws -> User {
+        try await request(Self.blockCall(username, on))
+    }
+
+    static func blockCall(_ username: String, _ on: Bool) -> Call {
+        Call(method: on ? "POST" : "DELETE", path: "/v1/users/\(username)/block")
+    }
 
     func setUsername(_ username: String) async throws -> Me {
         try await request("PATCH", "/v1/me", json: ["username": username])
@@ -176,24 +212,46 @@ final class APIClient {
 
     private struct Empty: Decodable {}
 
+    /// Una llamada al API sin mandar: método, ruta, query y cuerpo JSON.
+    struct Call {
+        let method: String
+        let path: String
+        var query: [String: String?] = [:]
+        var json: [String: Any]?
+    }
+
     private func perform(_ method: String, _ path: String, json: [String: Any]? = nil) async throws {
-        let _: Empty = try await request(method, path, json: json)
+        try await perform(Call(method: method, path: path, json: json))
+    }
+
+    private func perform(_ call: Call) async throws {
+        let _: Empty = try await request(call)
     }
 
     private func request<T: Decodable>(_ method: String, _ path: String, query: [String: String?] = [:], json: [String: Any]? = nil) async throws -> T {
-        var components = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
-        let items = query.compactMap { key, value in value.map { URLQueryItem(name: key, value: $0) } }
+        try await request(Call(method: method, path: path, query: query, json: json))
+    }
+
+    /// Arma el URLRequest (con el token si hay sesión).
+    func makeRequest(_ call: Call) throws -> URLRequest {
+        var components = URLComponents(url: baseURL.appendingPathComponent(call.path), resolvingAgainstBaseURL: false)!
+        let items = call.query.compactMap { key, value in value.map { URLQueryItem(name: key, value: $0) } }
         if !items.isEmpty { components.queryItems = items }
 
         var req = URLRequest(url: components.url!)
-        req.httpMethod = method
+        req.httpMethod = call.method
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        if let json {
+        if let json = call.json {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try JSONSerialization.data(withJSONObject: json)
         }
+        return req
+    }
 
+    private func request<T: Decodable>(_ call: Call) async throws -> T {
+        let path = call.path
+        let req = try makeRequest(call)
         let (data, response) = try await session.data(for: req)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
 

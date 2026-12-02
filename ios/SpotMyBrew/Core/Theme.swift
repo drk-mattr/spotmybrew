@@ -24,6 +24,8 @@ enum Theme {
     static let mapRoad = Color(hex: 0x2C241E)
     static let avatarBg = Color(hex: 0xF3D9C6)
     static let avatarInk = Color(hex: 0x5A2F17)
+    /// Acciones destructivas (eliminar cuenta, bloquear).
+    static let danger = Color(hex: 0xFF5A4A)
 
     /// Los mockups miden desde el borde de una pantalla de 844 pt con 47 pt de status bar.
     /// `top(60)` es el espacio que queda debajo del área segura.

@@ -10,8 +10,52 @@ struct User: Codable, Identifiable, Hashable {
     let followingCount: Int
     let followersCount: Int
     let following: Bool?
+    /// Solo viene con sesión y si no eres tú: si tú lo bloqueaste.
+    let blocked: Bool?
 
     var handle: String { username.map { "@\($0)" } ?? "Alguien" }
+}
+
+/// Qué se reporta: un check-in (por id) o una persona (por id o @usuario).
+struct ReportTarget: Identifiable, Hashable {
+    enum Kind: String { case checkin, user }
+    let kind: Kind
+    let targetId: String
+    /// "este check-in de @ana" / "a @ana", para el encabezado de la hoja.
+    let label: String
+
+    var id: String { "\(kind.rawValue)-\(targetId)" }
+
+    static func checkin(_ checkin: Checkin) -> ReportTarget {
+        ReportTarget(kind: .checkin, targetId: String(checkin.id), label: "el check-in de \(checkin.user.username.map { "@\($0)" } ?? "alguien")")
+    }
+
+    static func user(_ username: String) -> ReportTarget {
+        ReportTarget(kind: .user, targetId: username, label: "a @\(username)")
+    }
+}
+
+enum ReportReason: String, CaseIterable, Identifiable {
+    case spam, ofensivo, inapropiado, otro
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .spam: "Spam"
+        case .ofensivo: "Ofensivo"
+        case .inapropiado: "Inapropiado"
+        case .otro: "Otro"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .spam: "Publicidad, enlaces o contenido repetido"
+        case .ofensivo: "Insultos, acoso u odio"
+        case .inapropiado: "Fotos o texto que no van aquí"
+        case .otro: "Cuéntanos qué pasa"
+        }
+    }
 }
 
 struct Me: Codable {
