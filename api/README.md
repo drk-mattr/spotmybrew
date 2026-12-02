@@ -38,6 +38,7 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `POST /v1/auth/verify` `{email, code}` | Regresa `{token, user}`; `user.needs_username` si es nuevo |
 | `DELETE /v1/auth/session` | Cierra sesión |
 | `GET/PATCH /v1/me` | Perfil propio (`username`, `display_name`, `avatar` = signed_id). Trae `unread_notifications` |
+| `DELETE /v1/me` `{confirm: "ELIMINAR"}` | Borra la cuenta para siempre: sesiones, check-ins y fotos (se purgan de R2), follows y avisos en los dos sentidos, códigos de acceso. Los lugares y bebidas que dio de alta se quedan sin autor y se recalculan los promedios. 204; 422 sin la confirmación |
 | `GET /v1/feed?scope=friends\|city` | Feed. `friends` = amigos (follow mutuo) + los míos; `city` es público |
 | `GET /v1/places/nearby?lat=&lng=` | Cafeterías cercanas (Google + nuestros promedios) |
 | `GET /v1/places/search?q=&lat=&lng=` | Búsqueda |

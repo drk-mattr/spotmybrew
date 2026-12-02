@@ -23,6 +23,9 @@ class Checkin < ApplicationRecord
   after_create :refresh_stats
   after_destroy :refresh_stats
 
+  # Al borrar una cuenta se recalculan los lugares y bebidas una sola vez al final.
+  attribute :skip_stats, :boolean, default: false
+
   scope :newest_first, -> { order(id: :desc) }
   scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, photo_attachment: :blob) }
 
@@ -67,6 +70,8 @@ class Checkin < ApplicationRecord
     end
 
     def refresh_stats
+      return if skip_stats
+
       cafe.recalculate_stats! unless cafe.destroyed?
       menu_drink.recalculate_stats! if menu_drink && !menu_drink.destroyed?
       user.refresh_counts! unless user.destroyed?

@@ -6,7 +6,7 @@ Rails.application.routes.draw do
     post "auth/verify", to: "auth#verify"
     delete "auth/session", to: "auth#destroy"
 
-    resource :me, only: %i[show update], controller: "me"
+    resource :me, only: %i[show update destroy], controller: "me"
     get "feed", to: "feed#index"
 
     get "places/nearby", to: "places#nearby"

@@ -8,6 +8,7 @@ class User < ApplicationRecord
   has_many :following, through: :active_follows, source: :followed
   has_many :followers, through: :passive_follows, source: :follower
   has_many :notifications, foreign_key: :recipient_id, dependent: :delete_all, inverse_of: :recipient
+  has_many :sent_notifications, class_name: "Notification", foreign_key: :actor_id, dependent: :delete_all, inverse_of: :actor
 
   has_one_attached :avatar do |attachable|
     attachable.variant :thumb, resize_to_fill: [ 256, 256 ]
@@ -37,6 +38,29 @@ class User < ApplicationRecord
       cafes_count: checkins.distinct.count(:cafe_id),
       updated_at: Time.current
     )
+  end
+
+  # Borra la cuenta y todo lo suyo para siempre (Apple 5.1.1(v)): sesiones, check-ins con sus fotos,
+  # follows y avisos en los dos sentidos y códigos de acceso. Los lugares y bebidas que dio de alta se quedan
+  # sin autor. Los check-ins se borran uno por uno (para purgar fotos) sin recalcular en cada uno; al final
+  # se recalcula una sola vez cada lugar y bebida afectados.
+  def destroy_account!
+    cafe_ids = checkins.distinct.pluck(:cafe_id)
+    drink_ids = checkins.where.not(drink_id: nil).distinct.pluck(:drink_id)
+
+    transaction do
+      checkins.includes(photo_attachment: :blob).find_each do |checkin|
+        checkin.skip_stats = true
+        checkin.destroy!
+      end
+      Cafe.where(created_by_id: id).update_all(created_by_id: nil)
+      Drink.where(created_by_id: id).update_all(created_by_id: nil)
+      LoginCode.where(email: email).delete_all
+      destroy!
+
+      Cafe.where(id: cafe_ids).find_each(&:recalculate_stats!)
+      Drink.where(id: drink_ids).find_each(&:recalculate_stats!)
+    end
   end
 
   private
