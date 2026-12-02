@@ -1,0 +1,9 @@
+{
+  // Proxy de api.spotmybrew.com hacia DigitalOcean. Deploy: npx wrangler deploy (desde esta carpeta).
+  "name": "spotmybrew-api-proxy",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "routes": [{ "pattern": "api.spotmybrew.com", "custom_domain": true }],
+  "vars": { "ORIGIN": "https://spotmybrew-mnmsh.ondigitalocean.app" },
+  "observability": { "enabled": true }
+}
