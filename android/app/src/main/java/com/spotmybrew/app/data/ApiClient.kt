@@ -11,10 +11,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody
+import okio.BufferedSink
+import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -106,19 +109,19 @@ class ApiClient(private val tokens: TokenStore, private val onUnauthorized: () -
         tokens.token = null
     }
 
-    suspend fun createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photoJpeg: ByteArray?): CheckinResult = call {
-        val photoId = photoJpeg?.let { upload(it) }
+    /** Publica el check-in. `photo` es el signed_id de [uploadPhoto] (se sube antes para poder reintentar). */
+    suspend fun createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photo: String?): CheckinResult = call {
         api.createCheckin(buildJsonObject {
             if (target.cafeId != null) put("cafe_id", target.cafeId) else put("place_id", target.placeId)
             put("rating", rating)
             drink?.let { put("drink", it) }
             note?.takeIf { it.isNotBlank() }?.let { put("note", it) }
-            photoId?.let { put("photo", it) }
+            photo?.let { put("photo", it) }
         })
     }
 
-    /** Sube la foto directo a R2 y regresa el signed_id. */
-    private suspend fun upload(jpeg: ByteArray): String {
+    /** Sube la foto directo a R2 (POST /v1/uploads + PUT firmado) y regresa el signed_id. `onProgress` va de 0 a 1. */
+    suspend fun uploadPhoto(jpeg: ByteArray, onProgress: (Float) -> Unit = {}): String = call {
         val checksum = Base64.encodeToString(MessageDigest.getInstance("MD5").digest(jpeg), Base64.NO_WRAP)
         val res = api.upload(buildJsonObject {
             put("blob", JsonObject(mapOf(
@@ -129,14 +132,22 @@ class ApiClient(private val tokens: TokenStore, private val onUnauthorized: () -
             )))
         })
         withContext(Dispatchers.IO) {
+            val body = ProgressBody(jpeg, "image/jpeg".toMediaType(), onProgress)
             val put = Request.Builder().url(res.directUpload.url)
-                .put(jpeg.toRequestBody("image/jpeg".toMediaType()))
+                .put(body)
                 .apply { res.directUpload.headers.forEach { (k, v) -> header(k, v) } }
                 .build()
-            OkHttpClient().newCall(put).execute().use { if (!it.isSuccessful) throw ApiException("No se pudo subir la foto") }
+            uploads.newCall(put).execute().use { if (!it.isSuccessful) throw ApiException("No se pudo subir la foto (${it.code}).") }
         }
-        return res.signedId
+        onProgress(1f)
+        res.signedId
     }
+
+    // Sin el interceptor del API: el PUT firmado a R2 no lleva bearer token.
+    private val uploads = OkHttpClient.Builder()
+        .writeTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .build()
 
     /** Convierte errores HTTP en mensajes legibles. */
     suspend fun <T> call(block: suspend () -> T): T = try {
@@ -151,3 +162,18 @@ class ApiClient(private val tokens: TokenStore, private val onUnauthorized: () -
 }
 
 class ApiException(message: String) : Exception(message)
+
+/** Cuerpo que avisa cuánto lleva escrito (para la barra de progreso de la foto). */
+private class ProgressBody(private val bytes: ByteArray, private val type: MediaType, private val onProgress: (Float) -> Unit) : RequestBody() {
+    override fun contentType() = type
+    override fun contentLength() = bytes.size.toLong()
+    override fun writeTo(sink: BufferedSink) {
+        var sent = 0
+        while (sent < bytes.size) {
+            val n = minOf(16 * 1024, bytes.size - sent)
+            sink.write(bytes, sent, n)
+            sent += n
+            onProgress(sent.toFloat() / bytes.size * 0.98f)
+        }
+    }
+}

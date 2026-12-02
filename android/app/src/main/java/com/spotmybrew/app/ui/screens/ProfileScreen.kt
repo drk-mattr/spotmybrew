@@ -41,6 +41,8 @@ import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.PrimaryButton
 import com.spotmybrew.app.ui.components.Avatar
 import com.spotmybrew.app.ui.components.CafeRow
+import com.spotmybrew.app.ui.components.PhotoGrid
+import com.spotmybrew.app.ui.components.PhotoItem
 import com.spotmybrew.app.ui.components.SectionLabel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
@@ -92,6 +94,15 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
             }
         }
         item { StatsCard(u) }
+        item {
+            PhotoGrid(
+                if (isMe) "Tus fotos" else "Fotos",
+                history.filter { it.photoUrl != null }.map { c ->
+                    PhotoItem(url = c.photoUrl!!, description = "foto en ${c.cafe.name}", caption = "${c.cafe.name} · ★ ${Format.rating(c.rating)}")
+                },
+                max = 9,
+            )
+        }
         item { SectionLabel(if (isMe) "Tu historial" else "Historial") }
         if (history.isEmpty()) item { MutedText(if (isMe) "Aún no calificas ningún lugar." else "Aún no tiene check-ins.") }
         item {

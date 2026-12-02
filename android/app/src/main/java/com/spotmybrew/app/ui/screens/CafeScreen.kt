@@ -54,6 +54,8 @@ import com.spotmybrew.app.ui.SecondaryButton
 import com.spotmybrew.app.ui.color
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.KindBadge
+import com.spotmybrew.app.ui.components.PhotoGrid
+import com.spotmybrew.app.ui.components.PhotoItem
 import com.spotmybrew.app.ui.components.RatingNumber
 import com.spotmybrew.app.ui.components.ReviewRow
 import com.spotmybrew.app.ui.components.RoundIconButton
@@ -172,6 +174,18 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                     }
                 }
+                PhotoGrid(
+                    "Fotos",
+                    checkins.filter { it.photoUrl != null }.map { ck ->
+                        val who = ck.user.username?.let { "@$it" } ?: "alguien"
+                        PhotoItem(
+                            url = ck.photoUrl!!,
+                            description = "foto de $who en ${c.name}",
+                            caption = listOfNotNull(who, "★ ${Format.rating(ck.rating)}", ck.drink).joinToString(" · "),
+                        )
+                    },
+                    modifier = Modifier.padding(top = 4.dp),
+                )
                 if (drinks.isNotEmpty()) {
                     SectionLabel("Bebidas", Modifier.padding(top = 4.dp))
                     DrinkMenu(if (allDrinks) drinks else drinks.take(DRINKS_SHOWN))

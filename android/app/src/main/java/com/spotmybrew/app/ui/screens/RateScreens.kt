@@ -1,10 +1,7 @@
 package com.spotmybrew.app.ui.screens
 
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -64,6 +61,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -79,6 +81,7 @@ import com.spotmybrew.app.data.Cafe
 import com.spotmybrew.app.data.Drink
 import com.spotmybrew.app.data.DrinkSuggestion
 import com.spotmybrew.app.data.Kind
+import com.spotmybrew.app.data.Photos
 import com.spotmybrew.app.data.normalizeDrink
 import com.spotmybrew.app.data.LatLng
 import com.spotmybrew.app.data.LocationState
@@ -100,7 +103,6 @@ import com.spotmybrew.app.ui.components.StepHeader
 import com.spotmybrew.app.ui.components.dashedBorder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.io.ByteArrayOutputStream
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
@@ -326,6 +328,11 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
     var showNote by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var photo by remember { mutableStateOf<ByteArray?>(null) }
+    var preparing by remember { mutableStateOf(false) }
+    // signed_id de la foto ya subida: si falla el check-in no se vuelve a subir.
+    var uploaded by remember { mutableStateOf<String?>(null) }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var photoError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -347,8 +354,44 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
             .onSuccess { found -> suggestions = found.filter { normalizeDrink(it.name) != normalizeDrink(q) }.take(5) }
     }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) photo = compressPhoto(context, uri)
+    fun usePhoto(uri: Uri) = scope.launch {
+        preparing = true
+        photoError = null
+        val jpeg = Photos.prepare(context, uri)
+        if (jpeg == null) photoError = "No pudimos leer esa foto. Prueba con otra." else { photo = jpeg; uploaded = null }
+        preparing = false
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) usePhoto(uri) }
+    var cameraUri by remember { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> cameraUri?.takeIf { ok }?.let { usePhoto(it) } }
+    fun openCamera() {
+        val uri = Photos.cameraUri(context).also { cameraUri = it }
+        runCatching { camera.launch(uri) }.onFailure { photoError = "No encontramos una app de cámara." }
+    }
+    fun openGallery() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+
+    fun publish(withPhoto: Boolean) = scope.launch {
+        busy = true
+        error = null
+        photoError = null
+        val jpeg = photo
+        var photoId = uploaded
+        if (withPhoto && jpeg != null && photoId == null) {
+            progress = 0f
+            val result = runCatching { session.client.uploadPhoto(jpeg) { progress = it } }
+            progress = null
+            photoId = result.getOrElse {
+                photoError = it.message ?: "No se pudo subir la foto."
+                busy = false
+                return@launch
+            }
+            uploaded = photoId
+        }
+        val chosenDrink = if (drink == OTHER) customDrink.trim().ifBlank { null } else drink
+        runCatching { session.client.createCheckin(target, value, chosenDrink, note.takeIf { showNote }, photoId.takeIf { withPhoto }) }
+            .onSuccess { nav.done(it.checkin.cafe.id, it.cafesCount, it.checkin.rating) }
+            .onFailure { error = it.message }
+        busy = false
     }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).imePadding()) {
@@ -431,11 +474,33 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ExtraButton(if (photo == null) "Foto" else "Foto ✓", AppIcons.Camera, active = photo != null, modifier = Modifier.weight(1f)) {
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            val jpeg = photo
+            if (jpeg != null) {
+                PhotoPreview(
+                    jpeg, progress, busy,
+                    onChange = ::openGallery,
+                    onRemove = { photo = null; uploaded = null; photoError = null },
+                )
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ExtraButton(if (preparing) "Preparando…" else "Tomar foto", AppIcons.Camera, active = false, modifier = Modifier.weight(1f)) {
+                        if (!preparing) openCamera()
+                    }
+                    ExtraButton("Elegir foto", AppIcons.Image, active = false, modifier = Modifier.weight(1f)) {
+                        if (!preparing) openGallery()
+                    }
                 }
-                ExtraButton("Nota", AppIcons.Pencil, active = showNote, modifier = Modifier.weight(1f)) { showNote = !showNote }
+            }
+            photoError?.let { message ->
+                PhotoErrorBox(
+                    message,
+                    canRetry = photo != null && !busy,
+                    onRetry = { publish(withPhoto = true) },
+                    onWithout = { publish(withPhoto = false) },
+                )
+            }
+            ExtraButton(if (note.isNotBlank()) "Nota agregada" else "Agregar nota", AppIcons.Pencil, active = showNote, modifier = Modifier.fillMaxWidth()) {
+                showNote = !showNote
             }
 
             if (showNote) {
@@ -464,21 +529,16 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
             ErrorText(error)
         }
 
+        val uploading = progress
         PrimaryButton(
-            if (busy) "Publicando…" else "Publicar calificación",
-            enabled = value > 0 && !busy,
+            when {
+                uploading != null -> "Subiendo foto… ${(uploading * 100).roundToInt()}%"
+                busy -> "Publicando…"
+                else -> "Publicar calificación"
+            },
+            enabled = value > 0 && !busy && !preparing,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
-        ) {
-            scope.launch {
-                busy = true
-                error = null
-                val chosenDrink = if (drink == OTHER) customDrink.trim().ifBlank { null } else drink
-                runCatching { session.client.createCheckin(target, value, chosenDrink, note.takeIf { showNote }, photo) }
-                    .onSuccess { nav.done(it.checkin.cafe.id, it.cafesCount, it.checkin.rating) }
-                    .onFailure { error = it.message }
-                busy = false
-            }
-        }
+        ) { publish(withPhoto = true) }
     }
 }
 
@@ -516,16 +576,67 @@ private fun ExtraButton(text: String, icon: androidx.compose.ui.graphics.vector.
     }
 }
 
-/** Reduce la foto a máx. 1600 px y la comprime a JPEG. */
-private fun compressPhoto(context: Context, uri: Uri): ByteArray? = runCatching {
-    val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return null
-    val scale = minOf(1f, 1600f / maxOf(bitmap.width, bitmap.height))
-    val scaled = if (scale < 1f) Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true) else bitmap
-    ByteArrayOutputStream().use { out ->
-        scaled.compress(Bitmap.CompressFormat.JPEG, 80, out)
-        out.toByteArray()
+/** Vista previa de la foto con barra de progreso mientras sube y "Cambiar" / "Quitar". */
+@Composable
+private fun PhotoPreview(jpeg: ByteArray, progress: Float?, busy: Boolean, onChange: () -> Unit, onRemove: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(24.dp)).background(Brand.Tint)) {
+        AsyncImage(model = jpeg, contentDescription = "Tu foto", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (!busy) {
+            Row(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OverlayPill("Cambiar", onChange)
+                OverlayPill("Quitar", onRemove)
+            }
+        }
+        if (progress != null) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(14.dp)
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Brand.Bg.copy(alpha = 0.7f))
+                    .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) },
+            ) {
+                Box(Modifier.fillMaxWidth(progress.coerceIn(0.04f, 1f)).height(8.dp).background(Brand.Accent))
+            }
+        }
     }
-}.getOrNull()
+}
+
+@Composable
+private fun OverlayPill(text: String, onClick: () -> Unit) {
+    Text(
+        text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink,
+        modifier = Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brand.Bg.copy(alpha = 0.8f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
+}
+
+/** Error al subir la foto: reintentar o publicar sin ella. */
+@Composable
+private fun PhotoErrorBox(message: String, canRetry: Boolean, onRetry: () -> Unit, onWithout: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brand.Card)
+            .border(1.dp, Brand.Error.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(message, fontSize = 14.sp, color = Brand.Error)
+        if (canRetry) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("Reintentar", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.Accent, modifier = Modifier.clickable(onClick = onRetry).padding(vertical = 4.dp))
+                Text("Publicar sin foto", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.Ink, modifier = Modifier.clickable(onClick = onWithout).padding(vertical = 4.dp))
+            }
+        }
+    }
+}
 
 /** 5 · Listo: pantalla naranja completa con el sello de lugares. */
 @Composable
