@@ -8,6 +8,7 @@ struct SearchView: View {
     @State private var query = ""
     @State private var kind: PlaceKind?
     @State private var drinks: [DrinkHit]?
+    @State private var people: [User] = []
     @State private var allPlaces: [Cafe] = []
     @State private var popular: [DrinkSuggestion] = []
     @State private var here: CLLocationCoordinate2D?
@@ -67,8 +68,10 @@ struct SearchView: View {
             guard searching else { drinks = nil; return }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
+            async let found = try? app.api.searchUsers(q, limit: 3)
             do {
                 drinks = try await app.api.searchDrinks(q, kind: kind, lat: here?.latitude, lng: here?.longitude)
+                people = await found ?? []
                 error = nil
             } catch {
                 if !Task.isCancelled { self.error = error.localizedDescription }
@@ -148,13 +151,31 @@ struct SearchView: View {
                     NavigationLink(value: Route.cafe(hit.cafe.id)) { DrinkHitRow(hit: hit, distance: distance(to: hit.cafe)) }
                         .buttonStyle(.plain)
                 }
-            } else if places.isEmpty {
+            } else if places.isEmpty && people.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Nada con “\(q)” todavía.").font(AppFont.text(16, .semibold)).foregroundStyle(Theme.ink)
                     Text("Si la pruebas en algún lugar, califícala y escribe su nombre: así aparece aquí para todos.")
                         .font(AppFont.text(14)).lineSpacing(14 * 0.25).foregroundStyle(Theme.muted)
                 }
                 .padding(.top, 8)
+            }
+            if !people.isEmpty {
+                HStack {
+                    SectionLabel(text: "PERSONAS")
+                    Spacer()
+                    NavigationLink(value: Route.people(q)) {
+                        Text("Ver más").font(AppFont.text(14, .semibold)).foregroundStyle(Theme.accent)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.top, places.isEmpty && drinks.isEmpty ? 0 : 12)
+                VStack(spacing: 0) {
+                    ForEach(people) { user in
+                        PersonRow(user: user) { removed in people.removeAll { $0.id == removed.id } }
+                    }
+                }
+                .padding(.horizontal, 14).padding(.vertical, 4)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
         } else {
             ProgressView().frame(maxWidth: .infinity).padding()

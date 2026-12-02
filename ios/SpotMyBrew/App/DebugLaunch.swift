@@ -63,6 +63,12 @@ enum DebugLaunch {
         switch screen {
         case "explore": app.tab = .explorar
         case "map": app.tab = .mapa
+        case "people":
+            app.tab = .explorar
+            app.explorarPath.append(Route.people(UserDefaults.standard.string(forKey: "q") ?? ""))
+        case "followers", "following":
+            app.tab = .perfil
+            app.perfilPath.append(Route.follows("rafa", screen == "followers" ? .followers : .following))
         case "notifications":
             app.tab = .inicio
             app.inicioPath.append(Route.notifications)
@@ -210,7 +216,7 @@ enum MockData {
     static func user(_ name: String, followId: Int? = nil) -> String {
         let p = people.first { $0.name == name } ?? (name, name.capitalized, false, false)
         let me = name == "rafa"
-        let n = name.unicodeScalars.reduce(0) { $0 + Int($1.value) }
+        let n = 200 + (people.firstIndex { $0.name == name } ?? name.count * 7) * 13
         return """
         {"id":\(n),"username":"\(name)","display_name":"\(p.1)","avatar_url":null,"checkins_count":\(n % 40 + 3),"cafes_count":\(n % 17 + 2),
          "following_count":\(n % 30 + 4),"followers_count":\(n % 50 + 6)\(me ? "" : ",\"following\":\(p.2),\"follows_you\":\(p.3),\"blocked\":false")\(followId.map { ",\"follow_id\":\($0)" } ?? "")}
@@ -407,13 +413,31 @@ enum MockData {
         }
         if p.count == 3, p[0] == "cafes", p[2] == "checkins" { return (200, reviews(Int(p[1]) ?? 2)) }
         if p.count == 2, p[0] == "cafes" { return (200, cafe(Int(p[1]) ?? 2)) }
+        if p == ["users", "search"] {
+            let q = DrinkName.normalize(query["q"] ?? "")
+            let found = people.filter { DrinkName.normalize($0.name).contains(q) || DrinkName.normalize($0.display).contains(q) }
+                .sorted { ($0.name.hasPrefix(q) ? 0 : 1) < ($1.name.hasPrefix(q) ? 0 : 1) }
+            return (200, list(found.prefix(Int(query["limit"] ?? "") ?? 20).map { user($0.name) }))
+        }
+        if p.count == 3, p[0] == "users", p[2] == "followers" || p[2] == "following" {
+            let q = DrinkName.normalize(query["q"] ?? "")
+            let rows = people.filter { $0.name != "rafa" && (p[2] == "followers" ? $0.followsYou : $0.following) }
+                .filter { q.isEmpty || DrinkName.normalize($0.name).contains(q) || DrinkName.normalize($0.display).contains(q) }
+            let items = rows.enumerated().map { user($0.element.name, followId: 900 - $0.offset) }
+            return (200, "{\"items\":[\(items.joined(separator: ","))],\"next_before\":null}")
+        }
+        if p.count == 3, p[0] == "users", p[2] == "follower", method == "DELETE" { return (204, "") }
+        if p.count == 3, p[0] == "users", p[2] == "follow" {
+            let on = method == "POST"
+            return (200, user(p[1]).replacingOccurrences(of: "\"following\":\(people.first { $0.name == p[1] }?.following ?? false)", with: "\"following\":\(on)"))
+        }
         if p.count == 3, p[0] == "users", p[2] == "checkins" { return (200, history) }
         if p.count >= 2, p[0] == "users" {
             let name = p[1]
-            return (200, """
-            {"id":1,"username":"\(name)","display_name":"\(name == "rafa" ? "Rafael" : name.capitalized)","avatar_url":null,
-             "checkins_count":12,"cafes_count":9,"following_count":24,"followers_count":31,"following":\(name == "rafa" ? "null" : "false"),"blocked":\(name == "rafa" ? "null" : "false")}
-            """)
+            if name == "rafa" {
+                return (200, #"{"id":1,"username":"rafa","display_name":"Rafael","avatar_url":null,"checkins_count":12,"cafes_count":9,"following_count":24,"followers_count":31}"#)
+            }
+            return (200, user(name))
         }
         if method == "POST", p == ["cafes"] {
             let cafe = body["cafe"] as? [String: Any] ?? [:]

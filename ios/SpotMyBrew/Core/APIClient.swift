@@ -179,6 +179,30 @@ final class APIClient {
         try await request(on ? "POST" : "DELETE", "/v1/users/\(username)/follow")
     }
 
+    // MARK: Personas
+
+    func searchUsers(_ q: String, limit: Int = 20) async throws -> [User] {
+        let res: Items<User> = try await request("GET", "/v1/users/search", query: ["q": q, "limit": String(limit)])
+        return res.items
+    }
+
+    /// Seguidores o seguidos de alguien, 30 por página (`before` = follow_id). `q` filtra dentro de la lista.
+    func follows(_ username: String, _ list: FollowList, q: String?, before: Int?) async throws -> Page<User> {
+        try await request(Self.followsCall(username, list, q: q, before: before))
+    }
+
+    static func followsCall(_ username: String, _ list: FollowList, q: String?, before: Int?) -> Call {
+        let trimmed = q?.trimmingCharacters(in: .whitespaces)
+        return Call(method: "GET", path: "/v1/users/\(username)/\(list.rawValue)", query: [
+            "q": trimmed?.isEmpty == false ? trimmed : nil, "before": before.map(String.init),
+        ])
+    }
+
+    /// Quita a esa persona de MIS seguidores.
+    func removeFollower(_ username: String) async throws {
+        try await perform("DELETE", "/v1/users/\(username)/follower")
+    }
+
     // MARK: Avisos
 
     func notifications(before: Int? = nil) async throws -> NotificationsPage {

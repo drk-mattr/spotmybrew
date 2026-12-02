@@ -19,7 +19,19 @@ struct ExploreView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Lo mejor de TJ").display(40, tracking: -0.035, lineHeight: 1)
                     .accessibilityAddTraits(.isHeader)
-                SearchButton()
+                HStack(spacing: 10) {
+                    SearchButton()
+                    NavigationLink(value: Route.people("")) {
+                        Image(systemName: "person.2")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .frame(width: 52, height: 52)
+                            .background(Theme.card, in: Circle())
+                            .overlay(Circle().stroke(Theme.line, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Buscar personas")
+                }
                 PillToggle(options: [(true, "Top Tijuana"), (false, "Cerca de ti")], selection: $showTop)
                 KindChips(selection: $kind)
             }

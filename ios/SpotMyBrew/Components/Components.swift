@@ -451,6 +451,8 @@ enum Route: Hashable {
     case search
     case addPlace
     case notifications
+    case people(String)
+    case follows(String, FollowList)
 }
 
 extension View {
@@ -466,6 +468,8 @@ extension View {
                 case .search: SearchView()
                 case .addPlace: AddPlaceView()
                 case .notifications: NotificationsView()
+                case .people(let q): PeopleSearchView(initial: q)
+                case .follows(let username, let list): FollowListView(username: username, list: list)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

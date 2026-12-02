@@ -20,6 +20,14 @@ struct User: Codable, Identifiable, Hashable {
     var handle: String { username.map { "@\($0)" } ?? "Alguien" }
 }
 
+/// Las dos listas de un perfil.
+enum FollowList: String, Hashable {
+    case followers, following
+
+    var title: String { self == .followers ? "Seguidores" : "Siguiendo" }
+    var searchPrompt: String { self == .followers ? "Buscar en seguidores…" : "Buscar en siguiendo…" }
+}
+
 /// Qué se reporta: un check-in (por id) o una persona (por id o @usuario).
 struct ReportTarget: Identifiable, Hashable {
     enum Kind: String { case checkin, user }

@@ -22,6 +22,15 @@ struct ProfileView: View {
                 } else {
                     HStack(spacing: 10) {
                         Spacer()
+                        NavigationLink(value: Route.people("")) {
+                            Image(systemName: "person.badge.plus")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(Theme.ink)
+                                .frame(width: 44, height: 44)
+                                .background(Theme.card, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Buscar personas")
                         BellButton()
                     }
                 }
@@ -92,26 +101,35 @@ struct ProfileView: View {
     private struct LoadKey: Hashable { let name: String?; let publishes: Int }
 
     private func header(_ user: User) -> some View {
-        HStack(spacing: 16) {
-            AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 76, style: .me)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(user.displayName ?? user.username ?? "")
-                    .display(30, tracking: -0.03, lineHeight: 1)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader)
-                Text(user.handle).font(AppFont.text(15)).foregroundStyle(Theme.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if isMe {
-                pill("Editar", filled: false) { editing = true }
-            } else {
-                if user.blocked == true {
-                    pill("Desbloquear", filled: false) { Task { await setBlocked(false) } }
-                } else {
-                    let following = user.following == true
-                    pill(following ? "Siguiendo" : "Seguir", filled: !following) { Task { await toggleFollow(user) } }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 16) {
+                AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 76, style: .me)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(user.displayName ?? user.username ?? "")
+                        .display(30, tracking: -0.03, lineHeight: 1)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 6) {
+                        Text(user.handle).font(AppFont.text(15)).foregroundStyle(Theme.muted).lineLimit(1)
+                        if !isMe && user.followsYou == true && user.blocked != true { FollowsYouBadge().fixedSize() }
+                    }
                 }
-                moreMenu(user)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if isMe {
+                    pill("Editar", filled: false) { editing = true }
+                }
+            }
+            if !isMe {
+                // Acciones en su propia fila para que el nombre no se corte.
+                HStack(spacing: 10) {
+                    if user.blocked == true {
+                        pill("Desbloquear", filled: false) { Task { await setBlocked(false) } }
+                    } else {
+                        FollowButton(user: user)
+                    }
+                    Spacer(minLength: 0)
+                    moreMenu(user)
+                }
             }
         }
     }
@@ -176,8 +194,8 @@ struct ProfileView: View {
             .accessibilityElement(children: .combine)
             HStack(alignment: .top, spacing: 8) {
                 stat(user.checkinsCount, "Check-ins")
-                stat(user.followingCount, "Siguiendo")
-                stat(user.followersCount, "Seguidores")
+                followStat(user, .following, user.followingCount + followDelta(user, .following))
+                followStat(user, .followers, user.followersCount + followDelta(user, .followers))
             }
             .padding(.top, 14)
             .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
@@ -194,6 +212,23 @@ struct ProfileView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Siguiendo / Seguidores abren la lista.
+    private func followStat(_ user: User, _ list: FollowList, _ n: Int) -> some View {
+        NavigationLink(value: Route.follows(user.username ?? "", list)) {
+            stat(n, list.title).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(user.username == nil)
+        .accessibilityHint("Ver la lista")
+    }
+
+    /// Si sigues o dejas de seguir aquí, el número de seguidores se ajusta sin recargar.
+    private func followDelta(_ user: User, _ list: FollowList) -> Int {
+        guard list == .followers, !isMe, let name = user.username, let now = app.social.following[name] else { return 0 }
+        let was = user.following == true
+        return now == was ? 0 : (now ? 1 : -1)
     }
 
     private func load() async {
@@ -216,19 +251,12 @@ struct ProfileView: View {
         do {
             let updated = try await app.api.block(name, on)
             user = updated
-            if on { history = [] }
+            if on { history = []; app.social.following[name] = false }
             // El feed y los lugares se recargan sin sus check-ins (o con ellos de vuelta).
             app.publishes += 1
             app.notice = on ? "Bloqueaste a @\(name)." : "Desbloqueaste a @\(name)."
         } catch {
             app.notice = error.localizedDescription
-        }
-    }
-
-    private func toggleFollow(_ current: User) async {
-        guard let name = current.username else { return }
-        if let updated = try? await app.api.follow(name, current.following != true) {
-            user = updated
         }
     }
 }
