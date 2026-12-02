@@ -9,6 +9,7 @@ import { calificaciones, rating } from "@/lib/format";
 import { clientApi } from "@/lib/client";
 import { loginHref } from "@/lib/links";
 import { Plus } from "./Icons";
+import FavButton from "./FavButton";
 
 // Menú del lugar: bebidas con su calificación. Con sesión se puede agregar una bebida sin calificarla.
 export default function DrinkMenu({ cafeId, drinks, rateBase, loggedIn, highlight }: { cafeId: number; drinks: Drink[]; rateBase: string; loggedIn: boolean; highlight?: string }) {
@@ -55,6 +56,7 @@ export default function DrinkMenu({ cafeId, drinks, rateBase, loggedIn, highligh
                   <span className="menu-sub">{d.rating_avg != null ? calificaciones(d.checkins_count) : MENU.unrated}</span>
                 </span>
                 {d.rating_avg != null && <span className="menu-rate">★ {rating(d.rating_avg)}</span>}
+                <FavButton type="drink" id={d.id} favorited={d.favorited} loggedIn={loggedIn} />
                 <Link href={loggedIn ? rate : loginHref(rate)} className="menu-cta">
                   {MENU.rate}
                 </Link>

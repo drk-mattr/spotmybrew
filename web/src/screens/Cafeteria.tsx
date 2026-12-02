@@ -12,6 +12,10 @@ import Distance from "@/components/Distance";
 import Stars from "@/components/Stars";
 import { Back, Pin } from "@/components/Icons";
 import CheckinMenu from "@/components/safety/CheckinMenu";
+import LikeButton from "@/components/LikeButton";
+import ScrollTo from "@/components/ScrollTo";
+import FavButton from "@/components/FavButton";
+import { HOME } from "@/lib/copy";
 
 // Pública: sin sesión, "Calificar aquí" pasa por /entrar y regresa al flujo.
 export default function Cafeteria({
@@ -21,6 +25,7 @@ export default function Cafeteria({
   highlight,
   loggedIn = true,
   viewerId,
+  focus,
 }: {
   cafe: Cafe;
   checkins: Page<Checkin>;
@@ -28,11 +33,14 @@ export default function Cafeteria({
   highlight?: string;
   loggedIn?: boolean;
   viewerId?: number | null;
+  // Check-in a resaltar (viene de una notificación de like).
+  focus?: number;
 }) {
   const kind = kindOf(cafe.kind);
   const rate = rateHref({ ...cafe, kind });
   const maps = `https://www.google.com/maps/dir/?api=1&destination=${cafe.lat},${cafe.lng}${cafe.place_id ? `&destination_place_id=${cafe.place_id}` : ""}`;
   const photo = cafe.photo_url ?? checkins.items.find((c) => c.photo_url)?.photo_url;
+  const viewer = loggedIn && viewerId != null ? { id: viewerId, username: null } : null;
 
   return (
     <main>
@@ -42,7 +50,7 @@ export default function Cafeteria({
         <Link href="/" aria-label="Regresar al mapa" className="circle back">
           <Back />
         </Link>
-        {cafe.rank != null && <span className="rank-chip">#{cafe.rank} EN TIJUANA</span>}
+        {cafe.rank != null && <span className="rank-chip">{HOME.rankIn(cafe.rank, cafe.city_name)}</span>}
         {!photo && (
           <span className="cafe-hero-icon" style={{ color: KIND[kind].color }}>
             <KindIcon kind={kind} size={64} width={1.6} />
@@ -84,6 +92,7 @@ export default function Cafeteria({
             <Pin />
             Ir
           </a>
+          <FavButton type="cafe" id={cafe.id} favorited={cafe.favorited} loggedIn={loggedIn} variant="label" />
         </div>
 
         <DrinkMenu cafeId={cafe.id} drinks={drinks} rateBase={rate} loggedIn={loggedIn} highlight={highlight} />
@@ -104,8 +113,10 @@ export default function Cafeteria({
               alt: `Foto de ${c.user.username ? `@${c.user.username}` : "alguien"} en ${cafe.name}`,
               caption: [c.user.username && `@${c.user.username}`, `★ ${rating(c.rating)}`, c.drink].filter(Boolean).join(" · "),
               href: c.user.username ? `/u/${c.user.username}` : undefined,
+              like: { checkinId: c.id, count: c.likes_count, liked: c.liked, viewer },
             }))}
         />
+        {focus != null && <ScrollTo id={`checkin-${focus}`} />}
         <span className="eyebrow" style={{ marginTop: 4 }}>
           LO QUE DICE LA GENTE
         </span>
@@ -115,7 +126,7 @@ export default function Cafeteria({
           </p>
         ) : (
           checkins.items.map((c) => (
-            <div key={c.id} className="review">
+            <div key={c.id} id={`checkin-${c.id}`} className="review" data-highlight={c.id === focus || undefined}>
               <Avatar user={c.user} size={36} />
               <div className="review-main">
                 <span className="review-line">
@@ -125,6 +136,7 @@ export default function Cafeteria({
                 </span>
                 {c.note && <span className="review-note">{c.note}</span>}
               </div>
+              <LikeButton checkinId={c.id} count={c.likes_count} liked={c.liked} viewer={viewer} />
               <CheckinMenu checkinId={c.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} />
             </div>
           ))

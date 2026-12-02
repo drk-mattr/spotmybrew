@@ -4,9 +4,13 @@ import { dayLabel, rating } from "@/lib/format";
 import Avatar from "@/components/Avatar";
 import EditProfile from "@/components/EditProfile";
 import FollowButton from "@/components/FollowButton";
+import FollowStats from "@/components/people/FollowStats";
 import KindIcon from "@/components/KindIcon";
 import PhotoGrid from "@/components/PhotoGrid";
 import CheckinMenu from "@/components/safety/CheckinMenu";
+import LikeButton from "@/components/LikeButton";
+import Favoritos from "@/components/Favoritos";
+import type { ComponentProps } from "react";
 import ProfileMenu from "@/components/safety/ProfileMenu";
 import { SAFETY } from "@/lib/copy";
 import { loginHref } from "@/lib/links";
@@ -20,15 +24,20 @@ export default function Perfil({
   isMe,
   loggedIn = true,
   viewerId,
+  viewerUsername,
+  favorites,
 }: {
   user: User;
   history: Page<Checkin>;
   isMe: boolean;
   loggedIn?: boolean;
   viewerId?: number | null;
+  viewerUsername?: string | null;
+  favorites?: ComponentProps<typeof Favoritos> | null;
 }) {
   const one = user.cafes_count === 1;
   const blocked = !isMe && Boolean(user.blocked);
+  const viewer = loggedIn && viewerId != null ? { id: viewerId, username: viewerUsername ?? null } : null;
 
   return (
     <main className="profile">
@@ -72,14 +81,7 @@ export default function Perfil({
             <b>{user.checkins_count}</b>
             <span>Check-ins</span>
           </div>
-          <div>
-            <b>{user.following_count}</b>
-            <span>Siguiendo</span>
-          </div>
-          <div>
-            <b>{user.followers_count}</b>
-            <span>Seguidores</span>
-          </div>
+          <FollowStats username={user.username ?? ""} followers={user.followers_count} following={user.following_count} viewer={viewer} />
         </div>
       </div>
 
@@ -93,12 +95,13 @@ export default function Perfil({
         </p>
       ) : (
       <>
+      {isMe && favorites && <Favoritos {...favorites} />}
       <PhotoGrid
         title={isMe ? "TUS FOTOS" : "FOTOS"}
         max={10}
         photos={history.items
           .filter((c) => c.photo_url)
-          .map((c) => ({ src: c.photo_url!, alt: `Foto en ${c.cafe.name}`, caption: `${c.cafe.name} · ★ ${rating(c.rating)}`, href: `/cafeterias/${c.cafe.id}` }))}
+          .map((c) => ({ src: c.photo_url!, alt: `Foto en ${c.cafe.name}`, caption: `${c.cafe.name} · ★ ${rating(c.rating)}`, href: `/cafeterias/${c.cafe.id}`, like: { checkinId: c.id, count: c.likes_count, liked: c.liked, viewer } }))}
       />
       <span className="eyebrow">{isMe ? "TU HISTORIAL" : "HISTORIAL"}</span>
       {history.items.length === 0 ? (
@@ -122,11 +125,11 @@ export default function Perfil({
                 <span className="row-rate">{rating(c.rating)}</span>
               </Link>
             );
-            if (isMe) return card;
             return (
-              <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0 }}>
+              <div key={c.id} className="hist-item">
                 {card}
-                <CheckinMenu checkinId={c.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} />
+                <LikeButton checkinId={c.id} count={c.likes_count} liked={c.liked} viewer={viewer} />
+                {!isMe && <CheckinMenu checkinId={c.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} />}
               </div>
             );
           })}
