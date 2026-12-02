@@ -22,7 +22,10 @@ Rails.application.routes.draw do
     get "drinks/search", to: "drinks#search"
     get "drinks/suggest", to: "drinks#suggest"
 
-    resources :checkins, only: %i[create destroy]
+    resources :checkins, only: %i[create destroy] do
+      resource :like, only: %i[create destroy]
+      get :likes, on: :member, to: "likes#index"
+    end
     resources :uploads, only: :create
     resources :reports, only: :create
 

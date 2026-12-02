@@ -14,6 +14,7 @@ class User < ApplicationRecord
   has_many :passive_blocks, class_name: "Block", foreign_key: :blocked_id, dependent: :delete_all, inverse_of: :blocked
   has_many :reports, foreign_key: :reporter_id, dependent: :delete_all, inverse_of: :reporter
   has_many :reports_against, class_name: "Report", as: :target, dependent: :delete_all
+  has_many :likes, dependent: :destroy
   has_many :sent_notifications, class_name: "Notification", foreign_key: :actor_id, dependent: :delete_all, inverse_of: :actor
 
   has_one_attached :avatar do |attachable|

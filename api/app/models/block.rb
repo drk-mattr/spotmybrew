@@ -16,9 +16,15 @@ class Block < ApplicationRecord
   end
 
   private
+    # Deja de seguirse en los dos sentidos y se quitan los likes entre los dos (con sus avisos);
+    # cada like borrado recalcula el contador de su check-in.
     def cut_ties
       Follow.where(follower_id: blocker_id, followed_id: blocked_id)
         .or(Follow.where(follower_id: blocked_id, followed_id: blocker_id)).destroy_all
+      Like.joins(:checkin).where(user_id: blocker_id, checkins: { user_id: blocked_id })
+        .or(Like.joins(:checkin).where(user_id: blocked_id, checkins: { user_id: blocker_id })).destroy_all
+      Notification.where(kind: "like", recipient_id: blocker_id, actor_id: blocked_id)
+        .or(Notification.where(kind: "like", recipient_id: blocked_id, actor_id: blocker_id)).delete_all
     end
 
     def not_self

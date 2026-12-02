@@ -10,7 +10,7 @@ module V1
       checkin = current_user.checkins.new(checkin_params.merge(cafe: cafe))
 
       if checkin.save
-        render json: { checkin: ApiJson.checkin(checkin.reload), cafes_count: current_user.reload.cafes_count }, status: :created
+        render json: { checkin: ApiJson.checkin(checkin.reload, liked_ids: Set.new), cafes_count: current_user.reload.cafes_count }, status: :created
       else
         render_errors(checkin)
       end

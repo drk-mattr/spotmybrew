@@ -13,6 +13,7 @@ module V1
       scope = current_user.notifications.visible_to(current_user).with_includes
       scope = scope.where(id: ...params[:before].to_i) if params[:before].present?
       records = scope.order(id: :desc).limit(PAGE_SIZE).to_a
+      preload_checkin_subjects(records)
       follows = follow_info(records.map(&:actor_id).uniq)
 
       render json: {
@@ -37,6 +38,12 @@ module V1
     private
       def unread_count_value
         current_user.notifications.visible_to(current_user).unread.count
+      end
+
+      # El lugar y la foto de los check-ins de avisos "like", en pocas consultas para toda la página.
+      def preload_checkin_subjects(records)
+        checkins = records.filter_map { _1.subject if _1.subject.is_a?(Checkin) }
+        ActiveRecord::Associations::Preloader.new(records: checkins, associations: [ :cafe, { photo_attachment: :blob } ]).call
       end
 
       # Tres consultas para toda la página, no tres por fila.

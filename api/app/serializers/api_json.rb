@@ -67,7 +67,23 @@ module ApiJson
         following: follows[:following].include?(actor.id),
         following_count: follows[:following_counts].fetch(actor.id, 0),
         followers_count: follows[:followers_counts].fetch(actor.id, 0)),
-      subject: nil
+      subject: notification_subject(notification)
+    }
+  end
+
+  # like → la calificación: { type: "checkin", id, cafe, drink, rating, photo_url }. follow → nil.
+  # El controlador precarga cafe y foto de los check-ins de la página.
+  def notification_subject(notification)
+    subject = notification.subject
+    return unless notification.kind == "like" && subject.is_a?(Checkin)
+
+    {
+      type: "checkin",
+      id: subject.id,
+      cafe: { id: subject.cafe.id, name: subject.cafe.name, kind: subject.cafe.kind },
+      drink: subject.drink,
+      rating: subject.rating.to_f,
+      photo_url: attachment_url(subject.photo, :display)
     }
   end
 
@@ -123,7 +139,8 @@ module ApiJson
     }
   end
 
-  def checkin(checkin)
+  # `liked_ids` (Set) solo con sesión: lo precalcula quien llama con Checkin.liked_ids para toda la página.
+  def checkin(checkin, liked_ids: nil)
     {
       id: checkin.id,
       rating: checkin.rating.to_f,
@@ -133,8 +150,9 @@ module ApiJson
       photo_url: attachment_url(checkin.photo, :display),
       created_at: checkin.created_at.iso8601,
       user: { id: checkin.user.id, username: checkin.user.username, display_name: checkin.user.display_name, avatar_url: attachment_url(checkin.user.avatar, :thumb) },
-      cafe: { id: checkin.cafe.id, kind: checkin.cafe.kind, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f }
-    }
+      cafe: { id: checkin.cafe.id, kind: checkin.cafe.kind, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f },
+      likes_count: checkin.likes_count
+    }.tap { _1[:liked] = liked_ids.include?(checkin.id) if liked_ids }
   end
 
   def drink(drink)

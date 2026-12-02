@@ -9,6 +9,8 @@ class Checkin < ApplicationRecord
   belongs_to :menu_drink, class_name: "Drink", foreign_key: :drink_id, optional: true, inverse_of: :checkins
 
   has_many :reports, as: :target, dependent: :delete_all
+  has_many :likes, dependent: :delete_all
+  has_many :notifications, as: :subject, dependent: :delete_all
 
   has_one_attached :photo do |attachable|
     attachable.variant :display, resize_to_limit: [ 1200, 1200 ], format: :jpeg, saver: { quality: 82 }
@@ -32,6 +34,17 @@ class Checkin < ApplicationRecord
   scope :visible_to, ->(viewer) { viewer ? where.not(user_id: viewer.blocked_ids) : all }
   scope :newest_first, -> { order(id: :desc) }
   scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, photo_attachment: :blob) }
+
+  def refresh_likes_count!
+    update_columns(likes_count: likes.count)
+  end
+
+  # Ids (Set) de los check-ins de esta lista a los que `user` dio like; una consulta para toda la página.
+  def self.liked_ids(user, checkins)
+    return Set.new if user.nil? || checkins.empty?
+
+    Like.where(user_id: user.id, checkin_id: checkins.map(&:id)).pluck(:checkin_id).to_set
+  end
 
   private
     def rating_in_half_steps

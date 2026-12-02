@@ -52,8 +52,10 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `GET /v1/cafes/:id?lat&lng`, `/v1/cafes/:id/checkins`, `/v1/cafes/top?city&lat&lng` | Detalle, check-ins y ranking. La cafetería trae `rank` (posición en el top de su ciudad, `null` sin calificaciones), `photo_url` (foto del check-in más reciente) y `distance_m` si mandas `lat`/`lng` |
 | `GET /v1/cafes/map?city=&kind=` | Público. Sin `radius_m`: los lugares calificados de la ciudad (`{items}`). Con `lat`, `lng`, `radius_m`: todos los lugares de la base dentro del radio (con o sin calificaciones, cualquier ciudad), más cercano primero, máx. 500, cada uno con `distance_m`: `{items, center: {lat, lng}, radius_m}`. `radius_m` fuera de 100..20000 se ajusta al límite; sin `lat`/`lng` válidos o `radius_m` no numérico → 422 |
 | `POST /v1/uploads` `{blob: {filename, byte_size, checksum, content_type}}` | Subida directa a R2 → `signed_id` |
-| `POST /v1/checkins` `{place_id \| cafe_id, rating, drink, note, photo}` | Crear check-in |
-| `DELETE /v1/checkins/:id` | Borrar mi check-in |
+| `POST /v1/checkins` `{place_id \| cafe_id, rating, drink, note, photo}` | Crear check-in. Todo check-in en el JSON trae `likes_count`, y con sesión `liked` |
+| `DELETE /v1/checkins/:id` | Borrar mi check-in (y sus likes y avisos) |
+| `POST/DELETE /v1/checkins/:id/like` | Dar / quitar like. Idempotentes, 200 → `{liked, likes_count}`. 422 si hay un bloqueo entre tú y el autor. Dar like avisa al autor (kind `like`, uno solo por persona y check-in; nada si es tuyo) |
+| `GET /v1/checkins/:id/likes?before=<like_id>` | Público. Quién dio like, más recientes primero, de 30 en 30: `{items: [user], next_before}` |
 | `GET /v1/drinks/search?q=&kind=&lat=&lng=&city=` | Público. Dónde hay una bebida: `{items: [{drink, cafe}]}` (máx. 50) |
 | `GET /v1/drinks/suggest?q=&kind=` | Público. Autocompletar nombres: `{items: [{name, places_count}]}` (máx. 10) |
 | `GET /v1/cafes/:id/drinks` | Público. Menú del lugar, lo más pedido primero |
@@ -65,7 +67,7 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `POST/DELETE /v1/users/:username/follow` | Seguir / dejar de seguir. Seguir le crea una notificación `follow` al otro usuario. 422 si hay un bloqueo entre los dos |
 | `POST/DELETE /v1/users/:username/block` | Bloquear / desbloquear. Bloquear deja de seguirse en los dos sentidos y oculta sus check-ins (feeds, lugar, perfil) y avisos para quien bloquea. Con sesión, el usuario trae `blocked` |
 | `POST /v1/reports` `{target_type: checkin\|user, target_id, reason: spam\|ofensivo\|inapropiado\|otro, details?}` | Reportar contenido (20/hora por usuario). Mismo reporte dos veces no duplica. Manda correo a `REPORTS_EMAIL` si está configurado |
-| `GET /v1/notifications?before=<id>` | Mis notificaciones, más nuevas primero, de 30 en 30: `{items, next_before, unread_count}` |
+| `GET /v1/notifications?before=<id>` | Mis notificaciones, más nuevas primero, de 30 en 30: `{items, next_before, unread_count}`. Kinds `follow` (`subject: null`) y `like` (`subject: {type: "checkin", id, cafe: {id, name, kind}, drink, rating, photo_url}`) |
 | `GET /v1/notifications/unread_count` | `{unread_count}`. Barato, para polling (240/min por usuario) |
 | `POST /v1/notifications/read` `{ids?}` | Marca leídas esas `ids` (solo las mías); sin `ids`, todas. Regresa `{unread_count}` |
 
@@ -75,4 +77,5 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 - Ranking con promedio bayesiano: `(5 × media_ciudad + Σ) / (5 + n)`.
 - Si Google Places falla, `nearby` y `search` responden con las cafeterías de nuestra base (`source: "local"`).
 - Bebidas: cada lugar tiene su menú (`drinks`) que arman los check-ins (`drink` se liga por nombre normalizado: minúsculas y sin acentos). La búsqueda es `LIKE '%palabra%'` por cada palabra sobre `normalized_name`, sin `pg_trgm`, para no pedir extensiones al usuario de la base; con pocos miles de bebidas sobra.
+- Likes (`likes`, único por usuario y check-in) con contador `checkins.likes_count` recalculado en `after_create`/`after_destroy` del like. Bloquear borra los likes entre los dos (en ambos sentidos, con sus avisos) y corrige los contadores; borrar la cuenta borra sus likes igual.
 - Notificaciones en la base (`notifications`: `recipient`, `actor`, `kind`, `subject` polimórfico, `read_at`), creadas en `after_create` del modelo que las origina. Seguir → dejar de seguir → seguir dentro de 24 h no crea otra (se toca la que había). Sin push todavía: los clientes hacen polling de `unread_count`.

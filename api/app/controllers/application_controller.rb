@@ -16,7 +16,9 @@ class ApplicationController < ActionController::API
 
     # Una página de check-ins. Con sesión, `liked` sale de una sola consulta para toda la página.
     def render_checkins_page(scope)
-      render json: ApiJson.page(paginate(scope)) { ApiJson.checkin(_1) }
+      records = paginate(scope)
+      liked = Checkin.liked_ids(current_user, records) if current_user
+      render json: ApiJson.page(records) { ApiJson.checkin(_1, liked_ids: liked) }
     end
 
     def render_errors(record)

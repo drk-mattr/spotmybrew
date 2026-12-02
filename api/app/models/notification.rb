@@ -1,6 +1,6 @@
 # Aviso para un usuario: alguien (actor) hizo algo (kind) que le importa.
 class Notification < ApplicationRecord
-  KINDS = %w[follow].freeze
+  KINDS = %w[follow like].freeze
   # Seguir → dejar de seguir → seguir no vuelve a avisar dentro de esta ventana.
   DEDUPE_WINDOW = 24.hours
 
@@ -16,12 +16,14 @@ class Notification < ApplicationRecord
   scope :with_includes, -> { includes(:subject, actor: { avatar_attachment: :blob }) }
 
   # Crea el aviso salvo que ya haya uno igual reciente (solo se toca) o que sea para uno mismo.
-  def self.deliver(recipient:, actor:, kind:, subject: nil)
+  # `dedupe_window: nil` = sin ventana: nunca hay dos iguales (likes: uno por persona y check-in).
+  def self.deliver(recipient:, actor:, kind:, subject: nil, dedupe_window: DEDUPE_WINDOW)
     return if recipient.nil? || actor.nil? || recipient.id == actor.id
     return if recipient.blocking?(actor)
 
     recent = where(recipient: recipient, actor: actor, kind: kind, subject: subject)
-      .where(created_at: DEDUPE_WINDOW.ago..).order(id: :desc).first
+    recent = recent.where(created_at: dedupe_window.ago..) if dedupe_window
+    recent = recent.order(id: :desc).first
     if recent
       recent.touch
       recent
