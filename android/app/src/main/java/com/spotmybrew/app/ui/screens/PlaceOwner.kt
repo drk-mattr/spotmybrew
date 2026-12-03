@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.CAFE_DESCRIPTION_MAX
+import com.spotmybrew.app.data.CAFE_INSTAGRAM_MAX
+import com.spotmybrew.app.data.CAFE_WEBSITE_MAX
 import com.spotmybrew.app.data.CLAIM_MESSAGE_MAX
 import com.spotmybrew.app.data.CLAIM_PHONE_MAX
 import com.spotmybrew.app.data.Cafe
@@ -90,7 +92,7 @@ fun ClaimSheet(session: Session, cafe: Cafe, onSent: () -> Unit, onDismiss: () -
             Text("Tu rol", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
             ChoiceChips(ClaimRole.entries, role, { it.label }) { role = it }
         }
-        FormField("Teléfono de contacto", phone, { phone = it }, placeholder = "+52 664 123 4567", max = CLAIM_PHONE_MAX, keyboardType = KeyboardType.Phone)
+        FormField("Teléfono de contacto (opcional)", phone, { phone = it }, placeholder = "+52 664 123 4567", max = CLAIM_PHONE_MAX, keyboardType = KeyboardType.Phone)
         FormField("Mensaje (opcional)", message, { message = it }, placeholder = "Algo que nos ayude a confirmarlo", max = CLAIM_MESSAGE_MAX, minLines = 3)
         ErrorText(error)
         PrimaryButton(if (busy) "Enviando…" else "Enviar solicitud", enabled = !busy && Claims.formValid(role, phone)) {
@@ -124,8 +126,8 @@ fun EditCafeSheet(session: Session, cafe: Cafe, onSaved: (Cafe) -> Unit, onDismi
         FormField("Nombre", name, { name = it }, max = 120)
         FormField("Dirección", address, { address = it }, max = 255)
         FormField("Descripción", description, { description = it }, placeholder = "Qué hace especial a tu lugar", max = CAFE_DESCRIPTION_MAX, minLines = 3)
-        FormField("Sitio web", website, { website = it }, placeholder = "tulugar.com", max = 255, keyboardType = KeyboardType.Uri)
-        FormField("Instagram", instagram, { instagram = it }, placeholder = "@tulugar", max = 100)
+        FormField("Sitio web", website, { website = it }, placeholder = "tulugar.com", max = CAFE_WEBSITE_MAX, keyboardType = KeyboardType.Uri)
+        FormField("Instagram", instagram, { instagram = it }, placeholder = "@tulugar", max = CAFE_INSTAGRAM_MAX)
         FormField("Teléfono", phone, { phone = it }, max = CLAIM_PHONE_MAX, keyboardType = KeyboardType.Phone)
         ErrorText(error)
         PrimaryButton(if (busy) "Guardando…" else "Guardar", enabled = !busy && name.isNotBlank()) {

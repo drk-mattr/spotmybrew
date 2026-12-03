@@ -308,6 +308,7 @@ private fun CheckinHeadline(checkin: Checkin, underline: Boolean, onUser: (Strin
             fontSize = 15.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable(enabled = checkin.user.username != null) { checkin.user.username?.let(onUser) },
         )
+        if (checkin.byOwner == true) TagPill("Dueño", modifier = Modifier.padding(start = 6.dp))
         Text(" en ", fontSize = 15.sp)
         Text(
             checkin.cafe.name,

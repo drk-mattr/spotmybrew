@@ -132,6 +132,8 @@ data class Checkin(
     val likesCount: Int = 0,
     /** Si yo le di like (solo con sesión). */
     val liked: Boolean? = null,
+    /** Contrato v5: el autor es el dueño del lugar (badge "Dueño"). */
+    val byOwner: Boolean? = null,
 )
 
 @Serializable

@@ -232,7 +232,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                 SectionLabel("Lo que dice la gente", Modifier.padding(top = 4.dp))
                 if (checkins.isEmpty()) MutedText("Nadie lo ha calificado todavía.")
                 checkins.forEach { ck ->
-                    ReviewRow(ck, onUser = nav::user, likes = { LikeButton(session, ck, nav::likes) }, owner = Claims.isOwner(c, ck.user.id)) {
+                    ReviewRow(ck, onUser = nav::user, likes = { LikeButton(session, ck, nav::likes) }, owner = Claims.byOwner(ck, c)) {
                         CheckinMenu(session, ck) { checkins = checkins - ck }
                     }
                 }

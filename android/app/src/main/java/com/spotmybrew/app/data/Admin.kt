@@ -37,6 +37,8 @@ object ClaimStatus {
 const val CLAIM_PHONE_MAX = 30
 const val CLAIM_MESSAGE_MAX = 500
 const val CAFE_DESCRIPTION_MAX = 300
+const val CAFE_WEBSITE_MAX = 200
+const val CAFE_INSTAGRAM_MAX = 60
 
 @Serializable
 data class ClaimCafe(val id: Int, val name: String, val kind: Kind = Kind.Coffee, val address: String? = null, val cityName: String? = null)
@@ -145,11 +147,12 @@ object Claims {
     /** Teléfono con al menos 7 dígitos. */
     fun validPhone(phone: String): Boolean = phone.count { it.isDigit() } >= 7 && phone.trim().length <= CLAIM_PHONE_MAX
 
-    fun formValid(role: ClaimRole?, phone: String): Boolean = role != null && validPhone(phone)
+    /** El rol es obligatorio; el teléfono es opcional, pero si lo escribes debe parecer teléfono. */
+    fun formValid(role: ClaimRole?, phone: String): Boolean = role != null && (phone.isBlank() || validPhone(phone))
 
     fun claimBody(role: ClaimRole, phone: String, message: String): JsonObject = buildJsonObject {
         put("role", role.api)
-        put("contact_phone", phone.trim().take(CLAIM_PHONE_MAX))
+        phone.trim().takeIf { it.isNotEmpty() }?.let { put("contact_phone", it.take(CLAIM_PHONE_MAX)) }
         message.trim().takeIf { it.isNotEmpty() }?.let { put("message", it.take(CLAIM_MESSAGE_MAX)) }
     }
 
@@ -212,4 +215,7 @@ object Claims {
 
     /** ¿Este check-in es del dueño del lugar? (badge "Dueño"). */
     fun isOwner(cafe: Cafe?, userId: Int): Boolean = cafe?.owner?.id == userId
+
+    /** Badge "Dueño" en un check-in: `by_owner` del API o, si no viene, comparando con el dueño del lugar. */
+    fun byOwner(checkin: Checkin, cafe: Cafe? = null): Boolean = checkin.byOwner == true || isOwner(cafe, checkin.user.id)
 }

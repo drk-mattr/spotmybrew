@@ -1,6 +1,7 @@
 package com.spotmybrew.app
 
 import com.spotmybrew.app.data.Cafe
+import com.spotmybrew.app.data.Checkin
 import com.spotmybrew.app.data.CafeLink
 import com.spotmybrew.app.data.ClaimRole
 import com.spotmybrew.app.data.Claims
@@ -46,11 +47,23 @@ class ClaimsTest {
         assertFalse(Claims.formValid(null, "6641234567"))
         assertFalse(Claims.formValid(ClaimRole.Owner, "123"))
         assertTrue(Claims.formValid(ClaimRole.Owner, "+52 664 123 4567"))
+        // El teléfono es opcional en el API.
+        assertTrue(Claims.formValid(ClaimRole.Employee, " "))
+        assertNull(Claims.claimBody(ClaimRole.Employee, "", "")["contact_phone"])
         val body = Claims.claimBody(ClaimRole.Manager, " 664 123 4567 ", "  ")
         assertEquals(JsonPrimitive("gerente"), body["role"])
         assertEquals(JsonPrimitive("664 123 4567"), body["contact_phone"])
         assertNull(body["message"])
         assertEquals(500, (Claims.claimBody(ClaimRole.Owner, "6641234567", "x".repeat(600))["message"] as JsonPrimitive).content.length)
+    }
+
+    @Test fun ownerBadge() {
+        val ck = """{"id":1,"rating":5,"created_at":"x","user":{"id":7},"cafe":{"id":1,"name":"La Mesa"}"""
+        val plain = apiJson.decodeFromString(Checkin.serializer(), "$ck}")
+        assertNull(plain.byOwner)
+        assertFalse(Claims.byOwner(plain))
+        assertTrue(Claims.byOwner(apiJson.decodeFromString(Checkin.serializer(), "$ck,\"by_owner\":true}")))
+        assertTrue(Claims.byOwner(plain, cafe(""","owner":{"id":7}""")))
     }
 
     @Test fun editBodies() {
