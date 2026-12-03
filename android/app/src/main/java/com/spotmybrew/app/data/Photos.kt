@@ -37,10 +37,20 @@ object Photos {
         return sample
     }
 
+    /** Lado de la foto de perfil (el server la deja en 400×400; mandamos un poco más). */
+    const val AVATAR_SIDE = 800
+
+    /** Cuadrado centrado más grande que cabe: (x, y, lado). */
+    fun centerSquare(width: Int, height: Int): Triple<Int, Int, Int> {
+        val side = minOf(width, height)
+        return Triple((width - side) / 2, (height - side) / 2, side)
+    }
+
     /**
      * Lee, endereza, reduce y comprime. Regresa null si no es una imagen legible.
+     * Con `square` recorta al centro y deja [AVATAR_SIDE] por lado (foto de perfil).
      */
-    suspend fun prepare(context: Context, uri: Uri): ByteArray? = withContext(Dispatchers.Default) {
+    suspend fun prepare(context: Context, uri: Uri, square: Boolean = false): ByteArray? = withContext(Dispatchers.Default) {
         runCatching {
             val resolver = context.contentResolver
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -54,7 +64,12 @@ object Photos {
                 postScale(w.toFloat() / decoded.width, h.toFloat() / decoded.height)
                 if (rotation != 0) postRotate(rotation.toFloat())
             }
-            val bitmap = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+            val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+            val bitmap = if (!square) upright else {
+                val (x, y, side) = centerSquare(upright.width, upright.height)
+                val cropped = Bitmap.createBitmap(upright, x, y, side, side)
+                if (side > AVATAR_SIDE) Bitmap.createScaledBitmap(cropped, AVATAR_SIDE, AVATAR_SIDE, true) else cropped
+            }
             ByteArrayOutputStream().use { out ->
                 bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
                 out.toByteArray()

@@ -102,7 +102,7 @@ fun FeedScreen(session: Session, nav: Nav) {
                                 .clickable { nav.tab("perfil") }
                                 .semantics { contentDescription = "Tu perfil"; role = Role.Button },
                         ) {
-                            Avatar(session.greetingName, null, size = 44.dp, own = true)
+                            Avatar(session.greetingName, session.avatarUrl, size = 44.dp, own = true)
                         }
                     }
                     Text("¿Qué tomamos hoy?", style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
@@ -117,7 +117,7 @@ fun FeedScreen(session: Session, nav: Nav) {
         }
         items(checkins, key = { it.id }) { checkin ->
             CheckinCard(checkin, onUser = nav::user, onCafe = nav::cafe, likes = { LikeButton(session, checkin, nav::likes) }) {
-                CheckinMenu(session, checkin)
+                CheckinMenu(session, checkin) { checkins.remove(checkin) }
             }
             if (checkin == checkins.last()) LaunchedEffect(checkin.id) { load(more = true) }
         }

@@ -22,4 +22,10 @@ class PhotosTest {
         assertEquals(1, Photos.sampleSize(3000, 2000))
         assertEquals(1, Photos.sampleSize(800, 600))
     }
+
+    @Test fun avatarCropsTheCenterSquare() {
+        assertEquals(Triple(504, 0, 3024), Photos.centerSquare(4032, 3024))
+        assertEquals(Triple(0, 504, 3024), Photos.centerSquare(3024, 4032))
+        assertEquals(Triple(0, 0, 400), Photos.centerSquare(400, 400))
+    }
 }

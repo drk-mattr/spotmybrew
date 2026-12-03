@@ -86,6 +86,15 @@ import com.spotmybrew.app.ui.components.PhotoGrid
 import com.spotmybrew.app.ui.components.PhotoItem
 import com.spotmybrew.app.ui.components.SectionLabel
 import kotlinx.coroutines.launch
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import com.spotmybrew.app.data.Me
+import com.spotmybrew.app.data.Photos
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
@@ -101,6 +110,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
     var editing by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
     var confirmBlock by remember { mutableStateOf(false) }
+    var confirmBan by remember { mutableStateOf(false) }
     var favorites by remember { mutableStateOf<Favorites?>(null) }
     var favoriteDrinks by rememberSaveable { mutableStateOf(false) }
 
@@ -168,7 +178,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                             MenuAction("Reportar") { reporting = true },
                             if (u.blocked == true) MenuAction("Desbloquear") { setBlocked(u.username, block = false) }
                             else MenuAction("Bloquear", danger = true) { confirmBlock = true },
-                        ),
+                        ) + if (session.admin) listOf(MenuAction("Banear (admin)", danger = true) { confirmBan = true }) else emptyList(),
                         size = 40.dp,
                         background = Brand.Card,
                     )
@@ -178,12 +188,13 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         item {
             StatsCard(u) { followers -> u.username?.let { name -> if (u.blocked != true) nav.follows(name, followers) } }
         }
+        if (isMe && session.admin) item { AdminEntry { nav.admin() } }
         // Si lo bloqueaste no mostramos sus fotos ni su historial.
-        val history = if (u.blocked == true) emptyList() else history
+        val shown = if (u.blocked == true) emptyList() else history
         item {
             PhotoGrid(
                 if (isMe) "Tus fotos" else "Fotos",
-                history.filter { it.photoUrl != null }.map { c ->
+                shown.filter { it.photoUrl != null }.map { c ->
                     PhotoItem(url = c.photoUrl!!, description = "foto en ${c.cafe.name}", caption = "${c.cafe.name} · ★ ${Format.rating(c.rating)}", checkin = c)
                 },
                 max = 9,
@@ -194,10 +205,10 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         }
         item { SectionLabel(if (isMe) "Tu historial" else "Historial") }
         if (u.blocked == true) item { MutedText("Bloqueaste a ${u.handle}. No verás sus check-ins ni avisos.") }
-        else if (history.isEmpty()) item { MutedText(if (isMe) "Aún no calificas ningún lugar." else "Aún no tiene check-ins.") }
+        else if (shown.isEmpty()) item { MutedText(if (isMe) "Aún no calificas ningún lugar." else "Aún no tiene check-ins.") }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                history.forEach { c ->
+                shown.forEach { c ->
                     CafeRow(
                         name = c.cafe.name,
                         subtitle = listOfNotNull(Format.day(c.createdAt), c.drink).joinToString(" · "),
@@ -208,7 +219,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 LikeButton(session, c, nav::likes, reserveCount = true)
                                 RatingNumber(c.rating, 20)
-                                if (!isMe) CheckinMenu(session, c)
+                                CheckinMenu(session, c) { history = history - c }
                             }
                         },
                     ) { nav.cafe(c.cafe.id) }
@@ -221,9 +232,13 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         EditProfileSheet(
             session = session,
             current = user?.username.orEmpty(),
+            onAvatar = { me ->
+                session.signedIn(me)
+                user = user?.copy(avatarUrl = me.avatarUrl)
+            },
             onSaved = { me ->
                 session.signedIn(me)
-                user = user?.copy(username = me.username, displayName = me.displayName)
+                user = user?.copy(username = me.username, displayName = me.displayName, avatarUrl = me.avatarUrl)
                 editing = false
             },
             onDismiss = { editing = false },
@@ -243,6 +258,44 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
             onConfirm = { confirmBlock = false; setBlocked(u.username, block = true) },
             onDismiss = { confirmBlock = false },
         )
+    }
+    if (confirmBan && u?.username != null) {
+        val context = LocalContext.current
+        ConfirmDialog(
+            title = "¿Banear a ${u.handle}?",
+            text = "No podrá entrar y su contenido desaparece de feeds, búsquedas y lugares. Puedes quitar el baneo desde Admin.",
+            confirm = "Banear",
+            onConfirm = {
+                confirmBan = false
+                scope.launch {
+                    runCatching { session.client.call { session.client.api.adminBan(u.username) } }
+                        .onSuccess { Toast.makeText(context, "${u.handle} fue baneado.", Toast.LENGTH_LONG).show() }
+                        .onFailure { error = it.message }
+                }
+            },
+            onDismiss = { confirmBan = false },
+        )
+    }
+}
+
+/** Entrada al panel de admin (solo si `me.admin`). */
+@Composable
+private fun AdminEntry(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brand.Card)
+            .clickable(onClickLabel = "Abrir el panel de admin", onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Admin", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("Reportes, reclamos, usuarios y lugares", fontSize = 13.sp, color = Brand.Muted)
+        }
+        Icon(AppIcons.Arrow, null, tint = Brand.Accent, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -302,7 +355,13 @@ private fun SmallPill(text: String, accent: Boolean = false, onClick: () -> Unit
 /** Hoja "Editar": cambiar @usuario (PATCH /v1/me), cerrar sesión, enlaces legales y eliminar la cuenta. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditProfileSheet(session: Session, current: String, onSaved: (com.spotmybrew.app.data.Me) -> Unit, onDismiss: () -> Unit) {
+private fun EditProfileSheet(
+    session: Session,
+    current: String,
+    onAvatar: (com.spotmybrew.app.data.Me) -> Unit,
+    onSaved: (com.spotmybrew.app.data.Me) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     var username by remember { mutableStateOf(current) }
     var busy by remember { mutableStateOf(false) }
@@ -325,6 +384,7 @@ private fun EditProfileSheet(session: Session, current: String, onSaved: (com.sp
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("Editar perfil", style = Brand.display(28, tracking = -0.03, lineHeight = 1.0))
+            AvatarEditor(session, onAvatar)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Tu @usuario", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
                 UsernameField(username) { username = it }
@@ -556,4 +616,101 @@ private fun BiometricToggle(session: Session) {
         }
         ErrorText(error)
     }
+}
+
+/**
+ * Foto de perfil en "Editar perfil": tocar el avatar → Tomar foto / Elegir foto / Quitar foto.
+ * Se recorta cuadrada, se sube igual que las fotos de check-in y se guarda con PATCH /v1/me.
+ */
+@Composable
+private fun AvatarEditor(session: Session, onChanged: (Me) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var menu by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val busy = progress != null
+
+    fun use(uri: Uri) = scope.launch {
+        error = null
+        progress = 0f
+        val jpeg = Photos.prepare(context, uri, square = true)
+        if (jpeg == null) {
+            error = "No pudimos leer esa foto. Prueba con otra."
+            progress = null
+            return@launch
+        }
+        runCatching {
+            val id = session.client.uploadPhoto(jpeg) { progress = it }
+            session.client.setAvatar(id)
+        }.onSuccess(onChanged).onFailure { error = it.message ?: "No se pudo subir la foto." }
+        progress = null
+    }
+
+    fun remove() = scope.launch {
+        error = null
+        progress = 0f
+        runCatching { session.client.setAvatar(null) }.onSuccess(onChanged).onFailure { error = it.message }
+        progress = null
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) use(uri) }
+    var cameraUri by remember { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> cameraUri?.takeIf { ok }?.let { use(it) } }
+
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box {
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .clickable(enabled = !busy, onClickLabel = "Cambiar foto de perfil") { menu = true }
+                    .semantics { role = Role.Button },
+            ) {
+                Avatar(session.greetingName, session.avatarUrl, size = 76.dp, own = true)
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Brand.Card)
+                        .border(2.dp, Brand.Card, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(AppIcons.Camera, null, tint = Brand.Accent, modifier = Modifier.size(16.dp))
+                }
+            }
+            DropdownMenu(
+                expanded = menu,
+                onDismissRequest = { menu = false },
+                containerColor = Brand.Card,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.border(1.dp, Brand.Line, RoundedCornerShape(16.dp)),
+            ) {
+                val item: @Composable (String, Boolean, () -> Unit) -> Unit = { label, danger, action ->
+                    DropdownMenuItem(
+                        text = { Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (danger) Brand.Error else Brand.Ink) },
+                        onClick = { menu = false; action() },
+                    )
+                }
+                item("Tomar foto", false) {
+                    val uri = Photos.cameraUri(context).also { cameraUri = it }
+                    runCatching { camera.launch(uri) }.onFailure { error = "No encontramos una app de cámara." }
+                }
+                item("Elegir foto", false) { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                if (session.avatarUrl != null) item("Quitar foto", true) { remove() }
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Foto de perfil", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                when {
+                    progress != null -> "Subiendo… ${((progress ?: 0f) * 100).toInt()}%"
+                    session.avatarUrl != null -> "Toca la foto para cambiarla o quitarla."
+                    else -> "Toca para tomar o elegir una foto."
+                },
+                fontSize = 13.sp, color = Brand.Muted,
+            )
+        }
+    }
+    ErrorText(error)
 }
