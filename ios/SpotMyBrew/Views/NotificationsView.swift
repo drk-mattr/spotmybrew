@@ -86,7 +86,9 @@ struct NotificationRow: View {
     let notification: AppNotification
 
     var body: some View {
-        if let actor = notification.actor, let name = actor.username {
+        if notification.kind == .claim, let subject = notification.subject {
+            claimRow(subject)
+        } else if let actor = notification.actor, let name = actor.username {
             HStack(alignment: .center, spacing: 12) {
                 Button { open(name) } label: {
                     HStack(alignment: .center, spacing: 12) {
@@ -119,6 +121,40 @@ struct NotificationRow: View {
         }
     }
 
+    /// "Ya eres dueño de Tostador Norte en SpotMyBrew" / "No pudimos confirmar…": abre el lugar.
+    private func claimRow(_ subject: AppNotification.Subject) -> some View {
+        let approved = notification.claimApproved == true
+        let kind = subject.placeKind ?? .coffee
+        return Button { app.append(.cafe(subject.id)) } label: {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: approved ? "checkmark.seal.fill" : "xmark.seal")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(approved ? Theme.onAccent : Theme.muted)
+                    .frame(width: 40, height: 40)
+                    .background(approved ? kind.color : Theme.photo, in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(notification.message).font(AppFont.text(15, approved ? .bold : .regular)).foregroundStyle(approved ? Theme.ink : Theme.body)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(Format.shortAgo(notification.createdAt)).font(AppFont.text(12)).foregroundStyle(Theme.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.faint)
+            }
+            .padding(.leading, 14).padding(.trailing, 12).padding(.vertical, 12)
+            .background(notification.read ? Color.clear : Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(alignment: .leading) {
+                if !notification.read {
+                    Circle().fill(Theme.accent).frame(width: 7, height: 7).offset(x: 4)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(notification.text), \(Format.shortAgo(notification.createdAt))\(notification.read ? "" : ", nuevo")")
+    }
+
     /// Mini ícono del tipo de aviso sobre el avatar.
     private var kindBadge: some View {
         let like = notification.kind == .like
@@ -146,7 +182,7 @@ struct NotificationRow: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Ver \(cafe.name)")
             }
-        case nil:
+        case .claim, nil:
             EmptyView()
         }
     }

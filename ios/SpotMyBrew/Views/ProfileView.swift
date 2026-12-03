@@ -7,6 +7,8 @@ struct ProfileView: View {
     let username: String?
     @State private var user: User?
     @State private var history: [Checkin] = []
+    @State private var nextBefore: Int?
+    @State private var confirmingBan = false
     @State private var error: String?
     @State private var editing = false
     @State private var confirmingBlock = false
@@ -43,6 +45,7 @@ struct ProfileView: View {
                     stats(user)
                     PhotoGrid(title: isMe ? "TUS FOTOS" : "FOTOS", photos: PhotoItem.from(history, place: true))
                     if isMe { FavoritesSection().id("favoritos") }
+                    if isMe && app.isAdmin { adminRow }
                     SectionLabel(text: isMe ? "TU HISTORIAL" : "HISTORIAL")
                     VStack(spacing: 8) {
                         if history.isEmpty {
@@ -96,6 +99,12 @@ struct ProfileView: View {
         } message: {
             Text("No verás sus check-ins ni sus avisos, y dejan de seguirse los dos. No le avisamos. Puedes desbloquear cuando quieras.")
         }
+        .confirmationDialog("¿Banear a \(user?.handle ?? "esta persona")?", isPresented: $confirmingBan, titleVisibility: .visible) {
+            Button("Banear", role: .destructive) { Task { await ban() } }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("No podrá entrar y sus calificaciones y su perfil dejan de verse para todos. Se puede deshacer desde Admin › Usuarios.")
+        }
         #if DEBUG
         .onAppear {
             if DebugLaunch.flag("edit"), isMe, user == nil { editing = true }
@@ -117,7 +126,7 @@ struct ProfileView: View {
     private func header(_ user: User) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 16) {
-                AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 76, style: .me)
+                AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl ?? (isMe ? app.avatarUrl : nil), size: 76, style: .me)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(user.displayName ?? user.username ?? "")
                         .display(30, tracking: -0.03, lineHeight: 1)
@@ -160,6 +169,9 @@ struct ProfileView: View {
                 Button("Desbloquear", systemImage: "hand.raised.slash") { Task { await setBlocked(false) } }
             } else {
                 Button("Bloquear", systemImage: "hand.raised", role: .destructive) { confirmingBlock = true }
+            }
+            if app.isAdmin, user.username != nil {
+                Button("Banear (admin)", systemImage: "nosign", role: .destructive) { confirmingBan = true }
             }
         } label: {
             Image(systemName: "ellipsis")
@@ -252,11 +264,60 @@ struct ProfileView: View {
             async let h = app.api.userCheckins(name)
             let loaded = try await u
             user = loaded
-            let items = try await h.items
-            history = loaded.blocked == true ? [] : items
+            let page = try await h
+            history = loaded.blocked == true ? [] : page.items
+            nextBefore = loaded.blocked == true ? nil : page.nextBefore
             error = nil
         } catch {
             self.error = error.localizedDescription
+        }
+    }
+
+    /// Siguiente página de calificaciones (30 por página, `before` = id).
+    private func loadMore() async {
+        guard let name = resolved, let before = nextBefore, user?.blocked != true else { return }
+        nextBefore = nil
+        do {
+            let page = try await app.api.userCheckins(name, before: before)
+            let seen = Set(history.map(\.id))
+            history += page.items.filter { !seen.contains($0.id) }
+            nextBefore = page.nextBefore
+        } catch {
+            nextBefore = before
+        }
+    }
+
+    /// Fila "Admin" en tu perfil (solo si /v1/me dice admin).
+    private var adminRow: some View {
+        NavigationLink(value: Route.admin) {
+            HStack(spacing: 12) {
+                Image(systemName: "shield.lefthalf.filled")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.onAccent)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.accent, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Admin").font(AppFont.text(16, .bold)).foregroundStyle(Theme.ink)
+                    Text("Reportes, reclamos, usuarios y lugares").font(AppFont.text(13)).foregroundStyle(Theme.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.faint)
+            }
+            .rowStyle()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func ban() async {
+        guard let name = user?.username else { return }
+        do {
+            try await app.api.ban(name, true)
+            history = []
+            app.publishes += 1
+            app.notice = "Baneaste a @\(name)."
+        } catch {
+            app.notice = error.localizedDescription
         }
     }
 
@@ -289,6 +350,7 @@ struct EditProfileSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Editar perfil").display(30, tracking: -0.03, lineHeight: 1)
+                AvatarEditor { await onSaved() }
                 UsernameField(username: $username)
                 if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
                 Button(busy ? "Guardando…" : "Guardar") { Task { await save() } }

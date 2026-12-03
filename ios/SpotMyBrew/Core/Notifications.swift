@@ -2,16 +2,21 @@ import Foundation
 
 /// Un aviso de /v1/notifications. Los `kind` que no conocemos se ignoran (no se muestran).
 struct AppNotification: Decodable, Identifiable, Hashable {
-    enum Kind: String { case follow, like }
+    enum Kind: String { case follow, like, claim }
 
-    /// Lo que originó el aviso. En `like`, la calificación.
+    /// Lo que originó el aviso. En `like`, la calificación; en `claim`, el lugar (`name`, `kind`, `status`).
     struct Subject: Decodable, Hashable {
         let type: String
         let id: Int
-        let cafe: CheckinCafe?
-        let drink: String?
-        let rating: Double?
-        let photoUrl: URL?
+        var cafe: CheckinCafe? = nil
+        var drink: String? = nil
+        var rating: Double? = nil
+        var photoUrl: URL? = nil
+        var name: String? = nil
+        var kind: String? = nil
+        var status: String? = nil
+
+        var placeKind: PlaceKind? { kind.flatMap(PlaceKind.init(rawValue:)) }
     }
 
     let id: Int
@@ -38,10 +43,21 @@ struct AppNotification: Decodable, Identifiable, Hashable {
 
     /// Solo los que sabemos pintar.
     var isDisplayable: Bool {
-        guard let kind, actor?.username != nil else { return false }
+        guard let kind else { return false }
         switch kind {
-        case .follow: return true
-        case .like: return subject?.cafe != nil
+        case .follow: return actor?.username != nil
+        case .like: return actor?.username != nil && subject?.cafe != nil
+        // El de reclamo no trae quién: es del equipo de SpotMyBrew.
+        case .claim: return subject?.type == "cafe" && subject?.name != nil && claimApproved != nil
+        }
+    }
+
+    /// En `claim`: true si quedó aprobado, false si se rechazó, nil si es otro estado.
+    var claimApproved: Bool? {
+        switch subject?.status {
+        case "approved": true
+        case "rejected": false
+        default: nil
         }
     }
 
@@ -55,12 +71,15 @@ struct AppNotification: Decodable, Identifiable, Hashable {
                 return "le dio like a tu calificación de \(drink) en \(place)"
             }
             return "le dio like a tu calificación en \(place)"
+        case .claim:
+            let place = subject?.name ?? "tu lugar"
+            return claimApproved == true ? "Ya eres dueño de \(place) en SpotMyBrew" : "No pudimos confirmar que \(place) es tuyo"
         case nil: return ""
         }
     }
 
-    /// "@ana te empezó a seguir".
-    var text: String { "\(actor?.handle ?? "Alguien") \(message)" }
+    /// "@ana te empezó a seguir". Los de reclamo van sin @usuario.
+    var text: String { kind == .claim ? message : "\(actor?.handle ?? "Alguien") \(message)" }
 }
 
 struct NotificationsPage: Decodable {

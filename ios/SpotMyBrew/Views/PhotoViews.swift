@@ -29,6 +29,32 @@ enum PhotoPrep {
         }
         return rendered.jpegData(compressionQuality: quality)
     }
+
+    /// Lado de la foto de perfil que mandamos (el server la deja en 400×400).
+    static let avatarSide: CGFloat = 800
+
+    /// Cuadro centrado más grande que cabe en la foto.
+    static func squareCrop(for pixels: CGSize) -> CGRect {
+        let side = min(pixels.width, pixels.height)
+        return CGRect(x: ((pixels.width - side) / 2).rounded(.down), y: ((pixels.height - side) / 2).rounded(.down), width: side, height: side)
+    }
+
+    /// Foto de perfil: recorte cuadrado al centro, máximo `avatarSide` px, JPEG.
+    static func avatarJpeg(from image: UIImage, side maxSide: CGFloat = avatarSide) -> Data? {
+        let pixels = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+        guard pixels.width > 0, pixels.height > 0 else { return nil }
+        let crop = squareCrop(for: pixels)
+        let side = min(maxSide, crop.width)
+        let k = side / crop.width
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let rendered = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            // Se dibuja la foto entera, corrida para que el cuadro del centro quede en (0, 0).
+            image.draw(in: CGRect(x: -crop.minX * k, y: -crop.minY * k, width: pixels.width * k, height: pixels.height * k))
+        }
+        return rendered.jpegData(compressionQuality: quality)
+    }
 }
 
 /// La foto de la calificación: vista previa, JPEG listo, progreso de subida y error para reintentar.

@@ -19,6 +19,9 @@ import UIKit
 /// Moderación: profile con `-edit YES` abre "Editar" (y `-deleteConfirm YES -deleteTyped ELIMINAR` la confirmación);
 /// `report` abre "Reportar" sobre el feed (`-reason ofensivo` lo preselecciona); `user` abre el perfil de `-user ana`
 /// (`-confirmBlock YES` muestra la confirmación de bloquear); `-notice "texto" -stickyNotice YES` deja fijo el aviso.
+/// v5: `-admin YES` te hace admin (pantallas admin, adminReports, adminClaims, adminUsers, adminPlaces);
+/// cafe con `-cafeId 1` abre un lugar con dueño, `-myClaim pending` finge tu solicitud, `-owner YES` te deja editarlo,
+/// `-claim YES` / `-editPlace YES` abren esas hojas; `-avatar YES` te pone foto de perfil.
 @MainActor
 enum DebugLaunch {
     static var enabled: Bool { UserDefaults.standard.bool(forKey: "mock") }
@@ -60,7 +63,10 @@ enum DebugLaunch {
         app.signedIn = true
         app.username = "rafa"
         app.displayName = "Rafael"
-        let cafeId = kind == .beer ? 11 : 2
+        app.isAdmin = UserDefaults.standard.bool(forKey: "admin")
+        if UserDefaults.standard.bool(forKey: "avatar") { app.avatarUrl = URL(string: MockPhotos.url(3, beer: false)) }
+        let presetCafe = UserDefaults.standard.integer(forKey: "cafeId")
+        let cafeId = presetCafe > 0 ? presetCafe : kind == .beer ? 11 : 2
         // Face ID: en el modo de ejemplo arranca apagado salvo que se pida.
         app.biometricEnabled = screen == "lock" || UserDefaults.standard.bool(forKey: "faceIDOn")
         if screen == "lock" {
@@ -85,6 +91,19 @@ enum DebugLaunch {
             app.tab = .inicio
             app.inicioPath.append(Route.notifications)
         case "profile": app.tab = .perfil
+        case "admin":
+            app.tab = .perfil
+            app.perfilPath.append(Route.admin)
+        case "adminReports", "adminClaims", "adminUsers", "adminPlaces":
+            app.tab = .perfil
+            app.perfilPath.append(Route.admin)
+            let section: AdminSection = switch screen {
+            case "adminReports": .reports
+            case "adminClaims": .claims
+            case "adminUsers": .users
+            default: .places
+            }
+            app.perfilPath.append(Route.adminSection(section))
         case "cafe":
             app.tab = .explorar
             app.explorarPath.append(Route.cafe(cafeId))
@@ -291,6 +310,7 @@ enum MockData {
         let items = [
             like(50, "ana", 4, checkin: 5, cafe: 2, drink: "Latte", photo: true, read: unread < 1),
             follow(49, "dani", 22, read: unread < 2),
+            "{\"id\":51,\"kind\":\"claim\",\"created_at\":\"\(at(2))\",\"read\":true,\"actor\":null,\"subject\":{\"type\":\"cafe\",\"id\":2,\"name\":\"\(find(2).name)\",\"kind\":\"coffee\",\"status\":\"approved\"}}",
             // Un kind que esta versión no conoce: no se muestra.
             "{\"id\":48,\"kind\":\"checkin_at_your_place\",\"created_at\":\"\(at(30))\",\"read\":false,\"actor\":\(user("pau")),\"subject\":{\"type\":\"cafe\",\"weird\":true}}",
             like(47, "beto", 95, checkin: 6, cafe: 12, drink: "Pale Ale", photo: true, read: unread < 3),
@@ -309,8 +329,114 @@ enum MockData {
         let c = find(id)
         return """
         {"id":\(c.id),"kind":"\(c.kind.rawValue)","place_id":null,"name":"\(c.name)","address":"\(phoenix ? "1 N Central Ave" : "Blvd. Agua Caliente 123")","lat":\(base.lat + c.dLat),"lng":\(base.lng + c.dLng),
-         \(cityJSON),"rating_avg":\(c.avg),"checkins_count":\(c.count),"score":\(c.avg - 0.2),"distance_m":\(c.m),"rank":\(c.rank),"photo_url":null,"favorited":\(favCafes.contains(c.id))}
+         \(cityJSON),"rating_avg":\(c.avg),"checkins_count":\(c.count),"score":\(c.avg - 0.2),"distance_m":\(c.m),"rank":\(c.rank),"photo_url":null,"favorited":\(favCafes.contains(c.id)),
+         \(ownerJSON(c.id))}
         """
+    }
+
+    static var isAdmin: Bool { UserDefaults.standard.bool(forKey: "admin") }
+
+    /// Contrato v5: el lugar 1 (y el 11) tienen dueño verificado (@beto) con sus datos; los demás se pueden reclamar.
+    static func ownerJSON(_ id: Int) -> String {
+        let owned = id == 1 || id == 11
+        let mine = UserDefaults.standard.bool(forKey: "owner")
+        let myClaim = UserDefaults.standard.string(forKey: "myClaim").map { "\"\($0)\"" } ?? "null"
+        if let edited = editedCafes[id] { return edited + ",\"claimed\":true,\"owner\":\(user("rafa")),\"my_claim\":\"approved\",\"can_edit\":true" }
+        if owned {
+            return """
+            "description":"Tostamos en casa cada semana. Barra de métodos y pan de masa madre los fines de semana.",
+            "website":"https://tostadornorte.mx","instagram":"tostadornorte","phone":"664 123 4567",
+            "claimed":true,"owner":\(user("beto")),"my_claim":null,"can_edit":\(isAdmin)
+            """
+        }
+        return #""description":null,"website":null,"instagram":null,"phone":null,"claimed":\#(mine),"owner":\#(mine ? user("rafa") : "null"),"my_claim":\#(mine ? "\"approved\"" : myClaim),"can_edit":\#(mine || isAdmin)"#
+    }
+
+    /// Lo que guardó el dueño en esta sesión (id → campos JSON).
+    static var editedCafes: [Int: String] = [:]
+
+    static func claim(_ id: Int, cafe: Int, user who: String, status: String, role: String, message: String?, minutes: Double) -> String {
+        let c = find(cafe)
+        let at = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutes * 60))
+        let email = #","email":"\#(who)@correo.com"}"#
+        return """
+        {"id":\(id),"status":"\(status)","role":"\(role)","contact_phone":"664 555 01\(id)","message":\(message.map { "\"\($0)\"" } ?? "null"),
+         "created_at":"\(at)","reviewed_at":\(status == "pending" ? "null" : "\"\(at)\""),"reject_reason":\(status == "rejected" ? "\"No contestaron al teléfono\"" : "null"),
+         "cafe":{"id":\(c.id),"name":"\(c.name)","kind":"\(c.kind.rawValue)","address":"Blvd. Agua Caliente 123","city_name":"\(cityName)"},
+         "user":\(String(user(who).dropLast()))\(email)}
+        """
+    }
+
+    static var claimsHandled: Set<Int> = []
+    static var reportsHandled: Set<Int> = []
+    static var banned: Set<String> = ["pau"]
+
+    static func adminUser(_ name: String) -> String {
+        let admin = name == "rafa"
+        let ban = banned.contains(name) ? "\"2026-11-30T10:00:00Z\"" : "null"
+        return String(user(name).dropLast()) + #","email":"\#(name)@correo.com","admin":\#(admin),"banned_at":\#(ban),"created_at":"2026-10-01T12:00:00Z"}"#
+    }
+
+    static func adminResponse(method: String, path p: [String], query: [String: String], body: [String: Any]) -> (Int, String)? {
+        guard p.first == "admin" else { return nil }
+        guard isAdmin else { return (403, #"{"error":"Solo administradores"}"#) }
+        func at(_ minutes: Double) -> String { ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutes * 60)) }
+        switch (method, Array(p.dropFirst())) {
+        case ("GET", ["summary"]):
+            return (200, #"{"open_reports":\#(3 - reportsHandled.count),"pending_claims":\#(2 - claimsHandled.filter { $0 < 3 }.count),"users":1284,"cafes":312,"checkins":9876,"checkins_today":41}"#)
+        case ("GET", ["reports"]):
+            let reviewed = query["status"] == "reviewed"
+            let rows: [(Int, String, String?, String, Int, String, String)] = [
+                (31, "ofensivo", "Insulta al barista en la nota.", "checkin", 2, "ana", checkin(1, user: "ana", rating: 4.5, drink: "Latte", note: "El arte latte bien bonito y la leche en su punto.", cafe: 2, minutesAgo: 12, photo: true)),
+                (30, "spam", nil, "user", 1, "misa", adminUser("andres")),
+                (29, "inapropiado", "La foto no tiene nada que ver.", "checkin", 1, "dani", checkin(2, user: "beto", rating: 5.0, drink: "IPA", note: "La Lupulosa recién salida. Brutal.", cafe: 11, minutesAgo: 25, photo: false)),
+            ]
+            let items = rows.filter { reviewed == reportsHandled.contains($0.0) }.enumerated().map { i, r in
+                """
+                {"id":\(r.0),"reason":"\(r.1)","details":\(r.2.map { "\"\($0)\"" } ?? "null"),"created_at":"\(at(Double(30 + i * 90)))","reviewed_at":\(reviewed ? "\"\(at(5))\"" : "null"),
+                 "reporter":\(user(r.5)),"reports_count":\(r.4),"target_type":"\(r.3)","target":\(r.6)}
+                """
+            }
+            let gone = #"{"id":12,"reason":"otro","details":"Ya lo borraron","created_at":"\#(at(60 * 30))","reviewed_at":"\#(at(60 * 20))","reporter":\#(user("caro")),"reports_count":1,"target_type":"checkin","target":null}"#
+            return (200, "{\"items\":[\((items + (reviewed ? [gone] : [])).joined(separator: ","))],\"next_before\":null}")
+        case ("POST", let r) where r.count == 3 && r[0] == "reports" && r[2] == "review":
+            if let id = Int(r[1]) { reportsHandled.insert(id) }
+            return (200, #"{"ok":true}"#)
+        case ("DELETE", let r) where r.count == 2 && (r[0] == "checkins" || r[0] == "cafes"):
+            return (204, "")
+        case ("PATCH", let r) where r.count == 2 && r[0] == "cafes":
+            let id = Int(r[1]) ?? 2
+            var json = cafe(id)
+            if let name = body["name"] as? String { json = json.replacingOccurrences(of: "\"name\":\"\(find(id).name)\"", with: "\"name\":\"\(name)\"") }
+            if let kind = body["kind"] as? String { json = json.replacingOccurrences(of: "\"kind\":\"\(find(id).kind.rawValue)\"", with: "\"kind\":\"\(kind)\"") }
+            return (200, json)
+        case ("GET", ["users"]):
+            let q = DrinkName.normalize(query["q"] ?? "")
+            let found = people.filter { q.isEmpty || DrinkName.normalize($0.name).contains(q) || DrinkName.normalize($0.display).contains(q) }
+            return (200, "{\"items\":[\(found.map { adminUser($0.name) }.joined(separator: ","))],\"next_before\":null}")
+        case (_, let r) where r.count == 3 && r[0] == "users" && r[2] == "ban":
+            if method == "POST" { banned.insert(r[1]) } else { banned.remove(r[1]) }
+            return (200, #"{"ok":true}"#)
+        case ("DELETE", let r) where r.count == 2 && r[0] == "users":
+            return (204, "")
+        case ("GET", ["claims"]):
+            let status = query["status"] ?? "pending"
+            let all = [
+                (1, 2, "rafa", "pending", "dueño", "Soy el dueño desde 2019. Pueden llamarme a la tienda."),
+                (2, 12, "misa", "pending", "gerente", nil),
+                (3, 1, "beto", "approved", "dueño", "Hola, es mi café."),
+                (4, 3, "luis", "rejected", "empleado", nil),
+            ]
+            let items = all.filter { (claimsHandled.contains($0.0) ? "approved" : $0.3) == status }
+                .map { claim($0.0, cafe: $0.1, user: $0.2, status: status, role: $0.4, message: $0.5, minutes: Double($0.0 * 200)) }
+            return (200, "{\"items\":[\(items.joined(separator: ","))],\"next_before\":null}")
+        case ("POST", let r) where r.count == 3 && r[0] == "claims":
+            let id = Int(r[1]) ?? 1
+            claimsHandled.insert(id)
+            return (200, claim(id, cafe: 2, user: "rafa", status: r[2] == "approve" ? "approved" : "rejected", role: "dueño", message: nil, minutes: 1))
+        default:
+            return (404, #"{"error":"No encontrado"}"#)
+        }
     }
 
     static func place(_ c: Spot, new: Bool = false) -> String {
@@ -422,8 +548,25 @@ enum MockData {
              "checkins_count":12,"cafes_count":9,"following_count":24,"followers_count":\(on ? 30 : 31),"following":false,"blocked":\(on)}
             """)
         }
+        if let admin = adminResponse(method: method, path: p, query: query, body: body) { return admin }
+        if method == "PATCH", p == ["me"] {
+            let avatar = body["avatar"] is String ? "\"\(MockPhotos.url(3, beer: false))\"" : "null"
+            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24,"avatar_url":\#(avatar),"admin":\#(isAdmin)}"#)
+        }
+        if method == "POST", p.count == 3, p[0] == "cafes", p[2] == "claim", let id = Int(p[1]) {
+            if find(id).id == 1 { return (422, #"{"error":"Ese lugar ya tiene dueño"}"#) }
+            UserDefaults.standard.set("pending", forKey: "myClaim")
+            return (201, claim(9, cafe: id, user: "rafa", status: "pending", role: body["role"] as? String ?? "dueño", message: body["message"] as? String, minutes: 0))
+        }
+        if method == "PATCH", p.count == 2, p[0] == "cafes", let id = Int(p[1]) {
+            func field(_ key: String) -> String { (body[key] as? String).map { "\"\($0)\"" } ?? "null" }
+            editedCafes[id] = ["description", "website", "instagram", "phone"].map { "\"\($0)\":\(field($0))" }.joined(separator: ",")
+            var json = cafe(id)
+            if let name = body["name"] as? String { json = json.replacingOccurrences(of: "\"name\":\"\(find(id).name)\"", with: "\"name\":\"\(name)\"") }
+            return (200, json)
+        }
         if p == ["me"] {
-            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24,"unread_notifications":\#(unread)}"#)
+            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24,"unread_notifications":\#(unread),"admin":\#(isAdmin),"avatar_url":\#(UserDefaults.standard.bool(forKey: "avatar") ? "\"\(MockPhotos.url(3, beer: false))\"" : "null")}"#)
         }
         if p == ["notifications"] { return (200, notifications) }
         if p == ["notifications", "unread_count"] { return (200, "{\"unread_count\":\(unread)}") }

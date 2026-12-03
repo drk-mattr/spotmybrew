@@ -214,7 +214,9 @@ final class APIClient {
 
     func user(_ username: String) async throws -> User { try await request("GET", "/v1/users/\(username)") }
 
-    func userCheckins(_ username: String) async throws -> Page<Checkin> { try await request("GET", "/v1/users/\(username)/checkins") }
+    func userCheckins(_ username: String, before: Int? = nil) async throws -> Page<Checkin> {
+        try await request("GET", "/v1/users/\(username)/checkins", query: ["before": before.map(String.init)])
+    }
 
     func follow(_ username: String, _ on: Bool) async throws -> User {
         try await request(on ? "POST" : "DELETE", "/v1/users/\(username)/follow")
@@ -348,6 +350,109 @@ final class APIClient {
             guard totalBytesExpectedToSend > 0 else { return }
             onProgress?(Double(totalBytesSent) / Double(totalBytesExpectedToSend))
         }
+    }
+
+    // MARK: Foto de perfil
+
+    /// `signedId` de una foto ya subida con `upload(jpeg:)`; nil quita la foto.
+    func setAvatar(_ signedId: String?) async throws -> Me {
+        try await request(Self.avatarCall(signedId))
+    }
+
+    static func avatarCall(_ signedId: String?) -> Call {
+        Call(method: "PATCH", path: "/v1/me", json: ["avatar": signedId ?? NSNull()])
+    }
+
+    // MARK: Dueños
+
+    func claim(cafe id: Int, _ form: ClaimForm) async throws -> Claim {
+        try await request(Self.claimCall(cafe: id, form))
+    }
+
+    static func claimCall(cafe id: Int, _ form: ClaimForm) -> Call {
+        Call(method: "POST", path: "/v1/cafes/\(id)/claim", json: form.json)
+    }
+
+    /// Dueño o admin: nombre, dirección, descripción, web, Instagram y teléfono.
+    func updateCafe(_ id: Int, _ edit: CafeEdit) async throws -> Cafe {
+        try await request(Self.updateCafeCall(id, edit))
+    }
+
+    static func updateCafeCall(_ id: Int, _ edit: CafeEdit) -> Call {
+        Call(method: "PATCH", path: "/v1/cafes/\(id)", json: edit.ownerJSON)
+    }
+
+    // MARK: Admin
+
+    func adminSummary() async throws -> AdminSummary { try await request("GET", "/v1/admin/summary") }
+
+    func adminReports(reviewed: Bool, before: Int? = nil) async throws -> AdminPage<AdminReport> {
+        try await request(Self.adminReportsCall(reviewed: reviewed, before: before))
+    }
+
+    static func adminReportsCall(reviewed: Bool, before: Int?) -> Call {
+        Call(method: "GET", path: "/v1/admin/reports", query: ["status": reviewed ? "reviewed" : "open", "before": before.map(String.init)])
+    }
+
+    func reviewReport(_ id: Int, _ action: ReportAction) async throws {
+        try await perform(Self.reviewReportCall(id, action))
+    }
+
+    static func reviewReportCall(_ id: Int, _ action: ReportAction) -> Call {
+        Call(method: "POST", path: "/v1/admin/reports/\(id)/review", json: ["action": action.rawValue])
+    }
+
+    func adminDeleteCheckin(_ id: Int) async throws {
+        try await perform("DELETE", "/v1/admin/checkins/\(id)")
+    }
+
+    func adminDeleteCafe(_ id: Int) async throws {
+        try await perform("DELETE", "/v1/admin/cafes/\(id)")
+    }
+
+    func adminUpdateCafe(_ id: Int, _ edit: CafeEdit) async throws -> Cafe {
+        try await request(Self.adminUpdateCafeCall(id, edit))
+    }
+
+    static func adminUpdateCafeCall(_ id: Int, _ edit: CafeEdit) -> Call {
+        Call(method: "PATCH", path: "/v1/admin/cafes/\(id)", json: edit.adminJSON)
+    }
+
+    func adminUsers(q: String?, before: Int? = nil) async throws -> AdminPage<AdminUser> {
+        try await request(Self.adminUsersCall(q: q, before: before))
+    }
+
+    static func adminUsersCall(q: String?, before: Int?) -> Call {
+        let trimmed = q?.trimmingCharacters(in: .whitespaces)
+        return Call(method: "GET", path: "/v1/admin/users", query: [
+            "q": trimmed?.isEmpty == false ? trimmed : nil, "before": before.map(String.init),
+        ])
+    }
+
+    func ban(_ username: String, _ on: Bool) async throws {
+        try await perform(Self.banCall(username, on))
+    }
+
+    static func banCall(_ username: String, _ on: Bool) -> Call {
+        Call(method: on ? "POST" : "DELETE", path: "/v1/admin/users/\(username)/ban")
+    }
+
+    func adminDeleteUser(_ username: String) async throws {
+        try await perform("DELETE", "/v1/admin/users/\(username)")
+    }
+
+    func adminClaims(_ status: ClaimStatus, before: Int? = nil) async throws -> AdminPage<Claim> {
+        try await request("GET", "/v1/admin/claims", query: ["status": status.rawValue, "before": before.map(String.init)])
+    }
+
+    func reviewClaim(_ id: Int, approve: Bool, reason: String? = nil) async throws -> Claim {
+        try await request(Self.reviewClaimCall(id, approve: approve, reason: reason))
+    }
+
+    static func reviewClaimCall(_ id: Int, approve: Bool, reason: String?) -> Call {
+        if approve { return Call(method: "POST", path: "/v1/admin/claims/\(id)/approve") }
+        let trimmed = reason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return Call(method: "POST", path: "/v1/admin/claims/\(id)/reject", json: trimmed.isEmpty ? [:] : ["reason": trimmed])
     }
 
     // MARK: - Transporte

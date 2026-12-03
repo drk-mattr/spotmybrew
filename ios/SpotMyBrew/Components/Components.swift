@@ -422,6 +422,8 @@ struct CheckinCard: View {
 /// Reseña compacta en la pantalla del lugar.
 struct ReviewRow: View {
     let checkin: Checkin
+    /// El dueño verificado del lugar: su calificación lleva el badge "Dueño".
+    var ownerId: Int?
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -434,6 +436,7 @@ struct ReviewRow: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    if let ownerId, ownerId == checkin.user.id { OwnerBadge() }
                     Text("★ \(Format.rating(checkin.rating))").font(AppFont.text(14, .bold)).foregroundStyle(Theme.star)
                     if let drink = checkin.drink {
                         Text("· \(drink)").font(AppFont.text(14)).foregroundStyle(Theme.muted)
@@ -453,6 +456,21 @@ struct ReviewRow: View {
     }
 }
 
+/// Badge chico "Dueño" junto al @usuario del dueño verificado.
+struct OwnerBadge: View {
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "checkmark.seal.fill").font(.system(size: 10, weight: .bold))
+            Text("Dueño").font(AppFont.text(11, .bold))
+        }
+        .foregroundStyle(Theme.onAccent)
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(Theme.star, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .fixedSize()
+        .accessibilityLabel("Dueño del lugar")
+    }
+}
+
 // MARK: - Navegación
 
 enum Route: Hashable {
@@ -466,6 +484,8 @@ enum Route: Hashable {
     case people(String)
     case follows(String, FollowList)
     case likes(Int)
+    case admin
+    case adminSection(AdminSection)
 }
 
 extension View {
@@ -484,6 +504,8 @@ extension View {
                 case .people(let q): PeopleSearchView(initial: q)
                 case .follows(let username, let list): FollowListView(username: username, list: list)
                 case .likes(let id): LikesListView(checkinId: id)
+                case .admin: AdminView()
+                case .adminSection(let section): AdminSectionView(section: section)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

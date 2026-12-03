@@ -79,6 +79,10 @@ struct Me: Codable {
     let followingCount: Int
     /// Para pintar el badge de la campana sin otra llamada.
     var unreadNotifications: Int? = nil
+    /// Foto de perfil (nil si no tiene o en respuestas viejas).
+    var avatarUrl: URL? = nil
+    /// Solo en /v1/me: si puede entrar al panel de admin. nil en respuestas viejas = no.
+    var admin: Bool? = nil
 }
 
 /// Un lugar nuestro (cafetería o cervecería). El API lo sigue llamando "cafe".
@@ -101,6 +105,18 @@ struct Cafe: Codable, Identifiable, Hashable {
     /// Ciudad para mostrar ("Phoenix") y país ("US"); nil en respuestas viejas.
     var cityName: String? = nil
     var countryCode: String? = nil
+    /// Lo que edita el dueño (nil si no lo llenó o en respuestas viejas).
+    var description: String? = nil
+    var website: String? = nil
+    var instagram: String? = nil
+    var phone: String? = nil
+    /// Si ya tiene dueño verificado; nil = API viejo (no se ofrece reclamar).
+    var claimed: Bool? = nil
+    var owner: CheckinUser? = nil
+    /// Con sesión: mi solicitud para este lugar ("pending", "approved", "rejected") o nil.
+    var myClaim: String? = nil
+    /// Con sesión: dueño o admin.
+    var canEdit: Bool? = nil
 
     /// "#2 EN PHOENIX" (sin ciudad conocida: "#2 EN LA ZONA").
     var rankLabel: String? {

@@ -69,7 +69,7 @@ struct FeedView: View {
                 .accessibilityLabel("Buscar lugar o bebida")
                 BellButton()
                 Button { app.select(.perfil) } label: {
-                    AvatarView(name: app.displayName ?? app.username, url: nil, size: 44, style: .me)
+                    AvatarView(name: app.displayName ?? app.username, url: app.avatarUrl, size: 44, style: .me)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Tu perfil")

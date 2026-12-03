@@ -23,6 +23,10 @@ final class AppState {
     var needsUsername = false
     var username: String?
     var displayName: String?
+    /// Foto de perfil propia (de /v1/me).
+    var avatarUrl: URL?
+    /// `admin` de /v1/me: muestra el panel y las acciones de admin.
+    var isAdmin = false
     var tab: Tab = .inicio
     var inicioPath = NavigationPath()
     var mapaPath = NavigationPath()
@@ -83,6 +87,8 @@ final class AppState {
         username = me.username
         displayName = me.displayName
         needsUsername = me.needsUsername
+        avatarUrl = me.avatarUrl
+        isAdmin = me.admin == true
         if let unread = me.unreadNotifications { unreadCount = unread }
     }
 
@@ -246,6 +252,8 @@ final class AppState {
         signedIn = false
         username = nil
         displayName = nil
+        avatarUrl = nil
+        isAdmin = false
         needsUsername = false
         unreadCount = 0
         social.reset()

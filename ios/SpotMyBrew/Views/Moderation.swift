@@ -2,17 +2,23 @@ import SwiftUI
 
 // MARK: - Menú "⋯" de un check-in
 
-/// Botón "⋯" de un check-in con "Reportar". No aparece en tus propios check-ins.
+/// Botón "⋯" de un check-in con "Reportar" (no en los tuyos) y, si eres admin, "Borrar (admin)".
 struct CheckinMenu: View {
     @Environment(AppState.self) private var app
     let checkin: Checkin
     var background: Color = .clear
     var size: CGFloat = 32
+    @State private var confirmingDelete = false
+
+    private var mine: Bool { checkin.user.username == app.username }
 
     var body: some View {
-        if app.signedIn, checkin.user.username != app.username {
+        if app.signedIn, !mine || app.isAdmin {
             Menu {
-                Button("Reportar", systemImage: "flag") { app.reporting = .checkin(checkin) }
+                if !mine { Button("Reportar", systemImage: "flag") { app.reporting = .checkin(checkin) } }
+                if app.isAdmin {
+                    Button("Borrar (admin)", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+                }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 15, weight: .bold))
@@ -23,6 +29,22 @@ struct CheckinMenu: View {
             }
             .menuOrder(.fixed)
             .accessibilityLabel("Más opciones")
+            .confirmationDialog("¿Borrar este check-in?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("Borrar check-in", role: .destructive) { Task { await delete() } }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Se borra la calificación de \(checkin.user.username.map { "@\($0)" } ?? "esta persona") con su foto y sus likes. No se puede deshacer.")
+            }
+        }
+    }
+
+    private func delete() async {
+        do {
+            try await app.api.adminDeleteCheckin(checkin.id)
+            app.publishes += 1
+            app.notice = "Check-in borrado."
+        } catch {
+            app.notice = error.localizedDescription
         }
     }
 }
