@@ -48,6 +48,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.spotmybrew.app.Session
+import com.spotmybrew.app.SessionRoute
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import com.spotmybrew.app.ui.screens.ErrorText
+import kotlinx.coroutines.launch
 import com.spotmybrew.app.data.Kind
 import com.spotmybrew.app.data.RateTarget
 import com.spotmybrew.app.ui.components.AppIcons
@@ -130,12 +136,38 @@ class Nav(val controller: NavHostController) {
 @Composable
 fun SpotMyBrewRoot(session: Session) {
     SpotMyBrewTheme {
+        // Al abrir y al desbloquear con huella o rostro: GET /v1/me con el token ya en memoria.
         LaunchedEffect(session.signedIn, session.locked) { session.refresh() }
-        when {
-            !session.signedIn -> LoginScreen(session)
-            session.locked -> LockScreen(session)
-            session.needsUsername -> UsernameScreen(session)
-            else -> MainNav(session)
+        when (session.route) {
+            SessionRoute.Login -> LoginScreen(session)
+            SessionRoute.Lock -> LockScreen(session)
+            SessionRoute.Loading -> ProfileLoading(session)
+            SessionRoute.Username -> UsernameScreen(session)
+            SessionRoute.Main -> MainNav(session)
+        }
+    }
+}
+
+/** Desbloqueada pero sin saber quién es todavía: esperamos /v1/me (o reintentamos) antes de entrar. */
+@Composable
+private fun ProfileLoading(session: Session) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Box(Modifier.fillMaxSize().background(Brand.Bg).windowInsetsPadding(WindowInsets.safeDrawing).padding(28.dp)) {
+        val error = session.profileError
+        if (error == null) {
+            CircularProgressIndicator(
+                color = Brand.Accent, strokeWidth = 3.dp,
+                modifier = Modifier.size(36.dp).align(Alignment.Center).semantics { contentDescription = "Cargando tu perfil" },
+            )
+        } else {
+            Column(Modifier.align(Alignment.Center), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("No pudimos cargar tu perfil.", style = Brand.display(28, tracking = -0.03))
+                ErrorText(error)
+                PrimaryButton("Reintentar") { scope.launch { session.refresh() } }
+                TextButton(onClick = { session.useEmailInstead() }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Usar mi correo", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink)
+                }
+            }
         }
     }
 }

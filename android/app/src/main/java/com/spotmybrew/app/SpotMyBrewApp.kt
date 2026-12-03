@@ -16,6 +16,7 @@ import com.spotmybrew.app.data.Checkin
 import com.spotmybrew.app.data.LikeState
 import com.spotmybrew.app.data.FavoriteKey
 import com.spotmybrew.app.data.FavoriteType
+import com.spotmybrew.app.data.apiJson
 
 class SpotMyBrewApp : Application() {
     lateinit var session: Session
@@ -25,6 +26,31 @@ class SpotMyBrewApp : Application() {
         super.onCreate()
         session = Session(TokenStore(this))
     }
+}
+
+/** Qué pantalla toca según el estado de la sesión (función pura para poder probarla). */
+enum class SessionRoute {
+    Login, Lock, Loading, Username, Main;
+
+    companion object {
+        /**
+         * `hasProfile`: ya sabemos quién es (GET /v1/me o el último guardado). Sin perfil no se entra a la app:
+         * después de desbloquear con huella o rostro se espera a /v1/me igual que tras entrar con el código.
+         */
+        fun of(signedIn: Boolean, locked: Boolean, hasProfile: Boolean, needsUsername: Boolean): SessionRoute = when {
+            !signedIn -> Login
+            locked -> Lock
+            !hasProfile -> Loading
+            needsUsername -> Username
+            else -> Main
+        }
+    }
+}
+
+/** El último GET /v1/me en JSON (null si no hay o está dañado). */
+object MeCache {
+    fun encode(me: Me): String = apiJson.encodeToString(Me.serializer(), me)
+    fun decode(json: String?): Me? = json?.let { runCatching { apiJson.decodeFromString(Me.serializer(), it) }.getOrNull() }
 }
 
 /** Estado de sesión compartido por toda la app. */
@@ -66,9 +92,23 @@ class Session(private val tokens: TokenStore) {
     /** Cómo saludar: nombre si lo hay, si no el @usuario. */
     val greetingName: String? get() = displayName?.takeIf { it.isNotBlank() } ?: username
 
+    /** /v1/me falló y todavía no sabemos quién es (pantalla de carga con "Reintentar"). */
+    var profileError by mutableStateOf<String?>(null)
+        private set
+
+    /** Ya sabemos quién es: hay datos de /v1/me (o del último guardado). */
+    val hasProfile: Boolean get() = userId != null
+
+    val route: SessionRoute get() = SessionRoute.of(signedIn, locked, hasProfile, needsUsername)
+
     val client = ApiClient(tokens) { signedIn = false; biometricEnabled = false; locked = false }
 
-    fun signedIn(me: Me) {
+    init {
+        // Abrir en frío (con o sin huella): el usuario ya está desde el primer cuadro y /v1/me lo actualiza.
+        if (signedIn) MeCache.decode(tokens.cachedMe)?.let { show(it) }
+    }
+
+    private fun show(me: Me) {
         userId = me.id
         username = me.username
         displayName = me.displayName
@@ -76,6 +116,12 @@ class Session(private val tokens: TokenStore) {
         avatarUrl = me.avatarUrl
         admin = me.admin
         unread = me.unreadNotifications
+    }
+
+    fun signedIn(me: Me) {
+        show(me)
+        profileError = null
+        tokens.cachedMe = MeCache.encode(me)
         signedIn = true
     }
 
@@ -133,14 +179,21 @@ class Session(private val tokens: TokenStore) {
         loginNotice = notice
     }
 
+    /**
+     * GET /v1/me al abrir y al desbloquear. Solo con el token ya en memoria (después de la huella): antes de
+     * desbloquear no hay token que mandar. Si falla y no tenemos perfil, la pantalla de carga ofrece reintentar.
+     */
     suspend fun refresh() {
-        if (!signedIn || locked) return
-        runCatching { client.api.me() }.onSuccess { signedIn(it) }
+        if (!signedIn || locked || tokens.token == null) return
+        profileError = null
+        runCatching { client.call { client.api.me() } }
+            .onSuccess { if (signedIn) signedIn(it) }
+            .onFailure { if (signedIn && !hasProfile) profileError = it.message ?: "No se pudo cargar tu perfil." }
     }
 
     /** GET /v1/notifications/unread_count (barato: se llama cada minuto con la app al frente). */
     suspend fun refreshUnread() {
-        if (!signedIn) return
+        if (!signedIn || locked) return
         runCatching { client.api.unreadCount() }.onSuccess { unread = it.unreadCount }
     }
 
@@ -201,6 +254,8 @@ class Session(private val tokens: TokenStore) {
     }
 
     private fun clear() {
+        tokens.cachedMe = null
+        profileError = null
         signedIn = false
         locked = false
         biometricEnabled = false

@@ -30,6 +30,14 @@ class TokenStore(context: Context) {
         get() = prefs.getBoolean("bio_offered", false)
         set(value) = prefs.edit().putBoolean("bio_offered", value).apply()
 
+    /**
+     * Último GET /v1/me (JSON) para que, al abrir en frío o después de la huella, la app tenga al usuario
+     * (nombre, foto, admin) desde el primer cuadro aunque /v1/me tarde o falle. Se borra al cerrar sesión.
+     */
+    var cachedMe: String?
+        get() = prefs.getString("me", null)
+        set(value) = prefs.edit().apply { if (value == null) remove("me") else putString("me", value) }.apply()
+
     /** Token cifrado con la llave biométrica (iv + texto cifrado). */
     val sealedToken: ByteArray? get() = prefs.getString("bio_token", null)?.let { Base64.decode(it, Base64.NO_WRAP) }
 
@@ -43,11 +51,11 @@ class TokenStore(context: Context) {
                 // Cerrar sesión (o 401): se borran el token, el cifrado biométrico y su llave.
                 unlocked = null
                 vault.deleteKey()
-                prefs.edit().remove("token").remove("bio_token").putBoolean("bio_enabled", false).apply()
+                prefs.edit().remove("token").remove("bio_token").remove("me").putBoolean("bio_enabled", false).commit()
             } else {
                 unlocked = null
                 vault.deleteKey()
-                prefs.edit().putString("token", encrypt(value)).remove("bio_token").putBoolean("bio_enabled", false).apply()
+                prefs.edit().putString("token", encrypt(value)).remove("bio_token").putBoolean("bio_enabled", false).commit()
             }
         }
 
@@ -58,7 +66,7 @@ class TokenStore(context: Context) {
             .putString("bio_token", Base64.encodeToString(sealed, Base64.NO_WRAP))
             .putBoolean("bio_enabled", true)
             .remove("token")
-            .apply()
+            .commit()
         unlocked = plain
     }
 
