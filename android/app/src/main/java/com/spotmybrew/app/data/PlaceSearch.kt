@@ -4,14 +4,17 @@ package com.spotmybrew.app.data
 data class PlaceGroups(val ours: List<Place>, val google: List<Place>)
 
 object PlaceSearch {
-    /** Con 2 letras el API solo busca en nuestra base; con 3 o más también en Google Maps. */
-    const val MIN_QUERY = 2
+    /**
+     * La búsqueda es global (cualquier ciudad, no un radio): desde la primera letra el API regresa
+     * nuestros lugares que coinciden en nombre, ordenados por distancia; con 3 o más también Google Maps.
+     */
+    const val MIN_QUERY = 1
     const val GOOGLE_MIN_QUERY = 3
     const val DEBOUNCE_MS = 350L
 
     /** LUGARES (nuestros) y EN GOOGLE MAPS (los que todavía no tenemos), sin repetir un place_id que ya es nuestro. */
     fun split(items: List<Place>): PlaceGroups {
-        val ours = items.filterNot { it.fromGoogle }
+        val ours = items.filterNot { it.fromGoogle }.distinctBy { it.key }
         val known = ours.mapNotNull { it.placeId }.toSet()
         val google = items.filter { it.fromGoogle && it.placeId != null && it.placeId !in known }.distinctBy { it.placeId }
         return PlaceGroups(ours, google)
