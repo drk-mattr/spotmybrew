@@ -300,36 +300,12 @@ fun NewBadge() {
     )
 }
 
-@Composable
-private fun CheckinHeadline(checkin: Checkin, underline: Boolean, onUser: (String) -> Unit, onCafe: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            checkin.user.username?.let { "@$it" } ?: "Alguien",
-            fontSize = 15.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clickable(enabled = checkin.user.username != null) { checkin.user.username?.let(onUser) },
-        )
-        if (checkin.byOwner == true) TagPill("Dueño", modifier = Modifier.padding(start = 6.dp))
-        Text(" en ", fontSize = 15.sp)
-        Text(
-            checkin.cafe.name,
-            fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .then(if (underline) Modifier.accentUnderline() else Modifier)
-                .clickable { onCafe(checkin.cafe.id) },
-        )
-    }
-}
-
-/** Subrayado naranja separado del texto (text-underline-offset del mockup). */
-private fun Modifier.accentUnderline(): Modifier = drawBehind {
-    val y = size.height - 1.dp.toPx()
-    drawLine(Brand.Accent, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.5.dp.toPx())
-}
-
 /**
- * Tarjeta del feed. Con foto: foto de 230 dp con badge naranja y chip de bebida.
- * Sin foto: versión compacta con miniatura de 64 dp y la calificación a la derecha.
+ * Tarjeta de calificación (feed, perfil). Cada cosa en su renglón para que nada se parta a media palabra:
+ * 1. foto o inicial + @usuario (una línea) + "· hace 4 h" + ⋯
+ * 2. nombre del lugar en Bricolage (hasta 2 líneas) con el ícono del tipo, la bebida abajo y la calificación a la derecha
+ * 3. nota a todo lo ancho (hasta 4 líneas), 4. foto a todo lo ancho, 5. corazón + conteo y "Dueño".
+ * Tocar la tarjeta abre el lugar; tocar la foto de perfil o el @usuario abre su perfil.
  */
 @Composable
 fun CheckinCard(
@@ -339,95 +315,103 @@ fun CheckinCard(
     likes: (@Composable () -> Unit)? = null,
     menu: (@Composable () -> Unit)? = null,
 ) {
-    if (checkin.photoUrl != null) PhotoCheckinCard(checkin, onUser, onCafe, likes, menu) else CompactCheckinCard(checkin, onUser, onCafe, likes, menu)
-}
-
-@Composable
-private fun PhotoCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit, likes: (@Composable () -> Unit)?, menu: (@Composable () -> Unit)?) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brand.Card)) {
-        Box(Modifier.fillMaxWidth().height(230.dp).background(Brand.Tint)) {
-            AsyncImage(
-                model = checkin.photoUrl, contentDescription = "Foto en ${checkin.cafe.name}", contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(
-                Modifier
-                    .padding(16.dp)
-                    .align(Alignment.TopStart)
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Brand.Accent)
-                    .padding(horizontal = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("★ ${Format.rating(checkin.rating)}", style = Brand.display(16, tracking = 0.0, lineHeight = 1.0, color = Brand.OnAccent))
-            }
-            checkin.drink?.let {
-                Box(
-                    Modifier
-                        .padding(16.dp)
-                        .align(Alignment.BottomStart)
-                        .height(30.dp)
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(Brand.Bg)
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(it, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    val cafe = checkin.cafe
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(Brand.Card)
+            .clickable(onClickLabel = "Abrir ${cafe.name}") { onCafe(cafe.id) }
+            .padding(start = 18.dp, end = 10.dp, top = 14.dp, bottom = if (likes != null || checkin.byOwner == true) 6.dp else 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CheckinAuthor(checkin, onUser, menu)
+        Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(
+                        AppIcons.kind(cafe.kind), null, tint = cafe.kind.color,
+                        modifier = Modifier.padding(top = 3.dp).size(18.dp).semantics { contentDescription = cafe.kind.label },
+                    )
+                    Text(
+                        cafe.name,
+                        style = Brand.display(21, tracking = -0.02, lineHeight = 1.1),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                checkin.drink?.let {
+                    Text(
+                        it, fontSize = 14.sp, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 26.dp),
+                    )
                 }
             }
+            RatingPill(checkin.rating)
         }
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Avatar(checkin.user.displayName ?: checkin.user.username, checkin.user.avatarUrl, size = 34.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    CheckinHeadline(checkin, underline = true, onUser = onUser, onCafe = onCafe)
-                    Text(Format.timeAgo(checkin.createdAt), fontSize = 12.sp, color = Brand.Muted)
-                }
-                menu?.invoke()
+        checkin.note?.takeIf { it.isNotBlank() }?.let {
+            Text(
+                it, fontSize = 15.sp, lineHeight = 1.45.em, color = Brand.InkSoft,
+                maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 8.dp),
+            )
+        }
+        checkin.photoUrl?.let {
+            AsyncImage(
+                model = it, contentDescription = "Foto en ${cafe.name}", contentScale = ContentScale.Crop,
+                modifier = Modifier.padding(end = 8.dp).fillMaxWidth().height(220.dp).clip(RoundedCornerShape(20.dp)).background(Brand.Tint),
+            )
+        }
+        if (likes != null || checkin.byOwner == true) {
+            Row(Modifier.fillMaxWidth().padding(end = 8.dp).offset(x = (-10).dp), verticalAlignment = Alignment.CenterVertically) {
+                likes?.let { Box(Modifier.height(44.dp), contentAlignment = Alignment.Center) { it() } }
+                Spacer(Modifier.weight(1f))
+                if (checkin.byOwner == true) TagPill("Dueño", modifier = Modifier.offset(x = 10.dp))
             }
-            checkin.note?.let { Text(it, fontSize = 15.sp, lineHeight = 1.45.em, color = Brand.InkSoft) }
-            likes?.let { Box(Modifier.offset(x = (-9).dp, y = (-6).dp).height(32.dp)) { it() } }
         }
     }
 }
 
+/** Renglón de arriba: foto o inicial, @usuario en una línea, "· hace 4 h" sin partirse y el menú ⋯. */
 @Composable
-private fun CompactCheckinCard(checkin: Checkin, onUser: (String) -> Unit, onCafe: (Int) -> Unit, likes: (@Composable () -> Unit)?, menu: (@Composable () -> Unit)?) {
-    Row(
-        Modifier.card(padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        DrinkThumb(checkin.cafe.kind, checkin.drink)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            CheckinHeadline(checkin, underline = false, onUser = onUser, onCafe = onCafe)
-            Text(
-                listOfNotNull(checkin.drink, Format.timeAgo(checkin.createdAt)).joinToString(" · "),
-                fontSize = 13.sp, color = Brand.Muted,
-            )
-            checkin.note?.let { Text(it, fontSize = 14.sp, lineHeight = 1.4.em, color = Brand.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            likes?.let { Box(Modifier.offset(x = (-9).dp, y = (-4).dp).height(36.dp)) { it() } }
+private fun CheckinAuthor(checkin: Checkin, onUser: (String) -> Unit, menu: (@Composable () -> Unit)?) {
+    val username = checkin.user.username
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(18.dp))
+                .clickable(enabled = username != null, onClickLabel = "Ver perfil") { username?.let(onUser) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Avatar(checkin.user.displayName ?: username, checkin.user.avatarUrl, size = 34.dp)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    username?.let { "@$it" } ?: "Alguien",
+                    fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                val ago = Format.timeAgo(checkin.createdAt)
+                if (ago.isNotEmpty()) Text("· $ago", fontSize = 13.sp, color = Brand.Muted, maxLines = 1, softWrap = false)
+            }
         }
-        RatingNumber(checkin.rating, 22)
         menu?.invoke()
     }
 }
 
-/** Miniatura ilustrada de la bebida: tarro para cerveza, vaso azul para cold brew, taza para lo demás. */
+/** Calificación en píldora: estrella + número en Bricolage amarillo sobre su tinte. */
 @Composable
-private fun DrinkThumb(kind: Kind, drink: String?) {
-    if (kind == Kind.Beer) return KindTile(kind, 64.dp, 34.dp)
-    val cold = drink?.contains("cold", ignoreCase = true) == true
-    Box(
-        Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(if (cold) Color(0xFF26313A) else Brand.Tint),
-        contentAlignment = Alignment.Center,
+private fun RatingPill(rating: Double) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brand.StarBoxOn)
+            .padding(horizontal = 10.dp, vertical = 7.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "${Format.rating(rating)} de 5 estrellas" },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Icon(
-            if (cold) AppIcons.Glass else AppIcons.Cup, null,
-            tint = if (cold) Color(0xFF9FC3D9) else Color(0xFFD9A27A),
-            modifier = Modifier.size(34.dp),
-        )
+        Text("★", fontSize = 15.sp, color = Brand.Star)
+        RatingNumber(rating, 20)
     }
 }
 
