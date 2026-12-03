@@ -960,3 +960,5 @@ button.circle { border: 0; padding: 0; cursor: pointer; }
 .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .field-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
 @media (min-width: 640px) { .field-grid { grid-template-columns: 1fr 1fr; } }
+/* Perfil: sus calificaciones con las mismas tarjetas del feed */
+.profile-body .feed { padding: 0; width: 100%; max-width: 680px; }

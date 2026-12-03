@@ -1,20 +1,17 @@
 import Link from "next/link";
 import type { Checkin, Page, User } from "@/lib/types";
-import { dayLabel, rating } from "@/lib/format";
+import { rating } from "@/lib/format";
 import Avatar from "@/components/Avatar";
 import EditProfile from "@/components/EditProfile";
 import FollowButton from "@/components/FollowButton";
 import FollowStats from "@/components/people/FollowStats";
-import KindIcon from "@/components/KindIcon";
 import PhotoGrid from "@/components/PhotoGrid";
-import CheckinMenu from "@/components/safety/CheckinMenu";
-import LikeButton from "@/components/LikeButton";
+import FeedCard from "@/components/FeedCard";
 import Favoritos from "@/components/Favoritos";
 import type { ComponentProps } from "react";
 import ProfileMenu from "@/components/safety/ProfileMenu";
 import { SAFETY } from "@/lib/copy";
 import { loginHref } from "@/lib/links";
-import { KIND, kindOf } from "@/lib/kinds";
 
 // Público: sin sesión, "Seguir" lleva a /entrar y regresa a este perfil.
 // Con sesión, en perfiles ajenos sale el "⋯" (reportar / bloquear) y el de cada check-in.
@@ -106,36 +103,21 @@ export default function Perfil({
           .filter((c) => c.photo_url)
           .map((c) => ({ src: c.photo_url!, alt: `Foto en ${c.cafe.name}`, caption: `${c.cafe.name} · ★ ${rating(c.rating)}`, href: `/cafeterias/${c.cafe.id}`, like: { checkinId: c.id, count: c.likes_count, liked: c.liked, viewer } }))}
       />
-      <span className="eyebrow">{isMe ? "TU HISTORIAL" : "HISTORIAL"}</span>
+      <span className="eyebrow">{isMe ? "TUS CALIFICACIONES" : "CALIFICACIONES"}</span>
       {history.items.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
           {isMe ? "Aún no calificas ningún lugar." : "Aún no tiene check-ins."}
         </p>
       ) : (
-        <div className="history-grid">
-          {history.items.map((c) => {
-            const kind = kindOf(c.cafe.kind);
-            const card = (
-              <Link key={c.id} href={`/cafeterias/${c.cafe.id}`} className="row hist-card" style={{ ["--k" as string]: KIND[kind].color, flex: 1, minWidth: 0 }}>
-                <span className="hist-tile">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {c.photo_url ? <img src={c.photo_url} alt="" loading="lazy" /> : <KindIcon kind={kind} size={22} width={2} />}
-                </span>
-                <div className="row-main">
-                  <span className="row-name">{c.cafe.name}</span>
-                  <span className="row-sub">{[dayLabel(c.created_at), c.drink].filter(Boolean).join(" · ")}</span>
-                </div>
-                <span className="row-rate">{rating(c.rating)}</span>
-              </Link>
-            );
-            return (
-              <div key={c.id} className="hist-item">
-                {card}
-                <LikeButton checkinId={c.id} count={c.likes_count} liked={c.liked} viewer={viewer} />
-                {(!isMe || admin) && <CheckinMenu checkinId={c.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} admin={admin} />}
-              </div>
-            );
-          })}
+        <div className="feed">
+          {history.items.map((c) => (
+            <FeedCard key={c.id} checkin={c} viewerId={loggedIn ? viewerId : null} admin={admin} />
+          ))}
+          {history.next_before && (
+            <Link className="btn dark" href={`/u/${user.username}?before=${history.next_before}`}>
+              Ver más
+            </Link>
+          )}
         </div>
       )}
       </>

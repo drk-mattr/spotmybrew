@@ -14,14 +14,16 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
   return { title, description, openGraph: { title, description, ...(user.avatar_url ? { images: [user.avatar_url] } : {}) } };
 }
 
-export default async function UserPage({ params }: { params: Promise<{ username: string }> }) {
+export default async function UserPage({ params, searchParams }: { params: Promise<{ username: string }>; searchParams: Promise<{ before?: string }> }) {
   const { username } = await params;
+  const { before } = await searchParams;
+  const page = typeof before === "string" && /^\d+$/.test(before) ? `?before=${before}` : "";
   const name = encodeURIComponent(username);
   const token = await getToken();
   const [me, user, history] = await Promise.all([
     token ? publicApi<Me>("/v1/me") : null,
     api<User>(`/v1/users/${name}`),
-    api<Page<Checkin>>(`/v1/users/${name}/checkins`),
+    api<Page<Checkin>>(`/v1/users/${name}/checkins${page}`),
   ]);
 
   const isMe = me?.id === user.id;
