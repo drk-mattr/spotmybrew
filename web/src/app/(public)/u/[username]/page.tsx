@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { api, getToken, publicApi } from "@/lib/api";
+import { notFound } from "next/navigation";
+import { api, ApiError, getToken, publicApi } from "@/lib/api";
 import type { Cafe, Checkin, DrinkResult, Me, Page, User } from "@/lib/types";
 
 type FavPage<T> = { items: T[]; next_before: number | null };
@@ -20,11 +21,15 @@ export default async function UserPage({ params, searchParams }: { params: Promi
   const page = typeof before === "string" && /^\d+$/.test(before) ? `?before=${before}` : "";
   const name = encodeURIComponent(username);
   const token = await getToken();
+  // Usuario que no existe (o baneado): 404 en vez de error.
   const [me, user, history] = await Promise.all([
     token ? publicApi<Me>("/v1/me") : null,
     api<User>(`/v1/users/${name}`),
     api<Page<Checkin>>(`/v1/users/${name}/checkins${page}`),
-  ]);
+  ]).catch((e) => {
+    if (e instanceof ApiError && e.status === 404) notFound();
+    throw e;
+  });
 
   const isMe = me?.id === user.id;
   // Favoritos: privados, solo en mi perfil. Si el API todavía no los tiene, la sección no sale.
