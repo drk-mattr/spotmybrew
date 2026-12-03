@@ -47,8 +47,14 @@ module V1
     end
 
     private
+      # Los usuarios suspendidos no existen para nadie salvo para los admins.
       def find_user
-        @user ||= User.find_by!(username: params[:username].to_s.downcase.delete_prefix("@"))
+        @user ||= begin
+          user = User.find_by!(username: params[:username].to_s.downcase.delete_prefix("@"))
+          raise ActiveRecord::RecordNotFound if user.banned? && !current_user&.admin?
+
+          user
+        end
       end
 
       # Más recientes primero, de 30 en 30 por id del follow. Sin usuarios con bloqueo de por medio.

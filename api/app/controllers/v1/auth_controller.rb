@@ -30,6 +30,9 @@ module V1
       end
 
       user = User.find_or_create_by!(email: email.to_s.strip.downcase)
+      return render json: { error: "Tu cuenta fue suspendida" }, status: :forbidden if user.banned?
+
+      user.promote_admin_from_env!
       _session, token = Session.start!(user, device_name: request.user_agent)
       render json: { token: token, user: ApiJson.me(user) }, status: :created
     end

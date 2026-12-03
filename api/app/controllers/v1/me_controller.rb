@@ -2,13 +2,18 @@ module V1
   class MeController < ApplicationController
     # GET /v1/me
     def show
-      render json: ApiJson.me(current_user)
+      render json: ApiJson.me(current_user.promote_admin_from_env!)
     end
 
     # PATCH /v1/me { username, display_name, avatar (signed_id) }
+    # `avatar: null` (o `remove_avatar: true`) quita la foto de perfil.
     def update
       attrs = params.permit(:username, :display_name, :avatar)
-      current_user.update!(attrs.compact_blank)
+      remove_avatar = ActiveModel::Type::Boolean.new.cast(params[:remove_avatar]) || (params.key?(:avatar) && params[:avatar].blank?)
+      User.transaction do
+        current_user.update!(attrs.compact_blank)
+        current_user.avatar.purge_later if remove_avatar && attrs[:avatar].blank? && current_user.avatar.attached?
+      end
       render json: ApiJson.me(current_user)
     end
 

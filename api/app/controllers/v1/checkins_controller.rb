@@ -18,9 +18,14 @@ module V1
       render json: { error: "No pudimos encontrar ese lugar. Intenta de nuevo." }, status: :bad_gateway
     end
 
-    # DELETE /v1/checkins/:id
+    # DELETE /v1/checkins/:id — el autor o un admin (queda en la bitácora).
     def destroy
-      current_user.checkins.find(params[:id]).destroy!
+      checkin = current_user.admin? ? Checkin.find(params[:id]) : current_user.checkins.find(params[:id])
+      if checkin.user_id == current_user.id
+        checkin.destroy!
+      else
+        AdminAction.destroy_checkin!(current_user, checkin)
+      end
       head :no_content
     end
 

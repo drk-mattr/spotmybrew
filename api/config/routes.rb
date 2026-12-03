@@ -13,11 +13,12 @@ Rails.application.routes.draw do
     get "places/nearby", to: "places#nearby"
     get "places/search", to: "places#search"
 
-    resources :cafes, only: %i[show create] do
+    resources :cafes, only: %i[show create update] do
       get :top, on: :collection
       get :map, on: :collection
       post :from_place, on: :collection
       get :checkins, on: :member
+      post :claim, on: :member
       resources :drinks, only: %i[index create]
       resource :favorite, only: %i[create destroy]
     end
@@ -38,6 +39,22 @@ Rails.application.routes.draw do
     get "notifications", to: "notifications#index"
     get "notifications/unread_count", to: "notifications#unread_count"
     post "notifications/read", to: "notifications#mark_read"
+
+    namespace :admin do
+      get "summary", to: "summary#show"
+      resources :reports, only: :index do
+        post :review, on: :member
+      end
+      resources :checkins, only: :destroy
+      resources :cafes, only: %i[update destroy]
+      resources :users, only: %i[index destroy], param: :username do
+        resource :ban, only: %i[create destroy]
+      end
+      resources :claims, only: :index do
+        post :approve, on: :member
+        post :reject, on: :member
+      end
+    end
 
     # Antes de `resources :users` para que "search" no se lea como username.
     get "users/search", to: "users#search"

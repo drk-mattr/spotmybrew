@@ -32,7 +32,8 @@ module Authentication
 
     def resume_session
       Current.session ||= authenticate_with_http_token do |token, _options|
-        Session.find_by_token(token)&.tap(&:touch_usage!)
+        # Los usuarios suspendidos ya no tienen sesiones; por si acaso, tampoco se aceptan.
+        Session.find_by_token(token)&.then { _1.user.banned? ? nil : _1.tap(&:touch_usage!) }
       end
     end
 

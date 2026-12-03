@@ -15,6 +15,8 @@ module V1
     public_rate_limit to: 300, only: %i[show top checkins]
     rate_limit to: 30, within: 1.hour, only: :from_place, name: "from-place", by: -> { Current.user&.id || request.remote_ip },
       with: -> { render json: { error: "Agregaste muchos lugares. Intenta más tarde." }, status: :too_many_requests }
+    rate_limit to: 10, within: 1.hour, only: :claim, name: "claim", by: -> { Current.user&.id || request.remote_ip },
+      with: -> { render json: { error: "Demasiadas solicitudes. Intenta más tarde." }, status: :too_many_requests }
 
     # GET /v1/cafes/:id?lat=&lng=
     def show
@@ -110,6 +112,34 @@ module V1
       render json: { error: "Ese lugar no es cafetería ni cervecería" }, status: :unprocessable_entity
     rescue PlacesClient::Error
       render json: { error: "No pudimos encontrar ese lugar. Intenta de nuevo." }, status: :bad_gateway
+    end
+
+    # PATCH /v1/cafes/:id { name, address, description, website, instagram, phone } — dueño aprobado o admin.
+    def update
+      cafe = Cafe.find(params[:id])
+      unless cafe.editable_by?(current_user)
+        return render json: { error: "Solo el dueño puede editar este lugar" }, status: :forbidden
+      end
+
+      attrs = params.permit(:name, :address, :description, :website, :instagram, :phone)
+      Cafe.transaction do
+        cafe.update!(attrs)
+        if cafe.owner_id != current_user.id
+          AdminAction.log!(current_user, "update_cafe", cafe, changes: cafe.saved_changes.except("updated_at").transform_values { _1.map(&:to_s) })
+        end
+      end
+      render json: ApiJson.cafe(cafe, rank: cafe.rank, photo: cafe.latest_photo)
+    end
+
+    # POST /v1/cafes/:id/claim { role: dueño|gerente|empleado, contact_phone, message } → 201 claim.
+    # 422 si el lugar ya tiene dueño o ya tienes una solicitud pendiente. Avisa a REPORTS_EMAIL.
+    def claim
+      cafe = Cafe.find(params[:id])
+      claim = cafe.claims.create!(user: current_user, role: params[:role].to_s,
+        contact_phone: params[:contact_phone].to_s, message: params[:message].to_s)
+      render json: ApiJson.claim(claim), status: :created
+    rescue ActiveRecord::RecordNotUnique
+      render json: { error: "Ya tienes una solicitud en revisión para este lugar" }, status: :unprocessable_entity
     end
 
     private

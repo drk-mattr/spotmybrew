@@ -44,6 +44,8 @@ module V1
       def preload_checkin_subjects(records)
         checkins = records.filter_map { _1.subject if _1.subject.is_a?(Checkin) }
         ActiveRecord::Associations::Preloader.new(records: checkins, associations: [ :cafe, { photo_attachment: :blob } ]).call
+        claims = records.filter_map { _1.subject if _1.subject.is_a?(CafeClaim) }
+        ActiveRecord::Associations::Preloader.new(records: claims, associations: :cafe).call
       end
 
       # Tres consultas para toda la página, no tres por fila.
