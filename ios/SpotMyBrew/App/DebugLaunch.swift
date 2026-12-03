@@ -446,7 +446,7 @@ enum MockData {
         """
     }
 
-    static func checkin(_ id: Int, user: String, rating: Double, drink: String, note: String?, cafe: Int, minutesAgo: Double, photo: Bool) -> String {
+    static func checkin(_ id: Int, user: String, rating: Double, drink: String, note: String?, cafe: Int, minutesAgo: Double, photo: Bool, owner: Bool = false) -> String {
         let c = find(cafe)
         let date = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutesAgo * 60))
         return """
@@ -454,12 +454,20 @@ enum MockData {
          "photo_url":\(photo ? "\"\(MockPhotos.url(id, beer: c.kind == .beer))\"" : "null"),"created_at":"\(date)",
          "user":{"id":\(id + 100),"username":"\(user)","display_name":null,"avatar_url":null},
          "cafe":{"id":\(c.id),"kind":"\(c.kind.rawValue)","name":"\(c.name)","rating_avg":\(c.avg)},
-         "likes_count":\(likeCount(id)),"liked":\(likedByMe(id))}
+         "likes_count":\(likeCount(id)),"liked":\(likedByMe(id)),"by_owner":\(owner)}
         """
     }
 
     static var feed: String {
-        """
+        // `-longFeed YES`: primero los nombres largos (para revisar que la tarjeta no se rompa).
+        if UserDefaults.standard.bool(forKey: "longFeed") {
+            return """
+            {"items":[\(checkin(4, user: "rafaelcdelgado", rating: 4.5, drink: "Imperial Stout de barrica", note: "Está pasado de lanza, la mejor stout que he probado en la ciudad. Volvería mañana mismo y pediría otra.", cafe: 11, minutesAgo: 60 * 14, photo: false)),
+            \(checkin(9, user: "misa", rating: 4.0, drink: "Hazy IPA", note: nil, cafe: 12, minutesAgo: 60 * 22, photo: false, owner: true)),
+            \(checkin(10, user: "alejandra_hernandez_mtz", rating: 5.0, drink: "Honey Cinnamon Latte", note: "El mejor latte de la zona.", cafe: 1, minutesAgo: 60 * 30, photo: true))],"next_before":null}
+            """
+        }
+        return """
         {"items":[\(checkin(1, user: "ana", rating: 4.5, drink: "Latte", note: "El arte latte bien bonito y la leche en su punto.", cafe: 2, minutesAgo: 12, photo: true)),
         \(checkin(2, user: "beto", rating: 5.0, drink: "IPA", note: "La Lupulosa recién salida. Brutal.", cafe: 11, minutesAgo: 25, photo: false)),
         \(checkin(3, user: "luis", rating: 5.0, drink: "Cold brew", note: nil, cafe: 1, minutesAgo: 40, photo: false))],"next_before":null}

@@ -55,6 +55,11 @@ enum AppFont {
         .custom(size >= 32 ? "BricolageGrotesque-ExtraBold" : "BricolageGrotesque24pt-ExtraBold", fixedSize: size)
     }
 
+    /// Bricolage 800 que sí crece con el tamaño de texto del sistema (tarjetas del feed).
+    static func displayScaled(_ size: CGFloat, relativeTo style: Font.TextStyle = .title3) -> Font {
+        .custom(size >= 32 ? "BricolageGrotesque-ExtraBold" : "BricolageGrotesque24pt-ExtraBold", size: size, relativeTo: style)
+    }
+
     /// Bricolage Grotesque 600 (el "/ 5" de la pantalla de estrellas).
     static func displaySemibold(_ size: CGFloat) -> Font {
         .custom("BricolageGrotesque24pt-SemiBold", fixedSize: size)

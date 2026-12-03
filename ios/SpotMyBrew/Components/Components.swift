@@ -294,129 +294,129 @@ struct RankRow: View {
 
 // MARK: - Feed
 
-/// Tarjeta del feed: grande con foto o compacta sin foto.
+/// Tarjeta del feed (Inicio y "Calificaciones" del perfil), en bloques que no se aprietan en una fila:
+/// quién y cuándo · lugar (hasta 2 líneas) con bebida y calificación · nota · foto · like.
+/// Toda la parte del lugar abre el lugar; el @usuario abre su perfil.
 struct CheckinCard: View {
     let checkin: Checkin
 
     var body: some View {
-        if checkin.photoUrl != nil { photoCard } else { compactCard }
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            NavigationLink(value: Route.cafe(checkin.cafe.id)) { place }
+                .buttonStyle(.plain)
+                .accessibilityHint("Abre el lugar")
+            LikeButton(checkin: checkin, size: 20)
+                .padding(.leading, -10).padding(.vertical, -6)
+        }
+        .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardStyle()
     }
 
-    private var photoCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PhotoBlock(url: checkin.photoUrl)
-                .frame(height: 230)
-                .overlay(alignment: .topLeading) {
-                    HStack(spacing: 6) {
-                        Text("★")
-                        Text(Format.rating(checkin.rating))
-                    }
-                    .font(AppFont.display(16))
-                    .foregroundStyle(Theme.onAccent)
-                    .padding(.horizontal, 14).frame(height: 36)
-                    .background(Theme.accent, in: Capsule())
-                    .padding(16)
-                    .accessibilityLabel("\(Format.rating(checkin.rating)) estrellas")
-                }
-                .overlay(alignment: .topTrailing) {
-                    CheckinMenu(checkin: checkin, background: Theme.bg.opacity(0.75), size: 36)
-                        .padding(16)
-                }
-                .overlay(alignment: .bottomLeading) {
-                    if let drink = checkin.drink {
-                        Text(drink)
-                            .font(AppFont.text(13, .semibold))
-                            .foregroundStyle(Theme.ink)
-                            .padding(.horizontal, 12).frame(height: 30)
-                            .background(Theme.bg, in: Capsule())
-                            .padding(16)
-                    }
-                }
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    userAvatar(size: 34)
-                    VStack(alignment: .leading, spacing: 1) {
-                        headline(underline: true)
-                        Text(Format.timeAgo(checkin.createdAt)).font(AppFont.text(12)).foregroundStyle(Theme.muted)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    LikeButton(checkin: checkin, size: 20)
-                        .padding(.trailing, -10)
-                }
-                if let note = checkin.note {
-                    Text(note).font(AppFont.text(15)).lineSpacing(15 * 0.2).foregroundStyle(Theme.body)
+    /// Foto/inicial + @usuario (una línea) + "· hace 4 h", y ⋯ a la derecha. Si no cabe todo en una línea
+    /// (usuario largo o texto grande), el badge y el tiempo bajan a una segunda línea en vez de cortar el @usuario.
+    private var header: some View {
+        HStack(spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { author; meta(dot: true) }
+                VStack(alignment: .leading, spacing: 2) {
+                    author
+                    meta(dot: false).padding(.leading, 38)
                 }
             }
-            .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            CheckinMenu(checkin: checkin, size: 32)
+                .padding(.trailing, -6)
         }
-        .cardStyle()
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .frame(minHeight: 32)
     }
 
-    private var compactCard: some View {
+    private func meta(dot: Bool) -> some View {
+        HStack(spacing: 6) {
+            if checkin.byOwner == true { OwnerBadge() }
+            Text((dot ? "· " : "") + Format.shortAgo(checkin.createdAt))
+                .font(AppFont.text(13))
+                .foregroundStyle(Theme.muted)
+                .lineLimit(1)
+                .fixedSize()
+        }
+    }
+
+    @ViewBuilder private var author: some View {
+        let label = HStack(spacing: 8) {
+            AvatarView(name: checkin.user.displayName ?? checkin.user.username, url: checkin.user.avatarUrl, size: 30)
+            Text(checkin.user.username.map { "@\($0)" } ?? "Alguien")
+                .font(AppFont.text(14, .bold))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        if let username = checkin.user.username {
+            NavigationLink(value: Route.user(username)) { label }
+                .buttonStyle(.plain)
+                .accessibilityHint("Abre su perfil")
+        } else {
+            label
+        }
+    }
+
+    /// Lugar en display a todo lo ancho, tipo + bebida, calificación grande; luego nota y foto.
+    private var place: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-                tile
-                VStack(alignment: .leading, spacing: 3) {
-                    headline(underline: false)
-                    Text(Format.dot(checkin.drink, Format.timeAgo(checkin.createdAt)))
-                        .font(AppFont.text(13)).foregroundStyle(Theme.muted)
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(checkin.cafe.name)
+                        .font(AppFont.displayScaled(21))
+                        .tracking(-0.3)
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        KindIcon(kind: checkin.cafe.kind, size: 15, lineWidth: 2.4)
+                            .foregroundStyle(checkin.cafe.kind.color)
+                            .accessibilityLabel(checkin.cafe.kind.label)
+                        Text(checkin.drink ?? checkin.cafe.kind.label)
+                            .font(AppFont.text(14, .semibold))
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(2)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .trailing, spacing: 0) {
-                    RatingNumber(value: checkin.rating, size: 22)
-                    LikeButton(checkin: checkin, size: 16)
-                        .padding(.trailing, -10)
-                }
-                .padding(.bottom, -14)
-                CheckinMenu(checkin: checkin)
-                    .padding(.trailing, -8)
+                ratingPill
             }
-            if let note = checkin.note {
-                Text(note).font(AppFont.text(15)).lineSpacing(15 * 0.2).foregroundStyle(Theme.body)
+            if let note = checkin.note, !note.isEmpty {
+                Text(note)
+                    .font(AppFont.text(15))
+                    .lineSpacing(15 * 0.2)
+                    .foregroundStyle(Theme.body)
+                    .lineLimit(4)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let url = checkin.photoUrl {
+                PhotoBlock(url: url)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 210)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .accessibilityHidden(true)
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 16)
-        .cardStyle()
+        .contentShape(Rectangle())
     }
 
-    /// Cuadro de la tarjeta sin foto: tarro para cerveza, vaso para cold brew, taza para lo demás.
-    private var tile: some View {
-        let beer = checkin.cafe.kind == .beer
-        let cold = !beer && checkin.drink?.localizedCaseInsensitiveContains("cold") == true
-        return Icon(name: beer ? .beer : cold ? .glass : .coffee, size: 34, lineWidth: 1.8)
-            .foregroundStyle(beer ? Color(hex: 0xF2C27A) : cold ? Color(hex: 0x9FC3D9) : Theme.avatarBg)
-            .frame(width: 64, height: 64)
-            .background(beer ? Color(hex: 0x2E2210) : cold ? Color(hex: 0x26313A) : Theme.photo, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func userAvatar(size: CGFloat) -> some View {
-        AvatarView(name: checkin.user.displayName ?? checkin.user.username, url: checkin.user.avatarUrl, size: size)
-    }
-
-    /// "@ana en Tostador Norte": usuario y lugar son links.
-    private func headline(underline: Bool) -> some View {
-        HStack(spacing: 0) {
-            if let username = checkin.user.username {
-                NavigationLink(value: Route.user(username)) {
-                    Text("@\(username)").font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink)
-                }
-                .buttonStyle(.plain)
-            } else {
-                Text("Alguien").font(AppFont.text(15, .bold))
-            }
-            if checkin.byOwner == true { OwnerBadge().padding(.leading, 5) }
-            Text(" en ").font(AppFont.text(15)).foregroundStyle(Theme.ink)
-            NavigationLink(value: Route.cafe(checkin.cafe.id)) {
-                Text(checkin.cafe.name)
-                    .font(AppFont.text(15, .bold))
-                    .foregroundStyle(Theme.ink)
-                    .underline(underline, color: Theme.accent)
-                    .baselineOffset(0)
-                    .lineLimit(1)
-            }
-            .buttonStyle(.plain)
+    private var ratingPill: some View {
+        HStack(spacing: 4) {
+            Text("★").font(AppFont.displayScaled(15))
+            Text(Format.rating(checkin.rating)).font(AppFont.displayScaled(20))
         }
+        .foregroundStyle(Theme.star)
+        .padding(.horizontal, 12).frame(minHeight: 38)
+        .background(Theme.starBoxOn, in: Capsule())
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Format.rating(checkin.rating)) estrellas")
     }
 }
 
