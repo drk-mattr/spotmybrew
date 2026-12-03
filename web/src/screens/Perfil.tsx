@@ -52,7 +52,7 @@ export default function Perfil({
           <span style={{ fontSize: 15, color: "var(--muted)" }}>@{user.username}</span>
         </div>
         {isMe ? (
-          <EditProfile username={user.username ?? ""} />
+          <EditProfile user={user} />
         ) : loggedIn ? (
           <>
             {!blocked && <FollowButton username={user.username!} initial={!!user.following} />}

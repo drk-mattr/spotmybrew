@@ -50,6 +50,28 @@ export async function preparePhoto(file: File): Promise<File> {
   }
 }
 
+export const AVATAR_PX = 800;
+
+// Foto de perfil: recorte cuadrado al centro (máximo AVATAR_PX) en JPEG. Si no se puede decodificar
+// (HEIC en Chrome), se sube tal cual y el servidor la recorta.
+export async function prepareAvatar(file: File): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const side = Math.min(bitmap.width, bitmap.height);
+    const out = Math.min(AVATAR_PX, side);
+    const canvas = document.createElement("canvas");
+    canvas.width = out;
+    canvas.height = out;
+    canvas.getContext("2d")!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, out, out);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.88));
+    if (!blob) return file;
+    return new File([blob], "avatar.jpg", { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
+
 // PUT a R2 con XHR para tener progreso. Solo manda los headers que regresó el API (Content-Type, Content-MD5, …).
 function put(url: string, headers: Record<string, string>, body: Blob, onProgress?: (fraction: number) => void) {
   return new Promise<void>((resolve, reject) => {
@@ -63,9 +85,13 @@ function put(url: string, headers: Record<string, string>, body: Blob, onProgres
   });
 }
 
-// Sube una foto directo a R2 y regresa el signed_id para mandarlo en el check-in.
-export async function uploadPhoto(original: File, onProgress?: (fraction: number) => void): Promise<string> {
-  const file = await preparePhoto(original);
+// Sube una foto directo a R2 y regresa el signed_id para mandarlo en el check-in (o como avatar).
+export async function uploadPhoto(
+  original: File,
+  onProgress?: (fraction: number) => void,
+  prepare: (file: File) => Promise<File> = preparePhoto,
+): Promise<string> {
+  const file = await prepare(original);
   const checksum = await md5Base64(file);
   const { signed_id, direct_upload } = await clientApi<{
     signed_id: string;

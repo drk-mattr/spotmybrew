@@ -923,3 +923,11 @@ button.circle { border: 0; padding: 0; cursor: pointer; }
 .loc-hint { font-weight: 600; font-size: 13.5px; color: var(--note); border-color: var(--line); }
 .loc-hint svg { color: var(--accent); width: 17px; height: 17px; }
 @media (max-width: 639px) { .loc-hint { font-size: 12.5px; white-space: normal; max-width: calc(100% - 32px); height: auto; min-height: 38px; padding: 8px 14px; text-align: left; } }
+
+/* ───────────── Contrato v5: foto de perfil, dueños y admin ───────────── */
+.avatar-edit { display: flex; align-items: center; gap: 16px; }
+.avatar-edit-actions { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.avatar-edit-hint { font-size: 12.5px; font-weight: 500; color: var(--muted); line-height: 1.35; }
+.notif-claim-icon { --k: var(--coffee); width: 40px; height: 40px; border-radius: 50%; background: var(--photo); color: var(--k); display: flex; align-items: center; justify-content: center; }
+.notif-kind-badge.ok { background: #3fae5f; }
+.notif-kind-badge.no { background: #8a7a6c; }

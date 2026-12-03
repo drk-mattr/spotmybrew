@@ -2,18 +2,69 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { clientApi } from "@/lib/client";
-import type { Me } from "@/lib/types";
+import { clientApi, prepareAvatar, uploadPhoto } from "@/lib/client";
+import { AVATAR } from "@/lib/copy";
+import type { Me, User } from "@/lib/types";
+import Avatar from "./Avatar";
+import { toast } from "./safety/Toaster";
 import DeleteAccount from "./safety/DeleteAccount";
 import LegalLinks from "./safety/LegalLinks";
 
-// Píldora "Editar": hoja con cambio de @usuario, "Cerrar sesión", eliminar cuenta y links legales.
-export default function EditProfile({ username }: { username: string }) {
+const MAX_BYTES = 10 * 1024 * 1024;
+const TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+
+// Píldora "Editar": hoja con foto de perfil (cambiar / quitar), cambio de @usuario, "Cerrar sesión", eliminar cuenta y links legales.
+export default function EditProfile({ user }: { user: Pick<User, "id" | "username" | "display_name" | "avatar_url"> }) {
+  const username = user.username ?? "";
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(username);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // undefined = la que viene del servidor; null = sin foto.
+  const [avatar, setAvatar] = useState<string | null | undefined>(undefined);
+  const [photoBusy, setPhotoBusy] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const shown = avatar === undefined ? user.avatar_url : (avatar ?? undefined);
+
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoError(null);
+    const isHeic = /\.(heic|heif)$/i.test(file.name);
+    if (file.type ? !TYPES.includes(file.type) && !isHeic : !isHeic) return setPhotoError(AVATAR.badType);
+    if (file.size > MAX_BYTES) return setPhotoError(AVATAR.tooBig);
+    setPhotoBusy(AVATAR.uploading(0));
+    try {
+      const signedId = await uploadPhoto(file, (f) => setPhotoBusy(AVATAR.uploading(Math.round(f * 100))), prepareAvatar);
+      setPhotoBusy(AVATAR.saving);
+      const me = await clientApi<Me>("/me", { method: "PATCH", body: JSON.stringify({ avatar: signedId }) });
+      setAvatar(me.avatar_url ?? URL.createObjectURL(file));
+      toast(AVATAR.updated);
+      router.refresh();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      setPhotoError(/uploads_unavailable|503/.test(msg) ? AVATAR.unavailable : msg || AVATAR.unavailable);
+    } finally {
+      setPhotoBusy(null);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
+
+  async function removePhoto() {
+    setPhotoError(null);
+    setPhotoBusy(AVATAR.saving);
+    try {
+      await clientApi<Me>("/me", { method: "PATCH", body: JSON.stringify({ avatar: null }) });
+      setAvatar(null);
+      toast(AVATAR.removed);
+      router.refresh();
+    } catch (e) {
+      setPhotoError(e instanceof Error ? e.message : AVATAR.unavailable);
+    } finally {
+      setPhotoBusy(null);
+    }
+  }
 
   async function save() {
     setBusy(true);
@@ -53,6 +104,35 @@ export default function EditProfile({ username }: { username: string }) {
           <h2 id="edit-title" className="h1" style={{ fontSize: 28, letterSpacing: "-0.03em" }}>
             Editar perfil
           </h2>
+          <div className="field">
+            {AVATAR.label}
+            <div className="avatar-edit">
+              <Avatar user={{ ...user, avatar_url: shown }} size={72} accent />
+              <div className="avatar-edit-actions">
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button type="button" className="pill on" disabled={Boolean(photoBusy)} onClick={() => fileInput.current?.click()}>
+                    {shown ? AVATAR.change : AVATAR.add}
+                  </button>
+                  {shown && (
+                    <button type="button" className="pill" disabled={Boolean(photoBusy)} onClick={removePhoto}>
+                      {AVATAR.remove}
+                    </button>
+                  )}
+                </div>
+                <span className="avatar-edit-hint" role="status" aria-live="polite">
+                  {photoBusy ?? AVATAR.hint}
+                </span>
+              </div>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+                hidden
+                onChange={(e) => pickPhoto(e.target.files?.[0])}
+              />
+            </div>
+            {photoError && <p className="error">{photoError}</p>}
+          </div>
           <label className="field">
             Tu @usuario
             <input
