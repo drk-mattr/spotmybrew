@@ -355,7 +355,19 @@ struct EditProfileSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Editar perfil").display(30, tracking: -0.03, lineHeight: 1)
+                HStack(alignment: .center) {
+                    Text("Editar perfil").display(30, tracking: -0.03, lineHeight: 1)
+                    Spacer(minLength: 12)
+                    // Regresar sin tener que deslizar la hoja hacia abajo.
+                    Button { dismiss() } label: {
+                        Icon(name: .close, size: 16, lineWidth: 2.4)
+                            .foregroundStyle(Theme.ink)
+                            .frame(width: 40, height: 40)
+                            .background(Theme.card, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Cerrar")
+                }
                 AvatarEditor { await onSaved() }
                 UsernameField(username: $username)
                 if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }

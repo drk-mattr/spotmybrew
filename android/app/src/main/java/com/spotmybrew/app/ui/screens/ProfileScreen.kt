@@ -393,7 +393,11 @@ private fun EditProfileSheet(
                 .imePadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Editar perfil", style = Brand.display(28, tracking = -0.03, lineHeight = 1.0))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Editar perfil", style = Brand.display(28, tracking = -0.03, lineHeight = 1.0), modifier = Modifier.weight(1f))
+                // Regresar sin tener que deslizar la hoja hacia abajo.
+                RoundIconButton(AppIcons.Close, "Cerrar", background = Brand.Bg, onClick = onDismiss)
+            }
             AvatarEditor(session, onAvatar)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Tu @usuario", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
