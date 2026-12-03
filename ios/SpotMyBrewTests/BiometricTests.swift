@@ -43,4 +43,54 @@ final class BiometricTests: XCTestCase {
         XCTAssertEqual(client.token, "secreto")
         XCTAssertNotEqual(Keychain.load("token"), "secreto")
     }
+
+    // MARK: Abrir con Face ID
+
+    private static let me = Me(id: 7, email: "r@d.mx", username: "rafaelcdelgado", displayName: "Rafael Delgado", needsUsername: false,
+                               followingCount: 3, unreadNotifications: 4, avatarUrl: URL(string: "https://cdn.example.com/a.jpg"), admin: true)
+
+    /// Bug 1.2.1: al abrir la app con Face ID se quitaba el candado antes de pedir /v1/me; la vista de bloqueo
+    /// desaparecía, su tarea se cancelaba y la app abría sin @usuario, nombre, foto ni admin.
+    @MainActor
+    func testUnlockLoadsMeWhileStillLocked() async {
+        let app = AppState()
+        app.api.persistsToken = false
+        defer { app.api.token = nil; app.api.persistsToken = true }
+        app.signedIn = true
+        app.locked = true
+        XCTAssertFalse(app.sessionReady)
+
+        var lockedDuringLoad: Bool?
+        await app.completeUnlock(token: "tok") {
+            lockedDuringLoad = app.locked
+            // Como la petición real: si quien la pidió ya se canceló, falla.
+            try Task.checkCancellation()
+            return Self.me
+        }
+
+        XCTAssertEqual(lockedDuringLoad, true, "/v1/me se pide con el candado puesto (LockView sigue viva)")
+        XCTAssertEqual(app.api.token, "tok")
+        XCTAssertFalse(app.locked)
+        XCTAssertTrue(app.sessionReady)
+        XCTAssertEqual(app.username, "rafaelcdelgado")
+        XCTAssertEqual(app.displayName, "Rafael Delgado")
+        XCTAssertEqual(app.greetingName, "Rafael")
+        XCTAssertEqual(app.avatarUrl, URL(string: "https://cdn.example.com/a.jpg"))
+        XCTAssertTrue(app.isAdmin)
+        XCTAssertEqual(app.unreadCount, 4)
+    }
+
+    /// Sin red al abrir: igual deja entrar, y `sessionReady` cambia para que RootView vuelva a pedir /v1/me.
+    @MainActor
+    func testUnlockStillOpensWhenMeFails() async {
+        let app = AppState()
+        app.api.persistsToken = false
+        defer { app.api.token = nil; app.api.persistsToken = true }
+        app.signedIn = true
+        app.locked = true
+        await app.completeUnlock(token: "tok") { throw URLError(.notConnectedToInternet) }
+        XCTAssertFalse(app.locked)
+        XCTAssertTrue(app.sessionReady)
+        XCTAssertNil(app.username)
+    }
 }

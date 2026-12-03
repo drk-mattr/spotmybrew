@@ -185,16 +185,13 @@ final class AppState {
         if DebugLaunch.enabled {
             try? await Task.sleep(for: .milliseconds(400))
             if UserDefaults.standard.bool(forKey: "lockFail") { return }
-            api.token = "mock"
-            locked = false
+            await completeUnlock(token: "mock") { [api] in try await api.me() }
             return
         }
         #endif
         switch await SecureToken.read(reason: "Entra a SpotMyBrew con \(biometry.name)") {
         case .success(let token):
-            api.token = token
-            locked = false
-            await refreshMe()
+            await completeUnlock(token: token) { [api] in try await api.me() }
         case .failure(.canceled):
             break
         case .failure:
@@ -203,6 +200,20 @@ final class AppState {
             notice = "Tu \(biometry.available ? biometry.name : "Face ID") cambió. Entra con tu correo y vuelve a activarlo en Perfil › Editar."
         }
     }
+
+    /// Ya pasó Face ID: carga /v1/me *antes* de quitar el candado, igual que al entrar con el código.
+    ///
+    /// Quitar el candado desmonta `LockView`, y con ella se cancela su `.task` (desde donde se llama `unlock`).
+    /// Antes se quitaba primero y luego se pedía /v1/me: la petición salía ya cancelada y la app abría sin
+    /// @usuario, nombre, foto ni admin. Si /v1/me falla, `RootView` lo vuelve a pedir al quedar `sessionReady`.
+    func completeUnlock(token: String, me load: () async throws -> Me) async {
+        api.token = token
+        if let me = try? await load() { apply(me) }
+        locked = false
+    }
+
+    /// Hay sesión y ya pasó Face ID: lo que necesita `RootView` para cargar /v1/me.
+    var sessionReady: Bool { signedIn && !locked }
 
     /// "Usar mi correo": olvida esta sesión y entra con el código.
     func useEmailInstead() {
@@ -285,7 +296,8 @@ struct RootView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .overlay(alignment: .top) { NoticeBanner() }
-        .task(id: app.signedIn) { await app.refreshMe() }
+        // Se vuelve a pedir al entrar y al pasar Face ID (vive en RootView, que no se desmonta).
+        .task(id: app.sessionReady) { await app.refreshMe() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { app.sceneChanged(active: false) }
             if phase == .active { app.sceneChanged(active: true) }
