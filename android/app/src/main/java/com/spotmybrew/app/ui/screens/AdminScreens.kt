@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,8 +126,8 @@ fun AdminScreen(session: Session, nav: Nav) {
             val s = summary
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Stat("Reportes abiertos", s?.openReports, highlight = (s?.openReports ?: 0) > 0, modifier = Modifier.weight(1f))
-                    Stat("Reclamos pendientes", s?.pendingClaims, highlight = (s?.pendingClaims ?: 0) > 0, modifier = Modifier.weight(1f))
+                    Stat("Reportes abiertos", s?.openReports, Modifier.weight(1f), highlight = (s?.openReports ?: 0) > 0)
+                    Stat("Reclamos pendientes", s?.pendingClaims, Modifier.weight(1f), highlight = (s?.pendingClaims ?: 0) > 0)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Stat("Usuarios", s?.users, modifier = Modifier.weight(1f))
@@ -163,7 +164,7 @@ fun AdminScreen(session: Session, nav: Nav) {
 }
 
 @Composable
-private fun Stat(label: String, value: Int?, highlight: Boolean = false, modifier: Modifier = Modifier) {
+private fun Stat(label: String, value: Int?, modifier: Modifier = Modifier, highlight: Boolean = false) {
     Column(
         modifier.clip(RoundedCornerShape(20.dp)).background(Brand.Card).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -341,7 +342,7 @@ private val claimTabs = listOf(ClaimStatus.PENDING to "Pendientes", ClaimStatus.
 private fun ClaimsSection(session: Session, nav: Nav) {
     val api = session.client.api
     val scope = rememberCoroutineScope()
-    var tab by rememberSaveable { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     val items = remember { mutableStateListOf<Claim>() }
     var nextBefore by remember { mutableStateOf<Int?>(null) }
     var loaded by remember { mutableStateOf(false) }
