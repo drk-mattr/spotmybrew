@@ -57,6 +57,8 @@ import com.spotmybrew.app.ui.components.PhotoViewer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import com.spotmybrew.app.ui.screens.AddPlaceScreen
+import com.spotmybrew.app.ui.screens.AdminScreen
+import com.spotmybrew.app.ui.screens.AdminSectionScreen
 import com.spotmybrew.app.ui.screens.CafeScreen
 import com.spotmybrew.app.ui.screens.DoneScreen
 import com.spotmybrew.app.ui.screens.ExploreScreen
@@ -107,6 +109,8 @@ class Nav(val controller: NavHostController) {
             "&cafeId=${target.cafeId ?: -1}&placeId=${Uri.encode(target.placeId ?: "")}&kind=${target.kind.api}"
     ) { if (replacing != null) popUpTo(replacing) { inclusive = true } }
     fun addPlace() = controller.navigate("agregar")
+    /** Panel de admin; con `section` abre esa sección (reportes, reclamos, usuarios, lugares). */
+    fun admin(section: String? = null) = controller.navigate(if (section == null) "admin" else "admin/$section")
     fun people() = controller.navigate("personas")
     fun follows(username: String, followers: Boolean) = controller.navigate("follows/${Uri.encode(username)}?followers=$followers")
     fun likes(checkinId: Int) = controller.navigate("likes/$checkinId")
@@ -167,6 +171,8 @@ private fun MainNav(session: Session) {
             composable("mapa") { MapScreen(session, nav) }
             composable("avisos") { NotificationsScreen(session, nav) }
             composable("personas") { PeopleSearchScreen(session, nav) }
+            composable("admin") { AdminScreen(session, nav) }
+            composable("admin/{section}") { AdminSectionScreen(session, nav, it.arguments?.getString("section")) }
             composable("likes/{id}", listOf(navArgument("id") { type = NavType.IntType })) { LikesScreen(session, nav, it.arguments!!.getInt("id")) }
             composable("follows/{username}?followers={followers}", listOf(navArgument("followers") { type = NavType.BoolType; defaultValue = true })) {
                 FollowsScreen(session, nav, it.arguments?.getString("username").orEmpty(), it.arguments!!.getBoolean("followers"))
