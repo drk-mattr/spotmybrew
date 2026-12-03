@@ -46,27 +46,16 @@ struct ProfileView: View {
                     PhotoGrid(title: isMe ? "TUS FOTOS" : "FOTOS", photos: PhotoItem.from(history, place: true))
                     if isMe { FavoritesSection().id("favoritos") }
                     if isMe && app.isAdmin { adminRow }
-                    SectionLabel(text: isMe ? "TU HISTORIAL" : "HISTORIAL")
-                    VStack(spacing: 8) {
+                    SectionLabel(text: isMe ? "TUS CALIFICACIONES" : "CALIFICACIONES")
+                    LazyVStack(spacing: 16) {
                         if history.isEmpty {
                             Text(isMe ? "Aún no calificas ningún lugar." : "Aún no tiene check-ins.")
                                 .font(AppFont.text(15)).foregroundStyle(Theme.muted)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         ForEach(history) { checkin in
-                            // Fila tocable (no NavigationLink) para que el corazón reciba su propio toque.
-                            CafeListRow(
-                                name: checkin.cafe.name,
-                                subtitle: Format.dot(Format.day(checkin.createdAt), checkin.drink),
-                                rating: checkin.rating,
-                                ratingSize: 20,
-                                accessory: AnyView(LikeButton(checkin: checkin, size: 17))
-                            )
-                            .onTapGesture { app.append(.cafe(checkin.cafe.id)) }
-                            .accessibilityAddTraits(.isButton)
-                            .contextMenu {
-                                if !isMe { Button("Reportar check-in", systemImage: "flag") { app.reporting = .checkin(checkin) } }
-                            }
+                            CheckinCard(checkin: checkin)
+                                .onAppear { if checkin == history.last { Task { await loadMore() } } }
                         }
                     }
                 } else if let error {
