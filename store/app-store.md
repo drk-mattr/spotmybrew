@@ -1,4 +1,4 @@
-# SpotMyBrew — ficha de App Store (iOS 1.1.0)
+# SpotMyBrew — ficha de App Store (iOS 1.2.0)
 
 Todo lo que pide App Store Connect, campo por campo. Los límites de caracteres ya están revisados.
 Las imágenes viven en `store/ios/` (capturas, header) y el ícono va dentro del build.
@@ -131,13 +131,13 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 
 ## Build
 
-- Elige el build **1.1.0 (4)** que subiste desde Xcode (el más reciente).
+- Elige el build **1.2.0 (6)** que subiste desde Xcode (el más reciente).
 - **Export compliance:** "None of the algorithms mentioned above" (ya va declarado `ITSAppUsesNonExemptEncryption = NO`).
 
 ## General App Information del version
 
 - **Copyright:** `2026 SpotMyBrew`
-- **Version:** `1.1.0`
+- **Version:** `1.2.0`
 - **Routing App Coverage File:** no aplica.
 
 ## App Review Information
