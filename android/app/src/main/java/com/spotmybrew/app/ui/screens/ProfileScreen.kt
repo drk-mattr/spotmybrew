@@ -82,6 +82,7 @@ import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.PrimaryButton
 import com.spotmybrew.app.ui.components.Avatar
 import com.spotmybrew.app.ui.components.CafeRow
+import com.spotmybrew.app.ui.components.CheckinCard
 import com.spotmybrew.app.ui.components.PhotoGrid
 import com.spotmybrew.app.ui.components.PhotoItem
 import com.spotmybrew.app.ui.components.SectionLabel
@@ -106,6 +107,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
     val isMe = resolved == session.username
     var user by remember { mutableStateOf<User?>(null) }
     var history by remember { mutableStateOf<List<Checkin>>(emptyList()) }
+    var historyNext by remember { mutableStateOf<Int?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
@@ -118,11 +120,24 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         runCatching {
             session.client.call {
                 user = session.client.api.user(name)
-                history = session.client.api.userCheckins(name).items
+                val page = session.client.api.userCheckins(name)
+                history = page.items
+                historyNext = page.nextBefore
                 // Favoritos: privados, solo en mi perfil.
                 if (isMe) favorites = runCatching { session.client.api.favorites() }.getOrNull()
             }
         }.onSuccess { error = null }.onFailure { error = it.message }
+    }
+
+    /** Siguiente página de calificaciones (al llegar a la última tarjeta). */
+    suspend fun loadMore(name: String) {
+        val before = historyNext ?: return
+        runCatching { session.client.call { session.client.api.userCheckins(name, before) } }
+            .onSuccess { page ->
+                history = history + page.items.filter { new -> history.none { it.id == new.id } }
+                historyNext = page.nextBefore
+            }
+            .onFailure { error = it.message }
     }
 
     /** Bloquea o desbloquea y vuelve a cargar el perfil (el API deja de seguirse en ambos sentidos). */
@@ -203,28 +218,15 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         if (isMe) item {
             FavoritesSection(session, nav, favorites, favoriteDrinks) { favoriteDrinks = it }
         }
-        item { SectionLabel(if (isMe) "Tu historial" else "Historial") }
+        item { SectionLabel(if (isMe) "Tus calificaciones" else "Calificaciones") }
         if (u.blocked == true) item { MutedText("Bloqueaste a ${u.handle}. No verás sus check-ins ni avisos.") }
         else if (shown.isEmpty()) item { MutedText(if (isMe) "Aún no calificas ningún lugar." else "Aún no tiene check-ins.") }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                shown.forEach { c ->
-                    CafeRow(
-                        name = c.cafe.name,
-                        subtitle = listOfNotNull(Format.day(c.createdAt), c.drink).joinToString(" · "),
-                        rating = c.rating,
-                        kind = c.cafe.kind,
-                        ratingSize = 20,
-                        trailing = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                LikeButton(session, c, nav::likes, reserveCount = true)
-                                RatingNumber(c.rating, 20)
-                                CheckinMenu(session, c) { history = history - c }
-                            }
-                        },
-                    ) { nav.cafe(c.cafe.id) }
-                }
+        // Sus calificaciones con las mismas tarjetas del feed (foto, bebida, nota, likes y ⋯).
+        items(shown, key = { "checkin-${it.id}" }) { c ->
+            CheckinCard(c, onUser = { name -> if (name != u.username) nav.user(name) }, onCafe = nav::cafe, likes = { LikeButton(session, c, nav::likes) }) {
+                CheckinMenu(session, c) { history = history - c }
             }
+            if (c == shown.last()) LaunchedEffect(c.id) { u.username?.let { loadMore(it) } }
         }
     }
 

@@ -74,7 +74,7 @@ interface SpotMyBrewApi {
         @Query("lng") lng: Double? = null,
     ): Items<DrinkHit>
     @GET("v1/users/{username}") suspend fun user(@Path("username") username: String): User
-    @GET("v1/users/{username}/checkins") suspend fun userCheckins(@Path("username") username: String): Page<Checkin>
+    @GET("v1/users/{username}/checkins") suspend fun userCheckins(@Path("username") username: String, @Query("before") before: Int? = null): Page<Checkin>
     @POST("v1/users/{username}/follow") suspend fun follow(@Path("username") username: String): User
     @DELETE("v1/users/{username}/follow") suspend fun unfollow(@Path("username") username: String): User
     @POST("v1/users/{username}/block") suspend fun block(@Path("username") username: String): User
