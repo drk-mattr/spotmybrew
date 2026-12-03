@@ -152,6 +152,13 @@ struct Place: Codable, Hashable, Identifiable {
 
     /// Resultado de Google que todavía no tenemos: se agrega con POST /v1/cafes/from_place.
     var isGoogle: Bool { sourceItem == "google" || (sourceItem == nil && id == nil) }
+
+    /// El lugar como `Cafe` si ya está en nuestra base (los de Google regresan nil).
+    var cafe: Cafe? {
+        guard !isGoogle, let id else { return nil }
+        return Cafe(id: id, kind: kind, placeId: placeId, name: name, address: address, lat: lat, lng: lng,
+                    ratingAvg: ratingAvg, checkinsCount: checkinsCount, distanceM: distanceM, rank: nil, photoUrl: nil)
+    }
 }
 
 struct CheckinUser: Codable, Hashable {

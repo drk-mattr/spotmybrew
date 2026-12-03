@@ -1,7 +1,7 @@
 import CoreLocation
 import SwiftUI
 
-/// "Buscar lugar o bebida": lugares calificados (filtrados aquí) y bebidas con /v1/drinks/search.
+/// "Buscar lugar o bebida": lugares (global, con /v1/places/search) y bebidas con /v1/drinks/search.
 struct SearchView: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -13,6 +13,8 @@ struct SearchView: View {
     @State private var google: [Place] = []
     @State private var adding: String?
     @State private var allPlaces: [Cafe] = []
+    /// Nuestros lugares que dio /v1/places/search en cualquier ciudad, ya por distancia, y para qué búsqueda.
+    @State private var ours: (key: SearchKey, items: [Cafe])?
     @State private var popular: [DrinkSuggestion] = []
     @State private var here: CLLocationCoordinate2D?
     @State private var location = LocationProvider()
@@ -22,16 +24,12 @@ struct SearchView: View {
     private var q: String { query.trimmingCharacters(in: .whitespaces) }
     private var searching: Bool { q.count >= 2 }
 
-    /// Lugares cuyo nombre tiene todas las palabras de la búsqueda, sin importar acentos.
+    private var key: SearchKey { SearchKey(q: q, kind: kind, located: here != nil) }
+
+    /// Los del API (global) primero; mientras llegan, los cercanos ya cargados que coinciden por nombre.
     private var places: [Cafe] {
-        let words = DrinkName.normalize(q).split(separator: " ")
-        return allPlaces
-            .filter { kind == nil || $0.kind == kind }
-            .filter { cafe in
-                let name = DrinkName.normalize(cafe.name)
-                return words.allSatisfy { name.contains($0) }
-            }
-            .prefix(5).map { $0 }
+        let remote = ours?.key == key ? ours?.items ?? [] : []
+        return PlaceSearch.merge(remote: remote, local: PlaceSearch.matching(q, in: allPlaces, kind: kind))
     }
 
     var body: some View {
@@ -64,7 +62,7 @@ struct SearchView: View {
         }
         .task {
             here = await location.currentIfAuthorized()
-            // Lugares para filtrar al escribir: los de 20 km a la redonda (sin ubicación, los de siempre).
+            // Filtro instantáneo al escribir con los de 20 km; la búsqueda global llega de /v1/places/search.
             if let here {
                 allPlaces = (try? await app.api.map(lat: here.latitude, lng: here.longitude, radius: 20_000, kind: nil).items) ?? []
             } else {
@@ -72,17 +70,20 @@ struct SearchView: View {
             }
         }
         .task(id: kind) { popular = (try? await app.api.suggestDrinks("", kind: kind)) ?? [] }
-        .task(id: SearchKey(q: q, kind: kind, located: here != nil)) {
+        .task(id: key) {
             guard searching else { drinks = nil; return }
+            let key = key
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             async let found = try? app.api.searchUsers(q, limit: 3)
-            async let maps: [Place]? = GoogleSearch.shouldQuery(q)
-                ? try? app.api.search(q, lat: here?.latitude, lng: here?.longitude, kind: kind) : []
+            // Siempre: nuestros lugares coinciden en cualquier ciudad; Google solo con q ≥ 3.
+            async let maps = try? app.api.search(q, lat: here?.latitude, lng: here?.longitude, kind: kind)
             do {
                 drinks = try await app.api.searchDrinks(q, kind: kind, lat: here?.latitude, lng: here?.longitude)
                 people = await found ?? []
-                google = (await maps ?? []).filter(\.isGoogle)
+                let hits = await maps ?? []
+                ours = (key, hits.compactMap(\.cafe))
+                google = GoogleSearch.shouldQuery(q) ? hits.filter(\.isGoogle) : []
                 #if DEBUG
                 if DebugLaunch.enabled, UserDefaults.standard.bool(forKey: "autoAdd"), let first = google.first { await add(first) }
                 #endif
@@ -226,6 +227,28 @@ struct SearchView: View {
         if let m = cafe.distanceM { return Format.distance(m) }
         guard let here else { return "" }
         return Format.distance(Int(Geo.distance(here, CLLocationCoordinate2D(latitude: cafe.lat, longitude: cafe.lng))))
+    }
+}
+
+/// Lugares de "Buscar lugar o bebida".
+enum PlaceSearch {
+    static let limit = 5
+
+    /// Lugares cuyo nombre tiene todas las palabras de la búsqueda, sin importar acentos.
+    static func matching(_ q: String, in cafes: [Cafe], kind: PlaceKind?) -> [Cafe] {
+        let words = DrinkName.normalize(q).split(separator: " ")
+        return cafes
+            .filter { kind == nil || $0.kind == kind }
+            .filter { cafe in
+                let name = DrinkName.normalize(cafe.name)
+                return words.allSatisfy { name.contains($0) }
+            }
+    }
+
+    /// Une los del API con los locales sin repetir id; el orden y la distancia del API ganan.
+    static func merge(remote: [Cafe], local: [Cafe], limit: Int = limit) -> [Cafe] {
+        var seen = Set<Int>()
+        return (remote + local).filter { seen.insert($0.id).inserted }.prefix(limit).map { $0 }
     }
 }
 
