@@ -41,6 +41,7 @@ object AppIcons {
     val Search = icon("search", 2f, circle(11f, 11f, 7f), "m20 20-4-4")
     val Camera = icon("camera", 2f, "M4 8h3l2-3h6l2 3h3v11H4z", circle(12f, 13f, 3.5f))
     val Image = icon("image", 2f, "M4 5h16v14H4z", circle(9f, 10f, 1.6f), "m20 15-5-5-8 9")
+    val Check = icon("check", 2.4f, "m5 12.5 4.5 4.5L19 7.5")
     val Pencil = icon("pencil", 2f, "M4 20h4L19 9l-4-4L4 16z")
     val Pin = icon("pin", 2f, "M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z", circle(12f, 9f, 2.5f))
     val Glass = icon("glass", 1.8f, "M6 4h12l-1.5 16h-9z", "M6.5 9h11", "M10 13l1 3M14 12l-1 4")

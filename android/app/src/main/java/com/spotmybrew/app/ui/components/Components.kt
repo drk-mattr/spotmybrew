@@ -432,7 +432,13 @@ private fun DrinkThumb(kind: Kind, drink: String?) {
 
 /** Comentario compacto en la cafetería: "@ana ★ 4.5 · Latte" y la nota. */
 @Composable
-fun ReviewRow(checkin: Checkin, onUser: (String) -> Unit, likes: (@Composable () -> Unit)? = null, menu: (@Composable () -> Unit)? = null) {
+fun ReviewRow(
+    checkin: Checkin,
+    onUser: (String) -> Unit,
+    likes: (@Composable () -> Unit)? = null,
+    owner: Boolean = false,
+    menu: (@Composable () -> Unit)? = null,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
         Box(Modifier.clickable(enabled = checkin.user.username != null) { checkin.user.username?.let(onUser) }) {
             Avatar(checkin.user.displayName ?: checkin.user.username, checkin.user.avatarUrl, size = 36.dp)
@@ -447,6 +453,7 @@ fun ReviewRow(checkin: Checkin, onUser: (String) -> Unit, likes: (@Composable ()
                 },
                 fontSize = 14.sp,
             )
+            if (owner) TagPill("Dueño")
             checkin.note?.let { Text(it, fontSize = 14.sp, lineHeight = 1.4.em, color = Brand.InkSoft) }
             likes?.let { Box(Modifier.offset(x = (-9).dp).height(36.dp)) { it() } }
         }

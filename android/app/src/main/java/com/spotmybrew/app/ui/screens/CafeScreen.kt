@@ -68,6 +68,15 @@ import com.spotmybrew.app.ui.components.RoundIconButton
 import com.spotmybrew.app.ui.components.SectionLabel
 import com.spotmybrew.app.ui.components.Stars
 
+import android.widget.Toast
+import androidx.compose.runtime.rememberCoroutineScope
+import com.spotmybrew.app.data.ClaimStatus
+import com.spotmybrew.app.data.Claims
+import com.spotmybrew.app.ui.components.ConfirmDialog
+import com.spotmybrew.app.ui.components.MenuAction
+import com.spotmybrew.app.ui.components.OverflowMenu
+import kotlinx.coroutines.launch
+
 private const val DRINKS_SHOWN = 5
 
 /** Menú del lugar: una tarjeta con cada bebida, cuántas calificaciones y su promedio. */
@@ -104,6 +113,11 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
     var drinks by remember { mutableStateOf<List<Drink>>(emptyList()) }
     var allDrinks by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var claiming by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var adminEditing by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(cafeId) {
         runCatching { session.client.api.cafeDrinks(cafeId).items }.onSuccess { drinks = it }
@@ -166,7 +180,14 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                     Text(c.name, style = Brand.display(38, tracking = -0.035))
                     val meta = listOfNotNull(c.address, c.distanceM?.let { "a ${Format.distance(it)} de ti" }).joinToString(" · ")
                     if (meta.isNotEmpty()) Text(meta, fontSize = 14.sp, color = Brand.Muted)
+                    Claims.ownerLine(c)?.let { line ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(AppIcons.Check, null, tint = Brand.Accent, modifier = Modifier.size(16.dp))
+                            Text(line, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.InkSoft)
+                        }
+                    }
                 }
+                CafeInfo(c)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(Format.rating(c.ratingAvg), style = Brand.display(56, tracking = -0.04, lineHeight = 0.9, color = Brand.Star))
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -180,6 +201,9 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                         val uri = Uri.parse("geo:${c.lat},${c.lng}?q=${c.lat},${c.lng}(${Uri.encode(c.name)})")
                         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                     }
+                }
+                if (c.canEdit) {
+                    SecondaryButton("Editar lugar", leadingIcon = AppIcons.Pencil, height = 48.dp) { editing = true }
                 }
                 PhotoGrid(
                     "Fotos",
@@ -208,8 +232,11 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                 SectionLabel("Lo que dice la gente", Modifier.padding(top = 4.dp))
                 if (checkins.isEmpty()) MutedText("Nadie lo ha calificado todavía.")
                 checkins.forEach { ck ->
-                    ReviewRow(ck, onUser = nav::user, likes = { LikeButton(session, ck, nav::likes) }) { CheckinMenu(session, ck) }
+                    ReviewRow(ck, onUser = nav::user, likes = { LikeButton(session, ck, nav::likes) }, owner = Claims.isOwner(c, ck.user.id)) {
+                        CheckinMenu(session, ck) { checkins = checkins - ck }
+                    }
                 }
+                ClaimFooter(c) { claiming = true }
             }
         }
 
@@ -219,9 +246,75 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
         }
         // Guardar el lugar en favoritos, arriba a la derecha.
         cafe?.let { c ->
-            Box(Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = status + 12.dp)) {
+            Row(
+                Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = status + 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (session.admin) {
+                    OverflowMenu(
+                        "Opciones de admin",
+                        listOf(
+                            MenuAction("Editar (admin)") { adminEditing = true },
+                            MenuAction("Borrar lugar (admin)", danger = true) { confirmDelete = true },
+                        ),
+                        size = 44.dp,
+                        background = Brand.Bg,
+                    )
+                }
                 BookmarkButton(session, FavoriteKey(FavoriteType.Cafe, c.id), c.favorited, size = 44.dp, background = Brand.Bg, idle = Brand.Ink, what = c.name)
             }
         }
+    }
+
+    val c = cafe ?: return
+    if (claiming) {
+        ClaimSheet(session, c, onSent = {
+            claiming = false
+            cafe = c.copy(myClaim = ClaimStatus.PENDING)
+            Toast.makeText(context, "Recibimos tu solicitud. Te avisamos cuando la revisemos.", Toast.LENGTH_LONG).show()
+        }, onDismiss = { claiming = false })
+    }
+    // El PATCH regresa el lugar sin distancia ni rank: conservamos lo que ya teníamos.
+    fun merged(updated: Cafe) = updated.copy(distanceM = updated.distanceM ?: c.distanceM, rank = updated.rank ?: c.rank, favorited = updated.favorited ?: c.favorited)
+    if (editing) EditCafeSheet(session, c, onSaved = { cafe = merged(it); editing = false }, onDismiss = { editing = false })
+    if (adminEditing) AdminCafeSheet(session, c, onSaved = { cafe = merged(it); adminEditing = false }, onDismiss = { adminEditing = false })
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = "¿Borrar ${c.name}?",
+            text = "Se borra el lugar con todos sus check-ins, bebidas y favoritos. No se puede deshacer.",
+            confirm = "Borrar lugar",
+            onConfirm = {
+                confirmDelete = false
+                scope.launch {
+                    runCatching { session.client.expectOk { adminDeleteCafe(c.id) } }
+                        .onSuccess {
+                            Toast.makeText(context, "Lugar borrado.", Toast.LENGTH_SHORT).show()
+                            nav.back()
+                        }
+                        .onFailure { error = it.message }
+                }
+            },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+}
+
+/** Pie discreto: "¿Es tu lugar? Reclámalo" o "Solicitud en revisión". */
+@Composable
+private fun ClaimFooter(cafe: Cafe, onClaim: () -> Unit) {
+    when {
+        Claims.pending(cafe) -> Text(
+            "Solicitud en revisión · te avisamos cuando la revisemos",
+            fontSize = 13.sp, color = Brand.Muted, modifier = Modifier.padding(top = 8.dp),
+        )
+        Claims.canClaim(cafe) -> Text(
+            "¿Es tu lugar? Reclámalo",
+            fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted,
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClickLabel = "Reclamar este lugar", onClick = onClaim)
+                .padding(vertical = 6.dp, horizontal = 2.dp),
+        )
     }
 }

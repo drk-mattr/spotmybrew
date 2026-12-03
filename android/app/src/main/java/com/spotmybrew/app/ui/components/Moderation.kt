@@ -111,16 +111,44 @@ fun OverflowMenu(label: String, actions: List<MenuAction>, size: Dp = 36.dp, bac
 }
 
 /**
- * Menú "⋯" de un check-in con "Reportar". No aparece en tus propios check-ins
- * (ni sin sesión, aunque la navegación principal ya la exige).
+ * Menú "⋯" de un check-in con "Reportar" (no en los tuyos). Si eres admin agrega "Borrar (admin)",
+ * con confirmación; `onDeleted` quita el check-in de la lista de quien llama.
  */
 @Composable
-fun CheckinMenu(session: Session, checkin: Checkin) {
-    if (!session.signedIn || checkin.user.username == null || checkin.user.username == session.username) return
+fun CheckinMenu(session: Session, checkin: Checkin, onDeleted: (() -> Unit)? = null) {
+    if (!session.signedIn || checkin.user.username == null) return
+    val mine = checkin.user.username == session.username
+    if (mine && !session.admin) return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var reporting by remember { mutableStateOf(false) }
-    OverflowMenu("Opciones del check-in", listOf(MenuAction("Reportar") { reporting = true }))
+    var deleting by remember { mutableStateOf(false) }
+    val actions = buildList {
+        if (!mine) add(MenuAction("Reportar") { reporting = true })
+        if (session.admin) add(MenuAction("Borrar (admin)", danger = true) { deleting = true })
+    }
+    OverflowMenu("Opciones del check-in", actions)
     if (reporting) {
         ReportSheet(session, ReportTarget.CheckinTarget(checkin.id), "Reportar check-in") { reporting = false }
+    }
+    if (deleting) {
+        ConfirmDialog(
+            title = "¿Borrar este check-in?",
+            text = "Se borra la calificación de @${checkin.user.username} en ${checkin.cafe.name}, con su foto y sus likes. No se puede deshacer.",
+            confirm = "Borrar",
+            onConfirm = {
+                deleting = false
+                scope.launch {
+                    runCatching { session.client.expectOk { adminDeleteCheckin(checkin.id) } }
+                        .onSuccess {
+                            Toast.makeText(context, "Check-in borrado.", Toast.LENGTH_SHORT).show()
+                            onDeleted?.invoke()
+                        }
+                        .onFailure { Toast.makeText(context, it.message ?: "No se pudo borrar.", Toast.LENGTH_LONG).show() }
+                }
+            },
+            onDismiss = { deleting = false },
+        )
     }
 }
 
