@@ -107,6 +107,11 @@ fun NotificationsScreen(session: Session, nav: Nav) {
             item { MutedText("Aquí verás cuando alguien te siga o le dé like a tus calificaciones.") }
         }
         items(items, key = { it.id }) { n ->
+            if (n.kind == Notifications.CLAIM) {
+                ClaimNotificationRow(n) { n.subject?.id?.let(nav::cafe) }
+                if (n == items.last()) LaunchedEffect(n.id) { load(more = true) }
+                return@items
+            }
             val username = n.actor?.username ?: return@items
             NotificationRow(
                 n = n,
@@ -124,6 +129,35 @@ fun NotificationsScreen(session: Session, nav: Nav) {
                 },
             )
             if (n == items.last()) LaunchedEffect(n.id) { load(more = true) }
+        }
+    }
+}
+
+/** "Ya eres dueño de {lugar}" / "No pudimos confirmar que {lugar} es tuyo": sin actor, con el ícono del lugar. */
+@Composable
+private fun ClaimNotificationRow(n: AppNotification, onOpen: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (n.read) Brand.Bg else Brand.Card)
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        KindTile(n.subject?.kind ?: com.spotmybrew.app.data.Kind.Coffee, 40.dp, 20.dp, radius = 20.dp)
+        Column(
+            Modifier.weight(1f).clearAndSetSemantics {
+                contentDescription = Notifications.text(n) + ", " + Notifications.ago(n.createdAt) + if (!n.read) ", sin leer" else ""
+            },
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(Notifications.message(n), fontSize = 15.sp, lineHeight = 1.35.em, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!n.read) Box(Modifier.size(8.dp).clip(CircleShape).background(Brand.Accent))
+                Text(Notifications.ago(n.createdAt), fontSize = 13.sp, color = Brand.Muted)
+            }
         }
     }
 }

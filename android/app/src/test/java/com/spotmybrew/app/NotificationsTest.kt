@@ -23,7 +23,12 @@ class NotificationsTest {
           {"id":49,"kind":"like","created_at":"2026-12-01T10:00:00Z","read":true,"actor":$actor,
            "subject":{"type":"checkin","id":8,"cafe":{"id":15,"name":"Insurgente","kind":"beer"},"drink":null,"rating":5,"photo_url":"https://x/y.jpg"}},
           {"id":48,"kind":"checkin_at_your_place","created_at":"2026-12-01T09:00:00Z","read":false,"actor":$actor,"subject":{"type":"checkin","id":1}},
-          {"id":41,"kind":"follow","created_at":"2026-12-01T08:00:00Z","read":false,"actor":$actor,"subject":null}
+          {"id":41,"kind":"follow","created_at":"2026-12-01T08:00:00Z","read":false,"actor":$actor,"subject":null},
+          {"id":40,"kind":"claim","created_at":"2026-12-01T07:00:00Z","read":false,"actor":null,
+           "subject":{"type":"cafe","id":15,"name":"Insurgente","kind":"beer","status":"approved"}},
+          {"id":39,"kind":"claim","created_at":"2026-12-01T06:00:00Z","read":true,
+           "subject":{"type":"cafe","id":2,"name":"Café La Mesa","kind":"rarito","status":"rejected"}},
+          {"id":38,"kind":"claim","created_at":"2026-12-01T06:00:00Z","read":true,"subject":{"type":"cafe","id":3}}
         ],"next_before":12,"unread_count":3}""",
     )
 
@@ -40,13 +45,19 @@ class NotificationsTest {
     }
 
     @Test fun ignoresUnknownKinds() {
-        assertEquals(listOf(50, 49, 41), Notifications.visible(page.items).map { it.id })
+        assertEquals(listOf(50, 49, 41, 40, 39), Notifications.visible(page.items).map { it.id })
     }
 
     @Test fun copyMatchesContract() {
         assertEquals("@ana le dio like a tu calificación de Latte en Café La Mesa", Notifications.text(page.items[0]))
         assertEquals("@ana le dio like a tu calificación en Insurgente", Notifications.text(page.items[1]))
         assertEquals("@ana te empezó a seguir", Notifications.text(page.items[3]))
+        assertEquals("Ya eres dueño de Insurgente en SpotMyBrew", Notifications.text(page.items[4]))
+        assertEquals("No pudimos confirmar que Café La Mesa es tuyo", Notifications.text(page.items[5]))
+        assertEquals(15, Notifications.cafeId(page.items[4]))
+        assertEquals(Kind.Beer, page.items[4].subject?.kind)
+        assertEquals(2, Notifications.cafeId(page.items[0]))
+        assertNull(Notifications.cafeId(page.items[3]))
     }
 
     @Test fun badge() {
@@ -57,7 +68,7 @@ class NotificationsTest {
     }
 
     @Test fun unreadIdsOfShown() {
-        assertEquals(listOf(50, 41), Notifications.unreadIds(Notifications.visible(page.items)))
+        assertEquals(listOf(50, 41, 40), Notifications.unreadIds(Notifications.visible(page.items)))
     }
 
     @Test fun relativeTimeWithOffsets() {

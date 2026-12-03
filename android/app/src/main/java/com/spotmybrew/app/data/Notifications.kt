@@ -7,14 +7,29 @@ import java.time.Instant
 object Notifications {
     const val FOLLOW = "follow"
     const val LIKE = "like"
-    private val KNOWN = setOf(FOLLOW, LIKE)
+    /** Contrato v5: tu solicitud para un lugar fue aprobada o rechazada (sin actor). */
+    const val CLAIM = "claim"
+    private val KNOWN = setOf(FOLLOW, LIKE, CLAIM)
 
     /** Cada cuánto preguntamos unread_count mientras la app está al frente. */
     const val POLL_MS = 60_000L
 
     /** Solo los kinds conocidos y con actor (una app vieja no debe romperse con kinds nuevos). */
-    fun visible(items: List<AppNotification>): List<AppNotification> =
-        items.filter { it.kind in KNOWN && it.actor?.username != null && (it.kind != LIKE || it.subject?.cafe != null) }
+    fun visible(items: List<AppNotification>): List<AppNotification> = items.filter {
+        when (it.kind) {
+            CLAIM -> it.subject?.id != null && !it.subject.name.isNullOrBlank() &&
+                (it.subject.status == "approved" || it.subject.status == "rejected")
+            in KNOWN -> it.actor?.username != null && (it.kind != LIKE || it.subject?.cafe != null)
+            else -> false
+        }
+    }
+
+    /** Lugar del aviso (like → el del check-in; claim → el reclamado). */
+    fun cafeId(n: AppNotification): Int? = when (n.kind) {
+        CLAIM -> n.subject?.id
+        LIKE -> n.subject?.cafe?.id
+        else -> null
+    }
 
     /** Lo que va después del @usuario en la fila. */
     fun message(n: AppNotification): String = when (n.kind) {
@@ -24,11 +39,15 @@ object Notifications {
             val drink = n.subject?.drink?.takeIf { it.isNotBlank() }
             if (drink != null) " le dio like a tu calificación de $drink en $cafe" else " le dio like a tu calificación en $cafe"
         }
+        CLAIM -> {
+            val name = n.subject?.name.orEmpty()
+            if (n.subject?.status == "approved") "Ya eres dueño de $name en SpotMyBrew" else "No pudimos confirmar que $name es tuyo"
+        }
         else -> ""
     }
 
-    /** Texto completo (lector de pantalla y pruebas): "@ana te empezó a seguir". */
-    fun text(n: AppNotification): String = "@${n.actor?.username}${message(n)}"
+    /** Texto completo (lector de pantalla y pruebas): "@ana te empezó a seguir". Los de claim no tienen actor. */
+    fun text(n: AppNotification): String = if (n.kind == CLAIM) message(n) else "@${n.actor?.username}${message(n)}"
 
     /** Badge: nada si es 0, el número hasta 9 y luego "9+". */
     fun badge(count: Int): String? = when {
