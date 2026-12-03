@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import Avatar from "./Avatar";
+import { ADMIN } from "@/lib/copy";
 
-type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string };
+type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string; admin?: boolean };
 
 // Avatar con menú: perfil, feed y cerrar sesión. <details> para que funcione aun sin JS.
 export default function UserMenu({ viewer }: { viewer: Viewer }) {
@@ -40,6 +41,7 @@ export default function UserMenu({ viewer }: { viewer: Viewer }) {
         <Link href="/inicio">Mi feed</Link>
         <Link href="/calificar">Calificar un lugar</Link>
         <Link href="/soporte">Ayuda y soporte</Link>
+        {viewer.admin && <Link href="/admin">{ADMIN.menu}</Link>}
         <button type="button" onClick={logout}>
           Cerrar sesión
         </button>
