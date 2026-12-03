@@ -15,7 +15,10 @@ import CheckinMenu from "@/components/safety/CheckinMenu";
 import LikeButton from "@/components/LikeButton";
 import ScrollTo from "@/components/ScrollTo";
 import FavButton from "@/components/FavButton";
-import { HOME } from "@/lib/copy";
+import { HOME, OWNER } from "@/lib/copy";
+import ClaimPlace from "@/components/owner/ClaimPlace";
+import EditPlace from "@/components/owner/EditPlace";
+import PlaceDetails, { Verified } from "@/components/owner/PlaceDetails";
 
 // Pública: sin sesión, "Calificar aquí" pasa por /entrar y regresa al flujo.
 export default function Cafeteria({
@@ -26,6 +29,7 @@ export default function Cafeteria({
   loggedIn = true,
   viewerId,
   focus,
+  admin = false,
 }: {
   cafe: Cafe;
   checkins: Page<Checkin>;
@@ -35,6 +39,8 @@ export default function Cafeteria({
   viewerId?: number | null;
   // Check-in a resaltar (viene de una notificación de like).
   focus?: number;
+  // Quien ve es admin (contrato v5): borrar lugar y check-ins.
+  admin?: boolean;
 }) {
   const kind = kindOf(cafe.kind);
   const rate = rateHref({ ...cafe, kind });
@@ -72,7 +78,10 @@ export default function Cafeteria({
             {cafe.address}
             <Distance to={{ lat: cafe.lat, lng: cafe.lng }} known={cafe.distance_m} prefix={cafe.address ? " · a " : "a "} suffix=" de ti" />
           </span>
+          <Verified cafe={cafe} />
         </div>
+
+        <PlaceDetails cafe={cafe} />
 
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <span className="d" style={{ fontSize: 56, lineHeight: 0.9, letterSpacing: "-0.04em", color: "var(--star)" }}>
@@ -95,11 +104,15 @@ export default function Cafeteria({
           <FavButton type="cafe" id={cafe.id} favorited={cafe.favorited} loggedIn={loggedIn} variant="label" />
         </div>
 
+        {(cafe.can_edit || admin) && <EditPlace cafe={cafe} admin={admin} />}
+
         <DrinkMenu cafeId={cafe.id} drinks={drinks} rateBase={rate} loggedIn={loggedIn} highlight={highlight} />
 
         <div className="cafe-map">
           <MiniMap points={[{ id: cafe.id, kind, name: cafe.name, lat: cafe.lat, lng: cafe.lng, rating_avg: cafe.rating_avg }]} zoom={15} />
         </div>
+
+        {!cafe.claimed && !cafe.owner && !cafe.can_edit && <ClaimPlace cafe={cafe} loggedIn={loggedIn} myClaim={cafe.my_claim} />}
         </section>
 
         <section className="cafe-reviews">
@@ -131,13 +144,14 @@ export default function Cafeteria({
               <div className="review-main">
                 <span className="review-line">
                   {c.user.username ? <Link href={`/u/${c.user.username}`}>@{c.user.username}</Link> : <strong>Alguien</strong>}{" "}
+                  {cafe.owner != null && c.user.id === cafe.owner.id && <span className="owner-badge">{OWNER.badge}</span>}{" "}
                   <span style={{ color: "var(--star)", fontWeight: 700 }}>★ {rating(c.rating)}</span>
                   {c.drink && <span style={{ color: "var(--muted)" }}> · {c.drink}</span>}
                 </span>
                 {c.note && <span className="review-note">{c.note}</span>}
               </div>
               <LikeButton checkinId={c.id} count={c.likes_count} liked={c.liked} viewer={viewer} />
-              <CheckinMenu checkinId={c.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} />
+              <CheckinMenu checkinId={c.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} admin={admin} />
             </div>
           ))
         )}

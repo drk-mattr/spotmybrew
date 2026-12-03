@@ -26,6 +26,7 @@ export default function Perfil({
   viewerId,
   viewerUsername,
   favorites,
+  admin = false,
 }: {
   user: User;
   history: Page<Checkin>;
@@ -34,6 +35,8 @@ export default function Perfil({
   viewerId?: number | null;
   viewerUsername?: string | null;
   favorites?: ComponentProps<typeof Favoritos> | null;
+  // Quien ve es admin (contrato v5): "Banear (admin)" y "Borrar (admin)".
+  admin?: boolean;
 }) {
   const one = user.cafes_count === 1;
   const blocked = !isMe && Boolean(user.blocked);
@@ -56,7 +59,7 @@ export default function Perfil({
         ) : loggedIn ? (
           <>
             {!blocked && <FollowButton username={user.username!} initial={!!user.following} />}
-            <ProfileMenu username={user.username!} blocked={blocked} />
+            <ProfileMenu username={user.username!} blocked={blocked} admin={admin} />
           </>
         ) : (
           <Link href={loginHref(`/u/${user.username}`)} className="pill on">
@@ -129,7 +132,7 @@ export default function Perfil({
               <div key={c.id} className="hist-item">
                 {card}
                 <LikeButton checkinId={c.id} count={c.likes_count} liked={c.liked} viewer={viewer} />
-                {!isMe && <CheckinMenu checkinId={c.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} />}
+                {(!isMe || admin) && <CheckinMenu checkinId={c.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} admin={admin} />}
               </div>
             );
           })}

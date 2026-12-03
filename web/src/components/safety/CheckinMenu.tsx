@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { loginHref } from "@/lib/links";
-import { SAFETY } from "@/lib/copy";
+import { ADMIN, SAFETY } from "@/lib/copy";
+import { clientApi } from "@/lib/client";
+import { useAsk } from "../admin/useAsk";
+import { toast } from "./Toaster";
 import ReportDialog, { type ReportDialogHandle } from "./ReportDialog";
 import { useDismiss } from "./useDismiss";
 import styles from "./Safety.module.css";
@@ -20,8 +23,10 @@ export function Dots() {
 }
 
 // "⋯" de cada check-in: Reportar. Sin sesión lleva a entrar; en los check-ins propios no se muestra.
-// `viewerId` undefined = sin sesión.
-export default function CheckinMenu({ checkinId, authorId, viewerId }: { checkinId: number; authorId: number; viewerId?: number | null }) {
+// `viewerId` undefined = sin sesión. `admin`: agrega "Borrar (admin)" (también en los propios), con confirmación.
+export default function CheckinMenu({ checkinId, authorId, viewerId, admin = false }: { checkinId: number; authorId: number; viewerId?: number | null; admin?: boolean }) {
+  const router = useRouter();
+  const [ask, confirmDialog] = useAsk();
   const ref = useRef<HTMLDetailsElement>(null);
   const report = useRef<ReportDialogHandle>(null);
   const pathname = usePathname();
@@ -55,7 +60,21 @@ export default function CheckinMenu({ checkinId, authorId, viewerId }: { checkin
     });
   }
 
-  if (viewerId != null && viewerId === authorId) return null;
+  const own = viewerId != null && viewerId === authorId;
+  if (own && !admin) return null;
+
+  function remove() {
+    ask({
+      title: ADMIN.removeTitle,
+      lead: ADMIN.removeLead,
+      action: ADMIN.deleteCheckin,
+      run: async () => {
+        await clientApi(`/admin/checkins/${checkinId}`, { method: "DELETE" });
+        toast(ADMIN.checkinDeleted);
+        router.refresh();
+      },
+    });
+  }
 
   return (
     <>
@@ -67,13 +86,21 @@ export default function CheckinMenu({ checkinId, authorId, viewerId }: { checkin
           {viewerId == null ? (
             <Link href={loginHref(pathname)}>{SAFETY.reportCheckin}</Link>
           ) : (
-            <button type="button" onClick={() => report.current?.open()}>
-              {SAFETY.reportCheckin}
+            !own && (
+              <button type="button" onClick={() => report.current?.open()}>
+                {SAFETY.reportCheckin}
+              </button>
+            )
+          )}
+          {admin && (
+            <button type="button" className={styles.danger} onClick={remove}>
+              {ADMIN.deleteCheckin}
             </button>
           )}
         </div>
       </details>
-      {viewerId != null && <ReportDialog ref={report} target={{ type: "checkin", id: checkinId }} />}
+      {viewerId != null && !own && <ReportDialog ref={report} target={{ type: "checkin", id: checkinId }} />}
+      {admin && confirmDialog}
     </>
   );
 }

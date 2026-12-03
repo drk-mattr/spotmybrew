@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { clientApi } from "@/lib/client";
-import { SAFETY } from "@/lib/copy";
+import { ADMIN, SAFETY } from "@/lib/copy";
+import { useAsk } from "../admin/useAsk";
 import { Dots } from "./CheckinMenu";
 import ReportDialog, { type ReportDialogHandle } from "./ReportDialog";
 import { toast } from "./Toaster";
@@ -11,8 +12,10 @@ import { useDismiss } from "./useDismiss";
 import styles from "./Safety.module.css";
 
 // "⋯" en el perfil de otra persona: Reportar y Bloquear / Desbloquear (bloquear pide confirmación).
-export default function ProfileMenu({ username, blocked }: { username: string; blocked: boolean }) {
+// `admin`: agrega "Banear (admin)", también con confirmación.
+export default function ProfileMenu({ username, blocked, admin = false }: { username: string; blocked: boolean; admin?: boolean }) {
   const router = useRouter();
+  const [ask, banDialog] = useAsk();
   const ref = useRef<HTMLDetailsElement>(null);
   const report = useRef<ReportDialogHandle>(null);
   const confirm = useRef<HTMLDialogElement>(null);
@@ -62,8 +65,29 @@ export default function ProfileMenu({ username, blocked }: { username: string; b
               {SAFETY.block}
             </button>
           )}
+          {admin && (
+            <button
+              type="button"
+              className={styles.danger}
+              onClick={() =>
+                ask({
+                  title: ADMIN.banTitle(username),
+                  lead: ADMIN.banLead,
+                  action: ADMIN.ban,
+                  run: async () => {
+                    await clientApi(`/admin/users/${encodeURIComponent(username)}/ban`, { method: "POST" });
+                    toast(ADMIN.banned(username));
+                    router.refresh();
+                  },
+                })
+              }
+            >
+              {ADMIN.banAdmin}
+            </button>
+          )}
         </div>
       </details>
+      {admin && banDialog}
       <ReportDialog ref={report} target={{ type: "user", id: username }} />
       <dialog
         ref={confirm}

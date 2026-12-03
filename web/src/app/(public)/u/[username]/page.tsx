@@ -31,5 +31,5 @@ export default async function UserPage({ params }: { params: Promise<{ username:
     : [null, null];
   const favorites = favCafes && favDrinks ? { cafes: favCafes, drinks: favDrinks } : null;
 
-  return <Perfil user={user} history={history} isMe={isMe} loggedIn={Boolean(me)} viewerId={me?.id} viewerUsername={me?.username} favorites={favorites} />;
+  return <Perfil user={user} history={history} isMe={isMe} loggedIn={Boolean(me)} viewerId={me?.id} viewerUsername={me?.username} favorites={favorites} admin={Boolean(me?.admin)} />;
 }

@@ -29,8 +29,8 @@ function Who({ checkin }: { checkin: Checkin }) {
 
 // Tarjeta del feed: grande con foto, badge naranja y chip de bebida; compacta si no hay foto.
 // `viewerId`: quien ve el feed (para el "⋯" de reportar; no sale en sus propios check-ins).
-export default function FeedCard({ checkin, viewerId }: { checkin: Checkin; viewerId?: number | null }) {
-  const menu = <CheckinMenu checkinId={checkin.id} authorId={checkin.user.id} viewerId={viewerId} />;
+export default function FeedCard({ checkin, viewerId, admin = false }: { checkin: Checkin; viewerId?: number | null; admin?: boolean }) {
+  const menu = <CheckinMenu checkinId={checkin.id} authorId={checkin.user.id} viewerId={viewerId} admin={admin} />;
   const viewer = viewerId != null ? { id: viewerId, username: null } : null;
   const like = <LikeButton checkinId={checkin.id} count={checkin.likes_count} liked={checkin.liked} viewer={viewer} />;
   if (!checkin.photo_url) {

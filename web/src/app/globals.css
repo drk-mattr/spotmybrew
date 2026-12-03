@@ -931,3 +931,32 @@ button.circle { border: 0; padding: 0; cursor: pointer; }
 .notif-claim-icon { --k: var(--coffee); width: 40px; height: 40px; border-radius: 50%; background: var(--photo); color: var(--k); display: flex; align-items: center; justify-content: center; }
 .notif-kind-badge.ok { background: #3fae5f; }
 .notif-kind-badge.no { background: #8a7a6c; }
+.verified { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; font-weight: 600; color: var(--note); }
+.verified a { color: var(--ink); font-weight: 700; text-decoration: none; }
+.verified a:hover { text-decoration: underline; color: var(--ink); }
+.verified-icon { width: 17px; height: 17px; border-radius: 50%; background: #3fae5f; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.place-details { display: flex; flex-direction: column; gap: 12px; }
+.place-desc { margin: 0; font-size: 15px; line-height: 1.5; color: var(--note); white-space: pre-line; }
+.place-links { list-style: none; margin: 0; padding: 4px 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.place-links li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 11px 0; font-size: 14px; }
+.place-links li + li { border-top: 1px solid var(--line); }
+.place-links span { color: var(--muted); font-weight: 600; }
+.place-links a { color: var(--accent-ink); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.place-links a:hover { text-decoration: underline; }
+.owner-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill.danger-pill { color: #ff8a7a; }
+.pill.danger-pill:hover { background: #241411; }
+.claim-link { all: unset; box-sizing: border-box; align-self: flex-start; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); cursor: pointer; }
+.claim-link:hover, .claim-link:focus-visible { color: var(--ink); text-decoration-color: var(--accent); }
+.claim-note { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 16px; border: 1px dashed var(--line); font-size: 14px; }
+.claim-note span { color: var(--muted); font-size: 13px; }
+.owner-badge { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 10px; background: #1f3324; color: #7fdc97; font-size: 11px; font-weight: 800; letter-spacing: 0.03em; vertical-align: 1px; }
+.seg { display: flex; gap: 6px; border: 0; padding: 0; margin: 0; flex-wrap: wrap; }
+.field-legend { width: 100%; padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.seg label { flex: 1; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 14.5px; font-weight: 600; }
+.seg input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.field-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 640px) { .field-grid { grid-template-columns: 1fr 1fr; } }

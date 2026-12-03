@@ -31,5 +31,5 @@ export default async function CafeteriaPage({ params, searchParams }: { params: 
     getViewer(),
   ]);
 
-  return <Cafeteria cafe={cafe} checkins={checkins} drinks={drinks?.items ?? []} highlight={typeof bebida === "string" ? bebida : undefined} loggedIn={Boolean(token)} viewerId={viewer?.id} focus={typeof checkin === "string" && /^\d+$/.test(checkin) ? Number(checkin) : undefined} />;
+  return <Cafeteria cafe={cafe} checkins={checkins} drinks={drinks?.items ?? []} highlight={typeof bebida === "string" ? bebida : undefined} loggedIn={Boolean(token)} viewerId={viewer?.id} admin={Boolean(viewer?.admin)} focus={typeof checkin === "string" && /^\d+$/.test(checkin) ? Number(checkin) : undefined} />;
 }

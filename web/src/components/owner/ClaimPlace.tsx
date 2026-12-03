@@ -1,0 +1,116 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { clientApi } from "@/lib/client";
+import { OWNER, SAFETY } from "@/lib/copy";
+import { loginHref } from "@/lib/links";
+import type { Claim, ClaimStatus } from "@/lib/types";
+import { toast } from "../safety/Toaster";
+import styles from "../safety/Safety.module.css";
+
+// "¿Es tu lugar? Reclámalo": botón discreto si el lugar no tiene dueño y no tienes una solicitud abierta.
+// Con solicitud pendiente: "Solicitud en revisión". Sin sesión lleva a entrar y regresa a la ficha.
+export default function ClaimPlace({ cafe, loggedIn, myClaim }: { cafe: { id: number; name: string }; loggedIn: boolean; myClaim?: ClaimStatus | null }) {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [role, setRole] = useState<string>(OWNER.roles[0].value);
+  const [phone, setPhone] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+
+  if (myClaim === "pending" || sent) {
+    return (
+      <div className="claim-note" role="status">
+        <b>{OWNER.pending}</b>
+        <span>{OWNER.pendingHint}</span>
+      </div>
+    );
+  }
+  if (myClaim === "approved") return null;
+
+  if (!loggedIn) {
+    return (
+      <Link href={loginHref(`/cafeterias/${cafe.id}`)} className="claim-link">
+        {OWNER.claimCta}
+      </Link>
+    );
+  }
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      await clientApi<Claim>(`/cafes/${cafe.id}/claim`, {
+        method: "POST",
+        body: JSON.stringify({ role, contact_phone: phone.trim(), message: message.trim() }),
+      });
+      dialog.current?.close();
+      setSent(true);
+      toast(OWNER.sent);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : SAFETY.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="claim-link"
+        onClick={() => {
+          setError(null);
+          dialog.current?.showModal();
+        }}
+      >
+        {OWNER.claimCta}
+      </button>
+      <dialog ref={dialog} className={`sheet ${styles.dialog}`} aria-labelledby="claim-title" onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
+        <form
+          className={styles.form}
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <h2 id="claim-title" className={styles.title}>
+            {OWNER.claimTitle(cafe.name)}
+          </h2>
+          <p className={styles.lead}>{OWNER.claimLead}</p>
+          <fieldset className="seg" aria-label={OWNER.role}>
+            <legend className="field-legend">{OWNER.role}</legend>
+            {OWNER.roles.map((r) => (
+              <label key={r.value}>
+                <input type="radio" name="role" value={r.value} checked={role === r.value} onChange={() => setRole(r.value)} />
+                <span>{r.label}</span>
+              </label>
+            ))}
+          </fieldset>
+          <label className="field">
+            {OWNER.phone}
+            <input className="input" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={OWNER.phonePlaceholder} />
+          </label>
+          <label className="field">
+            {OWNER.message}
+            <textarea className={styles.textarea} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={OWNER.messagePlaceholder} />
+          </label>
+          {error && <p className="error">{error}</p>}
+          <div className={styles.row2}>
+            <button type="button" className="btn dark" onClick={() => dialog.current?.close()}>
+              {SAFETY.cancel}
+            </button>
+            <button className="btn" disabled={busy || phone.trim().length < 7}>
+              {busy ? OWNER.sending : OWNER.send}
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
+}
