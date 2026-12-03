@@ -9,6 +9,7 @@ import { getLoc, locQuery } from "@/lib/location";
 import PeopleResults, { GoogleResults } from "@/components/people/PeopleResults";
 import type { Person } from "@/components/people/PersonRow";
 import { PeopleGroup } from "@/components/search/Groups";
+import { isGoogle, mergeById, ourPlaces, type PlaceHit } from "@/lib/places";
 import { calificaciones, rating } from "@/lib/format";
 import { loginHref } from "@/lib/links";
 import KindIcon from "@/components/KindIcon";
@@ -33,8 +34,10 @@ export default async function BuscarPage({ searchParams }: Props) {
   const kind: Kind | null = parseKind(rawKind);
   const loc = await getLoc();
   const qs = locQuery(loc, { q, ...(kind ? { kind } : {}) });
-  const [map, drinks, token, people, me] = await Promise.all([
+  const [map, found, drinks, token, people, me] = await Promise.all([
     q && tab === "todo" ? publicApi<{ items: MapCafe[] }>(loc ? `/v1/cafes/map?${locQuery(loc, { radius_m: "20000" })}` : "/v1/cafes/map?city=tijuana") : null,
+    // Los nuestros de cualquier ciudad que coinciden por nombre (por distancia si hay ubicación): buscar es global.
+    q && tab === "todo" ? publicApi<{ items: PlaceHit[] }>(`/v1/places/search?${qs}`) : null,
     q.length >= 2 && tab === "todo" ? publicApi<{ items: DrinkResult[] }>(`/v1/drinks/search?${qs}`) : null,
     getToken(),
     q ? publicApi<{ items: Person[] }>(`/v1/users/search?${new URLSearchParams({ q, limit: tab === "personas" ? "20" : "4" })}`) : null,
@@ -43,7 +46,8 @@ export default async function BuscarPage({ searchParams }: Props) {
   const viewer = me ? { id: me.id, username: me.username } : null;
   const tabHref = (t: "todo" | "personas") => `/buscar?${new URLSearchParams({ ...(q ? { q } : {}), ...(t === "personas" ? { tab: t } : kind ? { kind } : {}) })}`;
   const words = fold(q).split(/\s+/).filter(Boolean);
-  const places = (map?.items ?? []).filter((c) => (!kind || c.kind === kind) && words.length > 0 && words.every((w) => fold(c.name).includes(w)));
+  const near = (map?.items ?? []).filter((c) => (!kind || c.kind === kind) && words.length > 0 && words.every((w) => fold(c.name).includes(w)));
+  const places = mergeById(near, ourPlaces(found?.items ?? []).filter((c) => !kind || c.kind === kind));
   const drinkItems = drinks?.items ?? [];
   const points = [...places, ...drinkItems.map((r) => ({ ...r.cafe, kind: kindOf(r.cafe.kind) }))].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);
   const href = (k: Kind | null) => `/buscar?${new URLSearchParams({ q, ...(k ? { kind: k } : {}) })}`;
@@ -159,7 +163,7 @@ export default async function BuscarPage({ searchParams }: Props) {
               </div>
             )}
             <div className="result-group">
-              <GoogleResults query={q} kind={kind} loggedIn={Boolean(token)} />
+              <GoogleResults query={q} kind={kind} loggedIn={Boolean(token)} initial={found && q.length >= 3 ? found.items.filter(isGoogle) : null} />
             </div>
           </div>
         )}

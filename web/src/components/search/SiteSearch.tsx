@@ -6,7 +6,7 @@ import { clientApi, readLoc } from "@/lib/client";
 import { HOME } from "@/lib/copy";
 import { calificaciones, rating } from "@/lib/format";
 import { KIND, kindOf } from "@/lib/kinds";
-import { usePeopleSearch, useGoogleSearch } from "@/lib/search";
+import { mergeById, usePeopleSearch, usePlaceSearch } from "@/lib/search";
 import type { DrinkResult, MapCafe } from "@/lib/types";
 import KindIcon from "../KindIcon";
 import { Search } from "../Icons";
@@ -14,7 +14,8 @@ import { GoogleGroup, PeopleGroup } from "./Groups";
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
-// Lugares calificados de la ciudad: se piden una vez por página, al empezar a escribir.
+// Lugares calificados de la zona: se piden una vez por página, al empezar a escribir (respuesta inmediata).
+// Los de otras ciudades llegan de /v1/places/search: la búsqueda es global.
 // Con tu ubicación aproximada, los de 20 km a la redonda; sin ella, los de Tijuana.
 let placesOnce: Promise<MapCafe[]> | null = null;
 const loadPlaces = () =>
@@ -39,7 +40,9 @@ export default function SiteSearch({ initial = "", loggedIn }: { initial?: strin
   const active = open && term.length >= 2;
   const people = usePeopleSearch(active ? term : "", 4);
   const [loc] = useState(readLoc);
-  const google = useGoogleSearch(active ? term : "", { pos: loc });
+  // Por nombre en cualquier ciudad (API); se suman a los de la zona ya cargados.
+  const found = usePlaceSearch(active ? term : "", { pos: loc });
+  const google = { data: found.google, loading: found.loading };
 
   useEffect(() => {
     if (!active) return;
@@ -73,8 +76,9 @@ export default function SiteSearch({ initial = "", loggedIn }: { initial?: strin
 
   const matches = useMemo(() => {
     const words = fold(term).split(/\s+/).filter(Boolean);
-    return words.length ? places.filter((c) => words.every((w) => fold(c.name).includes(w))).slice(0, 4) : [];
-  }, [places, term]);
+    const near = words.length ? places.filter((c) => words.every((w) => fold(c.name).includes(w))) : [];
+    return words.length ? mergeById(near, found.ours).slice(0, 4) : [];
+  }, [places, term, found.ours]);
   // Los de Google que ya salieron como nuestros no se repiten.
   const googleItems = (google.data ?? []).filter((g) => !matches.some((m) => fold(m.name) === fold(g.name))).slice(0, 4);
   const close = () => setOpen(false);

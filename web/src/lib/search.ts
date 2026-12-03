@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { clientApi } from "@/lib/client";
-import type { Cafe, Place, User } from "@/lib/types";
+import type { Cafe, User } from "@/lib/types";
+import { isGoogle, ourPlaces, type PlaceHit } from "@/lib/places";
+
+export { isGoogle, mergeById, ourPlaces, type PlaceHit } from "@/lib/places";
 import type { Kind } from "@/lib/kinds";
 
 type Pos = { lat: number; lng: number } | null;
 
-// Resultado de /v1/places/search: los nuestros (source_item "spotmybrew") y los de Google que aún no tenemos.
-export type PlaceHit = Place & { source_item?: "spotmybrew" | "google" };
 
 // Búsquedas que se disparan mientras escribes, con espera corta. Cada una regresa null mientras no aplica.
 function useDebounced<T>(run: (() => Promise<T>) | null, deps: unknown[], wait: number) {
@@ -46,24 +47,42 @@ export function usePeopleSearch(query: string, limit = 5) {
   return useDebounced<User[]>(q.length >= 2 ? () => clientApi<{ items: User[] }>(`/users/search?${new URLSearchParams({ q, limit: String(limit) })}`).then((r) => r.items) : null, [q, limit], 250);
 }
 
-// EN GOOGLE MAPS: GET /v1/places/search con q ≥ 3. Solo los de Google (los nuestros ya salen en LUGARES).
-export function useGoogleSearch(query: string, { pos = null, kind = null }: { pos?: Pos; kind?: Kind | null } = {}) {
+// GET /v1/places/search (q ≥ 2): los nuestros que coinciden por nombre en CUALQUIER ciudad (por distancia si hay
+// ubicación) y, con q ≥ 3, los de Google que aún no tenemos. La búsqueda es global; solo el radio del mapa la acota.
+export function usePlaceSearch(query: string, { pos = null, kind = null }: { pos?: Pos; kind?: Kind | null } = {}) {
   const q = query.trim();
   const lat = pos ? pos.lat.toFixed(3) : "";
   const lng = pos ? pos.lng.toFixed(3) : "";
-  return useDebounced<PlaceHit[]>(
-    q.length >= 3
+  const { data, loading } = useDebounced<PlaceHit[]>(
+    q.length >= 2
       ? () => {
           const qs = new URLSearchParams({ q, ...(lat ? { lat, lng } : {}), ...(kind ? { kind } : {}) });
-          return clientApi<{ items: PlaceHit[] }>(`/places/search?${qs}`).then((r) => r.items.filter(isGoogle));
+          return clientApi<{ items: PlaceHit[] }>(`/places/search?${qs}`).then((r) => r.items);
         }
       : null,
     [q, lat, lng, kind],
     300,
   );
+  const wantsGoogle = q.length >= 3;
+  return useMemo(
+    () => ({
+      // LUGARES: se mezclan con los que ya tengas en pantalla (sin repetir id).
+      ours: ourPlaces(data ?? []),
+      // EN GOOGLE MAPS: null mientras no aplica (q < 3) o no ha llegado.
+      google: wantsGoogle && data ? data.filter(isGoogle) : null,
+      loading,
+    }),
+    [data, loading, wantsGoogle],
+  );
 }
 
-export const isGoogle = (p: PlaceHit) => p.source_item === "google" || (p.source_item == null && p.id == null && Boolean(p.place_id));
+// EN GOOGLE MAPS solamente (para quien no necesita los nuestros).
+export function useGoogleSearch(query: string, opts: { pos?: Pos; kind?: Kind | null } = {}) {
+  const { google, loading } = usePlaceSearch(query, opts);
+  return { data: google, loading };
+}
+
+
 
 // Agrega un lugar de Google a SpotMyBrew (o regresa el que ya existe). Pide sesión.
 export function addFromPlace(placeId: string) {

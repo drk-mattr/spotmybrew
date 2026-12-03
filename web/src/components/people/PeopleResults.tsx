@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PEOPLE } from "@/lib/copy";
-import { useGoogleSearch } from "@/lib/search";
+import { useGoogleSearch, type PlaceHit } from "@/lib/search";
 import { readLoc } from "@/lib/client";
 import type { Kind } from "@/lib/kinds";
 import { GoogleGroup } from "../search/Groups";
@@ -22,9 +22,10 @@ export default function PeopleResults({ people, viewer, query }: { people: Perso
   );
 }
 
-// Grupo EN GOOGLE MAPS de /buscar (se pide en el navegador: q ≥ 3 y con caché del API).
-export function GoogleResults({ query, kind, loggedIn }: { query: string; kind: Kind | null; loggedIn: boolean }) {
+// Grupo EN GOOGLE MAPS de /buscar. Si el servidor ya lo trajo (`initial`) no se vuelve a pedir; si no, en el navegador (q ≥ 3).
+export function GoogleResults({ query, kind, loggedIn, initial = null }: { query: string; kind: Kind | null; loggedIn: boolean; initial?: PlaceHit[] | null }) {
   const [pos] = useState(readLoc);
-  const google = useGoogleSearch(query, { kind, pos });
-  return <GoogleGroup items={google.data} loading={google.loading && !google.data} loggedIn={loggedIn} />;
+  const google = useGoogleSearch(initial ? "" : query, { kind, pos });
+  const items = initial ?? google.data;
+  return <GoogleGroup items={items} loading={google.loading && !items} loggedIn={loggedIn} />;
 }

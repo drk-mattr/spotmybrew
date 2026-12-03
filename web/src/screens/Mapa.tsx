@@ -19,7 +19,7 @@ import RadiusChips from "@/components/RadiusChips";
 import { GoogleGroup, PeopleGroup } from "@/components/search/Groups";
 import { fetchArea, type Area } from "@/lib/area";
 import { TIJUANA } from "@/lib/mapkit";
-import { useGoogleSearch, usePeopleSearch, type PlaceHit } from "@/lib/search";
+import { usePeopleSearch, usePlaceSearch, type PlaceHit } from "@/lib/search";
 import { getToggle, useTogglesVersion } from "@/lib/toggles";
 import type { User } from "@/lib/types";
 
@@ -32,7 +32,8 @@ const TJ = { lat: TIJUANA[1], lng: TIJUANA[0] };
 const isFav = (c: MapCafe) => getToggle(`cafe:${c.id}`)?.on ?? Boolean(c.favorited);
 type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string; unread?: number } | null;
 type Pos = { lat: number; lng: number };
-type Ranked = MapCafe & { pos: number };
+// pos: lugar en la lista del filtro; null si llegó de la búsqueda global (otra ciudad).
+type Ranked = MapCafe & { pos: number | null };
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
@@ -118,7 +119,7 @@ function RankItem({
         onMouseLeave={() => onHover(null)}
         aria-pressed={on}
       >
-        {!inArea && <span className="ri-num">{cafe.pos}</span>}
+        {!inArea && <span className="ri-num">{cafe.pos ?? "·"}</span>}
         <Photo src={cafe.photo_url} kind={cafe.kind} />
         <span className="ri-main">
           <span className="ri-name">{cafe.name}</span>
@@ -262,7 +263,7 @@ function DrinkRow({ item, me, on, onSelect }: { item: DrinkResult; me: Pos | nul
   );
 }
 
-// Búsqueda en dos grupos: LUGARES (por nombre, en el navegador) y BEBIDAS (API). Fácil de sumar otro grupo.
+// Búsqueda en grupos: LUGARES (por nombre: lo cargado + global del API) y BEBIDAS (API). Fácil de sumar otro grupo.
 function SearchResults({
   query,
   places,
@@ -432,14 +433,20 @@ export default function Mapa({
     () => source.filter((c) => filter === "all" || (filter === "fav" ? favVersion >= 0 && isFav(c) : c.kind === filter)).map((c, i) => ({ ...c, pos: i + 1 })),
     [source, filter, favVersion],
   );
-  // Con "Cerca de mí" (sin radio) la lista se ordena por distancia (todo con datos públicos, sin pedir cuenta).
-  const visible = useMemo(() => {
-    const q = fold(query);
-    const found = q ? ranked.filter((c) => fold(c.name).includes(q)) : ranked;
-    return me && !area ? [...found].sort((a, b) => metersBetween(me, a) - metersBetween(me, b)) : found;
-  }, [ranked, query, me, area]);
   const people = usePeopleSearch(query, 5);
-  const google = useGoogleSearch(query, { pos: me ?? area?.center ?? loc, kind: filter === "coffee" || filter === "beer" ? filter : null });
+  const placeSearch = usePlaceSearch(query, { pos: me ?? area?.center ?? loc, kind: filter === "coffee" || filter === "beer" ? filter : null });
+  const google = { data: placeSearch.google, loading: placeSearch.loading };
+  // Buscar es global: a los que coinciden aquí se suman los nuestros de cualquier ciudad (API, sin repetir id).
+  // Solo con el radio activo (o en Favoritos) se queda en lo cargado.
+  // Con "Cerca de mí" (sin radio) la lista se ordena por distancia (todo con datos públicos, sin pedir cuenta).
+  const visible = useMemo<Ranked[]>(() => {
+    const q = fold(query);
+    const local = q ? ranked.filter((c) => fold(c.name).includes(q)) : ranked;
+    const ids = new Set(local.map((c) => c.id));
+    const global = q.length >= 2 && !area && filter !== "fav" ? placeSearch.ours.filter((c) => !ids.has(c.id) && (ids.add(c.id), true)).map((c) => ({ ...c, pos: null })) : [];
+    const found = [...local, ...global];
+    return me && !area ? found.sort((a, b) => metersBetween(me, a) - metersBetween(me, b)) : found;
+  }, [ranked, query, me, area, filter, placeSearch.ours]);
   const googleItems = useMemo(() => (google.data ?? []).filter((g) => !visible.some((c) => fold(c.name) === fold(g.name))).slice(0, 5), [google.data, visible]);
   const searching = fold(query).length >= 2;
   // Bebidas: se buscan en el API con espera corta; la ubicación solo si ya habías dado permiso.
