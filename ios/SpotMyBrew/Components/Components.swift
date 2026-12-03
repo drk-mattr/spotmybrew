@@ -405,6 +405,7 @@ struct CheckinCard: View {
             } else {
                 Text("Alguien").font(AppFont.text(15, .bold))
             }
+            if checkin.byOwner == true { OwnerBadge().padding(.leading, 5) }
             Text(" en ").font(AppFont.text(15)).foregroundStyle(Theme.ink)
             NavigationLink(value: Route.cafe(checkin.cafe.id)) {
                 Text(checkin.cafe.name)
@@ -436,7 +437,7 @@ struct ReviewRow: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    if let ownerId, ownerId == checkin.user.id { OwnerBadge() }
+                    if checkin.byOwner == true || (ownerId != nil && ownerId == checkin.user.id) { OwnerBadge() }
                     Text("★ \(Format.rating(checkin.rating))").font(AppFont.text(14, .bold)).foregroundStyle(Theme.star)
                     if let drink = checkin.drink {
                         Text("· \(drink)").font(AppFont.text(14)).foregroundStyle(Theme.muted)

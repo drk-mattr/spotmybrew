@@ -120,7 +120,11 @@ final class ContractV5Tests: XCTestCase {
 
     func testClaimRequest() throws {
         var form = ClaimForm()
-        XCTAssertFalse(form.isValid)
+        XCTAssertTrue(form.isValid, "Teléfono y mensaje son opcionales")
+        XCTAssertNil(form.json["contact_phone"])
+        XCTAssertEqual(form.json["role"] as? String, "dueño")
+        form.phone = "123"
+        XCTAssertFalse(form.isValid, "Un teléfono muy corto no se manda")
         form.role = .manager
         form.phone = "  664 123 4567 "
         form.message = "  "
@@ -294,6 +298,24 @@ final class ContractV5Tests: XCTestCase {
         XCTAssertEqual(try client.makeRequest(APIClient.reviewClaimCall(4, approve: false, reason: nil)).url?.path, "/v1/admin/claims/4/reject")
         XCTAssertEqual(try body(APIClient.reviewClaimCall(4, approve: false, reason: " Falso ")) ["reason"] as? String, "Falso")
         XCTAssertNil(try body(APIClient.reviewClaimCall(4, approve: false, reason: "")) ["reason"])
+    }
+
+    func testCheckinByOwner() throws {
+        let owner = try decode(Checkin.self, String(checkinJSON.dropLast()) + #","by_owner":true}"#)
+        XCTAssertEqual(owner.byOwner, true)
+        XCTAssertNil(try decode(Checkin.self, checkinJSON).byOwner, "Respuestas viejas sin by_owner")
+    }
+
+    func testOwnerEditLimits() throws {
+        var edit = CafeEdit()
+        edit.name = "X Lugar"
+        edit.website = String(repeating: "w", count: 250)
+        edit.instagram = "@" + String(repeating: "i", count: 80)
+        edit.phone = String(repeating: "5", count: 40)
+        let json = try body(APIClient.updateCafeCall(1, edit))
+        XCTAssertEqual((json["website"] as? String)?.count, 200)
+        XCTAssertEqual((json["instagram"] as? String)?.count, 60)
+        XCTAssertEqual((json["phone"] as? String)?.count, 30)
     }
 
     func testLenientDate() {

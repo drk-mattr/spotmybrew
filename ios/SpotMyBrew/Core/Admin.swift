@@ -97,11 +97,12 @@ struct ClaimForm: Equatable {
     var trimmedPhone: String { phone.trimmingCharacters(in: .whitespacesAndNewlines) }
     var trimmedMessage: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    /// Con un teléfono de al menos 7 dígitos ya se puede mandar.
-    var isValid: Bool { trimmedPhone.filter(\.isNumber).count >= 7 }
+    /// Teléfono y mensaje son opcionales; si hay teléfono, que tenga al menos 7 dígitos.
+    var isValid: Bool { trimmedPhone.isEmpty || trimmedPhone.filter(\.isNumber).count >= 7 }
 
     var json: [String: Any] {
-        var body: [String: Any] = ["role": role.rawValue, "contact_phone": String(trimmedPhone.prefix(Self.phoneLimit))]
+        var body: [String: Any] = ["role": role.rawValue]
+        if !trimmedPhone.isEmpty { body["contact_phone"] = String(trimmedPhone.prefix(Self.phoneLimit)) }
         if !trimmedMessage.isEmpty { body["message"] = String(trimmedMessage.prefix(Self.messageLimit)) }
         return body
     }
@@ -118,6 +119,9 @@ struct CafeEdit: Equatable {
     var kind: PlaceKind = .coffee
 
     static let descriptionLimit = 300
+    static let websiteLimit = 200
+    static let instagramLimit = 60
+    static let phoneLimit = 30
 
     init() {}
 
@@ -144,9 +148,9 @@ struct CafeEdit: Equatable {
             "name": name.trimmingCharacters(in: .whitespacesAndNewlines),
             "address": clean(address),
             "description": clean(String(description.prefix(Self.descriptionLimit))),
-            "website": clean(website),
-            "instagram": clean(instagram.trimmingCharacters(in: CharacterSet(charactersIn: "@ "))),
-            "phone": clean(phone),
+            "website": clean(String(website.prefix(Self.websiteLimit))),
+            "instagram": clean(String(instagram.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).prefix(Self.instagramLimit))),
+            "phone": clean(String(phone.prefix(Self.phoneLimit))),
         ]
     }
 

@@ -204,6 +204,8 @@ struct Checkin: Codable, Identifiable, Hashable {
     var likesCount: Int? = nil
     /// Solo con sesión: si yo le di like.
     var liked: Bool? = nil
+    /// El autor es el dueño verificado del lugar (badge "Dueño"); nil en respuestas viejas.
+    var byOwner: Bool? = nil
 }
 
 /// Respuesta de POST/DELETE /v1/checkins/:id/like.

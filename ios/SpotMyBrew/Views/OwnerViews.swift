@@ -117,7 +117,7 @@ struct ClaimSheet: View {
             }
         }
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: "TELÉFONO DE CONTACTO")
+            SectionLabel(text: "TELÉFONO DE CONTACTO (OPCIONAL)")
             TextField("664 123 4567", text: $form.phone)
                 .keyboardType(.phonePad)
                 .textContentType(.telephoneNumber)
