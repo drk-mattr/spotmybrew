@@ -50,7 +50,7 @@ module ApiJson
   end
 
   def me(user)
-    self.user(user).merge(email: user.email, needs_username: user.username.nil?,
+    self.user(user).merge(email: user.email, needs_username: user.username.nil?, admin: user.admin?,
       unread_notifications: user.notifications.visible_to(user).unread.count)
   end
 
@@ -72,9 +72,13 @@ module ApiJson
   end
 
   # like → la calificación: { type: "checkin", id, cafe, drink, rating, photo_url }. follow → nil.
+  # claim → el lugar reclamado: { type: "cafe", id, name, kind, status }.
   # El controlador precarga cafe y foto de los check-ins de la página.
   def notification_subject(notification)
     subject = notification.subject
+    if notification.kind == "claim" && subject.is_a?(CafeClaim)
+      return { type: "cafe", id: subject.cafe.id, name: subject.cafe.name, kind: subject.cafe.kind, status: subject.status }
+    end
     return unless notification.kind == "like" && subject.is_a?(Checkin)
 
     {
@@ -105,8 +109,14 @@ module ApiJson
       score: cafe.score&.to_f,
       distance_m: lat && lng ? cafe.distance_to(lat, lng) : nil,
       rank: rank,
-      photo_url: photo && attachment_url(photo, :display)
-    }.tap { with_favorited(_1, "Cafe", cafe.id) }
+      photo_url: photo && attachment_url(photo, :display),
+      description: cafe.description,
+      website: cafe.website,
+      instagram: cafe.instagram,
+      phone: cafe.phone,
+      claimed: cafe.owner_id.present?,
+      owner: cafe_owner(cafe)
+    }.tap { with_favorited(_1, "Cafe", cafe.id) }.tap { with_claim(_1, cafe) }
   end
 
   # Versión ligera para el mapa público: solo lo que pinta el pin, la lista y la tarjeta.
@@ -153,7 +163,8 @@ module ApiJson
       created_at: checkin.created_at.iso8601,
       user: { id: checkin.user.id, username: checkin.user.username, display_name: checkin.user.display_name, avatar_url: attachment_url(checkin.user.avatar, :thumb) },
       cafe: { id: checkin.cafe.id, kind: checkin.cafe.kind, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f },
-      likes_count: checkin.likes_count
+      likes_count: checkin.likes_count,
+      by_owner: checkin.cafe.owner_id.present? && checkin.cafe.owner_id == checkin.user_id
     }.tap { _1[:liked] = liked_ids.include?(checkin.id) if liked_ids }
   end
 
@@ -167,12 +178,49 @@ module ApiJson
     }.tap { with_favorited(_1, "Drink", drink.id) }
   end
 
+  # Reclamo de un lugar. `admin: true` agrega quién lo pidió (con email).
+  def claim(claim, admin: false)
+    cafe = claim.cafe
+    {
+      id: claim.id,
+      status: claim.status,
+      role: claim.role,
+      contact_phone: claim.contact_phone,
+      message: claim.message,
+      created_at: claim.created_at.iso8601,
+      reviewed_at: claim.reviewed_at&.iso8601,
+      reject_reason: claim.reject_reason,
+      cafe: { id: cafe.id, name: cafe.name, kind: cafe.kind, address: cafe.address, city_name: cafe.city_name }
+    }.tap { _1[:user] = admin_user(claim.user) if admin }
+  end
+
+  # Usuario visto por un admin: el `user` público más email, admin, banned_at y created_at.
+  def admin_user(user, **counts)
+    self.user(user, **counts).merge(email: user.email, admin: user.admin?,
+      banned_at: user.banned_at&.iso8601, created_at: user.created_at.iso8601)
+  end
+
   def page(records, &block)
     items = records.map(&block)
     { items: items, next_before: records.size == ApplicationController::PAGE_SIZE ? records.last.id : nil }
   end
 
   private
+    # Dueño del lugar (null si no tiene o si está suspendido).
+    def cafe_owner(cafe)
+      owner = cafe.owner_id && cafe.owner
+      owner && !owner.banned? ? user(owner) : nil
+    end
+
+    # Con sesión, `my_claim` (status del último reclamo o null) y `can_edit` (dueño o admin).
+    def with_claim(hash, cafe)
+      statuses = Current.claim_statuses
+      return unless statuses
+
+      hash[:my_claim] = statuses[cafe.id]
+      hash[:can_edit] = cafe.editable_by?(Current.user)
+    end
+
     # Con sesión, `favorited` (bool) en cada lugar y bebida; los ids salen de Current (una consulta por request).
     def with_favorited(hash, type, id)
       ids = Current.favorite_ids(type)

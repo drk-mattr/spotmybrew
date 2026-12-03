@@ -14,6 +14,9 @@ class Cafe < ApplicationRecord
   class NotABrewPlace < StandardError; end
 
   belongs_to :created_by, class_name: "User", optional: true
+  # Dueño aprobado (reclamó el lugar y un admin lo confirmó).
+  belongs_to :owner, class_name: "User", optional: true
+  has_many :claims, class_name: "CafeClaim", dependent: :destroy
   has_many :checkins, dependent: :destroy
   has_many :drinks, dependent: :destroy
   has_many :favorites, as: :favoritable, dependent: :delete_all
@@ -27,6 +30,12 @@ class Cafe < ApplicationRecord
   validates :city, presence: true
   validates :google_place_id, uniqueness: true, allow_nil: true
   validates :kind, inclusion: { in: KINDS }
+  validates :description, length: { maximum: 300 }
+  validates :website, length: { maximum: 200 }
+  validates :instagram, length: { maximum: 60 }
+  validates :phone, length: { maximum: 30 }
+
+  normalizes :description, :website, :instagram, :phone, with: ->(value) { value.strip.presence }
 
   scope :in_city, ->(city) { where(city: normalize_city(city)) }
   scope :of_kind, ->(kind) { kind.present? ? where(kind: kind) : all }
@@ -123,7 +132,7 @@ class Cafe < ApplicationRecord
   # Promedio de la ciudad para ese tipo de lugar (el café y la cerveza no se califican igual).
   def self.city_mean(city, kind = DEFAULT_KIND)
     Rails.cache.fetch([ "city-mean", city, kind ], expires_in: 1.hour) do
-      Checkin.joins(:cafe).where(cafes: { city: city, kind: kind }).average(:rating)&.to_f || DEFAULT_MEAN
+      Checkin.by_active_users.joins(:cafe).where(cafes: { city: city, kind: kind }).average(:rating)&.to_f || DEFAULT_MEAN
     end
   end
 
@@ -134,7 +143,7 @@ class Cafe < ApplicationRecord
   end
 
   def recalculate_stats!
-    count, sum, last = checkins.pick(Arel.sql("count(*)"), Arel.sql("coalesce(sum(rating), 0)"), Arel.sql("max(created_at)"))
+    count, sum, last = checkins.by_active_users.pick(Arel.sql("count(*)"), Arel.sql("coalesce(sum(rating), 0)"), Arel.sql("max(created_at)"))
     sum = sum.to_f
     update_columns(
       checkins_count: count,
@@ -162,7 +171,7 @@ class Cafe < ApplicationRecord
 
   # { cafe_id => attachment } con la foto más reciente de cada cafetería, en una sola consulta.
   def self.latest_photos(cafe_ids)
-    Checkin.joins(:photo_attachment).where(cafe_id: cafe_ids)
+    Checkin.by_active_users.joins(:photo_attachment).where(cafe_id: cafe_ids)
       .select("DISTINCT ON (checkins.cafe_id) checkins.*").order(:cafe_id, id: :desc)
       .includes(photo_attachment: :blob)
       .to_h { [ _1.cafe_id, _1.photo ] }
@@ -193,6 +202,27 @@ class Cafe < ApplicationRecord
     return none if phrase.empty?
 
     where("translate(lower(cafes.name), 'áàäâéèëêíìïîóòöôúùüûñç', 'aaaaeeeeiiiioooouuuunc') LIKE ?", "%#{sanitize_sql_like(phrase)}%")
+  end
+
+  # Borra el lugar con sus check-ins (y sus fotos, likes y avisos), bebidas, favoritos y reclamos. Los
+  # check-ins se borran sin recalcular uno por uno; al final se recalculan una vez los usuarios afectados.
+  def destroy_with_content!
+    user_ids = checkins.distinct.pluck(:user_id)
+    transaction do
+      checkins.includes(photo_attachment: :blob).find_each do |checkin|
+        checkin.skip_stats = true
+        checkin.destroy!
+      end
+      destroy!
+      User.where(id: user_ids).find_each(&:refresh_counts!)
+    end
+  end
+
+  # Puede editar los datos del lugar: su dueño o un admin.
+  def editable_by?(user)
+    return false unless user
+
+    user.admin? || (owner_id.present? && owner_id == user.id)
   end
 
   def distance_to(lat, lng)

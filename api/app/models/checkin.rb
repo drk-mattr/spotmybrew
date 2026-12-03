@@ -8,7 +8,8 @@ class Checkin < ApplicationRecord
   # `drink` es el texto que escribió el usuario (se conserva); menu_drink es la bebida del menú del lugar.
   belongs_to :menu_drink, class_name: "Drink", foreign_key: :drink_id, optional: true, inverse_of: :checkins
 
-  has_many :reports, as: :target, dependent: :delete_all
+  # Los reportes se quedan al borrar el check-in (el admin los ve con target null).
+  has_many :reports, as: :target, dependent: nil
   has_many :likes, dependent: :delete_all
   has_many :notifications, as: :subject, dependent: :delete_all
 
@@ -30,8 +31,10 @@ class Checkin < ApplicationRecord
   # Al borrar una cuenta se recalculan los lugares y bebidas una sola vez al final.
   attribute :skip_stats, :boolean, default: false
 
-  # Sin los check-ins de usuarios que `viewer` bloqueó (sin sesión no filtra nada).
-  scope :visible_to, ->(viewer) { viewer ? where.not(user_id: viewer.blocked_ids) : all }
+  # Sin los check-ins de usuarios suspendidos (no cuentan en promedios ni se ven en ningún lado).
+  scope :by_active_users, -> { where.not(user_id: User.banned.select(:id)) }
+  # Sin los de usuarios suspendidos ni (con sesión) los de usuarios que `viewer` bloqueó.
+  scope :visible_to, ->(viewer) { viewer ? by_active_users.where.not(user_id: viewer.blocked_ids) : by_active_users }
   scope :newest_first, -> { order(id: :desc) }
   scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, photo_attachment: :blob) }
 

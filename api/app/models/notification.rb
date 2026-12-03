@@ -1,6 +1,6 @@
 # Aviso para un usuario: alguien (actor) hizo algo (kind) que le importa.
 class Notification < ApplicationRecord
-  KINDS = %w[follow like].freeze
+  KINDS = %w[follow like claim].freeze
   # Seguir → dejar de seguir → seguir no vuelve a avisar dentro de esta ventana.
   DEDUPE_WINDOW = 24.hours
 
@@ -11,8 +11,8 @@ class Notification < ApplicationRecord
   validates :kind, inclusion: { in: KINDS }
 
   scope :unread, -> { where(read_at: nil) }
-  # Sin avisos de usuarios que el destinatario bloqueó.
-  scope :visible_to, ->(user) { where.not(actor_id: user.blocked_ids) }
+  # Sin avisos de usuarios que el destinatario bloqueó ni de usuarios suspendidos.
+  scope :visible_to, ->(user) { where.not(actor_id: user.blocked_ids).where.not(actor_id: User.banned.select(:id)) }
   scope :with_includes, -> { includes(:subject, actor: { avatar_attachment: :blob }) }
 
   # Crea el aviso salvo que ya haya uno igual reciente (solo se toca) o que sea para uno mismo.

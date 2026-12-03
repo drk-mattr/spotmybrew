@@ -57,7 +57,7 @@ class Drink < ApplicationRecord
   end
 
   def recalculate_stats!
-    count, avg = checkins.pick(Arel.sql("count(*)"), Arel.sql("avg(rating)"))
+    count, avg = checkins.by_active_users.pick(Arel.sql("count(*)"), Arel.sql("avg(rating)"))
     update_columns(checkins_count: count, rating_avg: avg&.round(2), updated_at: Time.current)
   end
 

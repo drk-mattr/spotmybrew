@@ -1,0 +1,11 @@
+Reclamo de lugar #<%= @claim.id %> — revisar en el panel de admin.
+
+Lugar: <%= @claim.cafe.name %> (id <%= @claim.cafe_id %>)
+Dirección: <%= @claim.cafe.address %>
+Usuario: @<%= @claim.user.username || "(sin usuario)" %> (id <%= @claim.user_id %>, <%= @claim.user.email %>)
+Rol: <%= @claim.role %>
+<% if @claim.contact_phone.present? %>Teléfono: <%= @claim.contact_phone %>
+<% end %><% if @claim.message.present? %>Mensaje: <%= @claim.message %>
+<% end %>
+Lugar: <%= @cafe_link %>
+Revisar: <%= @link %>
