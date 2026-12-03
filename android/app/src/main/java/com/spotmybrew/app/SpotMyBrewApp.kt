@@ -53,6 +53,13 @@ class Session(private val tokens: TokenStore) {
         private set
     var needsUsername by mutableStateOf(false)
         private set
+    var userId by mutableStateOf<Int?>(null)
+        private set
+    var avatarUrl by mutableStateOf<String?>(null)
+        private set
+    /** Solo si GET /v1/me dice `admin: true`; si no, nada de admin se ve. */
+    var admin by mutableStateOf(false)
+        private set
     /** Avisos sin leer (badge de la campana). */
     var unread by mutableIntStateOf(0)
 
@@ -62,9 +69,12 @@ class Session(private val tokens: TokenStore) {
     val client = ApiClient(tokens) { signedIn = false; biometricEnabled = false; locked = false }
 
     fun signedIn(me: Me) {
+        userId = me.id
         username = me.username
         displayName = me.displayName
         needsUsername = me.needsUsername
+        avatarUrl = me.avatarUrl
+        admin = me.admin
         unread = me.unreadNotifications
         signedIn = true
     }
@@ -195,9 +205,12 @@ class Session(private val tokens: TokenStore) {
         locked = false
         biometricEnabled = false
         offerBiometric = false
+        userId = null
         username = null
         displayName = null
         needsUsername = false
+        avatarUrl = null
+        admin = false
         unread = 0
         likes.clear()
         favorites.clear()

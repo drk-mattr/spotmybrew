@@ -102,6 +102,25 @@ interface SpotMyBrewApi {
     @HTTP(method = "DELETE", path = "v1/me", hasBody = true) suspend fun deleteMe(@Body body: JsonObject): retrofit2.Response<Unit>
     @POST("v1/uploads") suspend fun upload(@Body body: JsonObject): UploadResponse
     @POST("v1/checkins") suspend fun createCheckin(@Body body: JsonObject): CheckinResult
+
+    // Contrato v5: reclamar un lugar y editarlo (dueño).
+    @POST("v1/cafes/{id}/claim") suspend fun claimCafe(@Path("id") id: Int, @Body body: JsonObject): Claim
+    @PATCH("v1/cafes/{id}") suspend fun updateCafe(@Path("id") id: Int, @Body body: JsonObject): Cafe
+
+    // Contrato v5: admin (403 si no eres admin).
+    @GET("v1/admin/summary") suspend fun adminSummary(): AdminSummary
+    @GET("v1/admin/reports") suspend fun adminReports(@Query("status") status: String, @Query("before") before: Int?): Page<AdminReport>
+    @POST("v1/admin/reports/{id}/review") suspend fun adminReview(@Path("id") id: Int, @Body body: JsonObject): OkResult
+    @DELETE("v1/admin/checkins/{id}") suspend fun adminDeleteCheckin(@Path("id") id: Int): retrofit2.Response<Unit>
+    @DELETE("v1/admin/cafes/{id}") suspend fun adminDeleteCafe(@Path("id") id: Int): retrofit2.Response<Unit>
+    @PATCH("v1/admin/cafes/{id}") suspend fun adminUpdateCafe(@Path("id") id: Int, @Body body: JsonObject): Cafe
+    @GET("v1/admin/users") suspend fun adminUsers(@Query("q") q: String?, @Query("before") before: Int?): Page<AdminUser>
+    @POST("v1/admin/users/{username}/ban") suspend fun adminBan(@Path("username") username: String): OkResult
+    @DELETE("v1/admin/users/{username}/ban") suspend fun adminUnban(@Path("username") username: String): OkResult
+    @DELETE("v1/admin/users/{username}") suspend fun adminDeleteUser(@Path("username") username: String): retrofit2.Response<Unit>
+    @GET("v1/admin/claims") suspend fun adminClaims(@Query("status") status: String, @Query("before") before: Int?): Page<Claim>
+    @POST("v1/admin/claims/{id}/approve") suspend fun adminApproveClaim(@Path("id") id: Int): Claim
+    @POST("v1/admin/claims/{id}/reject") suspend fun adminRejectClaim(@Path("id") id: Int, @Body body: JsonObject): Claim
 }
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -178,6 +197,15 @@ class ApiClient(private val tokens: TokenStore, private val onUnauthorized: () -
         })
     }
 
+    /** Cambia la foto de perfil (signed_id de [uploadPhoto]) o la quita con null. */
+    suspend fun setAvatar(signedId: String?): Me = call { api.updateMe(avatarBody(signedId)) }
+
+    /** Respuestas 204 / {ok}: lanza si el API no respondió 2xx. */
+    suspend fun expectOk(block: suspend SpotMyBrewApi.() -> retrofit2.Response<Unit>) = call {
+        val res = api.block()
+        if (!res.isSuccessful) throw HttpException(res)
+    }
+
     /** Sube la foto directo a R2 (POST /v1/uploads + PUT firmado) y regresa el signed_id. `onProgress` va de 0 a 1. */
     suspend fun uploadPhoto(jpeg: ByteArray, onProgress: (Float) -> Unit = {}): String = call {
         val checksum = Base64.encodeToString(MessageDigest.getInstance("MD5").digest(jpeg), Base64.NO_WRAP)
@@ -225,6 +253,16 @@ fun reportBody(target: ReportTarget, reason: ReportReason, details: String?): Js
     put("target_id", target.id)
     put("reason", reason.api)
     details?.trim()?.takeIf { it.isNotEmpty() }?.let { put("details", it.take(REPORT_DETAILS_MAX)) }
+}
+
+/** PATCH /v1/me: `avatar` con el signed_id, o null + `remove_avatar` para quitarla. */
+fun avatarBody(signedId: String?): JsonObject = buildJsonObject {
+    if (signedId != null) {
+        put("avatar", signedId)
+    } else {
+        put("avatar", kotlinx.serialization.json.JsonNull)
+        put("remove_avatar", true)
+    }
 }
 
 class ApiException(message: String) : Exception(message)

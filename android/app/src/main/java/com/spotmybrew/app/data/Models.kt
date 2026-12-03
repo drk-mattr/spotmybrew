@@ -50,6 +50,9 @@ data class Me(
     val followingCount: Int = 0,
     /** Avisos sin leer, para pintar la campana sin otra llamada. */
     val unreadNotifications: Int = 0,
+    val avatarUrl: String? = null,
+    /** Solo viene en GET /v1/me (contrato v5). Sin el campo, no eres admin. */
+    val admin: Boolean = false,
 )
 
 @Serializable
@@ -73,6 +76,17 @@ data class Cafe(
     /** Ciudad para mostrar ("Phoenix") y país ("US"/"MX"). */
     val cityName: String? = null,
     val countryCode: String? = null,
+    /** Contrato v5: el lugar tiene dueño aprobado. */
+    val claimed: Boolean = false,
+    val owner: User? = null,
+    /** Mi solicitud para este lugar: "pending" | "approved" | "rejected" (solo con sesión). */
+    val myClaim: String? = null,
+    /** Soy el dueño o admin: puedo editar la ficha. */
+    val canEdit: Boolean = false,
+    val description: String? = null,
+    val website: String? = null,
+    val instagram: String? = null,
+    val phone: String? = null,
 )
 
 /** Resultado de /v1/places. `id` es null si la cafetería todavía no está en nuestra base. */
@@ -201,6 +215,10 @@ data class NotificationSubject(
     val drink: String? = null,
     val rating: Double? = null,
     val photoUrl: String? = null,
+    /** Aviso "claim": nombre, tipo y estado ("approved" | "rejected") del lugar reclamado. */
+    val name: String? = null,
+    val kind: Kind? = null,
+    val status: String? = null,
 )
 
 /** Aviso dentro de la app. `kind` queda como texto: los que no conocemos se ignoran. */
