@@ -166,7 +166,15 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         val u = user ?: return@ScreenList
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Avatar(u.displayName ?: u.username, u.avatarUrl, size = 76.dp, own = true)
+                // Tu foto: tocarla abre "Editar perfil", donde se cambia (Tomar foto / Elegir foto / Quitar foto).
+                Box(Modifier.clickable(onClickLabel = "Cambiar foto de perfil") { editing = true }) {
+                    Avatar(u.displayName ?: u.username, u.avatarUrl, size = 76.dp, own = true)
+                    Box(
+                        Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape)
+                            .background(Brand.Card).border(2.dp, Brand.Bg, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(AppIcons.Camera, null, tint = Brand.Accent, modifier = Modifier.size(14.dp)) }
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(u.displayName ?: u.username.orEmpty(), style = Brand.display(30, tracking = -0.03, lineHeight = 1.0))
                     Text(u.handle, fontSize = 15.sp, color = Brand.Muted)

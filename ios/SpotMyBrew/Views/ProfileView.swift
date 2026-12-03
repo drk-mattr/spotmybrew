@@ -115,7 +115,24 @@ struct ProfileView: View {
     private func header(_ user: User) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 16) {
-                AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl ?? (isMe ? app.avatarUrl : nil), size: 76, style: .me)
+                if isMe {
+                    // Tu foto: tocarla abre "Editar perfil", donde se cambia (Tomar foto / Fototeca / Quitar).
+                    Button { editing = true } label: {
+                        AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl ?? app.avatarUrl, size: 76, style: .me)
+                            .overlay(alignment: .bottomTrailing) {
+                                Image(systemName: "camera.fill")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundStyle(Theme.onAccent)
+                                    .frame(width: 26, height: 26)
+                                    .background(Theme.accent, in: Circle())
+                                    .overlay(Circle().stroke(Theme.bg, lineWidth: 2.5))
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Cambiar foto de perfil")
+                } else {
+                    AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 76, style: .me)
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(user.displayName ?? user.username ?? "")
                         .display(30, tracking: -0.03, lineHeight: 1)
