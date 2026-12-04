@@ -10,6 +10,7 @@ gem "rack-cors"
 gem "json", "~> 2.10" # json 3.x rompe la serialización de Rails 8.0 (quirks_mode)
 gem "aws-sdk-s3", require: false
 gem "image_processing", "~> 1.2"
+gem "httpx", "~> 1.4" # HTTP/2 para APNs (y FCM); WebMock lo intercepta en tests
 gem "bootsnap", require: false
 gem "tzinfo-data", platforms: %i[windows jruby]
 

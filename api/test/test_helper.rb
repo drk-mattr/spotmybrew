@@ -2,7 +2,10 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 require "webmock/minitest"
+require "httpx/adapters/webmock"
 
+# El adaptador de HTTPX (push) se registra después de webmock/minitest: hay que volver a habilitarlo.
+WebMock.enable!
 WebMock.disable_net_connect!(allow_localhost: true)
 
 module ActiveSupport

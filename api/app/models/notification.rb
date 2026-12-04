@@ -1,6 +1,6 @@
 # Aviso para un usuario: alguien (actor) hizo algo (kind) que le importa.
 class Notification < ApplicationRecord
-  KINDS = %w[follow like claim].freeze
+  KINDS = %w[follow like claim comment repost friend_post].freeze
   # Seguir → dejar de seguir → seguir no vuelve a avisar dentro de esta ventana.
   DEDUPE_WINDOW = 24.hours
 
@@ -8,7 +8,12 @@ class Notification < ApplicationRecord
   belongs_to :actor, class_name: "User"
   belongs_to :subject, polymorphic: true, optional: true
 
+  has_many :push_deliveries, dependent: nil
+
   validates :kind, inclusion: { in: KINDS }
+
+  # Cada aviso nuevo (no los que solo se tocan por dedupe) manda push si el destinatario lo quiere.
+  after_create_commit :enqueue_push
 
   scope :unread, -> { where(read_at: nil) }
   # Sin avisos de usuarios que el destinatario bloqueó ni de usuarios suspendidos.
@@ -41,4 +46,9 @@ class Notification < ApplicationRecord
   def read?
     read_at.present?
   end
+
+  private
+    def enqueue_push
+      PushJob.perform_later(id) if recipient.push_enabled?(kind) && recipient.devices.exists?
+    end
 end
