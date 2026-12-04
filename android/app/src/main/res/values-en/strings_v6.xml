@@ -10,4 +10,29 @@
     <string name="settings_push_repost">Reposts</string>
     <string name="settings_push_friend_post">Friends\' posts</string>
     <string name="settings_push_claim">Place claims</string>
+
+    <string name="repost_banner">↻ @%1$s reposted</string>
+    <string name="repost_open_profile">View profile</string>
+    <string name="repost_action">Repost</string>
+    <string name="repost_state_on">Reposted</string>
+    <string name="repost_state_off">Not reposted</string>
+    <string name="repost_done">Reposted: your followers will see it in their feed.</string>
+
+    <plurals name="comments_count">
+        <item quantity="one">%1$d comment</item>
+        <item quantity="other">%1$d comments</item>
+    </plurals>
+    <string name="comments_title">Comments</string>
+    <string name="comments_older">View earlier comments</string>
+    <string name="comments_empty">No comments yet. Be the first!</string>
+    <string name="comments_none_disabled">No comments.</string>
+    <string name="comments_disabled">Comments are turned off</string>
+    <string name="comments_placeholder">Write a comment…</string>
+    <string name="comments_send">Post comment</string>
+    <string name="comments_options">Comment options</string>
+    <string name="comments_report">Report</string>
+    <string name="comments_report_title">Report comment</string>
+    <string name="comments_delete_title">Delete this comment?</string>
+    <string name="comments_delete_text">It will be removed for everyone. This can\'t be undone.</string>
+    <string name="comments_deleted">Comment deleted.</string>
 </resources>

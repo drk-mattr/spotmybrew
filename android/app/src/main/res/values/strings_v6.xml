@@ -11,4 +11,30 @@
     <string name="settings_push_repost">Reposts</string>
     <string name="settings_push_friend_post">Publicaciones de amigos</string>
     <string name="settings_push_claim">Reclamos de lugar</string>
+
+    <string name="repost_banner">↻ @%1$s reposteó</string>
+    <string name="repost_open_profile">Ver perfil</string>
+    <string name="repost_action">Repostear</string>
+    <string name="repost_state_on">Reposteado</string>
+    <string name="repost_state_off">Sin repostear</string>
+    <string name="repost_done">Lo reposteaste: tus seguidores lo verán en su feed.</string>
+
+    <plurals name="comments_count">
+        <item quantity="one">%1$d comentario</item>
+        <item quantity="many">%1$d comentarios</item>
+        <item quantity="other">%1$d comentarios</item>
+    </plurals>
+    <string name="comments_title">Comentarios</string>
+    <string name="comments_older">Ver comentarios anteriores</string>
+    <string name="comments_empty">Todavía no hay comentarios. ¡Sé el primero!</string>
+    <string name="comments_none_disabled">No hay comentarios.</string>
+    <string name="comments_disabled">Los comentarios están desactivados</string>
+    <string name="comments_placeholder">Escribe un comentario…</string>
+    <string name="comments_send">Publicar comentario</string>
+    <string name="comments_options">Opciones del comentario</string>
+    <string name="comments_report">Reportar</string>
+    <string name="comments_report_title">Reportar comentario</string>
+    <string name="comments_delete_title">¿Eliminar este comentario?</string>
+    <string name="comments_delete_text">Se borra para todos. No se puede deshacer.</string>
+    <string name="comments_deleted">Comentario eliminado.</string>
 </resources>
