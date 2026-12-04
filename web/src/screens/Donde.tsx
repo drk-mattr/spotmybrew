@@ -8,9 +8,9 @@ import type { Place } from "@/lib/types";
 import { Arrow, Close, Plus, Search } from "@/components/Icons";
 import KindIcon from "@/components/KindIcon";
 import AddPlace from "@/components/AddPlace";
-import { KIND, kindOf, type Kind } from "@/lib/kinds";
+import { KIND, kindLabel, kindOf, type Kind } from "@/lib/kinds";
 import { FlowLink, useFlow, useFlowGo } from "@/components/Flow";
-import { GOOGLE } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { isGoogle, type PlaceHit } from "@/lib/search";
 
 type Pos = { lat: number; lng: number };
@@ -25,18 +25,20 @@ function rateHref(p: Place) {
 
 // Badge chico con el tipo de lugar (café o cerveza).
 function KindBadge({ kind }: { kind: Kind }) {
+  const t = useT();
   return (
     <span className="kind-tag" style={{ ["--k" as string]: KIND[kind].color }}>
       <KindIcon kind={kind} size={12} width={2.4} />
-      {KIND[kind].label}
+      {kindLabel(t, kind)}
     </span>
   );
 }
 
 // Mini mapa ilustrado: tú al centro y puntos de lugares alrededor.
 function MiniMap() {
+  const t = useT();
   return (
-    <div className="minimap" role="img" aria-label="Mapa con tu ubicación y lugares cercanos">
+    <div className="minimap" role="img" aria-label={t("rate.miniMap")}>
       <svg viewBox="0 0 350 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <path d="M0 40h350M0 92h350M70 0v120M190 0v120M290 0v120M0 120 140 0" stroke="#2C241E" strokeWidth="10" />
         <circle cx="175" cy="62" r="22" fill="#FF6A2B" fillOpacity="0.18" />
@@ -51,18 +53,19 @@ function MiniMap() {
 }
 
 function Nearest({ p }: { p: Place }) {
+  const t = useT();
   const d = distance(p.distance_m);
   return (
     <FlowLink href={rateHref(p)} className="nearest">
       <div className="row-main" style={{ gap: 4 }}>
-        <span className="nearest-tag">MÁS CERCANA{d && ` · ${d.toUpperCase()}`}</span>
+        <span className="nearest-tag">{t("rate.nearest")}{d && ` · ${d.toUpperCase()}`}</span>
         <span className="nearest-name">{p.name}</span>
         <span className="nearest-kind">
           <KindIcon kind={kindOf(p.kind)} size={13} width={2.4} />
-          {KIND[kindOf(p.kind)].label}
+          {kindLabel(t, kindOf(p.kind))}
         </span>
         <span className="nearest-sub">
-          {p.checkins_count > 0 ? `★ ${rating(p.rating_avg)} · ${calificaciones(p.checkins_count)}` : "Sé el primero"}
+          {p.checkins_count > 0 ? `★ ${rating(p.rating_avg)} · ${calificaciones(p.checkins_count, t)}` : t("rate.beFirst")}
         </span>
       </div>
       <span className="nearest-go">
@@ -73,13 +76,14 @@ function Nearest({ p }: { p: Place }) {
 }
 
 function PlaceRow({ p }: { p: Place }) {
+  const t = useT();
   const rated = p.checkins_count > 0 && p.rating_avg != null;
   return (
     <FlowLink href={rateHref(p)} className="row">
       <div className="row-main">
         <span className="row-name">{p.name}</span>
         <span className="row-sub">
-          <KindBadge kind={kindOf(p.kind)} /> {[distance(p.distance_m), rated ? calificaciones(p.checkins_count) : "Sé el primero"].filter(Boolean).join(" · ")}
+          <KindBadge kind={kindOf(p.kind)} /> {[distance(p.distance_m), rated ? calificaciones(p.checkins_count, t) : t("rate.beFirst")].filter(Boolean).join(" · ")}
         </span>
       </div>
       {rated ? (
@@ -87,7 +91,7 @@ function PlaceRow({ p }: { p: Place }) {
           {rating(p.rating_avg)}
         </span>
       ) : (
-        <span className="new-badge">NUEVO</span>
+        <span className="new-badge">{t("rate.newBadge")}</span>
       )}
     </FlowLink>
   );
@@ -96,6 +100,7 @@ function PlaceRow({ p }: { p: Place }) {
 // Paso 1 de 2. `fixture` solo lo usa la ruta de desarrollo para renderizar sin ubicación ni API.
 export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place[] } }) {
   const flow = useFlow();
+  const t = useT();
   const go = useFlowGo();
   const [pos, setPos] = useState<Pos | null>(fixture?.pos ?? null);
   const [places, setPlaces] = useState<Place[] | null>(fixture?.places ?? null);
@@ -106,7 +111,7 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
 
   useEffect(() => {
     if (fixture) return;
-    getPosition()
+    getPosition(t)
       .then(async (p) => {
         setPos(p);
         const res = await clientApi<{ items: Place[] }>(`/places/nearby?lat=${p.lat}&lng=${p.lng}`);
@@ -116,7 +121,7 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
         setError(e.message);
         setPlaces([]);
       });
-  }, [fixture]);
+  }, [fixture, t]);
 
   function search(value: string) {
     setQuery(value);
@@ -132,7 +137,7 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
         const qs = new URLSearchParams({ q, ...(pos ? { lat: String(pos.lat), lng: String(pos.lng) } : {}) });
         setPlaces((await clientApi<{ items: Place[] }>(`/places/search?${qs}`)).items);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "No se pudo buscar");
+        setError(e instanceof Error ? e.message : t("rate.searchFailed"));
       }
     }, 300);
   }
@@ -150,23 +155,23 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div className="flow-head">
           {flow.modal ? (
-            <button type="button" aria-label="Cerrar" className="circle" onClick={flow.close}>
+            <button type="button" aria-label={t("common.close")} className="circle" onClick={flow.close}>
               <Close />
             </button>
           ) : (
-            <Link href="/inicio" aria-label="Cerrar" className="circle">
+            <Link href="/inicio" aria-label={t("common.close")} className="circle">
               <Close />
             </Link>
           )}
-          <span className="eyebrow">PASO 1 DE 2</span>
+          <span className="eyebrow">{t("rate.step", { n: 1 })}</span>
           <span className="spacer" />
         </div>
         <h1 className="h1" style={{ fontSize: 40 }}>
-          ¿Dónde estás?
+          {t("rate.whereTitle")}
         </h1>
         <label className="search">
           <Search />
-          <input type="search" placeholder="Buscar café o cerveza" aria-label="Buscar café o cerveza" value={query} onChange={(e) => search(e.target.value)} />
+          <input type="search" placeholder={t("rate.searchPlaceholder")} aria-label={t("rate.searchPlaceholder")} value={query} onChange={(e) => search(e.target.value)} />
         </label>
       </div>
 
@@ -174,7 +179,7 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
 
       <div style={{ paddingTop: 18, display: "flex", flexDirection: "column", gap: 10 }}>
         {error && <p className="error">{error}</p>}
-        {places === null && <p className="muted" style={{ margin: 0 }}>Buscando lugares cerca…</p>}
+        {places === null && <p className="muted" style={{ margin: 0 }}>{t("rate.searchingNear")}</p>}
         {featured && <Nearest p={featured} />}
         {ours.map((p) => (
           <PlaceRow key={p.place_id ?? `cafe-${p.id}`} p={p} />
@@ -182,7 +187,7 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
         {fromGoogle.length > 0 && (
           <>
             <span className="eyebrow" style={{ marginTop: 8 }}>
-              {GOOGLE.title}
+              {t("google.title")}
             </span>
             {fromGoogle.map((p) => (
               <PlaceRow key={p.place_id ?? `cafe-${p.id}`} p={p} />
@@ -195,7 +200,7 @@ export default function Donde({ fixture }: { fixture?: { pos: Pos; places: Place
         ) : (
           <button type="button" className="add-btn" onClick={() => setAdding(true)}>
             <Plus />
-            ¿No está? Agrégala
+            {t("rate.notHere")}
           </button>
         )}
       </div>

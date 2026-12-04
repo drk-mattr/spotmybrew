@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef } from "react";
+import { useT } from "@/i18n/client";
 
 // 5 estrellas en cuadros de 60 px: tocar o arrastrar, con medias estrellas.
 export default function StarPicker({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const t = useT();
 
   function fromPointer(clientX: number) {
     const rect = ref.current!.getBoundingClientRect();
@@ -18,11 +20,11 @@ export default function StarPicker({ value, onChange }: { value: number; onChang
       className="star-picker"
       role="slider"
       tabIndex={0}
-      aria-label="Calificación"
+      aria-label={t("rate.rating")}
       aria-valuemin={0.5}
       aria-valuemax={5}
       aria-valuenow={value || undefined}
-      aria-valuetext={value ? `${value} de 5 estrellas` : "Sin calificar"}
+      aria-valuetext={value ? t("rate.starsOf5", { value }) : t("menu.unrated")}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         fromPointer(e.clientX);

@@ -10,6 +10,24 @@ export const getViewer = cache(async (): Promise<Me | null> => {
 });
 
 // Lo mínimo para pintar el avatar en componentes de cliente (nunca el email).
-export type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string; unread: number; admin?: boolean };
+export type Viewer = {
+  id: number;
+  username: string | null;
+  display_name: string | null;
+  avatar_url?: string;
+  unread: number;
+  admin?: boolean;
+  superadmin?: boolean;
+};
 export const toViewer = (me: Me | null): Viewer | null =>
-  me ? { id: me.id, username: me.username, display_name: me.display_name, avatar_url: me.avatar_url, unread: me.unread_notifications ?? 0, admin: Boolean(me.admin) } : null;
+  me
+    ? {
+        id: me.id,
+        username: me.username,
+        display_name: me.display_name,
+        avatar_url: me.avatar_url,
+        unread: me.unread_notifications ?? 0,
+        admin: Boolean(me.admin),
+        superadmin: Boolean(me.superadmin),
+      }
+    : null;

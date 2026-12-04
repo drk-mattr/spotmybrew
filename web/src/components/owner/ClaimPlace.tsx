@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { clientApi } from "@/lib/client";
-import { OWNER, SAFETY } from "@/lib/copy";
+import { OWNER_ROLES } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { loginHref } from "@/lib/links";
 import type { Claim, ClaimStatus } from "@/lib/types";
 import { toast } from "../safety/Toaster";
@@ -14,8 +15,9 @@ import styles from "../safety/Safety.module.css";
 // Con solicitud pendiente: "Solicitud en revisión". Sin sesión lleva a entrar y regresa a la ficha.
 export default function ClaimPlace({ cafe, loggedIn, myClaim }: { cafe: { id: number; name: string }; loggedIn: boolean; myClaim?: ClaimStatus | null }) {
   const router = useRouter();
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [role, setRole] = useState<string>(OWNER.roles[0].value);
+  const [role, setRole] = useState<string>(OWNER_ROLES[0]);
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,8 +27,8 @@ export default function ClaimPlace({ cafe, loggedIn, myClaim }: { cafe: { id: nu
   if (myClaim === "pending" || sent) {
     return (
       <div className="claim-note" role="status">
-        <b>{OWNER.pending}</b>
-        <span>{OWNER.pendingHint}</span>
+        <b>{t("owner.pending")}</b>
+        <span>{t("owner.pendingHint")}</span>
       </div>
     );
   }
@@ -35,7 +37,7 @@ export default function ClaimPlace({ cafe, loggedIn, myClaim }: { cafe: { id: nu
   if (!loggedIn) {
     return (
       <Link href={loginHref(`/cafeterias/${cafe.id}`)} className="claim-link">
-        {OWNER.claimCta}
+        {t("owner.claimCta")}
       </Link>
     );
   }
@@ -50,10 +52,10 @@ export default function ClaimPlace({ cafe, loggedIn, myClaim }: { cafe: { id: nu
       });
       dialog.current?.close();
       setSent(true);
-      toast(OWNER.sent);
+      toast(t("owner.sent"));
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : SAFETY.failed);
+      setError(e instanceof Error ? e.message : t("common.tryAgain"));
     } finally {
       setBusy(false);
     }
@@ -69,7 +71,7 @@ export default function ClaimPlace({ cafe, loggedIn, myClaim }: { cafe: { id: nu
           dialog.current?.showModal();
         }}
       >
-        {OWNER.claimCta}
+        {t("owner.claimCta")}
       </button>
       <dialog ref={dialog} className={`sheet ${styles.dialog}`} aria-labelledby="claim-title" onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
         <form
@@ -80,33 +82,33 @@ export default function ClaimPlace({ cafe, loggedIn, myClaim }: { cafe: { id: nu
           }}
         >
           <h2 id="claim-title" className={styles.title}>
-            {OWNER.claimTitle(cafe.name)}
+            {t("owner.claimTitle", { name: cafe.name })}
           </h2>
-          <p className={styles.lead}>{OWNER.claimLead}</p>
-          <fieldset className="seg" aria-label={OWNER.role}>
-            <legend className="field-legend">{OWNER.role}</legend>
-            {OWNER.roles.map((r) => (
-              <label key={r.value}>
-                <input type="radio" name="role" value={r.value} checked={role === r.value} onChange={() => setRole(r.value)} />
-                <span>{r.label}</span>
+          <p className={styles.lead}>{t("owner.claimLead")}</p>
+          <fieldset className="seg" aria-label={t("owner.role")}>
+            <legend className="field-legend">{t("owner.role")}</legend>
+            {OWNER_ROLES.map((r) => (
+              <label key={r}>
+                <input type="radio" name="role" value={r} checked={role === r} onChange={() => setRole(r)} />
+                <span>{t(`owner.roles.${r}`)}</span>
               </label>
             ))}
           </fieldset>
           <label className="field">
-            {OWNER.phone}
-            <input className="input" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={OWNER.phonePlaceholder} />
+            {t("owner.phone")}
+            <input className="input" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("owner.phonePlaceholder")} />
           </label>
           <label className="field">
-            {OWNER.message}
-            <textarea className={styles.textarea} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={OWNER.messagePlaceholder} />
+            {t("owner.message")}
+            <textarea className={styles.textarea} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t("owner.messagePlaceholder")} />
           </label>
           {error && <p className="error">{error}</p>}
           <div className={styles.row2}>
             <button type="button" className="btn dark" onClick={() => dialog.current?.close()}>
-              {SAFETY.cancel}
+              {t("common.cancel")}
             </button>
             <button className="btn" disabled={busy || phone.trim().length < 7}>
-              {busy ? OWNER.sending : OWNER.send}
+              {busy ? t("owner.sending") : t("owner.send")}
             </button>
           </div>
         </form>

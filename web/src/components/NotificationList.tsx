@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { NOTIF } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import type { AppNotification } from "@/lib/types";
 import { markRead } from "@/lib/unread";
 import { NotificationsEmpty } from "./NotificationBell";
@@ -9,6 +9,7 @@ import NotificationRow, { KNOWN_KINDS } from "./NotificationRow";
 
 // Lista de /notificaciones. Al abrirla marca como leídas las de esta página; el punto se queda hasta salir.
 export default function NotificationList({ items, unreadCount }: { items: AppNotification[]; unreadCount: number }) {
+  const t = useT();
   const shown = items.filter((n) => KNOWN_KINDS.has(n.kind));
   const [fresh, setFresh] = useState(() => new Set(shown.filter((n) => !n.read).map((n) => n.id)));
   const [othersUnread, setOthersUnread] = useState(unreadCount - fresh.size > 0);
@@ -29,7 +30,7 @@ export default function NotificationList({ items, unreadCount }: { items: AppNot
     <>
       {(fresh.size > 0 || othersUnread) && (
         <button type="button" className="link-btn notif-markall" onClick={markAll}>
-          {NOTIF.markAll}
+          {t("notif.markAll")}
         </button>
       )}
       {shown.length === 0 ? (

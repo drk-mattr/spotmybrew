@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { clientApi, prepareAvatar, uploadPhoto } from "@/lib/client";
-import { AVATAR } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import type { Me, User } from "@/lib/types";
 import Avatar from "./Avatar";
 import { toast } from "./safety/Toaster";
@@ -17,6 +17,7 @@ const TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/hei
 export default function EditProfile({ user }: { user: Pick<User, "id" | "username" | "display_name" | "avatar_url"> }) {
   const username = user.username ?? "";
   const router = useRouter();
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(username);
@@ -32,19 +33,19 @@ export default function EditProfile({ user }: { user: Pick<User, "id" | "usernam
     if (!file) return;
     setPhotoError(null);
     const isHeic = /\.(heic|heif)$/i.test(file.name);
-    if (file.type ? !TYPES.includes(file.type) && !isHeic : !isHeic) return setPhotoError(AVATAR.badType);
-    if (file.size > MAX_BYTES) return setPhotoError(AVATAR.tooBig);
-    setPhotoBusy(AVATAR.uploading(0));
+    if (file.type ? !TYPES.includes(file.type) && !isHeic : !isHeic) return setPhotoError(t("avatar.badType"));
+    if (file.size > MAX_BYTES) return setPhotoError(t("avatar.tooBig"));
+    setPhotoBusy(t("avatar.uploading", { pct: 0 }));
     try {
-      const signedId = await uploadPhoto(file, (f) => setPhotoBusy(AVATAR.uploading(Math.round(f * 100))), prepareAvatar);
-      setPhotoBusy(AVATAR.saving);
+      const signedId = await uploadPhoto(file, (f) => setPhotoBusy(t("avatar.uploading", { pct: Math.round(f * 100) })), prepareAvatar, t);
+      setPhotoBusy(t("common.saving"));
       const me = await clientApi<Me>("/me", { method: "PATCH", body: JSON.stringify({ avatar: signedId }) });
       setAvatar(me.avatar_url ?? URL.createObjectURL(file));
-      toast(AVATAR.updated);
+      toast(t("avatar.updated"));
       router.refresh();
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      setPhotoError(/uploads_unavailable|503/.test(msg) ? AVATAR.unavailable : msg || AVATAR.unavailable);
+      setPhotoError(/uploads_unavailable|503/.test(msg) ? t("avatar.unavailable") : msg || t("avatar.unavailable"));
     } finally {
       setPhotoBusy(null);
       if (fileInput.current) fileInput.current.value = "";
@@ -53,14 +54,14 @@ export default function EditProfile({ user }: { user: Pick<User, "id" | "usernam
 
   async function removePhoto() {
     setPhotoError(null);
-    setPhotoBusy(AVATAR.saving);
+    setPhotoBusy(t("common.saving"));
     try {
       await clientApi<Me>("/me", { method: "PATCH", body: JSON.stringify({ avatar: null }) });
       setAvatar(null);
-      toast(AVATAR.removed);
+      toast(t("avatar.removed"));
       router.refresh();
     } catch (e) {
-      setPhotoError(e instanceof Error ? e.message : AVATAR.unavailable);
+      setPhotoError(e instanceof Error ? e.message : t("avatar.unavailable"));
     } finally {
       setPhotoBusy(null);
     }
@@ -75,7 +76,7 @@ export default function EditProfile({ user }: { user: Pick<User, "id" | "usernam
       router.replace(`/u/${me.username}`);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar");
+      setError(e instanceof Error ? e.message : t("common.tryAgain"));
     } finally {
       setBusy(false);
     }
@@ -90,7 +91,7 @@ export default function EditProfile({ user }: { user: Pick<User, "id" | "usernam
   return (
     <>
       <button type="button" className="pill" onClick={() => dialog.current?.showModal()}>
-        Editar
+        {t("editProfile.open")}
       </button>
       <dialog ref={dialog} className="sheet" aria-labelledby="edit-title" onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
         <form
@@ -102,25 +103,25 @@ export default function EditProfile({ user }: { user: Pick<User, "id" | "usernam
           style={{ display: "flex", flexDirection: "column", gap: 16 }}
         >
           <h2 id="edit-title" className="h1" style={{ fontSize: 28, letterSpacing: "-0.03em" }}>
-            Editar perfil
+            {t("editProfile.title")}
           </h2>
           <div className="field">
-            {AVATAR.label}
+            {t("avatar.label")}
             <div className="avatar-edit">
               <Avatar user={{ ...user, avatar_url: shown }} size={72} accent />
               <div className="avatar-edit-actions">
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button type="button" className="pill on" disabled={Boolean(photoBusy)} onClick={() => fileInput.current?.click()}>
-                    {shown ? AVATAR.change : AVATAR.add}
+                    {shown ? t("avatar.change") : t("avatar.add")}
                   </button>
                   {shown && (
                     <button type="button" className="pill" disabled={Boolean(photoBusy)} onClick={removePhoto}>
-                      {AVATAR.remove}
+                      {t("avatar.remove")}
                     </button>
                   )}
                 </div>
                 <span className="avatar-edit-hint" role="status" aria-live="polite">
-                  {photoBusy ?? AVATAR.hint}
+                  {photoBusy ?? t("avatar.hint")}
                 </span>
               </div>
               <input
@@ -134,7 +135,7 @@ export default function EditProfile({ user }: { user: Pick<User, "id" | "usernam
             {photoError && <p className="error">{photoError}</p>}
           </div>
           <label className="field">
-            Tu @usuario
+            {t("editProfile.username")}
             <input
               className="input"
               autoCapitalize="none"
@@ -144,14 +145,14 @@ export default function EditProfile({ user }: { user: Pick<User, "id" | "usernam
             />
           </label>
           <span className="muted" style={{ fontSize: 13 }}>
-            De 3 a 20 letras, números o guion bajo.
+            {t("auth.usernameHint")}
           </span>
           {error && <p className="error">{error}</p>}
           <button className="btn" disabled={busy || value.length < 3 || value === username}>
-            {busy ? "Guardando…" : "Guardar"}
+            {busy ? t("common.saving") : t("common.save")}
           </button>
           <button type="button" className="btn dark" onClick={logout}>
-            Cerrar sesión
+            {t("editProfile.logout")}
           </button>
         </form>
         <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 16 }}>

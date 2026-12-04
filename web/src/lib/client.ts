@@ -2,6 +2,7 @@
 
 import SparkMD5 from "spark-md5";
 import { LOC_COOKIE, parseLoc, roundLoc, type Loc } from "@/lib/loc";
+import type { T } from "@/i18n/translate";
 
 // Llamadas desde el navegador. Pasan por /api/v1 (route handler) que agrega el token de la cookie httpOnly.
 export async function clientApi<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -73,14 +74,14 @@ export async function prepareAvatar(file: File): Promise<File> {
 }
 
 // PUT a R2 con XHR para tener progreso. Solo manda los headers que regresó el API (Content-Type, Content-MD5, …).
-function put(url: string, headers: Record<string, string>, body: Blob, onProgress?: (fraction: number) => void) {
+function put(url: string, headers: Record<string, string>, body: Blob, onProgress?: (fraction: number) => void, t?: T) {
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
     Object.entries(headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error("No se pudo subir la foto. Intenta de nuevo.")));
-    xhr.onerror = () => reject(new Error("No se pudo subir la foto. Revisa tu conexión e intenta de nuevo."));
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(t ? t("upload.failed") : "No se pudo subir la foto. Intenta de nuevo.")));
+    xhr.onerror = () => reject(new Error(t ? t("upload.offline") : "No se pudo subir la foto. Revisa tu conexión e intenta de nuevo."));
     xhr.send(body);
   });
 }
@@ -90,6 +91,8 @@ export async function uploadPhoto(
   original: File,
   onProgress?: (fraction: number) => void,
   prepare: (file: File) => Promise<File> = preparePhoto,
+  // Para los mensajes de error en el idioma del usuario (sin t: español).
+  t?: T,
 ): Promise<string> {
   const file = await prepare(original);
   const checksum = await md5Base64(file);
@@ -103,20 +106,21 @@ export async function uploadPhoto(
     }),
   });
 
-  await put(direct_upload.url, direct_upload.headers, file, onProgress);
+  await put(direct_upload.url, direct_upload.headers, file, onProgress, t);
   return signed_id;
 }
 
-export function getPosition(): Promise<{ lat: number; lng: number }> {
+// `t`: mensajes de error en el idioma del usuario (sin t: español).
+export function getPosition(t?: T): Promise<{ lat: number; lng: number }> {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error("Tu navegador no comparte ubicación"));
+    if (!navigator.geolocation) return reject(new Error(t ? t("location.unsupported") : "Tu navegador no comparte ubicación"));
     navigator.geolocation.getCurrentPosition(
       (p) => {
         const pos = { lat: p.coords.latitude, lng: p.coords.longitude };
         saveLoc(pos);
         resolve(pos);
       },
-      () => reject(new Error("Activa la ubicación para ver lugares cerca")),
+      () => reject(new Error(t ? t("location.denied") : "Activa la ubicación para ver lugares cerca")),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   });

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ADMIN } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import styles from "./Admin.module.css";
 
 const TABS = [
@@ -14,13 +14,14 @@ const TABS = [
 ] as const;
 
 export default function AdminTabs({ counts = {} }: { counts?: Partial<Record<(typeof TABS)[number]["key"], number>> }) {
+  const t = useT();
   const path = usePathname();
   return (
-    <nav className={styles.tabs} aria-label={ADMIN.title}>
-      {TABS.map((t) => (
-        <Link key={t.key} href={t.href} aria-current={path === t.href ? "page" : undefined}>
-          {ADMIN.tabs[t.key]}
-          {counts[t.key] ? <span className={styles.count}>{counts[t.key]}</span> : null}
+    <nav className={styles.tabs} aria-label={t("admin.title")}>
+      {TABS.map((tab) => (
+        <Link key={tab.key} href={tab.href} aria-current={path === tab.href ? "page" : undefined}>
+          {t(`admin.tabs.${tab.key}`)}
+          {counts[tab.key] ? <span className={styles.count}>{t.n(counts[tab.key] ?? 0)}</span> : null}
         </Link>
       ))}
     </nav>

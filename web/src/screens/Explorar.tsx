@@ -3,40 +3,43 @@ import type { Cafe } from "@/lib/types";
 import { calificaciones, rating } from "@/lib/format";
 import Distance from "@/components/Distance";
 import KindIcon from "@/components/KindIcon";
-import { KIND, KINDS, type Kind } from "@/lib/kinds";
+import { KIND, KINDS, kindLabel, type Kind } from "@/lib/kinds";
+import { getT } from "@/i18n/server";
+import type { T } from "@/i18n/translate";
 
 export type ExplorarTab = "top" | "cerca";
 
-function Sub({ cafe }: { cafe: Cafe }) {
+function Sub({ cafe, t }: { cafe: Cafe; t: T }) {
   return (
     <span className="row-sub">
-      {calificaciones(cafe.checkins_count)}
+      {calificaciones(cafe.checkins_count, t)}
       <Distance to={{ lat: cafe.lat, lng: cafe.lng }} known={cafe.distance_m} prefix=" · " />
     </span>
   );
 }
 
 // Toggle Top/Cerca y debajo los chips de tipo. El ranking siempre es por tipo (café o cerveza).
-export function Tabs({ tab, kind = "coffee", area }: { tab: ExplorarTab; kind?: Kind; area?: string | null }) {
-  const href = (t: ExplorarTab, k: Kind) => `/explorar?tab=${t}&kind=${k}`;
+export async function Tabs({ tab, kind = "coffee", area }: { tab: ExplorarTab; kind?: Kind; area?: string | null }) {
+  const t = await getT();
+  const href = (to: ExplorarTab, k: Kind) => `/explorar?tab=${to}&kind=${k}`;
   return (
     <div className="page">
       <h1 className="h1" style={{ fontSize: 40 }}>
-        {area ? `Lo mejor de ${area}` : "Lo mejor cerca de ti"}
+        {area ? t("explore.bestOf", { area }) : t("explore.bestNear")}
       </h1>
-      <nav className="pills" aria-label="Explorar">
+      <nav className="pills" aria-label={t("nav.explore")}>
         <Link href={href("top", kind)} aria-current={tab === "top" ? "page" : undefined}>
-          {area ? `Top ${area}` : "Top"}
+          {area ? t("explore.topArea", { area }) : t("explore.top")}
         </Link>
         <Link href={href("cerca", kind)} aria-current={tab === "cerca" ? "page" : undefined}>
-          Cerca de ti
+          {t("explore.near")}
         </Link>
       </nav>
-      <nav className="kind-chips" aria-label="Tipo de lugar">
+      <nav className="kind-chips" aria-label={t("map.kindFilter")}>
         {KINDS.map((k) => (
           <Link key={k} href={href(tab, k)} className="kind-chip" aria-current={kind === k ? "page" : undefined} style={{ ["--k" as string]: KIND[k].color }}>
             <KindIcon kind={k} size={15} />
-            {KIND[k].label}
+            {kindLabel(t, k)}
           </Link>
         ))}
       </nav>
@@ -44,8 +47,9 @@ export function Tabs({ tab, kind = "coffee", area }: { tab: ExplorarTab; kind?: 
   );
 }
 
-export function TopList({ items }: { items: Cafe[] }) {
-  if (items.length === 0) return <p className="empty">Todavía no hay lugares calificados.</p>;
+export async function TopList({ items }: { items: Cafe[] }) {
+  const t = await getT();
+  if (items.length === 0) return <p className="empty">{t("explore.empty")}</p>;
   const [first, ...rest] = items;
 
   return (
@@ -67,7 +71,7 @@ export function TopList({ items }: { items: Cafe[] }) {
             <span className="d" style={{ fontSize: 22 }}>
               {first.name}
             </span>
-            <Sub cafe={first} />
+            <Sub cafe={first} t={t} />
           </div>
           <span className="d" style={{ fontSize: 28, color: "var(--star)" }}>
             {rating(first.rating_avg)}
@@ -80,14 +84,14 @@ export function TopList({ items }: { items: Cafe[] }) {
           <div className="rank-tile">{cafe.rank ?? i + 2}</div>
           <div className="row-main" style={{ gap: 2 }}>
             <span className="row-name">{cafe.name}</span>
-            <Sub cafe={cafe} />
+            <Sub cafe={cafe} t={t} />
           </div>
           <span className="row-rate">{rating(cafe.rating_avg)}</span>
         </Link>
       ))}
 
       <p style={{ margin: "4px 4px 0", fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>
-        El ranking pesa cuántas calificaciones tiene cada lugar: una sola de 5 no le gana a muchas de 4.6.
+        {t("home.rankingNote")}
       </p>
     </>
   );

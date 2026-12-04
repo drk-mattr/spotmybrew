@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getToken, publicApi } from "@/lib/api";
 import type { DrinkResult, MapCafe } from "@/lib/types";
-import { KIND, KINDS, kindOf, parseKind, type Kind } from "@/lib/kinds";
-import { HOME, PEOPLE } from "@/lib/copy";
+import { KIND, KINDS, kindLabel, kindOf, parseKind, type Kind } from "@/lib/kinds";
+import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/viewer";
 import { getLoc, locQuery } from "@/lib/location";
 import PeopleResults, { GoogleResults } from "@/components/people/PeopleResults";
@@ -21,7 +21,8 @@ type Props = { searchParams: Promise<{ q?: string; kind?: string; tab?: string }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const { q } = await searchParams;
-  return { title: q ? `“${q}”` : "Buscar", robots: { index: false } };
+  const t = await getT();
+  return { title: q ? `“${q}”` : t("search.title"), robots: { index: false } };
 }
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
@@ -33,6 +34,7 @@ export default async function BuscarPage({ searchParams }: Props) {
   const q = (typeof raw === "string" ? raw : "").trim().slice(0, 80);
   const kind: Kind | null = parseKind(rawKind);
   const loc = await getLoc();
+  const t = await getT();
   const qs = locQuery(loc, { q, ...(kind ? { kind } : {}) });
   const [map, found, drinks, token, people, me] = await Promise.all([
     q && tab === "todo" ? publicApi<{ items: MapCafe[] }>(loc ? `/v1/cafes/map?${locQuery(loc, { radius_m: "20000" })}` : "/v1/cafes/map?city=tijuana") : null,
@@ -44,7 +46,7 @@ export default async function BuscarPage({ searchParams }: Props) {
     getViewer(),
   ]);
   const viewer = me ? { id: me.id, username: me.username } : null;
-  const tabHref = (t: "todo" | "personas") => `/buscar?${new URLSearchParams({ ...(q ? { q } : {}), ...(t === "personas" ? { tab: t } : kind ? { kind } : {}) })}`;
+  const tabHref = (to: "todo" | "personas") => `/buscar?${new URLSearchParams({ ...(q ? { q } : {}), ...(to === "personas" ? { tab: to } : kind ? { kind } : {}) })}`;
   const words = fold(q).split(/\s+/).filter(Boolean);
   const near = (map?.items ?? []).filter((c) => (!kind || c.kind === kind) && words.length > 0 && words.every((w) => fold(c.name).includes(w)));
   const places = mergeById(near, ourPlaces(found?.items ?? []).filter((c) => !kind || c.kind === kind));
@@ -57,30 +59,30 @@ export default async function BuscarPage({ searchParams }: Props) {
     <div className="wrap two-col explore-layout">
       <main className="col-main">
         <div className="page" style={{ gap: 14 }}>
-          <h1 className="h1 page-title">{q ? <>“{q}”</> : "Buscar"}</h1>
+          <h1 className="h1 page-title">{q ? <>“{q}”</> : t("search.title")}</h1>
           <form action="/buscar" className="search" role="search">
             <Search size={18} />
-            <input type="search" name="q" defaultValue={q} placeholder={tab === "personas" ? PEOPLE.search : HOME.searchSite} aria-label={tab === "personas" ? PEOPLE.search : HOME.searchSite} autoFocus={!q} />
+            <input type="search" name="q" defaultValue={q} placeholder={tab === "personas" ? t("people.search") : t("home.searchSite")} aria-label={tab === "personas" ? t("people.search") : t("home.searchSite")} autoFocus={!q} />
             {kind && tab === "todo" && <input type="hidden" name="kind" value={kind} />}
             {tab === "personas" && <input type="hidden" name="tab" value="personas" />}
           </form>
-          <nav className="pills" aria-label="Qué buscar">
+          <nav className="pills" aria-label={t("search.what")}>
             <Link href={tabHref("todo")} aria-current={tab === "todo" ? "page" : undefined}>
-              {PEOPLE.tabPlaces}
+              {t("people.tabPlaces")}
             </Link>
             <Link href={tabHref("personas")} aria-current={tab === "personas" ? "page" : undefined}>
-              {PEOPLE.tabPeople}
+              {t("people.tabPeople")}
             </Link>
           </nav>
           {tab === "todo" && (
-          <nav className="kind-chips" aria-label="Tipo de lugar">
+          <nav className="kind-chips" aria-label={t("map.kindFilter")}>
             <Link href={href(null)} className="kind-chip" aria-current={!kind ? "page" : undefined} style={{ ["--k" as string]: "var(--ink)" }}>
-              {HOME.filters.all}
+              {t("home.filterAll")}
             </Link>
             {KINDS.map((k) => (
               <Link key={k} href={href(k)} className="kind-chip" aria-current={kind === k ? "page" : undefined} style={{ ["--k" as string]: KIND[k].color }}>
                 <KindIcon kind={k} size={15} />
-                {KIND[k].label}
+                {kindLabel(t, k)}
               </Link>
             ))}
           </nav>
@@ -89,7 +91,7 @@ export default async function BuscarPage({ searchParams }: Props) {
 
         {q && tab === "personas" && (
           <div className="list" style={{ gap: 12 }}>
-            <span className="eyebrow">{people ? `${HOME.groupPeople} · ${PEOPLE.peopleCount(people.items.length)}` : HOME.groupPeople}</span>
+            <span className="eyebrow">{people ? `${t("home.groupPeople")} · ${t("common.people", { count: people.items.length })}` : t("home.groupPeople")}</span>
             <div className="people-card">
               <PeopleResults key={q} people={people?.items ?? []} viewer={viewer} query={q} />
             </div>
@@ -100,7 +102,7 @@ export default async function BuscarPage({ searchParams }: Props) {
           <div className="list" style={{ gap: 22 }}>
             {places.length > 0 && (
               <section className="result-group">
-                <span className="eyebrow">{HOME.groupPlaces}</span>
+                <span className="eyebrow">{t("home.groupPlaces")}</span>
                 {places.map((c) => (
                   <Link key={c.id} href={`/cafeterias/${c.id}`} className="row" style={{ ["--k" as string]: KIND[c.kind].color }}>
                     <div className="row-main">
@@ -108,10 +110,10 @@ export default async function BuscarPage({ searchParams }: Props) {
                       <span className="row-sub">
                         <span className="kind-tag" style={{ ["--k" as string]: KIND[c.kind].color }}>
                           <KindIcon kind={c.kind} size={12} width={2.4} />
-                          {KIND[c.kind].label}
+                          {kindLabel(t, c.kind)}
                         </span>
                         {" · "}
-                        {calificaciones(c.checkins_count)}
+                        {calificaciones(c.checkins_count, t)}
                         <Distance to={c} prefix=" · " />
                       </span>
                     </div>
@@ -122,12 +124,12 @@ export default async function BuscarPage({ searchParams }: Props) {
             )}
 
             <section className="result-group">
-              <span className="eyebrow">{HOME.groupDrinks}</span>
+              <span className="eyebrow">{t("home.groupDrinks")}</span>
               {drinkItems.length === 0 ? (
                 <div className="no-drink">
-                  <p>{HOME.noDrink(q)}</p>
+                  <p>{t("home.noDrink", { q })}</p>
                   <Link href={rate} className="head-btn">
-                    {HOME.noDrinkCta}
+                    {t("home.noDrinkCta")}
                   </Link>
                 </div>
               ) : (
@@ -140,7 +142,7 @@ export default async function BuscarPage({ searchParams }: Props) {
                         <span className="row-sub">
                           <span className="kind-tag" style={{ ["--k" as string]: KIND[k].color }}>
                             <KindIcon kind={k} size={12} width={2.4} />
-                            {KIND[k].label}
+                            {kindLabel(t, k)}
                           </span>
                           {" · "}
                           {cafe.name}
@@ -149,7 +151,7 @@ export default async function BuscarPage({ searchParams }: Props) {
                       </div>
                       <span className="drink-score">
                         {drink.rating_avg != null ? <span className="drink-rate">{rating(drink.rating_avg)}</span> : <span className="drink-unrated">—</span>}
-                        <span className="drink-count">{drink.rating_avg != null ? calificaciones(drink.checkins_count) : HOME.drinkUnrated}</span>
+                        <span className="drink-count">{drink.rating_avg != null ? calificaciones(drink.checkins_count, t) : t("home.drinkUnrated")}</span>
                       </span>
                     </Link>
                   );
@@ -170,7 +172,7 @@ export default async function BuscarPage({ searchParams }: Props) {
       </main>
       {tab === "todo" && points.length > 0 && (
         <aside className="col-side">
-          <div className="side-card sticky-map" aria-label="Mapa de resultados">
+          <div className="side-card sticky-map" aria-label={t("search.mapLabel")}>
             <MiniMap points={points} linkToPlace />
           </div>
         </aside>

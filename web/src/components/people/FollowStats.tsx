@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { PEOPLE } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { loginHref } from "@/lib/links";
 import { Close } from "../Icons";
 import PeopleList from "./PeopleList";
@@ -27,6 +27,7 @@ export default function FollowStats({
   viewer: Viewer;
 }) {
   const router = useRouter();
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const [list, setList] = useState<List | null>(null);
   const changed = useRef(false);
@@ -48,31 +49,31 @@ export default function FollowStats({
   }
 
   const count = { seguidores: followers, siguiendo: following };
-  const label = { seguidores: PEOPLE.followers, siguiendo: PEOPLE.following };
+  const label = { seguidores: t("people.followers"), siguiendo: t("people.following") };
 
   return (
     <>
       {(["siguiendo", "seguidores"] as List[]).map((l) => (
         <Link key={l} href={href(l)} className={styles.stat} onClick={(e) => open(e, l)}>
-          <b>{count[l]}</b>
+          <b>{t.n(count[l])}</b>
           <span>{label[l]}</span>
         </Link>
       ))}
       {/* El diálogo va en <body>: dentro del perfil heredaría los estilos de las tarjetas. */}
       {list && createPortal(
-      <dialog ref={ref} className={styles.dialog} aria-label={list ? label[list] : PEOPLE.followers} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}>
+      <dialog ref={ref} className={styles.dialog} aria-label={list ? label[list] : t("people.followers")} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}>
         {list && (
           <>
             <div className={styles.head}>
               <h2>@{username}</h2>
-              <button type="button" className={styles.close} onClick={() => ref.current?.close()} aria-label={PEOPLE.close}>
+              <button type="button" className={styles.close} onClick={() => ref.current?.close()} aria-label={t("common.close")}>
                 <Close size={18} />
               </button>
             </div>
             <div className={styles.tabs} role="tablist">
               {(["seguidores", "siguiendo"] as List[]).map((l) => (
                 <button key={l} type="button" role="tab" aria-selected={list === l} onClick={() => setList(l)}>
-                  <b>{count[l]}</b>
+                  <b>{t.n(count[l])}</b>
                   {label[l]}
                 </button>
               ))}

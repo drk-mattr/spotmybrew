@@ -4,8 +4,9 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Cafe, Checkin, Drink, DrinkResult, MapCafe } from "@/lib/types";
-import { KIND, KINDS, kindOf, type Kind } from "@/lib/kinds";
-import { AREA, BRAND, FAVS, HOME, TAGLINE } from "@/lib/copy";
+import { KIND, KINDS, kindLabel, kindOf, type Kind } from "@/lib/kinds";
+import { BRAND, DEFAULT_RADIUS, TAGLINE, radiusLabel } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { calificaciones, distance, metersBetween, rating, timeAgo } from "@/lib/format";
 import { loginHref, rateHref } from "@/lib/links";
 import { clientApi, getPosition, knownPosition } from "@/lib/client";
@@ -57,8 +58,9 @@ function NearIcon() {
 }
 
 function Chips({ filter, setFilter, counts, withFav }: { filter: Filter; setFilter: (f: Filter) => void; counts: Record<Filter, number>; withFav: boolean }) {
+  const t = useT();
   return (
-    <div className="kind-chips" role="tablist" aria-label="Tipo de lugar">
+    <div className="kind-chips" role="tablist" aria-label={t("map.kindFilter")}>
       {(["all", ...KINDS] as ("all" | Kind)[]).map((f) => (
         <button
           key={f}
@@ -70,14 +72,14 @@ function Chips({ filter, setFilter, counts, withFav }: { filter: Filter; setFilt
           onClick={() => setFilter(f)}
         >
           {f !== "all" && <KindIcon kind={f} size={15} />}
-          {HOME.filters[f]}
+          {f === "all" ? t("home.filterAll") : kindLabel(t, f)}
           <span className="kind-chip-n">{counts[f]}</span>
         </button>
       ))}
       {withFav && (
         <button type="button" role="tab" aria-selected={filter === "fav"} className="kind-chip fav-chip" onClick={() => setFilter(filter === "fav" ? "all" : "fav")}>
           <Bookmark size={14} width={2.3} filled={filter === "fav"} />
-          {FAVS.filter}
+          {t("favs.filter")}
           <span className="kind-chip-n">{counts.fav}</span>
         </button>
       )}
@@ -104,6 +106,7 @@ function RankItem({
   inArea?: boolean;
   loggedIn?: boolean;
 }) {
+  const t = useT();
   const d = inArea && cafe.distance_m != null ? distance(cafe.distance_m) : me ? distance(metersBetween(me, cafe)) : "";
   const unrated = cafe.rating_avg == null;
   return (
@@ -126,10 +129,10 @@ function RankItem({
           <span className="ri-sub">
             <span className="ri-kind">
               <KindIcon kind={cafe.kind} size={12} width={2.4} />
-              {KIND[cafe.kind].label}
+              {kindLabel(t, cafe.kind)}
             </span>
             {" · "}
-            {unrated ? AREA.unrated : calificaciones(cafe.checkins_count)}
+            {unrated ? t("area.unrated") : calificaciones(cafe.checkins_count, t)}
             {d && !inArea && ` · ${d}`}
           </span>
         </span>
@@ -150,12 +153,14 @@ function RankItem({
 }
 
 function Recent({ items, className, area }: { items: Checkin[]; className: string; area?: string | null }) {
+  const t = useT();
   if (items.length === 0) return null;
+  const title = area ? t("home.nowTitleArea", { area: area.toUpperCase() }) : t("home.nowTitle");
   return (
-    <section className={className} aria-label={HOME.nowTitle(area)}>
+    <section className={className} aria-label={title}>
       <span className="eyebrow">
         <span className="live" aria-hidden="true" />
-        {HOME.nowTitle(area)}
+        {title}
       </span>
       <div className="recent-row">
         {items.map((c) => {
@@ -165,11 +170,11 @@ function Recent({ items, className, area }: { items: Checkin[]; className: strin
               <Photo src={c.photo_url} kind={kind} />
               <span className="recent-main">
                 <span className="recent-line">
-                  <b>@{c.user.username ?? "alguien"}</b> en <b>{c.cafe.name}</b>
+                  {c.user.username ? <b>@{c.user.username}</b> : <b>{t("common.someone")}</b>} {t("map.at")} <b>{c.cafe.name}</b>
                 </span>
                 <span className="recent-sub">
                   <span className="recent-rate">★ {rating(c.rating)}</span>
-                  {c.drink && ` · ${c.drink}`} · {timeAgo(c.created_at).replace(/^hace /, "")}
+                  {c.drink && ` · ${c.drink}`} · {timeAgo(c.created_at, t)}
                 </span>
               </span>
             </Link>
@@ -181,35 +186,36 @@ function Recent({ items, className, area }: { items: Checkin[]; className: strin
 }
 
 function PlaceCard({ cafe, viewer, me, drink, onClose, rankArea }: { cafe: MapCafe; viewer: Viewer; me: Pos | null; drink?: Drink | null; onClose: () => void; rankArea?: string | null }) {
+  const t = useT();
   const rate = rateHref(cafe) + (drink ? `&drink=${encodeURIComponent(drink.name)}` : "");
   const d = me ? distance(metersBetween(me, cafe)) : "";
   return (
     <article className="place-card" style={{ ["--k" as string]: KIND[cafe.kind].color }} aria-label={cafe.name}>
       <div className="pc-photo">
-        <Photo src={cafe.photo_url} kind={cafe.kind} alt={`Foto de ${cafe.name}`} />
-        <button type="button" className="pc-close" onClick={onClose} aria-label={HOME.close}>
+        <Photo src={cafe.photo_url} kind={cafe.kind} alt={t("map.photoOf", { name: cafe.name })} />
+        <button type="button" className="pc-close" onClick={onClose} aria-label={t("common.close")}>
           <Close size={18} />
         </button>
         <span className="pc-chips">
           <span className="pc-kind">
             <KindIcon kind={cafe.kind} size={13} width={2.4} />
-            {KIND[cafe.kind].label}
+            {kindLabel(t, cafe.kind)}
           </span>
-          {cafe.rank != null && <span className="pc-rank">{HOME.rankIn(cafe.rank, cafe.city_name ?? rankArea)}</span>}
+          {cafe.rank != null && <span className="pc-rank">{cafe.city_name ?? rankArea ? t("home.rankIn", { rank: cafe.rank, city: (cafe.city_name ?? rankArea ?? "").toUpperCase() }) : `#${cafe.rank}`}</span>}
         </span>
       </div>
       <div className="pc-body">
         <div className="pc-head">
           <h2 className="pc-name">{cafe.name}</h2>
-          {(cafe.address || d) && <span className="pc-addr">{[cafe.address, d && `a ${d}`].filter(Boolean).join(" · ")}</span>}
-          {cafe.rating_avg == null && <span className="pc-unrated">{AREA.unrated}</span>}
+          {(cafe.address || d) && <span className="pc-addr">{[cafe.address, d && t("map.away", { distance: d })].filter(Boolean).join(" · ")}</span>}
+          {cafe.rating_avg == null && <span className="pc-unrated">{t("area.unrated")}</span>}
         </div>
         {drink && (
           <div className="pc-drink">
             <span className="pc-drink-name">{drink.name}</span>
             <span className="pc-drink-meta">
               {drink.rating_avg != null ? <b>★ {rating(drink.rating_avg)}</b> : null}
-              {drink.rating_avg != null ? HOME.drinkAt(drink.checkins_count) : HOME.drinkUnrated}
+              {drink.rating_avg != null ? t("home.drinkAt", { count: drink.checkins_count }) : t("home.drinkUnrated")}
             </span>
           </div>
         )}
@@ -217,15 +223,15 @@ function PlaceCard({ cafe, viewer, me, drink, onClose, rankArea }: { cafe: MapCa
           <span className="pc-num">{rating(cafe.rating_avg)}</span>
           <span className="pc-meta">
             <Stars value={cafe.rating_avg} size={16} />
-            <span>{calificaciones(cafe.checkins_count)}</span>
+            <span>{calificaciones(cafe.checkins_count, t)}</span>
           </span>
         </div>
         <div className="pc-actions">
           <Link href={`/cafeterias/${cafe.id}${drink ? `?bebida=${encodeURIComponent(drink.name)}` : ""}`} className="pc-btn dark">
-            {HOME.see}
+            {t("home.see")}
           </Link>
           <Link href={viewer ? rate : loginHref(rate)} className="pc-btn">
-            {HOME.rateHere}
+            {t("home.rateHere")}
           </Link>
           <FavButton type="cafe" id={cafe.id} favorited={cafe.favorited} loggedIn={Boolean(viewer)} className="pc-fav" />
         </div>
@@ -236,6 +242,7 @@ function PlaceCard({ cafe, viewer, me, drink, onClose, rankArea }: { cafe: MapCa
 
 // Resultado de bebida: la bebida con su calificación en ese lugar, y el lugar con tipo y distancia.
 function DrinkRow({ item, me, on, onSelect }: { item: DrinkResult; me: Pos | null; on: boolean; onSelect: (r: DrinkResult) => void }) {
+  const t = useT();
   const { drink, cafe } = item;
   const kind = kindOf(cafe.kind);
   const d = cafe.distance_m != null ? distance(cafe.distance_m) : me ? distance(metersBetween(me, cafe)) : "";
@@ -247,7 +254,7 @@ function DrinkRow({ item, me, on, onSelect }: { item: DrinkResult; me: Pos | nul
           <span className="drink-place">
             <span className="ri-kind">
               <KindIcon kind={kind} size={12} width={2.4} />
-              {KIND[kind].label}
+              {kindLabel(t, kind)}
             </span>
             {" · "}
             {cafe.name}
@@ -256,7 +263,7 @@ function DrinkRow({ item, me, on, onSelect }: { item: DrinkResult; me: Pos | nul
         </span>
         <span className="drink-score">
           {drink.rating_avg != null ? <span className="drink-rate">{rating(drink.rating_avg)}</span> : <span className="drink-unrated">—</span>}
-          <span className="drink-count">{drink.rating_avg != null ? calificaciones(drink.checkins_count) : HOME.drinkUnrated}</span>
+          <span className="drink-count">{drink.rating_avg != null ? calificaciones(drink.checkins_count, t) : t("home.drinkUnrated")}</span>
         </span>
       </button>
     </li>
@@ -297,13 +304,14 @@ function SearchResults({
   onHover: (id: number | null) => void;
   onDrink: (r: DrinkResult) => void;
 }) {
+  const t = useT();
   const shownPlaces = places.slice(0, 6);
   const rate = viewer ? "/calificar" : loginHref("/calificar");
   return (
     <div className="search-results">
       {shownPlaces.length > 0 && (
-        <section aria-label={HOME.groupPlaces}>
-          <span className="eyebrow group-title">{HOME.groupPlaces}</span>
+        <section aria-label={t("home.groupPlaces")}>
+          <span className="eyebrow group-title">{t("home.groupPlaces")}</span>
           <ol className="rank-list">
             {shownPlaces.map((c) => (
               <RankItem key={c.id} cafe={c} on={c.id === selected} hover={c.id === hovered} me={me} onSelect={onSelect} onHover={onHover} />
@@ -311,15 +319,15 @@ function SearchResults({
           </ol>
         </section>
       )}
-      <section aria-label={HOME.groupDrinks}>
-        <span className="eyebrow group-title">{HOME.groupDrinks}</span>
+      <section aria-label={t("home.groupDrinks")}>
+        <span className="eyebrow group-title">{t("home.groupDrinks")}</span>
         {drinks == null || (loading && drinks.length === 0) ? (
-          <p className="list-empty">{HOME.searching}</p>
+          <p className="list-empty">{t("home.searching")}</p>
         ) : drinks.length === 0 ? (
           <div className="no-drink">
-            <p>{HOME.noDrink(query)}</p>
+            <p>{t("home.noDrink", { q: query })}</p>
             <Link href={rate} className="head-btn">
-              {HOME.noDrinkCta}
+              {t("home.noDrinkCta")}
             </Link>
           </div>
         ) : (
@@ -333,7 +341,7 @@ function SearchResults({
       <PeopleGroup people={people} seeAll={people.length >= 5 ? `/buscar?${new URLSearchParams({ q: query, tab: "personas" })}` : undefined} />
       <GoogleGroup items={google} loading={googleLoading} loggedIn={Boolean(viewer)} />
       <Link href={`/buscar?q=${encodeURIComponent(query)}`} className="see-all">
-        {HOME.seeAll(query)} →
+        {t("home.seeAll", { q: query })} →
       </Link>
     </div>
   );
@@ -354,6 +362,7 @@ const toMapCafe = (c: Cafe): MapCafe => ({
 
 // Pocos lugares (la ciudad apenas empieza): bloque de bienvenida en lugar de espacio vacío.
 function Intro({ viewer }: { viewer: Viewer }) {
+  const t = useT();
   return (
     <section className="intro">
       <div className="intro-art" aria-hidden="true">
@@ -365,12 +374,12 @@ function Intro({ viewer }: { viewer: Viewer }) {
         </span>
         <span className="intro-star">★</span>
       </div>
-      <span className="intro-tag">{HOME.introTag}</span>
-      <h2 className="intro-title">{HOME.introTitle}</h2>
-      <p className="intro-text">{HOME.introText}</p>
-      <p className="intro-first">{HOME.introFirst}</p>
+      <span className="intro-tag">{TAGLINE.toUpperCase()}</span>
+      <h2 className="intro-title">{t("home.introTitle")}</h2>
+      <p className="intro-text">{t("home.introText")}</p>
+      <p className="intro-first">{t("home.introFirst")}</p>
       <Link href={viewer ? "/calificar" : loginHref("/calificar")} className="head-btn intro-btn">
-        {viewer ? HOME.introCta : HOME.introJoin}
+        {viewer ? t("home.introCta") : t("home.introJoin")}
       </Link>
     </section>
   );
@@ -395,6 +404,7 @@ export default function Mapa({
   recentArea?: string | null;
   loc?: Pos | null;
 }) {
+  const t = useT();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState(initialQuery);
   const [selected, setSelected] = useState<number | null>(null);
@@ -406,7 +416,7 @@ export default function Mapa({
   const [drinks, setDrinks] = useState<DrinkResult[] | null>(null);
   const [drinkLoading, setDrinkLoading] = useState(false);
   const [highlight, setHighlight] = useState<DrinkResult | null>(null);
-  const [radius, setRadius] = useState(AREA.defaultRadius);
+  const [radius, setRadius] = useState(DEFAULT_RADIUS);
   const [area, setArea] = useState<Area | null>(null);
   const [areaBusy, setAreaBusy] = useState(false);
   // Centro del mapa después de que lo moviste (muestra "Buscar en esta zona").
@@ -522,11 +532,11 @@ export default function Mapa({
       setSelected(null);
       setHighlight(null);
     } catch {
-      setToast(AREA.failed);
+      setToast(t("area.failed"));
     } finally {
       setAreaBusy(false);
     }
-  }, []);
+  },[t]);
 
   // "Cerca de mí": tu ubicación y el radio elegido. Sin permiso, desde el centro de Tijuana.
   async function locate() {
@@ -537,11 +547,11 @@ export default function Mapa({
     }
     setLocating(true);
     try {
-      const pos = await getPosition();
+      const pos = await getPosition(t);
       setMe(pos);
       await searchArea(pos, radius);
     } catch {
-      setToast(AREA.noLocation);
+      setToast(t("area.noLocation"));
       await searchArea(TJ, radius);
     } finally {
       setLocating(false);
@@ -591,21 +601,21 @@ export default function Mapa({
       {!loc && !me && !showZone && !current && !locating && (
         <button type="button" className="zone-btn loc-hint" onClick={locate}>
           <NearIcon />
-          {HOME.noLocation}
+          {t("home.noLocation")}
         </button>
       )}
 
       {showZone && (
         <button type="button" className="zone-btn" onClick={() => searchArea(moved, radius)} disabled={areaBusy}>
           <Search size={16} color="currentColor" width={2.4} />
-          {areaBusy ? AREA.searching : AREA.searchHere}
+          {areaBusy ? t("home.searching") : t("area.searchHere")}
         </button>
       )}
 
       <div className="panel">
         <header className="panel-head">
           <div className="brand-row">
-            <Link href="/" className="brand" aria-label={`${BRAND}, inicio`}>
+            <Link href="/" className="brand" aria-label={t("nav.brandHome", { brand: BRAND })}>
               <span className="brand-dot" aria-hidden="true" />
               <span className="brand-text">
                 <span className="brand-name">{BRAND}</span>
@@ -615,25 +625,25 @@ export default function Mapa({
             {viewer ? (
               <div className="brand-actions">
                 <NotificationBell initial={viewer.unread ?? 0} panel={false} />
-                <Link href="/inicio" className="head-btn ghost" aria-label={HOME.myFeed}>
+                <Link href="/inicio" className="head-btn ghost" aria-label={t("home.myFeed")}>
                   <Avatar user={viewer} size={28} accent />
-                  <span>{HOME.myFeed}</span>
+                  <span>{t("home.myFeed")}</span>
                 </Link>
               </div>
             ) : (
               <Link href="/entrar" className="head-btn">
-                {HOME.enter}
+                {t("home.enter")}
               </Link>
             )}
           </div>
           <div className="search-row">
             <label className="search map-search">
               <Search size={18} />
-              <input type="search" placeholder={HOME.search} aria-label={HOME.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input type="search" placeholder={t("home.search")} aria-label={t("home.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
-            <button type="button" className="near-btn" onClick={locate} disabled={locating} aria-label={HOME.near} aria-pressed={Boolean(me)} title={HOME.near}>
+            <button type="button" className="near-btn" onClick={locate} disabled={locating} aria-label={t("home.near")} aria-pressed={Boolean(me)} title={t("home.near")}>
               <NearIcon />
-              <span className="near-label">{locating ? HOME.nearBusy : HOME.near}</span>
+              <span className="near-label">{locating ? t("home.nearBusy") : t("home.near")}</span>
             </button>
           </div>
           <Chips filter={filter} setFilter={setFilter} counts={counts} withFav={Boolean(viewer)} />
@@ -643,17 +653,17 @@ export default function Mapa({
           <div className="sheet-grab" onPointerDown={grabStart} onPointerMove={grabMove} onPointerUp={grabEnd} onPointerCancel={grabEnd}>
             <span className="grabber" aria-hidden="true" />
             <div className="list-head">
-              <span className="eyebrow">{searching ? HOME.resultsTitle : area ? (nearMe ? AREA.nearTitle : AREA.title) : me ? HOME.nearTitle : HOME.rankingTitle(areaName)}</span>
+              <span className="eyebrow">{searching ? t("home.resultsTitle") : area ? (nearMe ? t("area.nearTitle") : t("area.title")) : me ? t("home.nearTitle") : areaName ? t("home.rankingTitleArea", { area: areaName.toUpperCase() }) : t("home.rankingTitle")}</span>
               {!searching && area ? (
                 <span className="list-count area-count" aria-live="polite">
-                  {AREA.count(visible.length, area.radius_m)}
+                  {t("area.count", { count: visible.length, radius: radiusLabel(area.radius_m) })}
                   {" · "}
                   <button type="button" className="link-btn radius-clear" onClick={() => setArea(null)} onPointerDown={(e) => e.stopPropagation()}>
-                    {AREA.clear}
+                    {t("area.clear")}
                   </button>
                 </span>
               ) : (
-                !searching && visible.length > 0 && <span className="list-count">{HOME.places(visible.length)}</span>
+                !searching && visible.length > 0 && <span className="list-count">{t("common.places", { count: visible.length })}</span>
               )}
             </div>
           </div>
@@ -681,9 +691,9 @@ export default function Mapa({
               />
             ) : visible.length === 0 ? (
               area ? (
-                <p className="list-empty">{AREA.empty(area.radius_m)}</p>
+                <p className="list-empty">{t("area.empty", { radius: radiusLabel(area.radius_m) })}</p>
               ) : filter === "fav" ? (
-                <p className="list-empty">{FAVS.emptyMap}</p>
+                <p className="list-empty">{t("favs.emptyMap")}</p>
               ) : null
             ) : (
               <ol className="rank-list" ref={listRef} data-near={me ? "" : undefined}>
@@ -692,13 +702,13 @@ export default function Mapa({
                 ))}
               </ol>
             )}
-            {searching || area ? null : sparse ? <Intro viewer={viewer} /> : <p className="rank-note">{HOME.rankingNote}</p>}
+            {searching || area ? null : sparse ? <Intro viewer={viewer} /> : <p className="rank-note">{t("home.rankingNote")}</p>}
             <Recent items={recentShown} className="recent-sheet" area={recentArea} />
             {!viewer && !sparse && (
               <div className="join">
-                <p>{HOME.cta}</p>
+                <p>{t("home.cta")}</p>
                 <Link href="/entrar" className="head-btn">
-                  {HOME.ctaButton}
+                  {t("home.ctaButton")}
                 </Link>
               </div>
             )}

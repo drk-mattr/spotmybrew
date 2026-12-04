@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { Section, legal } from "@/components/LegalPage";
-import { LEGAL } from "@/lib/copy";
+import { CONTACT_EMAIL } from "@/lib/copy";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Términos de uso",
-  description: "Las reglas de SpotMyBrew: quién puede usarlo, qué se vale publicar y qué pasa si alguien rompe las reglas.",
-  alternates: { canonical: "/terminos" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("legalPage.termsTitle"),
+    description: t("legalPage.termsDescription"),
+    alternates: { canonical: "/terminos" },
+  };
+}
 
 const TOC = [
   { id: "aceptacion", label: "Aceptación" },
@@ -22,15 +26,16 @@ const TOC = [
   { id: "ley", label: "Ley aplicable y contacto" },
 ];
 
-const mail = <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>;
+const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 
-export default function TerminosPage() {
+export default async function TerminosPage() {
   return (
     <LegalPage
       eyebrow="TÉRMINOS"
       title="Términos de uso"
       lead="Las reglas para usar SpotMyBrew en la app de iPhone, Android y en spotmybrew.com. Son cortas a propósito: léelas."
-      updated={LEGAL.updated}
+      updated={(await getT())("legal.updated")}
+      spanishOnly
       toc={TOC}
     >
       <Section id="aceptacion" title="Aceptación">

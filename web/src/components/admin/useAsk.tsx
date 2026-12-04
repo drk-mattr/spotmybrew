@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ADMIN, SAFETY } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import styles from "../safety/Safety.module.css";
 
 // Lo que pide una confirmación: título, explicación, botón y la acción (si falla, el error sale en el diálogo).
@@ -9,6 +9,7 @@ export type Ask = { title: string; lead?: string; action: string; danger?: boole
 
 // Un solo diálogo de confirmación para toda una lista: `ask({...})` lo abre. Nunca window.confirm.
 export function useAsk(): [(a: Ask) => void, ReactNode] {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState<Ask | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +32,7 @@ export function useAsk(): [(a: Ask) => void, ReactNode] {
       await current.run();
       ref.current?.close();
     } catch (e) {
-      setError(e instanceof Error ? e.message : SAFETY.failed);
+      setError(e instanceof Error ? e.message : t("common.tryAgain"));
     } finally {
       setBusy(false);
     }
@@ -52,10 +53,10 @@ export function useAsk(): [(a: Ask) => void, ReactNode] {
           {error && <p className="error">{error}</p>}
           <div className={styles.row2}>
             <button type="button" className="btn dark" onClick={() => ref.current?.close()}>
-              {SAFETY.cancel}
+              {t("common.cancel")}
             </button>
             <button type="button" className={current.danger === false ? "btn" : styles.btnDanger} disabled={busy} onClick={confirm}>
-              {busy ? ADMIN.working : current.action}
+              {busy ? t("common.working") : current.action}
             </button>
           </div>
         </div>

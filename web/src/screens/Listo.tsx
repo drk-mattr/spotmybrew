@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { Cafe } from "@/lib/types";
-import { calificaciones, plural, rating } from "@/lib/format";
+import { calificaciones, rating } from "@/lib/format";
+import { useT } from "@/i18n/client";
+import { BRAND } from "@/lib/copy";
 import ShareButton from "@/components/ShareButton";
 import { FlowClose, useFlow } from "@/components/Flow";
 
@@ -13,6 +15,7 @@ import { FlowClose, useFlow } from "@/components/Flow";
 export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count: number | null; mine: number | null }) {
   const { modal, close } = useFlow();
   const router = useRouter();
+  const t = useT();
   useEffect(() => {
     if (!modal) return;
     return () => {
@@ -32,16 +35,16 @@ export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count:
           <span className="d" style={{ fontSize: 96, lineHeight: 0.9, letterSpacing: "-0.05em" }}>
             #{count}
           </span>
-          <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.12em" }}>{count === 1 ? "LUGAR" : "LUGARES"}</span>
+          <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.12em" }}>{t("rate.stampPlaces", { count })}</span>
         </div>
       )}
-      <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.1em", position: "relative" }}>CALIFICACIÓN PUBLICADA</span>
+      <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.1em", position: "relative" }}>{t("rate.published")}</span>
       <h1 className="h1" style={{ fontSize: 88, lineHeight: 0.85, letterSpacing: "-0.05em", position: "relative" }}>
-        ¡Listo!
+        {t("rate.done")}
       </h1>
       {count != null && (
         <p style={{ margin: 0, fontSize: 20, lineHeight: 1.35, fontWeight: 600, maxWidth: 200, position: "relative" }}>
-          Ya llevas {plural(count, "lugar", "lugares")}.
+          {t("rate.placesSoFar", { count })}
         </p>
       )}
 
@@ -52,7 +55,9 @@ export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count:
               {cafe.name}
             </span>
             <span style={{ fontSize: 13, color: "var(--muted)" }}>
-              {mine != null ? `Tu ${rating(mine)} · promedio` : "Promedio"} de {calificaciones(cafe.checkins_count)}
+              {mine != null
+                ? t("rate.yoursAvgOf", { rating: rating(mine), ratings: calificaciones(cafe.checkins_count, t) })
+                : t("rate.avgOf", { ratings: calificaciones(cafe.checkins_count, t) })}
             </span>
           </div>
           <span className="d" style={{ fontSize: 34, color: "var(--star)" }}>
@@ -64,18 +69,18 @@ export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count:
       {cafe && (
         <div className="listo-btns">
           <Link className="solid" href={`/cafeterias/${cafe.id}`} replace={modal}>
-            Ver lugar
+            {t("home.see")}
           </Link>
-          <ShareButton className="outline" title={`Califiqué ${cafe.name} en SpotMyBrew`} path={`/cafeterias/${cafe.id}`} />
+          <ShareButton className="outline" title={t("rate.shareTitle", { name: cafe.name, brand: BRAND })} path={`/cafeterias/${cafe.id}`} />
         </div>
       )}
       {modal ? (
         <button type="button" className="listo-link" style={{ marginTop: cafe ? undefined : "auto" }} onClick={close}>
-          Seguir explorando
+          {t("rate.keepExploring")}
         </button>
       ) : (
         <Link href="/inicio" className="listo-link" style={{ marginTop: cafe ? undefined : "auto" }}>
-          Volver al inicio
+          {t("rate.backHome")}
         </Link>
       )}
     </main>

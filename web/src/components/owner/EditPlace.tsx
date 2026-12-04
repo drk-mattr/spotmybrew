@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { clientApi } from "@/lib/client";
-import { ADMIN, OWNER, SAFETY } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import type { Cafe } from "@/lib/types";
 import { Pencil } from "../Icons";
 import { useAsk } from "../admin/useAsk";
@@ -23,6 +23,7 @@ const fromCafe = (c: Cafe): Fields => ({
 // "Editar lugar" (dueño o admin, cafe.can_edit) y, solo para admin, "Borrar lugar (admin)" con confirmación.
 export default function EditPlace({ cafe, admin = false }: { cafe: Cafe; admin?: boolean }) {
   const router = useRouter();
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const [f, setF] = useState<Fields>(() => fromCafe(cafe));
   const [busy, setBusy] = useState(false);
@@ -46,10 +47,10 @@ export default function EditPlace({ cafe, admin = false }: { cafe: Cafe; admin?:
         }),
       });
       dialog.current?.close();
-      toast(OWNER.saved);
+      toast(t("owner.saved"));
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : SAFETY.failed);
+      setError(e instanceof Error ? e.message : t("common.tryAgain"));
     } finally {
       setBusy(false);
     }
@@ -57,12 +58,12 @@ export default function EditPlace({ cafe, admin = false }: { cafe: Cafe; admin?:
 
   function remove() {
     ask({
-      title: ADMIN.deletePlaceTitle(cafe.name),
-      lead: ADMIN.deletePlaceLead,
-      action: ADMIN.deletePlace,
+      title: t("admin.deletePlaceTitle", { name: cafe.name }),
+      lead: t("admin.deletePlaceLead"),
+      action: t("admin.deletePlace"),
       run: async () => {
         await clientApi(`/admin/cafes/${cafe.id}`, { method: "DELETE" });
-        toast(ADMIN.placeDeleted(cafe.name));
+        toast(t("admin.placeDeleted", { name: cafe.name }));
         router.replace("/");
         router.refresh();
       },
@@ -82,12 +83,12 @@ export default function EditPlace({ cafe, admin = false }: { cafe: Cafe; admin?:
           }}
         >
           <Pencil size={15} />
-          <span style={{ marginLeft: 6 }}>{OWNER.edit}</span>
+          <span style={{ marginLeft: 6 }}>{t("owner.edit")}</span>
         </button>
       )}
       {admin && (
         <button type="button" className="pill danger-pill" onClick={remove}>
-          {ADMIN.deletePlace}
+          {t("admin.deletePlace")}
         </button>
       )}
       <dialog ref={dialog} className={`sheet ${styles.dialog}`} aria-labelledby="edit-place-title" onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
@@ -99,41 +100,41 @@ export default function EditPlace({ cafe, admin = false }: { cafe: Cafe; admin?:
           }}
         >
           <h2 id="edit-place-title" className={styles.title}>
-            {OWNER.editTitle}
+            {t("owner.editTitle")}
           </h2>
           <label className="field">
-            {OWNER.name}
+            {t("owner.name")}
             <input className="input" required maxLength={120} value={f.name} onChange={set("name")} />
           </label>
           <label className="field">
-            {OWNER.address}
+            {t("owner.address")}
             <input className="input" maxLength={200} value={f.address} onChange={set("address")} />
           </label>
           <label className="field">
-            {OWNER.description}
-            <textarea className={styles.textarea} maxLength={300} value={f.description} onChange={set("description")} placeholder={OWNER.descriptionPlaceholder} />
+            {t("owner.description")}
+            <textarea className={styles.textarea} maxLength={300} value={f.description} onChange={set("description")} placeholder={t("owner.descriptionPlaceholder")} />
           </label>
           <div className="field-grid">
             <label className="field">
-              {OWNER.website}
+              {t("owner.website")}
               <input className="input" type="url" inputMode="url" placeholder="https://" maxLength={200} value={f.website} onChange={set("website")} />
             </label>
             <label className="field">
-              {OWNER.instagram}
-              <input className="input" autoCapitalize="none" placeholder="@tulugar" maxLength={60} value={f.instagram} onChange={set("instagram")} />
+              {t("owner.instagram")}
+              <input className="input" autoCapitalize="none" placeholder={t("place.igPlaceholder")} maxLength={60} value={f.instagram} onChange={set("instagram")} />
             </label>
           </div>
           <label className="field">
-            {OWNER.phoneLabel}
+            {t("owner.phoneLabel")}
             <input className="input" type="tel" inputMode="tel" maxLength={30} value={f.phone} onChange={set("phone")} />
           </label>
           {error && <p className="error">{error}</p>}
           <div className={styles.row2}>
             <button type="button" className="btn dark" onClick={() => dialog.current?.close()}>
-              {SAFETY.cancel}
+              {t("common.cancel")}
             </button>
             <button className="btn" disabled={busy || !f.name.trim()}>
-              {busy ? OWNER.saving : OWNER.save}
+              {busy ? t("common.saving") : t("common.save")}
             </button>
           </div>
         </form>

@@ -7,12 +7,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { MapCafe } from "@/lib/types";
 import { core, declutter, loadStyle, pinElement } from "@/lib/mapkit";
+import { useT } from "@/i18n/client";
 
 export type MapPoint = Pick<MapCafe, "id" | "kind" | "name" | "lat" | "lng" | "rating_avg">;
 
 export default function StaticMap({ points, zoom = 14.5, href }: { points: MapPoint[]; zoom?: number; href?: (p: MapPoint) => string }) {
   const box = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const t = useT();
   const key = points.map((p) => p.id).join(",");
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export default function StaticMap({ points, zoom = 14.5, href }: { points: MapPo
         if (points.length > 1) map.fitBounds(core(points), { padding: 48, maxZoom: 14.5, duration: 0 });
         const pins = new Map<number, { el: HTMLElement }>();
         [...points].reverse().forEach((p, i) => {
-          const el = pinElement(p);
+          const el = pinElement(p, t);
           el.style.zIndex = String(i + 1);
           if (href) el.addEventListener("click", () => router.push(href(p)));
           else el.tabIndex = -1;

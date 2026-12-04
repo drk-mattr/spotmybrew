@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { SAFETY } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import styles from "../safety/Safety.module.css";
 
 export type ConfirmHandle = { open: () => void };
@@ -11,6 +11,7 @@ const Confirm = forwardRef<
   ConfirmHandle,
   { title: string; lead?: string; items?: string[]; action: string; busyLabel?: string; danger?: boolean; onConfirm: () => Promise<void> }
 >(function Confirm({ title, lead, items, action, busyLabel, danger = true, onConfirm }, handle) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +30,7 @@ const Confirm = forwardRef<
       await onConfirm();
       ref.current?.close();
     } catch (e) {
-      setError(e instanceof Error ? e.message : SAFETY.failed);
+      setError(e instanceof Error ? e.message : t("common.tryAgain"));
     } finally {
       setBusy(false);
     }
@@ -42,15 +43,15 @@ const Confirm = forwardRef<
         {lead && <p className={styles.lead}>{lead}</p>}
         {items && (
           <ul className={styles.list}>
-            {items.map((t) => (
-              <li key={t}>{t}</li>
+            {items.map((item) => (
+              <li key={item}>{item}</li>
             ))}
           </ul>
         )}
         {error && <p className="error">{error}</p>}
         <div className={styles.row2}>
           <button type="button" className="btn dark" onClick={() => ref.current?.close()}>
-            {SAFETY.cancel}
+            {t("common.cancel")}
           </button>
           <button type="button" className={danger ? styles.btnDanger : "btn"} disabled={busy} onClick={confirm}>
             {busy && busyLabel ? busyLabel : action}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { loginHref } from "@/lib/links";
-import { ADMIN, SAFETY } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { clientApi } from "@/lib/client";
 import { useAsk } from "../admin/useAsk";
 import { toast } from "./Toaster";
@@ -25,6 +25,7 @@ export function Dots() {
 // "⋯" de cada check-in: Reportar. Sin sesión lleva a entrar; en los check-ins propios no se muestra.
 // `viewerId` undefined = sin sesión. `admin`: agrega "Borrar (admin)" (también en los propios), con confirmación.
 export default function CheckinMenu({ checkinId, authorId, viewerId, admin = false }: { checkinId: number; authorId: number; viewerId?: number | null; admin?: boolean }) {
+  const t = useT();
   const router = useRouter();
   const [ask, confirmDialog] = useAsk();
   const ref = useRef<HTMLDetailsElement>(null);
@@ -65,12 +66,12 @@ export default function CheckinMenu({ checkinId, authorId, viewerId, admin = fal
 
   function remove() {
     ask({
-      title: ADMIN.removeTitle,
-      lead: ADMIN.removeLead,
-      action: ADMIN.deleteCheckin,
+      title: t("admin.removeTitle"),
+      lead: t("admin.removeLead"),
+      action: t("admin.deleteCheckin"),
       run: async () => {
         await clientApi(`/admin/checkins/${checkinId}`, { method: "DELETE" });
-        toast(ADMIN.checkinDeleted);
+        toast(t("admin.checkinDeleted"));
         router.refresh();
       },
     });
@@ -79,22 +80,22 @@ export default function CheckinMenu({ checkinId, authorId, viewerId, admin = fal
   return (
     <>
       <details className={styles.menu} ref={ref} onClick={(e) => e.stopPropagation()} onToggle={onToggle}>
-        <summary aria-label={SAFETY.checkinMenu}>
+        <summary aria-label={t("safety.checkinMenu")}>
           <Dots />
         </summary>
         <div className={styles.pop} style={pos} onClick={() => ref.current && (ref.current.open = false)}>
           {viewerId == null ? (
-            <Link href={loginHref(pathname)}>{SAFETY.reportCheckin}</Link>
+            <Link href={loginHref(pathname)}>{t("safety.reportCheckin")}</Link>
           ) : (
             !own && (
               <button type="button" onClick={() => report.current?.open()}>
-                {SAFETY.reportCheckin}
+                {t("safety.reportCheckin")}
               </button>
             )
           )}
           {admin && (
             <button type="button" className={styles.danger} onClick={remove}>
-              {ADMIN.deleteCheckin}
+              {t("admin.deleteCheckin")}
             </button>
           )}
         </div>

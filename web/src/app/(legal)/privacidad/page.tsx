@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { Section, legal } from "@/components/LegalPage";
-import { LEGAL } from "@/lib/copy";
+import { CONTACT_EMAIL } from "@/lib/copy";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Aviso de privacidad",
-  description: "Qué datos usa SpotMyBrew, para qué, con quién los compartimos y cómo borrar tu cuenta.",
-  alternates: { canonical: "/privacidad" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("legalPage.privacyTitle"),
+    description: t("legalPage.privacyDescription"),
+    alternates: { canonical: "/privacidad" },
+  };
+}
 
 const TOC = [
   { id: "resumen", label: "En corto" },
@@ -23,15 +27,16 @@ const TOC = [
   { id: "cambios", label: "Cambios y contacto" },
 ];
 
-const mail = <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>;
+const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 
-export default function PrivacidadPage() {
+export default async function PrivacidadPage() {
   return (
     <LegalPage
       eyebrow="PRIVACIDAD"
       title="Aviso de privacidad"
       lead="SpotMyBrew es una red social para calificar cafés y cervezas. Aquí explicamos, sin letra chiquita, qué datos usamos, para qué y cómo puedes borrarlos."
-      updated={LEGAL.updated}
+      updated={(await getT())("legal.updated")}
+      spanishOnly
       toc={TOC}
     >
       <Section id="resumen" title="En corto">

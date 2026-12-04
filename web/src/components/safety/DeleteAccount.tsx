@@ -3,15 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { clientApi } from "@/lib/client";
-import { SAFETY } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { toast } from "./Toaster";
 import styles from "./Safety.module.css";
 
-const WORD = "ELIMINAR";
-
-// Zona de peligro dentro de "Editar perfil": borra la cuenta para siempre tras escribir ELIMINAR.
+// Zona de peligro (Editar perfil, /configuracion): borra la cuenta para siempre tras escribir la palabra del idioma (ELIMINAR / DELETE).
+// Al API siempre se le manda "ELIMINAR" (lo que pide el contrato).
+const API_WORD = "ELIMINAR";
 export default function DeleteAccount() {
   const router = useRouter();
+  const t = useT();
+  const WORD = t("safety.deleteWord");
   const dialog = useRef<HTMLDialogElement>(null);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,14 +23,14 @@ export default function DeleteAccount() {
     setBusy(true);
     setError(null);
     try {
-      await clientApi("/me", { method: "DELETE", body: JSON.stringify({ confirm: WORD }) });
+      await clientApi("/me", { method: "DELETE", body: JSON.stringify({ confirm: API_WORD }) });
       await fetch("/api/session", { method: "DELETE" }).catch(() => {});
       dialog.current?.close();
-      toast(SAFETY.deletedToast, { afterReload: true });
+      toast(t("safety.deletedToast"), { afterReload: true });
       router.replace("/");
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : SAFETY.failed);
+      setError(e instanceof Error ? e.message : t("common.tryAgain"));
       setBusy(false);
     }
   }
@@ -36,8 +38,8 @@ export default function DeleteAccount() {
   return (
     <>
       <section className={styles.zone} aria-labelledby="danger-title">
-        <h3 id="danger-title">{SAFETY.dangerZone}</h3>
-        <p>{SAFETY.deleteLead}</p>
+        <h3 id="danger-title">{t("safety.dangerZone")}</h3>
+        <p>{t("safety.deleteLead")}</p>
         <button
           type="button"
           className={styles.btnDanger}
@@ -47,7 +49,7 @@ export default function DeleteAccount() {
             dialog.current?.showModal();
           }}
         >
-          {SAFETY.deleteAccount}
+          {t("safety.deleteAccount")}
         </button>
       </section>
       <dialog
@@ -64,17 +66,17 @@ export default function DeleteAccount() {
           }}
         >
           <h2 id="delete-title" className={styles.title}>
-            {SAFETY.deleteTitle}
+            {t("safety.deleteTitle")}
           </h2>
-          <p className={styles.lead}>{SAFETY.deleteWhat}</p>
+          <p className={styles.lead}>{t("safety.deleteWhat")}</p>
           <ul className={styles.list}>
-            {SAFETY.deleteItems.map((t) => (
-              <li key={t}>{t}</li>
+            {t.raw<string[]>("safety.deleteItems").map((item) => (
+              <li key={item}>{item}</li>
             ))}
           </ul>
-          <p className={styles.lead}>{SAFETY.deleteKeeps}</p>
+          <p className={styles.lead}>{t("safety.deleteKeeps")}</p>
           <label className="field">
-            {SAFETY.deleteType(WORD)}
+            {t("safety.deleteType", { word: WORD })}
             <input
               className="input"
               autoCapitalize="characters"
@@ -90,10 +92,10 @@ export default function DeleteAccount() {
           {error && <p className="error">{error}</p>}
           <div className={styles.row2}>
             <button type="button" className="btn dark" disabled={busy} onClick={() => dialog.current?.close()}>
-              {SAFETY.cancel}
+              {t("common.cancel")}
             </button>
             <button className={styles.btnDanger} disabled={value !== WORD || busy}>
-              {busy ? SAFETY.deleting : SAFETY.deleteForever}
+              {busy ? t("safety.deleting") : t("safety.deleteForever")}
             </button>
           </div>
         </form>

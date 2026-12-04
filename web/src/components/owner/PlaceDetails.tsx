@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { OWNER } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import type { Cafe } from "@/lib/types";
 import { Check } from "../Icons";
 
@@ -14,6 +16,7 @@ const handle = (ig: string) =>
 
 // "Lugar verificado · administrado por @x" (si tiene dueño).
 export function Verified({ cafe }: { cafe: Cafe }) {
+  const t = useT();
   if (!cafe.claimed && !cafe.owner) return null;
   const u = cafe.owner?.username;
   return (
@@ -21,11 +24,11 @@ export function Verified({ cafe }: { cafe: Cafe }) {
       <span className="verified-icon" aria-hidden="true">
         <Check size={11} width={3.2} />
       </span>
-      {OWNER.verified}
+      {t("owner.verified")}
       {u && (
         <>
           {" · "}
-          {OWNER.managedBy} <Link href={`/u/${u}`}>@{u}</Link>
+          {t("owner.managedBy")} <Link href={`/u/${u}`}>@{u}</Link>
         </>
       )}
     </span>
@@ -34,6 +37,7 @@ export function Verified({ cafe }: { cafe: Cafe }) {
 
 // Descripción, sitio web, Instagram y teléfono que pone el dueño. Nada si no hay.
 export default function PlaceDetails({ cafe }: { cafe: Cafe }) {
+  const t = useT();
   const ig = cafe.instagram ? handle(cafe.instagram) : "";
   if (!cafe.description && !cafe.website && !ig && !cafe.phone) return null;
   return (
@@ -43,7 +47,7 @@ export default function PlaceDetails({ cafe }: { cafe: Cafe }) {
         <ul className="place-links">
           {cafe.website && (
             <li>
-              <span>{OWNER.website}</span>
+              <span>{t("owner.website")}</span>
               <a href={href(cafe.website)} target="_blank" rel="noopener noreferrer nofollow">
                 {host(cafe.website)}
               </a>
@@ -51,7 +55,7 @@ export default function PlaceDetails({ cafe }: { cafe: Cafe }) {
           )}
           {ig && (
             <li>
-              <span>{OWNER.instagram}</span>
+              <span>{t("owner.instagram")}</span>
               <a href={`https://instagram.com/${encodeURIComponent(ig)}`} target="_blank" rel="noopener noreferrer nofollow">
                 @{ig}
               </a>
@@ -59,7 +63,7 @@ export default function PlaceDetails({ cafe }: { cafe: Cafe }) {
           )}
           {cafe.phone && (
             <li>
-              <span>{OWNER.phoneLabel}</span>
+              <span>{t("owner.phoneLabel")}</span>
               <a href={`tel:${cafe.phone.replace(/[^\d+]/g, "")}`}>{cafe.phone}</a>
             </li>
           )}

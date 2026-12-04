@@ -962,3 +962,8 @@ button.circle { border: 0; padding: 0; cursor: pointer; }
 @media (min-width: 640px) { .field-grid { grid-template-columns: 1fr 1fr; } }
 /* Perfil: sus calificaciones con las mismas tarjetas del feed */
 .profile-body .feed { padding: 0; width: 100%; max-width: 680px; }
+
+/* Notificaciones v6: color del badge por tipo. */
+.notif-kind-badge[data-kind="comment"] { background: #4f8ef7; }
+.notif-kind-badge[data-kind="repost"] { background: #2fa572; }
+.notif-kind-badge[data-kind="friend_post"] { background: var(--star); color: #3a2a12; }

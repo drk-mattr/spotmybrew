@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clientApi, readLoc } from "@/lib/client";
-import { HOME } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { calificaciones, rating } from "@/lib/format";
-import { KIND, kindOf } from "@/lib/kinds";
+import { KIND, kindLabel, kindOf } from "@/lib/kinds";
 import { mergeById, usePeopleSearch, usePlaceSearch } from "@/lib/search";
 import type { DrinkResult, MapCafe } from "@/lib/types";
 import KindIcon from "../KindIcon";
@@ -31,6 +31,7 @@ const loadPlaces = () =>
 // Búsqueda del header (escritorio): mientras escribes muestra LUGARES · BEBIDAS · PERSONAS · EN GOOGLE MAPS.
 // Enter (o sin JS) lleva a /buscar con todos los resultados.
 export default function SiteSearch({ initial = "", loggedIn }: { initial?: string; loggedIn: boolean }) {
+  const t = useT();
   const [q, setQ] = useState(initial);
   const [open, setOpen] = useState(false);
   const [places, setPlaces] = useState<MapCafe[]>([]);
@@ -48,7 +49,7 @@ export default function SiteSearch({ initial = "", loggedIn }: { initial?: strin
     if (!active) return;
     let alive = true;
     loadPlaces().then((items) => alive && setPlaces(items));
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const res = await clientApi<{ items: DrinkResult[] }>(`/drinks/search?${new URLSearchParams({ q: term, ...(loc ? { lat: String(loc.lat), lng: String(loc.lng) } : {}) })}`);
         if (alive) setDrinks(res.items);
@@ -58,7 +59,7 @@ export default function SiteSearch({ initial = "", loggedIn }: { initial?: strin
     }, 250);
     return () => {
       alive = false;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [active, term, loc]);
 
@@ -95,8 +96,8 @@ export default function SiteSearch({ initial = "", loggedIn }: { initial?: strin
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        placeholder={HOME.searchSite}
-        aria-label={HOME.searchSite}
+        placeholder={t("home.searchSite")}
+        aria-label={t("home.searchSite")}
         autoComplete="off"
         role="combobox"
         aria-expanded={active}
@@ -105,8 +106,8 @@ export default function SiteSearch({ initial = "", loggedIn }: { initial?: strin
       {active && (
         <div className="site-search-pop" id="site-search-pop">
           {matches.length > 0 && (
-            <section className="sr-group" aria-label={HOME.groupPlaces}>
-              <span className="eyebrow group-title">{HOME.groupPlaces}</span>
+            <section className="sr-group" aria-label={t("home.groupPlaces")}>
+              <span className="eyebrow group-title">{t("home.groupPlaces")}</span>
               <ul className="sr-list">
                 {matches.map((c) => (
                   <li key={c.id}>
@@ -116,7 +117,7 @@ export default function SiteSearch({ initial = "", loggedIn }: { initial?: strin
                       </span>
                       <span className="sr-main">
                         <span className="sr-name">{c.name}</span>
-                        <span className="sr-sub">{[KIND[c.kind].label, calificaciones(c.checkins_count)].join(" · ")}</span>
+                        <span className="sr-sub">{[kindLabel(t, c.kind), calificaciones(c.checkins_count, t)].join(" · ")}</span>
                       </span>
                       <span className="ri-rate" style={{ fontSize: 18 }}>
                         {rating(c.rating_avg)}
@@ -128,8 +129,8 @@ export default function SiteSearch({ initial = "", loggedIn }: { initial?: strin
             </section>
           )}
           {drinks && drinks.length > 0 && (
-            <section className="sr-group" aria-label={HOME.groupDrinks}>
-              <span className="eyebrow group-title">{HOME.groupDrinks}</span>
+            <section className="sr-group" aria-label={t("home.groupDrinks")}>
+              <span className="eyebrow group-title">{t("home.groupDrinks")}</span>
               <ul className="sr-list">
                 {drinks.slice(0, 4).map(({ drink, cafe }) => {
                   const kind = kindOf(cafe.kind);
@@ -156,7 +157,7 @@ export default function SiteSearch({ initial = "", loggedIn }: { initial?: strin
           <PeopleGroup people={people.data ?? []} onNavigate={close} seeAll={(people.data?.length ?? 0) >= 4 ? `/buscar?${new URLSearchParams({ q: term, tab: "personas" })}` : undefined} />
           <GoogleGroup items={googleItems} loading={google.loading && !google.data} loggedIn={loggedIn} onNavigate={close} />
           <Link href={`/buscar?q=${encodeURIComponent(term)}`} className="see-all" onClick={close}>
-            {HOME.seeAll(term)} →
+            {t("home.seeAll", { q: term })} →
           </Link>
         </div>
       )}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, type ComponentProps } from "react";
+import { useT } from "@/i18n/client";
 import { Close } from "./Icons";
 
 // El flujo de calificar vive en dos lugares:
@@ -41,9 +42,10 @@ export function FlowLink({ href, ...rest }: Omit<ComponentProps<"a">, "href"> & 
 // Botón de cerrar la modal. En página completa no se muestra (deja el hueco para centrar el título).
 export function FlowClose({ className = "circle", placeholder = true }: { className?: string; placeholder?: boolean }) {
   const { modal, close } = useFlow();
+  const t = useT();
   if (!modal) return placeholder ? <span className="spacer" /> : null;
   return (
-    <button type="button" className={className} aria-label="Cerrar" onClick={close}>
+    <button type="button" className={className} aria-label={t("common.close")} onClick={close}>
       <Close />
     </button>
   );

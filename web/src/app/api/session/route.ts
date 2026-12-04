@@ -1,18 +1,35 @@
 import { cookies } from "next/headers";
-import { API_URL, TOKEN_COOKIE } from "@/lib/api";
+import { acceptLanguage, API_URL, TOKEN_COOKIE } from "@/lib/api";
+import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
+import { getT } from "@/i18n/server";
 
 // POST /api/session { email, code } → verifica con el API y guarda el token en una cookie httpOnly.
 export async function POST(request: Request) {
   const { email, code } = await request.json();
   const res = await fetch(`${API_URL}/v1/auth/verify`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "spotmybrew-web" },
+    headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "spotmybrew-web", ...(await acceptLanguage()) },
     body: JSON.stringify({ email, code }),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) return Response.json({ error: body.error ?? "Código incorrecto" }, { status: res.status });
+  if (!res.ok) return Response.json({ error: body.error ?? (await getT())("auth.wrongCode") }, { status: res.status });
 
-  (await cookies()).set(TOKEN_COOKIE, body.token, {
+  const store = await cookies();
+  // Idioma (contrato v6): el que eligió en /entrar (cookie) se guarda en su cuenta; sin cookie, se usa el de su cuenta.
+  const chosen = store.get(LOCALE_COOKIE)?.value;
+  if (isLocale(chosen)) {
+    if (body.user?.locale !== chosen) {
+      await fetch(`${API_URL}/v1/me/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${body.token}` },
+        body: JSON.stringify({ locale: chosen }),
+      }).catch(() => {});
+    }
+  } else if (isLocale(body.user?.locale)) {
+    store.set(LOCALE_COOKIE, body.user.locale, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+  }
+
+  store.set(TOKEN_COOKIE, body.token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

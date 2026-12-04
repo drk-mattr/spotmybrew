@@ -1,21 +1,28 @@
 import Link from "next/link";
-import { BRAND, LEGAL } from "@/lib/copy";
+import { BRAND, CONTACT_EMAIL } from "@/lib/copy";
+import { getT } from "@/i18n/server";
+import { getViewer } from "@/lib/viewer";
+import LanguagePicker from "./LanguagePicker";
 import styles from "./SiteFooter.module.css";
 
-// Pie del sitio con los links legales y de ayuda (no sale en la portada del mapa a pantalla completa).
-export default function SiteFooter() {
+// Pie del sitio con los links legales y de ayuda, y el selector de idioma (no sale en la portada del mapa a pantalla completa).
+export default async function SiteFooter() {
+  const [t, viewer] = await Promise.all([getT(), getViewer()]);
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <span className={styles.brand}>
-          © 2026 {BRAND} · Hecho en Tijuana
+          © 2026 {BRAND} · {t("legal.madeIn")}
         </span>
-        <nav className={styles.nav} aria-label={LEGAL.navLabel}>
-          <Link href="/privacidad">{LEGAL.privacy}</Link>
-          <Link href="/terminos">{LEGAL.terms}</Link>
-          <Link href="/soporte">{LEGAL.support}</Link>
-          <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>
-        </nav>
+        <div className={styles.right}>
+          <nav className={styles.nav} aria-label={t("legal.navLabel")}>
+            <Link href="/privacidad">{t("legal.privacy")}</Link>
+            <Link href="/terminos">{t("legal.terms")}</Link>
+            <Link href="/soporte">{t("legal.support")}</Link>
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          </nav>
+          <LanguagePicker variant="select" loggedIn={Boolean(viewer)} />
+        </div>
       </div>
     </footer>
   );

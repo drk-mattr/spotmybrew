@@ -1,4 +1,4 @@
-import { API_URL, getToken } from "@/lib/api";
+import { acceptLanguage, API_URL, getToken } from "@/lib/api";
 
 // Proxy para el navegador: agrega el token de la cookie httpOnly y reenvía a API_URL/v1/...
 async function forward(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
@@ -6,7 +6,7 @@ async function forward(request: Request, { params }: { params: Promise<{ path: s
   const url = new URL(request.url);
   const token = await getToken();
 
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", ...(await acceptLanguage()) };
   const contentType = request.headers.get("content-type");
   if (contentType) headers["Content-Type"] = contentType;
   if (token) headers.Authorization = `Bearer ${token}`;

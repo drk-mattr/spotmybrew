@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { clientApi } from "@/lib/client";
-import { PEOPLE, SAFETY } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { loginHref } from "@/lib/links";
 import type { User } from "@/lib/types";
 import Avatar from "../Avatar";
@@ -23,6 +23,7 @@ const canHover = () => typeof window !== "undefined" && window.matchMedia("(hove
 // Botón de seguir con actualización optimista. "Siguiendo" muestra "Dejar de seguir" al pasar el mouse;
 // en pantallas táctiles pide confirmación antes de dejar de seguir.
 export function FollowToggle({ person, onChange }: { person: Person; onChange?: (p: Person) => void }) {
+  const t = useT();
   const [following, setFollowing] = useState(Boolean(person.following));
   const [busy, setBusy] = useState(false);
   const confirm = useRef<ConfirmHandle>(null);
@@ -37,7 +38,7 @@ export function FollowToggle({ person, onChange }: { person: Person; onChange?: 
     } catch (e) {
       setFollowing(!value);
       onChange?.({ ...person, following: !value });
-      toast(e instanceof Error ? e.message : SAFETY.failed);
+      toast(e instanceof Error ? e.message : t("common.tryAgain"));
     } finally {
       setBusy(false);
     }
@@ -57,14 +58,14 @@ export function FollowToggle({ person, onChange }: { person: Person; onChange?: 
         disabled={busy}
         onClick={click}
         aria-pressed={following}
-        data-unfollow={following ? PEOPLE.unfollow : undefined}
+        data-unfollow={following ? t("people.unfollow") : undefined}
       >
-        <span>{following ? PEOPLE.followingBtn : person.follows_you ? PEOPLE.followBack : PEOPLE.follow}</span>
+        <span>{following ? t("people.followingBtn") : person.follows_you ? t("people.followBack") : t("people.follow")}</span>
       </button>
       <Confirm
         ref={confirm}
-        title={PEOPLE.unfollowTitle(username)}
-        action={PEOPLE.unfollow}
+        title={t("people.unfollowTitle", { user: username })}
+        action={t("people.unfollow")}
         onConfirm={async () => {
           await set(false);
         }}
@@ -75,6 +76,7 @@ export function FollowToggle({ person, onChange }: { person: Person; onChange?: 
 
 // "⋯" de una persona en la lista: Quitar seguidor (solo en MIS seguidores) y Bloquear. Ambos piden confirmación.
 function PersonMenu({ person, canRemove, onGone }: { person: Person; canRemove: boolean; onGone: (p: Person) => () => void }) {
+  const t = useT();
   const ref = useRef<HTMLDetailsElement>(null);
   const remove = useRef<ConfirmHandle>(null);
   const block = useRef<ConfirmHandle>(null);
@@ -113,41 +115,41 @@ function PersonMenu({ person, canRemove, onGone }: { person: Person; canRemove: 
       toast(toastText);
     } catch (e) {
       undo();
-      toast(e instanceof Error ? e.message : SAFETY.failed);
+      toast(e instanceof Error ? e.message : t("common.tryAgain"));
     }
   }
 
   return (
     <>
       <details className={menu.menu} ref={ref} onToggle={onToggle}>
-        <summary aria-label={PEOPLE.menu(username)}>
+        <summary aria-label={t("people.menu", { user: username })}>
           <Dots />
         </summary>
         <div className={menu.pop} style={pos} onClick={() => ref.current && (ref.current.open = false)}>
           {canRemove && (
             <button type="button" onClick={() => remove.current?.open()}>
-              {PEOPLE.removeFollower}
+              {t("people.removeFollower")}
             </button>
           )}
           <button type="button" className={menu.danger} onClick={() => block.current?.open()}>
-            {SAFETY.block}
+            {t("safety.block")}
           </button>
         </div>
       </details>
       <Confirm
         ref={remove}
-        title={PEOPLE.removeTitle(username)}
-        lead={PEOPLE.removeLead}
-        action={PEOPLE.removeFollower}
-        onConfirm={() => run(`/users/${encodeURIComponent(username)}/follower`, "DELETE", PEOPLE.removedToast(username))}
+        title={t("people.removeTitle", { user: username })}
+        lead={t("people.removeLead")}
+        action={t("people.removeFollower")}
+        onConfirm={() => run(`/users/${encodeURIComponent(username)}/follower`, "DELETE", t("people.removedToast", { user: username }))}
       />
       <Confirm
         ref={block}
-        title={SAFETY.blockTitle(username)}
-        items={SAFETY.blockEffects}
-        action={SAFETY.block}
-        busyLabel={SAFETY.blocking}
-        onConfirm={() => run(`/users/${encodeURIComponent(username)}/block`, "POST", SAFETY.blockedToast(username))}
+        title={t("safety.blockTitle", { user: username })}
+        items={t.raw<string[]>("safety.blockEffects")}
+        action={t("safety.block")}
+        busyLabel={t("safety.blocking")}
+        onConfirm={() => run(`/users/${encodeURIComponent(username)}/block`, "POST", t("safety.blockedToast", { user: username }))}
       />
     </>
   );
@@ -172,9 +174,10 @@ export default function PersonRow({
   onGone?: (p: Person) => () => void;
   onNavigate?: () => void;
 }) {
+  const t = useT();
   const pathname = usePathname();
   const isSelf = viewer != null && viewer.id === person.id;
-  const name = person.display_name || person.username || "Alguien";
+  const name = person.display_name || person.username || t("common.someone");
   const href = person.username ? `/u/${person.username}` : null;
 
   const main = (
@@ -184,7 +187,7 @@ export default function PersonRow({
         <span className={styles.name}>{name}</span>
         <span className={styles.nameLine}>
           {person.username && <span className={styles.handle}>@{person.username}</span>}
-          {person.follows_you && !isSelf && <span className={styles.badge}>{PEOPLE.followsYou}</span>}
+          {person.follows_you && !isSelf && <span className={styles.badge}>{t("people.followsYou")}</span>}
         </span>
       </span>
     </>
@@ -204,7 +207,7 @@ export default function PersonRow({
           <FollowToggle key={String(person.following)} person={person} onChange={onChange} />
         ) : (
           <Link href={loginHref(pathname)} className={`${styles.follow} ${styles.on}`}>
-            <span>{PEOPLE.follow}</span>
+            <span>{t("people.follow")}</span>
           </Link>
         )
       )}

@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { clientApi } from "@/lib/client";
-import { LIKES, PEOPLE } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { loginHref } from "@/lib/links";
 import { getToggle, setToggle, useToggle } from "@/lib/toggles";
 import { Close, Heart } from "./Icons";
@@ -28,6 +28,7 @@ export default function LikeButton({
   viewer: Viewer;
   tone?: "photo";
 }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const key = `like:${checkinId}`;
@@ -49,7 +50,7 @@ export default function LikeButton({
       setToggle(key, { on: res.liked, count: res.likes_count });
     } catch (e) {
       setToggle(key, before);
-      toast(e instanceof Error && e.message ? e.message : LIKES.failed);
+      toast(e instanceof Error && e.message ? e.message : t("likes.failed"));
     } finally {
       busy.current = false;
     }
@@ -63,17 +64,17 @@ export default function LikeButton({
 
   return (
     <span className="like" data-on={state.on || undefined} data-tone={tone}>
-      <button type="button" className="like-heart" onClick={toggle} aria-pressed={state.on} aria-label={state.on ? LIKES.unlike : LIKES.like} title={state.on ? LIKES.unlike : LIKES.like}>
+      <button type="button" className="like-heart" onClick={toggle} aria-pressed={state.on} aria-label={state.on ? t("likes.unlike") : t("likes.like")} title={state.on ? t("likes.unlike") : t("likes.like")}>
         <Heart size={20} filled={state.on} width={2.1} />
       </button>
-      <button type="button" className="like-count" onClick={showLikers} disabled={n === 0} aria-label={LIKES.count(n)} title={n > 0 ? LIKES.title : undefined}>
+      <button type="button" className="like-count" onClick={showLikers} disabled={n === 0} aria-label={t("likes.count", { count: n })} title={n > 0 ? t("likes.title") : undefined}>
         {n}
       </button>
       {open && createPortal(
         <dialog
           ref={dialog}
           className={styles.dialog}
-          aria-label={LIKES.title}
+          aria-label={t("likes.title")}
           onClose={() => setOpen(false)}
           onClick={(e) => {
             e.stopPropagation();
@@ -81,8 +82,8 @@ export default function LikeButton({
           }}
         >
           <div className={styles.head}>
-            <h2>{LIKES.title}</h2>
-            <button type="button" className={styles.close} onClick={() => dialog.current?.close()} aria-label={PEOPLE.close}>
+            <h2>{t("likes.title")}</h2>
+            <button type="button" className={styles.close} onClick={() => dialog.current?.close()} aria-label={t("common.close")}>
               <Close size={18} />
             </button>
           </div>

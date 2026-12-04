@@ -1,25 +1,35 @@
-export function timeAgo(iso: string) {
+import type { T } from "@/i18n/translate";
+
+// "hace 5 min", "ayer", "3 days ago"… con Intl.RelativeTimeFormat en el idioma de `t`.
+export function timeAgo(iso: string, t: T) {
   const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (seconds < 60) return "hace un momento";
+  if (seconds < 60) return t("time.justNow");
+  const rtf = new Intl.RelativeTimeFormat(t.intl, { numeric: "auto", style: "short" });
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `hace ${minutes} min`;
+  if (minutes < 60) return rtf.format(-minutes, "minute");
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `hace ${hours} h`;
+  if (hours < 24) return rtf.format(-hours, "hour");
   const days = Math.floor(hours / 24);
-  if (days === 1) return "ayer";
-  if (days < 7) return `hace ${days} días`;
-  return new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+  if (days < 7) return rtf.format(-days, "day");
+  return t.date(iso, { day: "numeric", month: "short" });
 }
 
 // "Hoy", "Ayer", "Hace 3 días" para el historial del perfil.
-export function dayLabel(iso: string, now = new Date()) {
+export function dayLabel(iso: string, t: T, now = new Date()) {
   const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((start(now) - start(new Date(iso))) / 86_400_000);
-  if (days <= 0) return "Hoy";
-  if (days === 1) return "Ayer";
-  if (days < 7) return `Hace ${days} días`;
-  return new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+  if (days <= 0) return t("time.today");
+  if (days === 1) return t("time.yesterday");
+  if (days < 7) {
+    const s = new Intl.RelativeTimeFormat(t.intl, { numeric: "auto" }).format(-days, "day");
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  return t.date(iso, { day: "numeric", month: "short" });
 }
+
+// Fecha y hora completas (paneles de admin).
+export const dateTime = (iso: string | null | undefined, t: T) =>
+  iso ? new Date(iso).toLocaleString(t.intl, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 
 export function distance(m: number | null | undefined) {
   if (m == null) return "";
@@ -30,16 +40,11 @@ export function rating(n: number | null | undefined) {
   return n == null ? "—" : n.toFixed(1);
 }
 
-export function plural(n: number, one: string, many: string) {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
-export const calificaciones = (n: number) => plural(n, "calificación", "calificaciones");
+export const calificaciones = (n: number, t: T) => t("common.ratings", { count: n });
 
 // Palabra para la calificación: piso, mínimo 1. 4.5 → "Muy bueno".
-const WORDS = ["Nel", "Meh", "Está bien", "Muy bueno", "¡Brutal!"];
-export function ratingWord(n: number) {
-  return WORDS[Math.min(5, Math.max(1, Math.floor(n))) - 1];
+export function ratingWord(n: number, t: T) {
+  return t.raw<string[]>("rating.words")[Math.min(5, Math.max(1, Math.floor(n))) - 1];
 }
 
 export function initials(user: { username: string | null; display_name: string | null }) {

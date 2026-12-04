@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { api, getToken, publicApi } from "@/lib/api";
-import { PEOPLE } from "@/lib/copy";
+import { getT } from "@/i18n/server";
 import { loginHref } from "@/lib/links";
 import type { Me, User } from "@/lib/types";
 import { Back } from "@/components/Icons";
@@ -13,6 +13,7 @@ type List = "seguidores" | "siguiendo";
 
 // Página de seguidores / siguiendo (en móvil; en escritorio el perfil abre lo mismo en un diálogo).
 export default async function Seguidores({ username, list }: { username: string; list: List }) {
+  const t = await getT();
   const path = `/u/${username}/${list}`;
   if (!(await getToken())) redirect(loginHref(path));
   const name = encodeURIComponent(username);
@@ -23,13 +24,13 @@ export default async function Seguidores({ username, list }: { username: string;
   ]);
   const viewer = me ? { id: me.id, username: me.username } : null;
   const count = { seguidores: user.followers_count, siguiendo: user.following_count };
-  const label = { seguidores: PEOPLE.followers, siguiendo: PEOPLE.following };
+  const label = { seguidores: t("people.followers"), siguiendo: t("people.following") };
 
   return (
     <main className={`wrap ${styles.page}`}>
       <div className="page" style={{ gap: 14 }}>
         <div className={styles.pageHead}>
-          <Link href={`/u/${username}`} className={styles.back} aria-label={PEOPLE.back}>
+          <Link href={`/u/${username}`} className={styles.back} aria-label={t("people.back")}>
             <Back />
           </Link>
           <span className={styles.pageTitle}>
@@ -37,10 +38,10 @@ export default async function Seguidores({ username, list }: { username: string;
             <span>@{user.username}</span>
           </span>
         </div>
-        <nav className={styles.tabs} aria-label={`${PEOPLE.followers} y ${PEOPLE.following}`} style={{ margin: 0 }}>
+        <nav className={styles.tabs} aria-label={t("profile.followTabs")} style={{ margin: 0 }}>
           {(["seguidores", "siguiendo"] as List[]).map((l) => (
             <Link key={l} href={`/u/${username}/${l}`} aria-current={l === list ? "page" : undefined} replace>
-              <b>{count[l]}</b>
+              <b>{t.n(count[l])}</b>
               {label[l]}
             </Link>
           ))}

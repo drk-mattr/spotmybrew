@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { clientApi } from "@/lib/client";
-import { ADMIN } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import type { AdminUser } from "@/lib/types";
 import Avatar from "../Avatar";
 import { toast } from "../safety/Toaster";
-import { fmtDate, ListState } from "./Common";
+import { dateTime, ListState } from "./Common";
 import { useAsk } from "./useAsk";
 import { usePaged } from "./usePaged";
 import styles from "./Admin.module.css";
@@ -15,11 +15,12 @@ import styles from "./Admin.module.css";
 // Usuarios: buscar por @usuario, nombre o correo; banear / desbanear y borrar (con confirmación).
 // No se puede banear ni borrar a un admin (ni a ti), así que esos botones no salen.
 export default function Users({ meId }: { meId: number }) {
+  const t = useT();
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   useEffect(() => {
-    const t = setTimeout(() => setQuery(q.trim()), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setQuery(q.trim()), 300);
+    return () => clearTimeout(timer);
   }, [q]);
   const list = usePaged<AdminUser>(`/admin/users${query ? `?${new URLSearchParams({ q: query })}` : ""}`);
   const [ask, dialog] = useAsk();
@@ -27,13 +28,13 @@ export default function Users({ meId }: { meId: number }) {
   function ban(u: AdminUser) {
     const name = u.username ?? String(u.id);
     ask({
-      title: ADMIN.banTitle(name),
-      lead: ADMIN.banLead,
-      action: ADMIN.ban,
+      title: t("admin.banTitle", { user: name }),
+      lead: t("admin.banLead"),
+      action: t("admin.ban"),
       run: async () => {
         await clientApi(`/admin/users/${encodeURIComponent(name)}/ban`, { method: "POST" });
         list.update(u.id, { banned_at: new Date().toISOString() });
-        toast(ADMIN.banned(name));
+        toast(t("admin.banned", { user: name }));
       },
     });
   }
@@ -41,14 +42,14 @@ export default function Users({ meId }: { meId: number }) {
   function unban(u: AdminUser) {
     const name = u.username ?? String(u.id);
     ask({
-      title: `¿${ADMIN.unban} a @${name}?`,
-      lead: "Podrá volver a iniciar sesión y su contenido se vuelve a ver.",
-      action: ADMIN.unban,
+      title: t("adminUi.unbanTitle", { user: name }),
+      lead: t("adminUi.unbanLead"),
+      action: t("admin.unban"),
       danger: false,
       run: async () => {
         await clientApi(`/admin/users/${encodeURIComponent(name)}/ban`, { method: "DELETE" });
         list.update(u.id, { banned_at: null });
-        toast(ADMIN.unbanned(name));
+        toast(t("admin.unbanned", { user: name }));
       },
     });
   }
@@ -56,13 +57,13 @@ export default function Users({ meId }: { meId: number }) {
   function destroy(u: AdminUser) {
     const name = u.username ?? String(u.id);
     ask({
-      title: ADMIN.deleteUserTitle(name),
-      lead: ADMIN.deleteUserLead,
-      action: ADMIN.deleteUser,
+      title: t("admin.deleteUserTitle", { user: name }),
+      lead: t("admin.deleteUserLead"),
+      action: t("admin.deleteUser"),
       run: async () => {
         await clientApi(`/admin/users/${encodeURIComponent(name)}`, { method: "DELETE" });
         list.remove(u.id);
-        toast(ADMIN.userDeleted(name));
+        toast(t("admin.userDeleted", { user: name }));
       },
     });
   }
@@ -70,7 +71,7 @@ export default function Users({ meId }: { meId: number }) {
   return (
     <>
       <div className={styles.bar}>
-        <input className={styles.search} type="search" placeholder={ADMIN.searchUsers} aria-label={ADMIN.searchUsers} value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className={styles.search} type="search" placeholder={t("admin.searchUsers")} aria-label={t("admin.searchUsers")} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <div className={styles.list}>
         {list.items.map((u) => {
@@ -80,18 +81,18 @@ export default function Users({ meId }: { meId: number }) {
               <Avatar user={u} size={44} />
               <div className={styles.main}>
                 <span className={styles.line}>
-                  {u.username ? <Link href={`/u/${u.username}`}>@{u.username}</Link> : <b>sin usuario</b>}
+                  {u.username ? <Link href={`/u/${u.username}`}>@{u.username}</Link> : <b>{t("adminUi.noUsername")}</b>}
                   {u.display_name && <span className="muted">{u.display_name}</span>}
-                  {u.admin && <span className={`${styles.tag} ${styles.green}`}>{ADMIN.adminTag}</span>}
-                  {u.banned_at && <span className={`${styles.tag} ${styles.red}`}>{ADMIN.bannedTag}</span>}
+                  {u.admin && <span className={`${styles.tag} ${styles.green}`}>{t("admin.adminTag")}</span>}
+                  {u.banned_at && <span className={`${styles.tag} ${styles.red}`}>{t("admin.bannedTag")}</span>}
                 </span>
                 <span className={styles.sub}>
                   {u.email && <span>{u.email}</span>}
-                  <span>{u.checkins_count} check-ins</span>
-                  <span>{u.followers_count} seguidores</span>
+                  <span>{t("adminUi.checkins", { count: u.checkins_count })}</span>
+                  <span>{t("adminUi.followers", { count: u.followers_count })}</span>
                   {u.created_at && (
                     <span>
-                      {ADMIN.joined} {fmtDate(u.created_at)}
+                      {t("admin.joined")} {dateTime(u.created_at, t)}
                     </span>
                   )}
                 </span>
@@ -100,15 +101,15 @@ export default function Users({ meId }: { meId: number }) {
                 <div className={styles.actions}>
                   {u.banned_at ? (
                     <button type="button" className={styles.btn} onClick={() => unban(u)}>
-                      {ADMIN.unban}
+                      {t("admin.unban")}
                     </button>
                   ) : (
                     <button type="button" className={`${styles.btn} ${styles.danger}`} onClick={() => ban(u)}>
-                      {ADMIN.ban}
+                      {t("admin.ban")}
                     </button>
                   )}
                   <button type="button" className={`${styles.btn} ${styles.danger}`} onClick={() => destroy(u)}>
-                    {ADMIN.deleteUser}
+                    {t("admin.deleteUser")}
                   </button>
                 </div>
               )}
@@ -116,7 +117,7 @@ export default function Users({ meId }: { meId: number }) {
           );
         })}
       </div>
-      <ListState loading={list.loading} error={list.error} empty={list.items.length === 0} emptyText={list.loading ? ADMIN.loading : ADMIN.emptyUsers} next={list.next} onMore={list.more} onRetry={list.reload} />
+      <ListState loading={list.loading} error={list.error} empty={list.items.length === 0} emptyText={list.loading ? t("common.loading") : t("admin.emptyUsers")} next={list.next} onMore={list.more} onRetry={list.reload} />
       {dialog}
     </>
   );

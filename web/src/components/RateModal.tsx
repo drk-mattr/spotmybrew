@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useT } from "@/i18n/client";
 import { FlowContext } from "./Flow";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -19,6 +20,7 @@ export default function RateModal({ children }: { children: React.ReactNode }) {
 
 function Dialog({ children, tone, step }: { children: React.ReactNode; tone: "accent" | "dark"; step: string }) {
   const router = useRouter();
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -95,7 +97,7 @@ function Dialog({ children, tone, step }: { children: React.ReactNode; tone: "ac
       ref={ref}
       className="rate-modal"
       aria-modal="true"
-      aria-label="Calificar un lugar"
+      aria-label={t("rate.modalLabel")}
       // Esc (o el gesto de atrás en Android) llega como "cancel": cerramos navegando hacia atrás.
       onCancel={(e) => {
         e.preventDefault();

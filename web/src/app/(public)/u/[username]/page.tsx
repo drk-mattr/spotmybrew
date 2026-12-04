@@ -5,13 +5,15 @@ import type { Cafe, Checkin, DrinkResult, Me, Page, User } from "@/lib/types";
 
 type FavPage<T> = { items: T[]; next_before: number | null };
 import Perfil from "@/screens/Perfil";
+import { getT } from "@/i18n/server";
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
   const { username } = await params;
   const user = await publicApi<User>(`/v1/users/${encodeURIComponent(username)}`);
   if (!user) return {};
   const title = user.display_name ? `${user.display_name} (@${user.username})` : `@${user.username}`;
-  const description = `${user.cafes_count} lugares descubiertos y ${user.checkins_count} check-ins en SpotMyBrew.`;
+  const t = await getT();
+  const description = t("profile.metaDescription", { places: user.cafes_count, checkins: user.checkins_count });
   return { title, description, openGraph: { title, description, ...(user.avatar_url ? { images: [user.avatar_url] } : {}) } };
 }
 

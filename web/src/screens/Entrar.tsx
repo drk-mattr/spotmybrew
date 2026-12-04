@@ -7,6 +7,8 @@ import type { Me } from "@/lib/types";
 import Link from "next/link";
 import { Arrow, LatteArt } from "@/components/Icons";
 import KindIcon from "@/components/KindIcon";
+import LanguagePicker from "@/components/LanguagePicker";
+import { useT } from "@/i18n/client";
 
 type Step = "email" | "code" | "username";
 const EMPTY = ["", "", "", "", "", ""];
@@ -15,6 +17,7 @@ const EMPTY = ["", "", "", "", "", ""];
 // `next`: ruta interna a la que regresar al terminar (ya validada en el servidor).
 export default function Entrar({ initial, next = "/inicio" }: { initial?: { step: Step; email?: string; code?: string }; next?: string }) {
   const router = useRouter();
+  const t = useT();
   const [step, setStep] = useState<Step>(initial?.step ?? "email");
   const [email, setEmail] = useState(initial?.email ?? "");
   const [digits, setDigits] = useState<string[]>(() => EMPTY.map((_, i) => initial?.code?.[i] ?? ""));
@@ -30,7 +33,7 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo salió mal");
+      setError(e instanceof Error ? e.message : t("auth.failed"));
     } finally {
       setBusy(false);
     }
@@ -52,7 +55,7 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
     run(async () => {
       const res = await fetch("/api/session", { method: "POST", body: JSON.stringify({ email: forEmail, code: value }) });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? "Código incorrecto");
+      if (!res.ok) throw new Error(body.error ?? t("auth.wrongCode"));
       if ((body.user as Me).needs_username) setStep("username");
       else goNext();
     });
@@ -113,13 +116,13 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
       </div>
       <div className="entrar-art-copy">
         <span className="entrar-art-tag">THE BREW SOCIAL NETWORK</span>
-        <span className="entrar-art-title">El mapa de lo que se toma cerca de ti.</span>
+        <span className="entrar-art-title">{t("auth.artTitle")}</span>
         <span className="entrar-art-cards">
           <span className="entrar-chip" style={{ ["--k" as string]: "var(--coffee)" }}>
-            <KindIcon kind="coffee" size={16} /> Café <b>★ 4.8</b>
+            <KindIcon kind="coffee" size={16} /> {t("kinds.coffee.label")} <b>★ 4.8</b>
           </span>
           <span className="entrar-chip" style={{ ["--k" as string]: "var(--beer)" }}>
-            <KindIcon kind="beer" size={16} /> Cerveza <b>★ 4.6</b>
+            <KindIcon kind="beer" size={16} /> {t("kinds.beer.label")} <b>★ 4.6</b>
           </span>
         </span>
       </div>
@@ -130,7 +133,7 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
       </div>
       <Link
         href="/"
-        aria-label="SpotMyBrew, ver el mapa"
+        aria-label={t("auth.brandLink")}
         style={{ padding: "max(64px, calc(env(safe-area-inset-top) + 20px)) 28px 0", display: "flex", alignItems: "center", gap: 10, position: "relative", alignSelf: "flex-start", textDecoration: "none", color: "var(--ink)" }}
       >
         <span style={{ width: 12, height: 12, borderRadius: 6, background: "var(--accent)" }} />
@@ -142,10 +145,17 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
       <div style={{ marginTop: "auto", padding: "48px 28px calc(40px + env(safe-area-inset-bottom))", display: "flex", flexDirection: "column", gap: 24, position: "relative" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <h1 className="h1" style={{ fontSize: 52, lineHeight: 0.95 }}>
-            Tu próximo lugar favorito está a la vuelta.
+            {t("auth.title")}
           </h1>
-          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "var(--muted)" }}>Califica cada café y cada cerveza. Descubre lo mejor cerca de ti.</p>
+          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "var(--muted)" }}>{t("auth.lead")}</p>
         </div>
+
+        {step === "email" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--muted)" }}>{t("auth.chooseLanguage")}</span>
+            <LanguagePicker />
+          </div>
+        )}
 
         <form
           id="entrar"
@@ -157,20 +167,20 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
         >
           {step === "username" ? (
             <label className="field">
-              Elige tu @usuario
+              {t("auth.pickUsername")}
               <input
                 className="input"
                 autoCapitalize="none"
                 autoCorrect="off"
                 autoFocus
-                placeholder="tu_usuario"
+                placeholder={t("auth.usernamePlaceholder")}
                 value={username}
                 onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20))}
               />
             </label>
           ) : (
             <label className="field">
-              Tu email
+              {t("auth.email")}
               <input
                 className="input"
                 type="email"
@@ -187,14 +197,14 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
           )}
 
           {step === "code" && (
-            <div role="group" aria-label="Código de 6 dígitos" style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 8 }}>
+            <div role="group" aria-label={t("auth.codeLabel")} style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 8 }}>
               {digits.map((d, i) => (
                 <input
                   key={i}
                   ref={(el) => {
                     boxes.current[i] = el;
                   }}
-                  aria-label={`Dígito ${i + 1}`}
+                  aria-label={t("auth.digit", { n: i + 1 })}
                   inputMode="numeric"
                   autoComplete={i === 0 ? "one-time-code" : "off"}
                   value={d}
@@ -218,11 +228,11 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
         </form>
 
         <button type="submit" form="entrar" className="btn" disabled={!canSubmit}>
-          {busy ? (step === "email" ? "Enviando…" : "Entrando…") : "Entrar"}
+          {busy ? (step === "email" ? t("auth.sending") : t("auth.entering")) : t("auth.submit")}
           {!busy && <Arrow />}
         </button>
         <p style={{ margin: 0, fontSize: 13, textAlign: "center", color: "var(--muted)" }}>
-          {step === "username" ? "De 3 a 20 letras, números o guion bajo." : "Sin contraseñas. Te mandamos un código al correo."}
+          {step === "username" ? t("auth.usernameHint") : t("auth.noPasswords")}
         </p>
       </div>
     </main>

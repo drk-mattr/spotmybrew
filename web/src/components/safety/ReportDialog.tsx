@@ -2,17 +2,18 @@
 
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { clientApi } from "@/lib/client";
-import { SAFETY } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { toast } from "./Toaster";
 import styles from "./Safety.module.css";
 
-export type ReportTarget = { type: "checkin" | "user"; id: number | string };
+export type ReportTarget = { type: "checkin" | "user" | "comment"; id: number | string };
 export type ReportDialogHandle = { open: () => void };
 
 const REASONS = ["spam", "ofensivo", "inapropiado", "otro"] as const;
 
-// Hoja para reportar un check-in o un usuario: motivo + detalles opcionales.
+// Hoja para reportar un check-in, un usuario o un comentario: motivo + detalles opcionales.
 const ReportDialog = forwardRef<ReportDialogHandle, { target: ReportTarget }>(function ReportDialog({ target }, ref) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState<(typeof REASONS)[number] | null>(null);
   const [details, setDetails] = useState("");
@@ -38,21 +39,21 @@ const ReportDialog = forwardRef<ReportDialogHandle, { target: ReportTarget }>(fu
         body: JSON.stringify({ target_type: target.type, target_id: target.id, reason, details: details.trim() || undefined }),
       });
       dialog.current?.close();
-      toast(SAFETY.reported);
+      toast(t("safety.reported"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : SAFETY.failed);
+      setError(e instanceof Error ? e.message : t("common.tryAgain"));
     } finally {
       setBusy(false);
     }
   }
 
-  const title = target.type === "checkin" ? SAFETY.reportCheckinTitle : SAFETY.reportUserTitle;
+  const title = t(target.type === "checkin" ? "safety.reportCheckinTitle" : target.type === "comment" ? "safety.reportCommentTitle" : "safety.reportUserTitle");
 
   return (
     <dialog
       ref={dialog}
       className={`sheet ${styles.dialog}`}
-      aria-labelledby="report-title"
+      aria-labelledby={`report-title-${target.type}-${target.id}`}
       onClick={(e) => e.target === dialog.current && dialog.current?.close()}
     >
       <form
@@ -62,33 +63,33 @@ const ReportDialog = forwardRef<ReportDialogHandle, { target: ReportTarget }>(fu
           submit();
         }}
       >
-        <h2 id="report-title" className={styles.title}>
+        <h2 id={`report-title-${target.type}-${target.id}`} className={styles.title}>
           {title}
         </h2>
-        <p className={styles.lead}>{SAFETY.reportLead}</p>
+        <p className={styles.lead}>{t("safety.reportLead")}</p>
         <fieldset className={styles.reasons}>
-          <legend className="sr-only">{SAFETY.reasonLegend}</legend>
+          <legend className="sr-only">{t("safety.reasonLegend")}</legend>
           {REASONS.map((r) => (
             <label key={r} className={styles.reason}>
               <input type="radio" name="reason" value={r} checked={reason === r} onChange={() => setReason(r)} />
               <span>
-                <b>{SAFETY.reasons[r].label}</b>
-                <span className={styles.hint}>{SAFETY.reasons[r].hint}</span>
+                <b>{t(`safety.reasons.${r}.label`)}</b>
+                <span className={styles.hint}>{t(`safety.reasons.${r}.hint`)}</span>
               </span>
             </label>
           ))}
         </fieldset>
         <label className="field">
-          {SAFETY.detailsLabel}
-          <textarea className={styles.textarea} maxLength={500} value={details} onChange={(e) => setDetails(e.target.value)} placeholder={SAFETY.detailsPlaceholder} />
+          {t("safety.detailsLabel")}
+          <textarea className={styles.textarea} maxLength={500} value={details} onChange={(e) => setDetails(e.target.value)} placeholder={t("safety.detailsPlaceholder")} />
         </label>
         {error && <p className="error">{error}</p>}
         <div className={styles.row2}>
           <button type="button" className="btn dark" onClick={() => dialog.current?.close()}>
-            {SAFETY.cancel}
+            {t("common.cancel")}
           </button>
           <button className="btn" disabled={!reason || busy}>
-            {busy ? SAFETY.sending : SAFETY.send}
+            {busy ? t("safety.sending") : t("safety.send")}
           </button>
         </div>
       </form>

@@ -4,12 +4,14 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { clientApi } from "@/lib/client";
 import { KIND, type Kind } from "@/lib/kinds";
 import type { DrinkSuggestion } from "@/lib/types";
+import { useT } from "@/i18n/client";
 
 const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 // "¿Qué tomaste?": chips del tipo de lugar + bebidas del menú de ese lugar, y un campo libre con autocompletado.
 export default function DrinkPicker({ kind, menu, value, onChange }: { kind: Kind; menu: string[]; value: string | null; onChange: (v: string | null) => void }) {
   const listId = useId();
+  const t = useT();
   const chips = useMemo(() => {
     const base = KIND[kind].drinks.filter((d) => d !== "Otro");
     const seen = new Set(base.map(norm));
@@ -26,7 +28,7 @@ export default function DrinkPicker({ kind, menu, value, onChange }: { kind: Kin
   useEffect(() => {
     const q = text.trim();
     let alive = true;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       if (q.length < 2) return alive && setSuggestions([]);
       try {
         const res = await clientApi<{ items: DrinkSuggestion[] }>(`/drinks/suggest?${new URLSearchParams({ q, kind })}`);
@@ -37,7 +39,7 @@ export default function DrinkPicker({ kind, menu, value, onChange }: { kind: Kin
     }, 200);
     return () => {
       alive = false;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [text, kind]);
 
@@ -76,8 +78,8 @@ export default function DrinkPicker({ kind, menu, value, onChange }: { kind: Kin
           aria-expanded={open && suggestions.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-label="Otra bebida"
-          placeholder="¿Otra? Escribe cuál (p. ej. Honey Cinnamon Latte)"
+          aria-label={t("rate.otherDrink")}
+          placeholder={t("rate.otherDrinkPlaceholder")}
           maxLength={60}
           value={text}
           onChange={(e) => {
@@ -118,7 +120,7 @@ export default function DrinkPicker({ kind, menu, value, onChange }: { kind: Kin
                 }}
               >
                 <span>{s.name}</span>
-                <span className="combo-meta">{s.places_count === 1 ? "1 lugar" : `${s.places_count} lugares`}</span>
+                <span className="combo-meta">{t("common.places", { count: s.places_count })}</span>
               </li>
             ))}
           </ul>

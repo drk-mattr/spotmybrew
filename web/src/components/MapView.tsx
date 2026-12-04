@@ -5,7 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import maplibregl from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type { MapCafe } from "@/lib/types";
-import { HOME } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { DESKTOP, DETAIL_ZOOM, TIJUANA, core, declutter, loadStyle, pinElement } from "@/lib/mapkit";
 import { circle, circleBounds, type LatLng } from "@/lib/area";
 
@@ -28,8 +28,6 @@ type Props = {
 
 const AREA_SOURCE = "area";
 
-const MAP_FAILED = HOME.mapFailed;
-
 // Lo que tapan el panel (escritorio) o el encabezado y la hoja (móvil), para encuadrar en el área visible.
 function padding(inset = false) {
   if (inset) return { top: 40, bottom: 40, left: 40, right: 40 };
@@ -51,6 +49,8 @@ function drawArea(m: maplibregl.Map, area: Props["area"]) {
 }
 
 export default function MapView({ cafes, selected, hovered, me, onSelect, onHover, area = null, onMoveEnd, inset = false, center = null }: Props) {
+  // `tr` (no `t`): los efectos de abajo ya usan `t` para sus timers.
+  const tr = useT();
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const pins = useRef(new Map<number, { marker: maplibregl.Marker; el: HTMLButtonElement }>());
@@ -114,14 +114,14 @@ export default function MapView({ cafes, selected, hovered, me, onSelect, onHove
         m.once("idle", () => (painted = m.areTilesLoaded()));
         m.on("error", () => {
           if (painted || ++tileErrors < 3 || !box.current) return;
-          box.current.setAttribute("data-failed", MAP_FAILED);
+          box.current.setAttribute("data-failed", tr("home.mapFailed"));
           box.current.classList.add("map-failed");
         });
         map.current = m;
         box.current.dispatchEvent(new Event("mapready"));
       })
       .catch(() => {
-        box.current?.setAttribute("data-failed", MAP_FAILED);
+        box.current?.setAttribute("data-failed", tr("home.mapFailed"));
         box.current?.classList.add("map-failed");
       });
     return () => {
@@ -150,7 +150,7 @@ export default function MapView({ cafes, selected, hovered, me, onSelect, onHove
       [...cafes].reverse().forEach((cafe, i) => {
         let pin = pins.current.get(cafe.id);
         if (!pin) {
-          const el = pinElement(cafe);
+          const el = pinElement(cafe, tr);
           el.addEventListener("click", (e) => {
             e.stopPropagation();
             handlers.current.onSelect(cafe.id);
@@ -183,7 +183,7 @@ export default function MapView({ cafes, selected, hovered, me, onSelect, onHove
       clearTimeout(t);
       el?.removeEventListener("mapready", sync);
     };
-  }, [cafes, inset]);
+  }, [cafes, inset, tr]);
 
   // Seleccionado y hover: clases en el pin; al seleccionar, centrarlo si quedó fuera de vista.
   useEffect(() => {

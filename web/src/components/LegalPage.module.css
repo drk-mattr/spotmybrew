@@ -46,3 +46,4 @@
   .toc a { font-size: 14px; color: var(--muted); text-decoration: none; padding: 6px 0 6px 12px; border-left: 2px solid var(--line); }
   .toc a:hover { color: var(--ink); border-left-color: var(--accent); }
 }
+.note { max-width: var(--wrap); margin: 0 auto 8px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--note); font-size: 14px; line-height: 1.5; }

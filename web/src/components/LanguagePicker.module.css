@@ -1,0 +1,9 @@
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 22px; background: var(--card); }
+.seg button { height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.seg button:disabled { cursor: default; }
+.select { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.select select { appearance: none; background: transparent; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); font: inherit; padding: 4px 26px 4px 10px; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.select select option { background: var(--card); color: var(--ink); }

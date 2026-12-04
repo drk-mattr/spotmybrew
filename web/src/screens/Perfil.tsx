@@ -10,12 +10,12 @@ import FeedCard from "@/components/FeedCard";
 import Favoritos from "@/components/Favoritos";
 import type { ComponentProps } from "react";
 import ProfileMenu from "@/components/safety/ProfileMenu";
-import { SAFETY } from "@/lib/copy";
+import { getT } from "@/i18n/server";
 import { loginHref } from "@/lib/links";
 
 // Público: sin sesión, "Seguir" lleva a /entrar y regresa a este perfil.
 // Con sesión, en perfiles ajenos sale el "⋯" (reportar / bloquear) y el de cada check-in.
-export default function Perfil({
+export default async function Perfil({
   user,
   history,
   isMe,
@@ -35,7 +35,7 @@ export default function Perfil({
   // Quien ve es admin (contrato v5): "Banear (admin)" y "Borrar (admin)".
   admin?: boolean;
 }) {
-  const one = user.cafes_count === 1;
+  const t = await getT();
   const blocked = !isMe && Boolean(user.blocked);
   const viewer = loggedIn && viewerId != null ? { id: viewerId, username: viewerUsername ?? null } : null;
 
@@ -60,7 +60,7 @@ export default function Perfil({
           </>
         ) : (
           <Link href={loginHref(`/u/${user.username}`)} className="pill on">
-            Seguir
+            {t("people.follow")}
           </Link>
         )}
       </div>
@@ -68,18 +68,18 @@ export default function Perfil({
       <div className="stat-card">
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
           <span className="d" style={{ fontSize: 72, lineHeight: 0.85, letterSpacing: "-0.05em", color: "var(--accent)" }}>
-            {user.cafes_count}
+            {t.n(user.cafes_count)}
           </span>
           <span className="d" style={{ fontSize: 20, lineHeight: 1.1 }}>
-            {one ? "lugar" : "lugares"}
+            {t("profile.placesLine1", { count: user.cafes_count })}
             <br />
-            {one ? "descubierto" : "descubiertos"}
+            {t("profile.placesLine2", { count: user.cafes_count })}
           </span>
         </div>
         <div className="stat-grid">
           <div>
-            <b>{user.checkins_count}</b>
-            <span>Check-ins</span>
+            <b>{t.n(user.checkins_count)}</b>
+            <span>{t("profile.checkins")}</span>
           </div>
           <FollowStats username={user.username ?? ""} followers={user.followers_count} following={user.following_count} viewer={viewer} />
         </div>
@@ -91,22 +91,22 @@ export default function Perfil({
       <section className="wrap profile-body">
       {blocked ? (
         <p className="muted" role="status" style={{ margin: 0 }}>
-          {SAFETY.blockedNote}
+          {t("safety.blockedNote")}
         </p>
       ) : (
       <>
       {isMe && favorites && <Favoritos {...favorites} />}
       <PhotoGrid
-        title={isMe ? "TUS FOTOS" : "FOTOS"}
+        title={isMe ? t("profile.yourPhotos") : t("profile.photos")}
         max={10}
         photos={history.items
           .filter((c) => c.photo_url)
-          .map((c) => ({ src: c.photo_url!, alt: `Foto en ${c.cafe.name}`, caption: `${c.cafe.name} · ★ ${rating(c.rating)}`, href: `/cafeterias/${c.cafe.id}`, like: { checkinId: c.id, count: c.likes_count, liked: c.liked, viewer } }))}
+          .map((c) => ({ src: c.photo_url!, alt: t("profile.photoAt", { place: c.cafe.name }), caption: `${c.cafe.name} · ★ ${rating(c.rating)}`, href: `/cafeterias/${c.cafe.id}`, like: { checkinId: c.id, count: c.likes_count, liked: c.liked, viewer } }))}
       />
-      <span className="eyebrow">{isMe ? "TUS CALIFICACIONES" : "CALIFICACIONES"}</span>
+      <span className="eyebrow">{isMe ? t("profile.yourRatings") : t("profile.ratings")}</span>
       {history.items.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
-          {isMe ? "Aún no calificas ningún lugar." : "Aún no tiene check-ins."}
+          {isMe ? t("profile.emptyMine") : t("profile.empty")}
         </p>
       ) : (
         <div className="feed">
@@ -115,7 +115,7 @@ export default function Perfil({
           ))}
           {history.next_before && (
             <Link className="btn dark" href={`/u/${user.username}?before=${history.next_before}`}>
-              Ver más
+              {t("common.more")}
             </Link>
           )}
         </div>

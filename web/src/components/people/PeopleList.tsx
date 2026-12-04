@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clientApi } from "@/lib/client";
-import { LIKES, PEOPLE } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { Search } from "../Icons";
 import PersonRow, { type Person, type Viewer } from "./PersonRow";
 import styles from "./People.module.css";
@@ -36,6 +36,7 @@ export default function PeopleList({
   onChanged?: () => void;
   onNavigate?: () => void;
 }) {
+  const t = useT();
   const [q, setQ] = useState("");
   const [items, setItems] = useState<Person[]>(initial?.items ?? []);
   const [next, setNext] = useState<number | null>(initial ? initial.next_before : null);
@@ -55,7 +56,7 @@ export default function PeopleList({
     }
     let alive = true;
     const term = q.trim();
-    const t = setTimeout(
+    const timer = setTimeout(
       async () => {
         query.current = term;
         setStatus("loading");
@@ -73,7 +74,7 @@ export default function PeopleList({
     );
     return () => {
       alive = false;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, key, attempt]);
@@ -123,23 +124,30 @@ export default function PeopleList({
   const searchable = source.list !== "likes";
   const term = q.trim();
   const empty =
-    source.list === "likes" ? LIKES.empty : term ? PEOPLE.noMatch(term) : mine ? PEOPLE.emptyMine[source.list] : PEOPLE.empty[source.list];
+    source.list === "likes"
+      ? t("likes.empty")
+      : term
+        ? t("people.noMatch", { q: term })
+        : source.list === "seguidores"
+          ? t(mine ? "people.emptyMineFollowers" : "people.emptyFollowers")
+          : t(mine ? "people.emptyMineFollowing" : "people.emptyFollowing");
+  const searchIn = t(source.list === "siguiendo" ? "people.searchInFollowing" : "people.searchInFollowers");
 
   return (
     <>
       {searchable && (
         <label className={`search ${styles.search}`}>
           <Search size={17} />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={PEOPLE.searchIn(source.list as "seguidores" | "siguiendo")} aria-label={PEOPLE.searchIn(source.list as "seguidores" | "siguiendo")} />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchIn} aria-label={searchIn} />
         </label>
       )}
       {status === "loading" && items.length === 0 ? (
-        <p className={styles.note}>{PEOPLE.loading}</p>
+        <p className={styles.note}>{t("common.loading")}</p>
       ) : status === "error" ? (
         <div className={styles.note}>
-          <span>{PEOPLE.failed}</span>
+          <span>{t("common.failed")}</span>
           <button type="button" className="link-btn" onClick={() => setAttempt((n) => n + 1)}>
-            {PEOPLE.retry}
+            {t("common.retry")}
           </button>
         </div>
       ) : items.length === 0 ? (
@@ -162,7 +170,7 @@ export default function PeopleList({
       )}
       {next != null && (
         <div ref={sentinel} className={styles.more}>
-          {loadingMore ? PEOPLE.loading : ""}
+          {loadingMore ? t("common.loading") : ""}
         </div>
       )}
     </>

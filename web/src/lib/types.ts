@@ -19,12 +19,27 @@ export type User = {
 };
 
 // admin: solo en GET /v1/me (contrato v5). Nunca sale en usuarios públicos.
-export type Me = User & { email: string; needs_username: boolean; unread_notifications?: number; admin?: boolean };
+// Contrato v6: locale, comments_enabled y superadmin (solo true para SUPERADMIN_EMAILS).
+export type Me = User & {
+  email: string;
+  needs_username: boolean;
+  unread_notifications?: number;
+  admin?: boolean;
+  superadmin?: boolean;
+  locale?: string | null;
+  comments_enabled?: boolean;
+};
+
+// GET/PATCH /v1/me/settings (contrato v6).
+export type PushKind = "follow" | "like" | "comment" | "repost" | "friend_post" | "claim";
+export type Settings = { locale: string; comments_enabled: boolean; push: Partial<Record<PushKind, boolean>> };
 
 // GET /v1/notifications. actor.following = si yo ya sigo a esa persona. Kinds desconocidos se ignoran.
-export type NotificationKind = "follow" | "like" | "claim";
+export type NotificationKind = "follow" | "like" | "claim" | "comment" | "repost" | "friend_post";
 // subject de una notificación "like": la calificación que le gustó a alguien.
 export type LikeSubject = { type: "checkin"; id: number; cafe: { id: number; name: string; kind?: Kind }; drink: string | null; rating: number; photo_url: string | null };
+// subject de comment / repost / friend_post (v6): el check-in. comment trae además el texto (body o comment.body).
+export type CheckinSubject = LikeSubject & { body?: string | null; comment?: { id: number; body: string } | null };
 // subject de una notificación "claim": el lugar que reclamaste y cómo quedó la solicitud.
 export type ClaimSubject = { type: "cafe"; id: number; name: string; kind?: Kind; status: "approved" | "rejected" | (string & {}) };
 export type AppNotification = {
@@ -98,7 +113,25 @@ export type Checkin = {
   likes_count?: number;
   // Solo con sesión: si ya le di like.
   liked?: boolean;
+  // Contrato v6: comentarios (setting del autor) y reposts.
+  comments_count?: number;
+  comments_enabled?: boolean;
+  reposts_count?: number;
+  // Solo con sesión: si ya lo reposteé.
+  reposted?: boolean;
+  // En el perfil (y en "Para ti"): quién lo reposteó.
+  reposted_by?: Checkin["user"] | null;
+  by_owner?: boolean;
 };
+
+// GET /v1/feed?scope=for_you: check-in + por qué sale. next_cursor es opaco.
+export type FeedReason = "own" | "friend" | "following" | "repost" | "nearby";
+export type FeedItem = Checkin & { feed_id?: string | number; feed_reason?: FeedReason | (string & {}) };
+export type FeedPage = { items: FeedItem[]; next_cursor?: string | null; next_before?: number | null; area_name?: string | null };
+
+// GET /v1/checkins/:id/comments (más viejos primero dentro de la página; next_before = página anterior).
+export type Comment = { id: number; body: string; created_at: string; user: Checkin["user"]; can_delete?: boolean };
+export type CommentsPage = { items: Comment[]; next_before: number | string | null };
 
 export type Page<T> = { items: T[]; next_before: number | null; area_name?: string | null };
 // GET /v1/cafes/top: area_name = ciudad más común entre los resultados (o null).
@@ -145,7 +178,7 @@ export type AdminReport = {
   reviewed_at: string | null;
   reporter: User | null;
   reports_count: number;
-  target_type: "checkin" | "user";
+  target_type: "checkin" | "user" | "comment";
   target: Checkin | AdminUser | null;
 };
 export type Claim = {
@@ -160,3 +193,15 @@ export type Claim = {
   cafe: { id: number; name: string; kind?: Kind; address: string | null; city_name?: string | null };
   user?: AdminUser | null;
 };
+
+// ───── Superadmin (contrato v6) ─────
+// Formas tolerantes: el API puede agregar o cambiar llaves; la web pinta lo que llegue.
+export type SuperTable =
+  | "users" | "checkins" | "comments" | "reposts" | "likes" | "follows" | "cafes" | "drinks"
+  | "claims" | "reports" | "admin_actions" | "devices" | "push_deliveries" | "notifications" | "sessions";
+export type SuperRow = { id?: number | string } & Record<string, unknown>;
+export type SuperPage = { items: SuperRow[]; next_before?: number | string | null; next_cursor?: string | null };
+// GET /v1/superadmin/overview?days=: totales, series por día y tops (cualquier forma razonable).
+export type SuperOverview = Record<string, unknown>;
+// GET /v1/superadmin/users/:id: perfil + listas relacionadas.
+export type SuperUserDetail = Record<string, unknown> & { user?: SuperRow };

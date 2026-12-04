@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicApi } from "@/lib/api";
-import { ADMIN } from "@/lib/copy";
+import { getT } from "@/i18n/server";
 import type { AdminSummary } from "@/lib/types";
 import { getViewer } from "@/lib/viewer";
 import styles from "@/components/admin/Admin.module.css";
@@ -17,18 +17,18 @@ const ORDER: (keyof AdminSummary)[] = ["open_reports", "pending_claims", "users"
 // Resumen: los números de GET /v1/admin/summary. Reportes y reclamos pendientes resaltan si hay.
 export default async function AdminSummaryPage() {
   if (!(await getViewer())?.admin) notFound();
-  const summary = await publicApi<AdminSummary>("/v1/admin/summary");
-  if (!summary) return <p className={styles.empty}>{ADMIN.failed}</p>;
+  const [summary, t] = await Promise.all([publicApi<AdminSummary>("/v1/admin/summary"), getT()]);
+  if (!summary) return <p className={styles.empty}>{t("common.failed")}</p>;
 
   return (
-    <section className={styles.stats} aria-label={ADMIN.tabs.resumen}>
+    <section className={styles.stats} aria-label={t("admin.tabs.resumen")}>
       {ORDER.map((key) => {
         const value = summary[key] ?? 0;
         const hot = (key === "open_reports" || key === "pending_claims") && value > 0;
         const body = (
           <>
-            <b>{value.toLocaleString("es-MX")}</b>
-            <span>{ADMIN.summary[key]}</span>
+            <b>{t.n(value)}</b>
+            <span>{t(`admin.summary.${key}`)}</span>
           </>
         );
         const href = LINKS[key];

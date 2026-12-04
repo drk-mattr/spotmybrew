@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { useT } from "@/i18n/client";
 import { Close } from "./Icons";
 import LikeButton from "./LikeButton";
 import type { Viewer } from "./people/PersonRow";
@@ -11,6 +12,7 @@ export type Photo = { src: string; alt: string; caption?: string; href?: string;
 
 // Visor a pantalla completa: flechas, Escape, deslizar en móvil. Un <dialog> nativo para el foco y el fondo.
 export default function Lightbox({ photos, index, onIndex, onClose }: { photos: Photo[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const touch = useRef<number | null>(null);
   const photo = photos[index];
@@ -45,15 +47,15 @@ export default function Lightbox({ photos, index, onIndex, onClose }: { photos: 
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={photo.src} alt={photo.alt} className="lightbox-img" />
-      <button type="button" className="lightbox-close" onClick={() => ref.current?.close()} aria-label="Cerrar">
+      <button type="button" className="lightbox-close" onClick={() => ref.current?.close()} aria-label={t("common.close")}>
         <Close size={22} />
       </button>
       {many && (
         <>
-          <button type="button" className="lightbox-nav prev" onClick={() => go(-1)} aria-label="Foto anterior">
+          <button type="button" className="lightbox-nav prev" onClick={() => go(-1)} aria-label={t("photos.prev")}>
             ‹
           </button>
-          <button type="button" className="lightbox-nav next" onClick={() => go(1)} aria-label="Foto siguiente">
+          <button type="button" className="lightbox-nav next" onClick={() => go(1)} aria-label={t("photos.next")}>
             ›
           </button>
         </>

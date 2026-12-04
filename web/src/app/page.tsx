@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { publicApi } from "@/lib/api";
 import { getViewer, toViewer } from "@/lib/viewer";
-import { HOME } from "@/lib/copy";
+import { getT } from "@/i18n/server";
 import type { Checkin, MapCafe, Page, TopResult } from "@/lib/types";
 import { toMapCafe } from "@/lib/cafes";
 import { getLoc, locQuery } from "@/lib/location";
@@ -9,7 +9,10 @@ import { DEFAULT_AREA } from "@/lib/loc";
 import SiteHeader from "@/components/SiteHeader";
 import Mapa from "@/screens/Mapa";
 
-export const metadata: Metadata = { description: HOME.metaDescription, alternates: { canonical: "/" } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { description: t("meta.description"), alternates: { canonical: "/" } };
+}
 
 // Portada pública: el mapa con lo mejor cerca de ti (o de Tijuana si no hay ubicación). ?q= viene de la búsqueda del header.
 export default async function Home({ searchParams }: { searchParams: Promise<{ q?: string }> }) {

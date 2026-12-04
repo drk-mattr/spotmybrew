@@ -1,0 +1,914 @@
+{
+  "nav": {
+    "sections": "Secciones",
+    "main": "Navegación principal",
+    "map": "Mapa",
+    "explore": "Explorar",
+    "feed": "Feed",
+    "home": "Inicio",
+    "profile": "Perfil",
+    "rate": "Calificar",
+    "brandHome": "{brand}, ir al mapa"
+  },
+  "map": {
+    "seeMap": "Ver mapa",
+    "seeFullMap": "Ver el mapa completo",
+    "radius": "Radio",
+    "kindFilter": "Tipo de lugar",
+    "at": "en",
+    "photoOf": "Foto de {name}",
+    "away": "a {distance}",
+    "pinUnrated": "{name}, sin calificar",
+    "pinRated": "{name}, {rating} estrellas"
+  },
+  "upload": {
+    "failed": "No se pudo subir la foto. Intenta de nuevo.",
+    "offline": "No se pudo subir la foto. Revisa tu conexión e intenta de nuevo."
+  },
+  "location": {
+    "unsupported": "Tu navegador no comparte ubicación.",
+    "denied": "Activa la ubicación para ver lugares cerca."
+  },
+  "search": {
+    "title": "Buscar",
+    "what": "Qué buscar",
+    "mapLabel": "Mapa de resultados"
+  },
+  "explore": {
+    "bestOf": "Lo mejor de {area}",
+    "bestNear": "Lo mejor cerca de ti",
+    "metaDescription": "El ranking de cafés y cervecerías cerca de ti según la gente que los visita.",
+    "top": "Top",
+    "topArea": "Top {area}",
+    "near": "Cerca de ti",
+    "empty": "Todavía no hay lugares calificados.",
+    "mapLabel": "Mapa del top de {kind}",
+    "searchingNear": "Buscando lugares cerca…"
+  },
+  "addPlace": {
+    "blockedReason": "Bloqueaste el acceso a tu ubicación.",
+    "unavailableReason": "No pudimos obtener tu ubicación.",
+    "locating": "Buscando tu ubicación…",
+    "locatingHint": "Para dar de alta un lugar necesitamos saber que estás ahí. Acepta el permiso de ubicación del navegador.",
+    "needLocation": "Necesitamos tu ubicación",
+    "needLocationLead": "Para dar de alta un lugar necesitamos tu ubicación — así sabemos que estás ahí.",
+    "howTo": [
+      "Toca el candado 🔒 junto a la dirección de la página.",
+      "En “Ubicación”, elige “Permitir”.",
+      "Regresa aquí y toca “Intentar de nuevo”."
+    ],
+    "tryAgain": "Intentar de nuevo",
+    "what": "¿Qué es?",
+    "name": "Nombre del lugar",
+    "where": "¿Dónde está?",
+    "dragHint": "Arrastra el pin a la entrada. Puede quedar hasta a {meters} m de ti.",
+    "submit": "Agregar y calificar"
+  },
+  "rate": {
+    "modalLabel": "Calificar un lugar",
+    "step": "PASO {n} DE 2",
+    "whereTitle": "¿Dónde estás?",
+    "searchPlaceholder": "Buscar café o cerveza",
+    "searchingNear": "Buscando lugares cerca…",
+    "searchFailed": "No se pudo buscar",
+    "miniMap": "Mapa con tu ubicación y lugares cercanos",
+    "nearest": "MÁS CERCANA",
+    "beFirst": "Sé el primero",
+    "newBadge": "NUEVO",
+    "notHere": "¿No está? Agrégala",
+    "changePlace": "Cambiar lugar",
+    "pickFirst": "Elige primero un lugar.",
+    "pickPlace": "Elegir lugar",
+    "youreAt": "Estás en",
+    "yourRating": "Tu calificación",
+    "rating": "Calificación",
+    "starsOf5": "{value} de 5 estrellas",
+    "howWasIt": "¿Qué tal estuvo?",
+    "starsHint": "Toca o arrastra. Se vale media estrella.",
+    "whatDrink": "¿Qué tomaste?",
+    "optional": "opcional",
+    "otherDrink": "Otra bebida",
+    "otherDrinkPlaceholder": "¿Otra? Escribe cuál (p. ej. Honey Cinnamon Latte)",
+    "addNote": "Agregar nota",
+    "noteAdded": "Nota agregada",
+    "note": "Nota",
+    "notePlaceholder": "¿Qué te gustó?",
+    "publish": "Publicar calificación",
+    "publishing": "Publicando…",
+    "publishFailed": "No se pudo publicar",
+    "stampPlaces": {
+      "one": "LUGAR",
+      "other": "LUGARES"
+    },
+    "published": "CALIFICACIÓN PUBLICADA",
+    "done": "¡Listo!",
+    "placesSoFar": {
+      "one": "Ya llevas 1 lugar.",
+      "other": "Ya llevas {count} lugares."
+    },
+    "yoursAvgOf": "Tu {rating} · promedio de {ratings}",
+    "avgOf": "Promedio de {ratings}",
+    "shareTitle": "Califiqué {name} en {brand}",
+    "keepExploring": "Seguir explorando",
+    "backHome": "Volver al inicio"
+  },
+  "photos": {
+    "title": "FOTOS",
+    "add": "Agrega una foto",
+    "dropHint": "Toca para elegir o arrástrala aquí",
+    "yours": "Tu foto",
+    "change": "Cambiar",
+    "remove": "Quitar",
+    "badType": "Eso no parece una foto. Usa JPG, PNG, WEBP o HEIC.",
+    "tooBig": "La foto pesa demasiado (máximo 25 MB).",
+    "uploadFailed": "No se pudo subir la foto.",
+    "uploading": "Subiendo foto… {pct}%",
+    "publishWithout": "Publicar sin foto",
+    "view": "Ver foto: {alt}",
+    "viewLarge": "Ver foto en grande: {alt}",
+    "prev": "Foto anterior",
+    "next": "Foto siguiente"
+  },
+  "place": {
+    "photoOf": "Foto de {name}",
+    "photoBy": "Foto de {user} en {place}",
+    "backToMap": "Regresar al mapa",
+    "distancePrefix": "a ",
+    "distanceSuffix": " de ti",
+    "go": "Ir",
+    "reviewsTitle": "LO QUE DICE LA GENTE",
+    "noReviews": "Nadie lo ha calificado todavía.",
+    "metaIn": "{kind} en {city}",
+    "igPlaceholder": "@tulugar"
+  },
+  "share": {
+    "share": "Compartir",
+    "copied": "Link copiado"
+  },
+  "auth": {
+    "failed": "Algo salió mal",
+    "wrongCode": "Código incorrecto",
+    "artTitle": "El mapa de lo que se toma cerca de ti.",
+    "brandLink": "SpotMyBrew, ver el mapa",
+    "title": "Tu próximo lugar favorito está a la vuelta.",
+    "lead": "Califica cada café y cada cerveza. Descubre lo mejor cerca de ti.",
+    "chooseLanguage": "Elige tu idioma",
+    "pickUsername": "Elige tu @usuario",
+    "usernamePlaceholder": "tu_usuario",
+    "email": "Tu email",
+    "codeLabel": "Código de 6 dígitos",
+    "digit": "Dígito {n}",
+    "sending": "Enviando…",
+    "entering": "Entrando…",
+    "submit": "Entrar",
+    "usernameHint": "De 3 a 20 letras, números o guion bajo.",
+    "noPasswords": "Sin contraseñas. Te mandamos un código al correo."
+  },
+  "profile": {
+    "placesLine1": {
+      "one": "lugar",
+      "other": "lugares"
+    },
+    "placesLine2": {
+      "one": "descubierto",
+      "other": "descubiertos"
+    },
+    "checkins": "Check-ins",
+    "yourPhotos": "TUS FOTOS",
+    "photos": "FOTOS",
+    "photoAt": "Foto en {place}",
+    "yourRatings": "TUS CALIFICACIONES",
+    "ratings": "CALIFICACIONES",
+    "emptyMine": "Aún no calificas ningún lugar.",
+    "empty": "Aún no tiene check-ins.",
+    "metaDescription": "{places} lugares descubiertos y {checkins} check-ins en SpotMyBrew.",
+    "followersOf": "Seguidores de @{user}",
+    "followingOf": "A quién sigue @{user}",
+    "followTabs": "Seguidores y siguiendo"
+  },
+  "editProfile": {
+    "open": "Editar",
+    "title": "Editar perfil",
+    "username": "Tu @usuario",
+    "logout": "Cerrar sesión"
+  },
+  "adminUi": {
+    "status": "Estado",
+    "checkLatLng": "Revisa la latitud y la longitud.",
+    "unbanTitle": "¿Desbanear a @{user}?",
+    "unbanLead": "Podrá volver a iniciar sesión y su contenido se vuelve a ver.",
+    "noUsername": "sin usuario",
+    "checkins": {
+      "one": "1 check-in",
+      "other": "{count} check-ins"
+    },
+    "followers": {
+      "one": "1 seguidor",
+      "other": "{count} seguidores"
+    },
+    "checkinPhoto": "Foto del check-in",
+    "targetCheckin": "Check-in",
+    "targetUser": "Usuario",
+    "targetComment": "Comentario",
+    "reviewedAt": "Revisado {date}"
+  },
+  "legalPage": {
+    "updated": "Última actualización: {date}",
+    "onThisPage": "En esta página",
+    "onThisPageTitle": "EN ESTA PÁGINA",
+    "privacyTitle": "Aviso de privacidad",
+    "privacyDescription": "Qué datos usa SpotMyBrew, para qué, con quién los compartimos y cómo borrar tu cuenta.",
+    "termsTitle": "Términos de uso",
+    "termsDescription": "Las reglas de SpotMyBrew: quién puede usarlo, qué se vale publicar y qué pasa si alguien rompe las reglas."
+  },
+  "support": {
+    "metaTitle": "Soporte",
+    "metaDescription": "Ayuda con SpotMyBrew: cómo entrar, calificar, agregar un lugar, reportar contenido y borrar tu cuenta.",
+    "eyebrow": "SOPORTE",
+    "title": "¿En qué te ayudamos?",
+    "lead": "Escríbenos a {email} y te contestamos en menos de 2 días hábiles. Los reportes de contenido los revisamos en menos de 24 horas.",
+    "mailSubject": "Ayuda con SpotMyBrew",
+    "writeUs": "Escríbenos",
+    "privacyCard": "Qué datos usamos y cómo borrarlos.",
+    "termsCard": "Reglas de la comunidad y moderación.",
+    "faqTitle": "Preguntas frecuentes",
+    "faq": {
+      "login": {
+        "q": "¿Cómo entro? No tengo contraseña.",
+        "a": [
+          "SpotMyBrew no usa contraseñas. Toca **Entrar**, escribe tu correo y te mandamos un código de 6 dígitos. Escríbelo en la app (o abre el link del correo) y listo. Si es tu primera vez, eliges tu @usuario.",
+          "¿No llega? Revisa spam o promociones, espera un minuto y pide otro. El código vence en 10 minutos."
+        ]
+      },
+      "rate": {
+        "q": "¿Cómo califico un lugar?",
+        "a": [
+          "Toca **Calificar**, elige dónde estás (o búscalo), di qué tomaste, ponle de media a cinco estrellas y, si quieres, una nota y una foto. Puedes calificar varias bebidas en el mismo lugar."
+        ]
+      },
+      "addPlace": {
+        "q": "¿Cómo agrego un lugar que no aparece?",
+        "a": [
+          "En el paso “¿Dónde estás?” toca **Agregar lugar**, escribe el nombre y si es café o cervecería. Tienes que estar ahí: pedimos tu ubicación y el lugar debe quedar a menos de 300 m de ti, para evitar lugares falsos."
+        ]
+      },
+      "report": {
+        "q": "¿Cómo reporto un check-in, un comentario o a un usuario?",
+        "a": [
+          "En cualquier check-in o comentario toca **⋯ → Reportar**. En el perfil de alguien toca **⋯ → Reportar usuario**. Elige el motivo y, si quieres, agrega detalles. Revisamos todos los reportes en menos de 24 horas.",
+          "También puedes escribirnos a {email} con el link del check-in o perfil."
+        ]
+      },
+      "block": {
+        "q": "¿Cómo bloqueo a alguien?",
+        "a": [
+          "En su perfil toca **⋯ → Bloquear**. Dejas de ver sus check-ins y avisos, y dejan de seguirse. No le avisamos. Para desbloquear, vuelve a su perfil y toca **⋯ → Desbloquear**."
+        ]
+      },
+      "username": {
+        "q": "¿Cómo cambio mi @usuario o mi foto?",
+        "a": [
+          "En **Perfil → Editar**. Para cerrar sesión, ve a **Configuración → Cuenta**."
+        ]
+      },
+      "language": {
+        "q": "¿Cómo cambio el idioma?",
+        "a": [
+          "En **Configuración → Idioma**, o con el selector de idioma al pie de cualquier página. El cambio es inmediato y se guarda en tu cuenta."
+        ]
+      },
+      "comments": {
+        "q": "¿Cómo activo los comentarios en mis calificaciones?",
+        "a": [
+          "Vienen apagados. Actívalos en **Configuración → Privacidad → Comentarios**. Puedes borrar cualquier comentario en tus calificaciones."
+        ]
+      },
+      "deleteCheckin": {
+        "q": "¿Cómo borro un check-in?",
+        "a": [
+          "Abre tu check-in en tu perfil y bórralo. Se borra con su foto y el promedio del lugar se recalcula."
+        ]
+      },
+      "deleteAccount": {
+        "q": "¿Cómo elimino mi cuenta?",
+        "a": [
+          "En **Configuración → Cuenta → Eliminar mi cuenta** (o en **Perfil → Editar**) y escribe ELIMINAR para confirmar. Se borra al instante tu perfil, correo, calificaciones, fotos, comentarios, follows y avisos. No se puede deshacer.",
+          "Si ya no tienes acceso, escríbenos desde el correo de tu cuenta a {email} con el asunto “Eliminar mi cuenta”."
+        ]
+      },
+      "age": {
+        "q": "¿Quién puede usar SpotMyBrew?",
+        "a": [
+          "Mayores de 18 años, porque también calificamos lugares donde se sirve alcohol. Más detalles en los [Términos](/terminos)."
+        ]
+      }
+    }
+  },
+  "meta": {
+    "description": "The Brew Social Network — café y cerveza artesanal cerca de ti, calificados por la gente que los visita."
+  },
+  "common": {
+    "someone": "Alguien",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "loading": "Cargando…",
+    "failed": "No se pudo cargar. Intenta de nuevo.",
+    "tryAgain": "No se pudo completar. Intenta de nuevo.",
+    "retry": "Reintentar",
+    "more": "Ver más",
+    "new": "Nueva",
+    "confirm": "Confirmar",
+    "working": "Un momento…",
+    "delete": "Borrar",
+    "language": "Idioma",
+    "error": "Error {status}",
+    "ratings": {
+      "one": "1 calificación",
+      "other": "{count} calificaciones"
+    },
+    "places": {
+      "one": "1 lugar",
+      "other": "{count} lugares"
+    },
+    "people": {
+      "one": "1 persona",
+      "other": "{count} personas"
+    },
+    "at": "{user} en {place}"
+  },
+  "time": {
+    "justNow": "hace un momento",
+    "today": "Hoy",
+    "yesterday": "Ayer"
+  },
+  "rating": {
+    "words": [
+      "Nel",
+      "Meh",
+      "Está bien",
+      "Muy bueno",
+      "¡Brutal!"
+    ]
+  },
+  "kinds": {
+    "coffee": {
+      "label": "Café",
+      "noun": "cafetería"
+    },
+    "beer": {
+      "label": "Cerveza",
+      "noun": "cervecería"
+    },
+    "otherDrink": "Otro"
+  },
+  "home": {
+    "search": "Buscar lugar o bebida",
+    "searchSite": "Buscar lugares, bebidas o personas",
+    "groupPlaces": "LUGARES",
+    "groupDrinks": "BEBIDAS",
+    "groupPeople": "PERSONAS",
+    "seeAll": "Ver todos los resultados de “{q}”",
+    "searching": "Buscando…",
+    "drinkAt": {
+      "one": "1 calificación aquí",
+      "other": "{count} calificaciones aquí"
+    },
+    "drinkUnrated": "Sin calificar todavía",
+    "noDrink": "Nadie ha calificado un “{q}” todavía.",
+    "noDrinkCta": "¿Lo encontraste? Califícalo",
+    "filterAll": "Todo",
+    "near": "Cerca de mí",
+    "nearBusy": "Ubicando…",
+    "enter": "Entrar",
+    "myFeed": "Mi feed",
+    "rankingTitleArea": "LO MEJOR DE {area}",
+    "rankingTitle": "LO MEJOR CERCA DE TI",
+    "nearTitle": "CERCA DE TI",
+    "resultsTitle": "RESULTADOS",
+    "nowTitleArea": "AHORA EN {area}",
+    "nowTitle": "AHORA CERCA DE TI",
+    "rankIn": "#{rank} EN {city}",
+    "noLocation": "Activa tu ubicación para ver lo que hay cerca de ti",
+    "useLocation": "Usar mi ubicación",
+    "see": "Ver lugar",
+    "rateHere": "Calificar aquí",
+    "noResults": "Nada con “{q}” todavía.",
+    "empty": "Todavía no hay lugares calificados. ¡Sé el primero!",
+    "rankingNote": "El ranking pesa cuántas calificaciones tiene cada lugar: una sola de 5 no le gana a muchas de 4.6.",
+    "cta": "Califica lo que tomas y descubre lo mejor de la ciudad.",
+    "introTitle": "Lo que se toma cerca de ti, calificado por su gente.",
+    "introText": "Califica cafés y cervezas, sigue a tus amigos y arma con ellos el mapa de los mejores lugares de tu ciudad.",
+    "introFirst": "Sé el primero en calificar tu lugar favorito.",
+    "introCta": "Calificar un lugar",
+    "introJoin": "Crear cuenta gratis",
+    "mapFailed": "El mapa no cargó. La lista sigue aquí.",
+    "ctaButton": "Crear cuenta"
+  },
+  "menu": {
+    "title": "BEBIDAS",
+    "empty": "Todavía no hay bebidas en el menú. ¿Qué tomaste aquí?",
+    "add": "Agregar bebida al menú",
+    "addPlaceholder": "Nombre de la bebida",
+    "addButton": "Agregar",
+    "rate": "Calificar",
+    "unrated": "Sin calificar"
+  },
+  "notif": {
+    "title": "Notificaciones",
+    "bell": {
+      "zero": "Notificaciones",
+      "one": "Notificaciones, 1 sin leer",
+      "other": "Notificaciones, {count} sin leer"
+    },
+    "followed": "te empezó a seguir",
+    "likedDrink": "le dio like a tu calificación de {drink} en {place}",
+    "liked": "le dio like a tu calificación en {place}",
+    "commented": "comentó tu calificación en {place}:",
+    "reposted": "reposteó tu calificación en {place}",
+    "friendPostDrink": "calificó {drink} en {place} ★ {rating}",
+    "friendPost": "calificó {place} ★ {rating}",
+    "followBack": "Seguir también",
+    "followBackHint": "síguele para ser amigos",
+    "following": "Siguiendo",
+    "markAll": "Marcar todo como leído",
+    "seeAll": "Ver todas",
+    "empty": "Aquí verás cuando alguien te siga, le dé like, comente o repostee tus calificaciones."
+  },
+  "area": {
+    "radiusLegend": "Radio de búsqueda",
+    "searchHere": "Buscar en esta zona",
+    "count": {
+      "one": "1 lugar en {radius}",
+      "other": "{count} lugares en {radius}"
+    },
+    "title": "EN ESTA ZONA",
+    "nearTitle": "CERCA DE TI",
+    "unrated": "Sin calificar",
+    "clear": "Ver ranking",
+    "empty": "No hay lugares en {radius}. Prueba con un radio más grande.",
+    "failed": "No se pudo buscar en esta zona. Intenta de nuevo.",
+    "noLocation": "Activa tu ubicación para ver lo que hay cerca de ti. Mientras, buscamos desde Tijuana.",
+    "notHere": "¿No está tu lugar?",
+    "addIt": "Califícalo"
+  },
+  "people": {
+    "search": "Buscar personas",
+    "tabPlaces": "Lugares y bebidas",
+    "tabPeople": "Personas",
+    "followers": "Seguidores",
+    "following": "Siguiendo",
+    "searchInFollowers": "Buscar en seguidores…",
+    "searchInFollowing": "Buscar en siguiendo…",
+    "followsYou": "Te sigue",
+    "follow": "Seguir",
+    "followingBtn": "Siguiendo",
+    "followBack": "Seguir también",
+    "unfollow": "Dejar de seguir",
+    "removeFollower": "Quitar seguidor",
+    "removeTitle": "¿Quitar a @{user} de tus seguidores?",
+    "removeLead": "No le avisamos. Puede volver a seguirte si quiere.",
+    "removedToast": "Quitaste a @{user} de tus seguidores",
+    "unfollowTitle": "¿Dejar de seguir a @{user}?",
+    "menu": "Más opciones para @{user}",
+    "emptyFollowers": "Todavía nadie sigue esta cuenta.",
+    "emptyFollowing": "Esta cuenta todavía no sigue a nadie.",
+    "emptyMineFollowers": "Todavía nadie te sigue. Califica lugares y la gente te irá encontrando.",
+    "emptyMineFollowing": "Todavía no sigues a nadie. Busca a tus amigos por su nombre.",
+    "noMatch": "Nadie con “{q}” en esta lista.",
+    "noPeople": "Nadie con “{q}” todavía.",
+    "back": "Regresar al perfil",
+    "seeAll": "Ver todas las personas"
+  },
+  "google": {
+    "title": "EN GOOGLE MAPS",
+    "searching": "Buscando en Google Maps…",
+    "add": "Agregar",
+    "adding": "Agregando…",
+    "added": "Agregamos {name} a SpotMyBrew",
+    "loginToAdd": "Entra para agregarlo y calificarlo",
+    "preview": "Todavía no está en SpotMyBrew.",
+    "notHere": "¿No está? Agrégalo",
+    "failed": "No se pudo agregar. Intenta de nuevo."
+  },
+  "likes": {
+    "like": "Me gusta",
+    "unlike": "Quitar me gusta",
+    "count": {
+      "one": "A 1 persona le gustó",
+      "other": "A {count} personas les gustó"
+    },
+    "title": "Les gustó",
+    "empty": "Todavía no le gusta a nadie.",
+    "failed": "No se pudo guardar tu like. Intenta de nuevo."
+  },
+  "favs": {
+    "save": "Guardar en favoritos",
+    "saved": "En favoritos",
+    "title": "FAVORITOS",
+    "places": "Lugares",
+    "drinks": "Bebidas",
+    "filter": "Mis favoritos",
+    "emptyPlaces": "Guarda lugares con el marcador para tenerlos a la mano.",
+    "emptyDrinks": "Guarda tus bebidas favoritas desde el menú de cada lugar.",
+    "emptyMap": "Aún no guardas lugares. Usa el marcador en la ficha de cualquier lugar.",
+    "failed": "No se pudo guardar. Intenta de nuevo."
+  },
+  "safety": {
+    "checkinMenu": "Más opciones del check-in",
+    "profileMenu": "Más opciones para @{user}",
+    "reportCheckin": "Reportar check-in",
+    "reportUser": "Reportar usuario",
+    "reportComment": "Reportar comentario",
+    "reportCheckinTitle": "Reportar este check-in",
+    "reportUserTitle": "Reportar a este usuario",
+    "reportCommentTitle": "Reportar este comentario",
+    "reportLead": "Tu reporte es anónimo para la otra persona. Lo revisamos en menos de 24 horas y quitamos lo que rompa las reglas.",
+    "reasonLegend": "Motivo del reporte",
+    "reasons": {
+      "spam": {
+        "label": "Spam",
+        "hint": "Publicidad, enlaces o calificaciones falsas"
+      },
+      "ofensivo": {
+        "label": "Ofensivo",
+        "hint": "Insultos, acoso, odio o amenazas"
+      },
+      "inapropiado": {
+        "label": "Inapropiado",
+        "hint": "Contenido sexual, violento o que no tiene que ver con el lugar"
+      },
+      "otro": {
+        "label": "Otro",
+        "hint": "Cuéntanos en los detalles"
+      }
+    },
+    "detailsLabel": "Detalles (opcional)",
+    "detailsPlaceholder": "¿Qué pasó?",
+    "send": "Enviar reporte",
+    "sending": "Enviando…",
+    "reported": "Gracias. Revisamos los reportes en menos de 24 h.",
+    "block": "Bloquear",
+    "blocking": "Bloqueando…",
+    "unblock": "Desbloquear",
+    "blockTitle": "¿Bloquear a @{user}?",
+    "blockEffects": [
+      "Dejas de ver sus check-ins y sus avisos.",
+      "Dejan de seguirse los dos, y no podrán volver a seguirse mientras siga bloqueado.",
+      "No le avisamos que lo bloqueaste. Puedes desbloquearlo cuando quieras."
+    ],
+    "blockedNote": "Bloqueaste a esta persona. No ves sus check-ins ni sus avisos.",
+    "blockedToast": "Bloqueaste a @{user}",
+    "unblockedToast": "Desbloqueaste a @{user}",
+    "dangerZone": "ZONA DE PELIGRO",
+    "deleteLead": "Borra tu cuenta y todo lo que has publicado. No se puede deshacer.",
+    "deleteAccount": "Eliminar mi cuenta",
+    "deleteTitle": "¿Eliminar tu cuenta para siempre?",
+    "deleteWhat": "Se borra de inmediato y no se puede recuperar:",
+    "deleteItems": [
+      "Tu perfil: @usuario, nombre, foto y correo.",
+      "Todas tus calificaciones, notas, fotos, comentarios y reposts.",
+      "A quién sigues y quién te sigue.",
+      "Tus avisos y tus sesiones en todos tus dispositivos."
+    ],
+    "deleteKeeps": "Los lugares y bebidas que diste de alta se quedan en el mapa, sin tu nombre, y sus promedios se recalculan sin tus calificaciones.",
+    "deleteWord": "ELIMINAR",
+    "deleteType": "Escribe {word} para confirmar",
+    "deleteForever": "Eliminar",
+    "deleting": "Eliminando…",
+    "deletedToast": "Tu cuenta y tus datos se eliminaron. Gracias por haber sido parte."
+  },
+  "legal": {
+    "navLabel": "Legal y ayuda",
+    "privacy": "Privacidad",
+    "terms": "Términos",
+    "support": "Soporte",
+    "madeIn": "Hecho en Tijuana",
+    "updated": "1 de diciembre de 2026",
+    "spanishOnly": ""
+  },
+  "avatar": {
+    "label": "Foto de perfil",
+    "change": "Cambiar foto",
+    "add": "Subir foto",
+    "remove": "Quitar foto",
+    "uploading": "Subiendo… {pct}%",
+    "hint": "JPG, PNG, WEBP o HEIC de hasta 10 MB. La recortamos cuadrada.",
+    "tooBig": "La foto pesa más de 10 MB. Elige otra.",
+    "badType": "Ese archivo no es una foto. Usa JPG, PNG, WEBP o HEIC.",
+    "updated": "Foto de perfil actualizada",
+    "removed": "Quitaste tu foto de perfil",
+    "unavailable": "Ahorita no podemos subir fotos. Intenta más tarde."
+  },
+  "owner": {
+    "claimCta": "¿Es tu lugar? Reclámalo",
+    "claimTitle": "¿{name} es tuyo?",
+    "claimLead": "Cuéntanos quién eres. Revisamos cada solicitud a mano y te avisamos cuando quede.",
+    "role": "Tu rol",
+    "roles": {
+      "dueño": "Dueño",
+      "gerente": "Gerente",
+      "empleado": "Empleado"
+    },
+    "phone": "Teléfono de contacto",
+    "phonePlaceholder": "Para confirmar contigo",
+    "message": "Mensaje (opcional)",
+    "messagePlaceholder": "Cualquier dato que nos ayude a confirmar que es tuyo",
+    "send": "Enviar solicitud",
+    "sending": "Enviando…",
+    "sent": "Recibimos tu solicitud. Te avisamos cuando la revisemos.",
+    "pending": "Solicitud en revisión",
+    "pendingHint": "Te avisamos en cuanto la revisemos.",
+    "edit": "Editar lugar",
+    "editTitle": "Editar lugar",
+    "name": "Nombre",
+    "address": "Dirección",
+    "description": "Descripción",
+    "descriptionPlaceholder": "Lo que hace especial a tu lugar (máx. 300)",
+    "website": "Sitio web",
+    "instagram": "Instagram",
+    "phoneLabel": "Teléfono",
+    "saved": "Lugar actualizado",
+    "verified": "Lugar verificado",
+    "managedBy": "administrado por",
+    "badge": "Dueño",
+    "claimed": "Ya eres dueño de {name} en SpotMyBrew",
+    "rejected": "No pudimos confirmar que {name} es tuyo"
+  },
+  "admin": {
+    "title": "Admin",
+    "menu": "Admin",
+    "tabs": {
+      "resumen": "Resumen",
+      "reportes": "Reportes",
+      "reclamos": "Reclamos",
+      "usuarios": "Usuarios",
+      "lugares": "Lugares"
+    },
+    "summary": {
+      "open_reports": "Reportes abiertos",
+      "pending_claims": "Reclamos pendientes",
+      "users": "Usuarios",
+      "cafes": "Lugares",
+      "checkins": "Check-ins",
+      "checkins_today": "Check-ins hoy"
+    },
+    "open": "Abiertos",
+    "reviewed": "Revisados",
+    "pending": "Pendientes",
+    "approved": "Aprobados",
+    "rejected": "Rechazados",
+    "emptyReports": "No hay reportes aquí.",
+    "emptyClaims": "No hay reclamos aquí.",
+    "emptyUsers": "Nadie coincide con esa búsqueda.",
+    "emptyPlaces": "Escribe al menos 2 letras para buscar lugares.",
+    "noPlaces": "Ningún lugar coincide.",
+    "gone": "El contenido ya no existe.",
+    "reportsCount": {
+      "one": "1 reporte",
+      "other": "{count} reportes"
+    },
+    "reportedBy": "Reportado por",
+    "dismiss": "Descartar",
+    "dismissed": "Reporte descartado",
+    "removeContent": "Borrar contenido",
+    "removeTitle": "¿Borrar este check-in?",
+    "removeLead": "Se borra con su foto y sus likes. No se puede deshacer.",
+    "removeCommentTitle": "¿Borrar este comentario?",
+    "removed": "Contenido borrado",
+    "ban": "Banear",
+    "banAdmin": "Banear (admin)",
+    "banTitle": "¿Banear a @{user}?",
+    "banLead": "No podrá iniciar sesión, se cierran sus sesiones y su contenido deja de verse en todo SpotMyBrew.",
+    "banned": "Baneaste a @{user}",
+    "unban": "Desbanear",
+    "unbanned": "Desbaneaste a @{user}",
+    "bannedTag": "Baneado",
+    "adminTag": "Admin",
+    "deleteUser": "Borrar cuenta",
+    "deleteUserTitle": "¿Borrar la cuenta de @{user}?",
+    "deleteUserLead": "Se borra su perfil, sus calificaciones, fotos y seguidores, igual que \"Eliminar mi cuenta\". No se puede deshacer.",
+    "userDeleted": "Borraste la cuenta de @{user}",
+    "deleteCheckin": "Borrar (admin)",
+    "checkinDeleted": "Check-in borrado",
+    "approve": "Aprobar",
+    "approved1": "Reclamo aprobado",
+    "reject": "Rechazar",
+    "rejectTitle": "Rechazar reclamo",
+    "rejectLead": "Le avisamos a quien lo pidió. El motivo es opcional y solo lo ves tú.",
+    "rejectReason": "Motivo (opcional)",
+    "rejected1": "Reclamo rechazado",
+    "searchUsers": "Buscar por @usuario, nombre o correo",
+    "searchPlaces": "Buscar lugares por nombre",
+    "edit": "Editar",
+    "editPlace": "Editar lugar (admin)",
+    "deletePlace": "Borrar lugar (admin)",
+    "deletePlaceTitle": "¿Borrar {name}?",
+    "deletePlaceLead": "Se borra el lugar con todas sus calificaciones, bebidas y favoritos. No se puede deshacer.",
+    "placeDeleted": "Borraste {name}",
+    "kind": "Tipo",
+    "lat": "Latitud",
+    "lng": "Longitud",
+    "role": "Rol",
+    "phone": "Teléfono",
+    "joined": "Se unió"
+  },
+  "superadmin": {
+    "title": "Superadmin",
+    "overview": "Resumen",
+    "range": "Periodo",
+    "days": {
+      "one": "1 día",
+      "other": "{count} días"
+    },
+    "unavailable": "No se pudo cargar el resumen. Puede que el API todavía no lo tenga; intenta más tarde.",
+    "userUnavailable": "No se pudo cargar este usuario (no existe o el API todavía no lo tiene).",
+    "noData": "Sin datos todavía.",
+    "totalsTitle": "Totales",
+    "seriesTitle": {
+      "one": "Por día · último día",
+      "other": "Por día · últimos {count} días"
+    },
+    "topsTitle": "Tops",
+    "total": "Total del periodo",
+    "actions": "Acciones",
+    "search": "Buscar…",
+    "sort": "Orden",
+    "refresh": "Actualizar",
+    "empty": "No hay nada aquí.",
+    "noMatch": "Nada coincide con “{q}”.",
+    "listCount": {
+      "one": "1 elemento",
+      "other": "{count} elementos"
+    },
+    "backToUsers": "Usuarios",
+    "superTag": "Superadmin",
+    "makeAdmin": "Hacer admin",
+    "removeAdmin": "Quitar admin",
+    "makeAdminTitle": "¿Hacer admin a {who}?",
+    "makeAdminLead": "Podrá revisar reportes y reclamos, banear usuarios y editar o borrar lugares.",
+    "removeAdminTitle": "¿Quitarle admin a {who}?",
+    "removeAdminLead": "Deja de ver el panel de admin. Si su correo está en ADMIN_EMAILS, el API se lo puede volver a dar.",
+    "adminGranted": "{who} ya es admin",
+    "adminRemoved": "{who} ya no es admin",
+    "unbanTitle": "¿Desbanear a {who}?",
+    "pushTest": "Push de prueba",
+    "pushTestTitle": "¿Mandar un push de prueba a {who}?",
+    "pushTestLead": "Le llega a todos sus dispositivos registrados. Queda anotado en las acciones de admin.",
+    "pushTestSent": "Push de prueba enviado a {who}",
+    "closeSession": "Cerrar sesión",
+    "closeSessionTitle": "¿Cerrar esta sesión?",
+    "closeSessionLead": "Ese dispositivo tendrá que volver a entrar con su correo.",
+    "sessionClosed": "Sesión cerrada",
+    "commentDeleted": "Comentario borrado",
+    "sorts": {
+      "newest": "Más recientes",
+      "oldest": "Más antiguos",
+      "last_seen": "Última actividad",
+      "checkins": "Más check-ins",
+      "rating": "Mejor calificación",
+      "likes": "Más likes",
+      "comments": "Más comentarios"
+    },
+    "tables": {
+      "users": "Usuarios",
+      "checkins": "Check-ins",
+      "comments": "Comentarios",
+      "reposts": "Reposts",
+      "likes": "Likes",
+      "follows": "Follows",
+      "cafes": "Lugares",
+      "drinks": "Bebidas",
+      "claims": "Reclamos",
+      "reports": "Reportes",
+      "admin_actions": "Acciones de admin",
+      "devices": "Dispositivos",
+      "push_deliveries": "Envíos push",
+      "notifications": "Notificaciones",
+      "sessions": "Sesiones",
+      "reports_made": "Reportes hechos",
+      "reports_received": "Reportes recibidos"
+    },
+    "totals": {
+      "users": "Usuarios",
+      "active_7d": "Activos 7 días",
+      "active_30d": "Activos 30 días",
+      "checkins": "Check-ins",
+      "comments": "Comentarios",
+      "reposts": "Reposts",
+      "likes": "Likes",
+      "cafes": "Lugares",
+      "drinks": "Bebidas",
+      "photos": "Fotos",
+      "devices_ios": "Dispositivos iOS",
+      "devices_android": "Dispositivos Android",
+      "devices_total": "Dispositivos",
+      "push_sent_24h": "Push enviados 24 h",
+      "push_failed_24h": "Push fallidos 24 h",
+      "push_sent": "Push enviados 24 h",
+      "push_failed": "Push fallidos 24 h",
+      "open_reports": "Reportes abiertos",
+      "pending_claims": "Reclamos pendientes"
+    },
+    "series": {
+      "signups": "Registros",
+      "checkins": "Check-ins",
+      "comments": "Comentarios",
+      "reposts": "Reposts",
+      "likes": "Likes",
+      "places_added": "Lugares agregados",
+      "active_users": "Usuarios activos"
+    },
+    "tops": {
+      "cities": "Ciudades por check-ins",
+      "countries": "Países por check-ins",
+      "places": "Lugares",
+      "users": "Usuarios"
+    }
+  },
+  "account": {
+    "menu": "Tu cuenta",
+    "myProfile": "Mi perfil",
+    "help": "Ayuda y soporte",
+    "superadmin": "Superadmin"
+  },
+  "feed": {
+    "hello": "Hola, {name}",
+    "title": "¿Qué tomamos hoy?",
+    "forYou": "PARA TI",
+    "empty": "Todavía no hay nada por aquí.",
+    "emptyHint": "Aquí salen tus calificaciones, las de la gente que sigues, sus reposts y lo que se toma cerca de ti.",
+    "emptyHintNoFollows": "Sigue a tus amigos y califica lo que tomas: aquí sale lo suyo, lo tuyo y lo que se toma cerca de ti.",
+    "rateCta": "Calificar un lugar",
+    "findPeople": "Buscar personas",
+    "sideTitle": "¿Dónde estás?",
+    "sideText": "Califica lo que te tomaste en 4 taps.",
+    "photoAlt": "Foto en {place}",
+    "repostedBy": "@{user} reposteó",
+    "repostedByYou": "Reposteaste"
+  },
+  "repost": {
+    "do": "Repostear",
+    "undo": "Quitar repost",
+    "done": "Lo reposteaste en tu perfil",
+    "failed": "No se pudo repostear. Intenta de nuevo.",
+    "count": {
+      "zero": "Sin reposts",
+      "one": "1 repost",
+      "other": "{count} reposts"
+    }
+  },
+  "comments": {
+    "title": "Comentarios",
+    "count": {
+      "zero": "Comentar",
+      "one": "1 comentario",
+      "other": "{count} comentarios"
+    },
+    "older": "Ver comentarios anteriores",
+    "emptyTitle": "Todavía no hay comentarios",
+    "empty": "Sé el primero en comentar.",
+    "disabled": "Los comentarios están desactivados",
+    "loginToComment": "Entra para comentar",
+    "placeholder": "Escribe un comentario…",
+    "send": "Publicar",
+    "sending": "Publicando…",
+    "left": {
+      "one": "Queda 1 carácter",
+      "other": "Quedan {count} caracteres"
+    },
+    "failed": "No se pudo publicar tu comentario. Intenta de nuevo.",
+    "menu": "Más opciones del comentario",
+    "delete": "Borrar comentario",
+    "deleteTitle": "¿Borrar este comentario?",
+    "deleteLead": "Se borra para todos. No se puede deshacer.",
+    "deleted": "Comentario borrado"
+  },
+  "settings": {
+    "title": "Configuración",
+    "lead": "Tus cambios se guardan al instante.",
+    "saved": "Guardado",
+    "failed": "No se pudo guardar. Intenta de nuevo.",
+    "language": "Idioma",
+    "languageTitle": "Idioma de SpotMyBrew",
+    "languageHint": "También cambia los correos y avisos que te mandamos.",
+    "notifications": "Notificaciones",
+    "push": {
+      "follow": "Nuevos seguidores",
+      "like": "Likes",
+      "comment": "Comentarios",
+      "repost": "Reposts",
+      "friend_post": "Publicaciones de amigos",
+      "claim": "Reclamos de lugar"
+    },
+    "pushNote": "Se aplican a las notificaciones push de las apps de iOS y Android. La web todavía no manda notificaciones push; aquí las sigues viendo en la campana.",
+    "privacy": "Privacidad",
+    "commentsTitle": "Habilitar comentarios en mis posts",
+    "commentsOn": "Cualquier persona con cuenta puede comentar tus calificaciones.",
+    "commentsOff": "Nadie puede comentar. Los comentarios que ya hay se siguen viendo.",
+    "account": "Cuenta",
+    "editProfile": "Editar perfil",
+    "logout": "Cerrar sesión"
+  }
+}

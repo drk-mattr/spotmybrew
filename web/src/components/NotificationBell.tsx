@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { clientApi } from "@/lib/client";
-import { NOTIF } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import type { AppNotification, NotificationsPage } from "@/lib/types";
 import { getUnread, markRead, setUnread, subscribeUnread } from "@/lib/unread";
 import { Bell } from "./Icons";
@@ -16,6 +16,7 @@ export const badgeText = (n: number) => (n > 9 ? "9+" : String(n));
 // Campana con el número de no leídas. En escritorio abre un panel; en móvil (o sin JS) es un link a /notificaciones.
 // `panel={false}`: siempre link (encabezado del mapa en móvil).
 export default function NotificationBell({ initial, panel = true }: { initial: number; panel?: boolean }) {
+  const t = useT();
   const stored = useSyncExternalStore(subscribeUnread, getUnread, () => null);
   const count = stored ?? initial;
   const [open, setOpen] = useState(false);
@@ -71,7 +72,7 @@ export default function NotificationBell({ initial, panel = true }: { initial: n
 
   return (
     <div className="bell" ref={ref}>
-      <Link href="/notificaciones" className="bell-btn" onClick={onBell} aria-label={NOTIF.bell(count)} aria-expanded={panel ? open : undefined} aria-haspopup={panel ? "dialog" : undefined}>
+      <Link href="/notificaciones" className="bell-btn" onClick={onBell} aria-label={t("notif.bell", { count })} aria-expanded={panel ? open : undefined} aria-haspopup={panel ? "dialog" : undefined}>
         <Bell size={22} />
         {count > 0 && (
           <span className="bell-badge" aria-hidden="true">
@@ -80,23 +81,23 @@ export default function NotificationBell({ initial, panel = true }: { initial: n
         )}
       </Link>
       {open && (
-        <div className="bell-pop" role="dialog" aria-label={NOTIF.title}>
+        <div className="bell-pop" role="dialog" aria-label={t("notif.title")}>
           <div className="bell-head">
-            <b>{NOTIF.title}</b>
+            <b>{t("notif.title")}</b>
             {data.status === "ready" && (data.fresh.size > 0 || count > 0) && (
               <button type="button" className="link-btn" onClick={markAll}>
-                {NOTIF.markAll}
+                {t("notif.markAll")}
               </button>
             )}
           </div>
           <div className="bell-body">
             {data.status === "loading" && data.items.length === 0 ? (
-              <p className="bell-note">{NOTIF.loading}</p>
+              <p className="bell-note">{t("common.loading")}</p>
             ) : data.status === "error" ? (
               <div className="bell-note">
-                <p>{NOTIF.failed}</p>
+                <p>{t("common.failed")}</p>
                 <button type="button" className="link-btn" onClick={load}>
-                  {NOTIF.retry}
+                  {t("common.retry")}
                 </button>
               </div>
             ) : data.items.length === 0 ? (
@@ -110,7 +111,7 @@ export default function NotificationBell({ initial, panel = true }: { initial: n
             )}
           </div>
           <Link href="/notificaciones" className="bell-foot" onClick={close}>
-            {NOTIF.seeAll}
+            {t("notif.seeAll")}
           </Link>
         </div>
       )}
@@ -119,12 +120,13 @@ export default function NotificationBell({ initial, panel = true }: { initial: n
 }
 
 export function NotificationsEmpty() {
+  const t = useT();
   return (
     <div className="notif-empty">
       <span className="notif-empty-icon" aria-hidden="true">
         <Bell size={26} />
       </span>
-      <p>{NOTIF.empty}</p>
+      <p>{t("notif.empty")}</p>
     </div>
   );
 }

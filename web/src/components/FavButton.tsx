@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useRef } from "react";
 import { clientApi } from "@/lib/client";
-import { FAVS } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { loginHref } from "@/lib/links";
 import { getToggle, setToggle, useToggle } from "@/lib/toggles";
 import { Bookmark } from "./Icons";
@@ -28,6 +28,7 @@ export default function FavButton({
   className?: string;
 }) {
   const router = useRouter();
+  const t = useT();
   const pathname = usePathname();
   const key = `${type}:${id}`;
   const { on } = useToggle(key, { on: favorited });
@@ -47,13 +48,13 @@ export default function FavButton({
       setToggle(key, { on: res.favorited });
     } catch (err) {
       setToggle(key, before);
-      toast(err instanceof Error && err.message ? err.message : FAVS.failed);
+      toast(err instanceof Error && err.message ? err.message : t("favs.failed"));
     } finally {
       busy.current = false;
     }
   }
 
-  const label = on ? FAVS.saved : FAVS.save;
+  const label = on ? t("favs.saved") : t("favs.save");
   return (
     <button
       type="button"

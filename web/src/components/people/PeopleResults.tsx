@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PEOPLE } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 import { useGoogleSearch, type PlaceHit } from "@/lib/search";
 import { readLoc } from "@/lib/client";
 import type { Kind } from "@/lib/kinds";
@@ -11,8 +11,9 @@ import styles from "./People.module.css";
 
 // Resultados de "Buscar personas" en /buscar: filas con seguir (optimista).
 export default function PeopleResults({ people, viewer, query }: { people: Person[]; viewer: Viewer; query: string }) {
+  const t = useT();
   const [items, setItems] = useState(people);
-  if (items.length === 0) return <p className={styles.note}>{PEOPLE.noPeople(query)}</p>;
+  if (items.length === 0) return <p className={styles.note}>{t("people.noPeople", { q: query })}</p>;
   return (
     <ul className={`${styles.list} people-results`}>
       {items.map((p) => (

@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { clientApi } from "@/lib/client";
-import { ADMIN, SAFETY } from "@/lib/copy";
+import { useT } from "@/i18n/client";
+import { OWNER_ROLES } from "@/lib/copy";
 import type { Claim, ClaimStatus } from "@/lib/types";
 import { toast } from "../safety/Toaster";
 import safety from "../safety/Safety.module.css";
-import { fmtDate, ListState, Seg } from "./Common";
+import { dateTime, ListState, Seg } from "./Common";
 import { usePaged } from "./usePaged";
 import styles from "./Admin.module.css";
 
 // Reclamos de lugares: pendientes / aprobados / rechazados. Aprobar directo; Rechazar pide motivo (opcional).
 export default function Claims() {
+  const t = useT();
   const [status, setStatus] = useState<ClaimStatus>("pending");
   const list = usePaged<Claim>(`/admin/claims?status=${status}`);
   const [busy, setBusy] = useState<number | null>(null);
@@ -26,9 +28,9 @@ export default function Claims() {
     try {
       await clientApi<Claim>(`/admin/claims/${c.id}/approve`, { method: "POST" });
       list.remove(c.id);
-      toast(ADMIN.approved1);
+      toast(t("admin.approved1"));
     } catch (e) {
-      toast(e instanceof Error ? e.message : SAFETY.failed);
+      toast(e instanceof Error ? e.message : t("common.tryAgain"));
     } finally {
       setBusy(null);
     }
@@ -42,9 +44,9 @@ export default function Claims() {
       await clientApi<Claim>(`/admin/claims/${rejecting.id}/reject`, { method: "POST", body: JSON.stringify({ reason: reason.trim() || undefined }) });
       list.remove(rejecting.id);
       rejectRef.current?.close();
-      toast(ADMIN.rejected1);
+      toast(t("admin.rejected1"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : SAFETY.failed);
+      setError(e instanceof Error ? e.message : t("common.tryAgain"));
     } finally {
       setBusy(null);
     }
@@ -54,13 +56,13 @@ export default function Claims() {
     <>
       <div className={styles.bar}>
         <Seg
-          label="Estado"
+          label={t("adminUi.status")}
           value={status}
           onChange={setStatus}
           options={[
-            { value: "pending", label: ADMIN.pending },
-            { value: "approved", label: ADMIN.approved },
-            { value: "rejected", label: ADMIN.rejected },
+            { value: "pending", label: t("admin.pending") },
+            { value: "approved", label: t("admin.approved") },
+            { value: "rejected", label: t("admin.rejected") },
           ]}
         />
       </div>
@@ -70,18 +72,18 @@ export default function Claims() {
             <div className={styles.main}>
               <span className={styles.line}>
                 <Link href={`/cafeterias/${c.cafe.id}`}>{c.cafe.name}</Link>
-                {c.status === "approved" && <span className={`${styles.tag} ${styles.green}`}>{ADMIN.approved}</span>}
-                {c.status === "rejected" && <span className={`${styles.tag} ${styles.red}`}>{ADMIN.rejected}</span>}
+                {c.status === "approved" && <span className={`${styles.tag} ${styles.green}`}>{t("admin.approved")}</span>}
+                {c.status === "rejected" && <span className={`${styles.tag} ${styles.red}`}>{t("admin.rejected")}</span>}
               </span>
               <span className={styles.sub}>{[c.cafe.address, c.cafe.city_name].filter(Boolean).join(" · ")}</span>
               <span className={styles.line}>
-                {c.user?.username ? <Link href={`/u/${c.user.username}`}>@{c.user.username}</Link> : <b>{c.user?.display_name ?? "Alguien"}</b>}
-                {c.role && <span className={styles.tag}>{c.role}</span>}
+                {c.user?.username ? <Link href={`/u/${c.user.username}`}>@{c.user.username}</Link> : <b>{c.user?.display_name ?? t("common.someone")}</b>}
+                {c.role && <span className={styles.tag}>{(OWNER_ROLES as readonly string[]).includes(c.role) ? t(`owner.roles.${c.role as (typeof OWNER_ROLES)[number]}`) : c.role}</span>}
               </span>
               <span className={styles.sub}>
                 {c.user?.email && <a href={`mailto:${c.user.email}`}>{c.user.email}</a>}
                 {c.contact_phone && <a href={`tel:${c.contact_phone.replace(/[^\d+]/g, "")}`}>{c.contact_phone}</a>}
-                <time dateTime={c.created_at}>{fmtDate(c.created_at)}</time>
+                <time dateTime={c.created_at}>{dateTime(c.created_at, t)}</time>
               </span>
               {c.message && <p className={styles.quote}>{c.message}</p>}
               {c.reject_reason && <span className={styles.sub}>Motivo: {c.reject_reason}</span>}
@@ -89,7 +91,7 @@ export default function Claims() {
             {c.status === "pending" && (
               <div className={styles.actions}>
                 <button type="button" className={`${styles.btn} ${styles.primary}`} disabled={busy === c.id} onClick={() => approve(c)}>
-                  {ADMIN.approve}
+                  {t("admin.approve")}
                 </button>
                 <button
                   type="button"
@@ -102,14 +104,14 @@ export default function Claims() {
                     rejectRef.current?.showModal();
                   }}
                 >
-                  {ADMIN.reject}
+                  {t("admin.reject")}
                 </button>
               </div>
             )}
           </article>
         ))}
       </div>
-      <ListState loading={list.loading} error={list.error} empty={list.items.length === 0} emptyText={ADMIN.emptyClaims} next={list.next} onMore={list.more} onRetry={list.reload} />
+      <ListState loading={list.loading} error={list.error} empty={list.items.length === 0} emptyText={t("admin.emptyClaims")} next={list.next} onMore={list.more} onRetry={list.reload} />
       <dialog ref={rejectRef} className={`sheet ${safety.dialog}`} aria-labelledby="reject-title" onClick={(e) => e.target === rejectRef.current && rejectRef.current?.close()}>
         <form
           className={safety.form}
@@ -119,22 +121,22 @@ export default function Claims() {
           }}
         >
           <h2 id="reject-title" className={safety.title}>
-            {ADMIN.rejectTitle}
+            {t("admin.rejectTitle")}
           </h2>
           <p className={safety.lead}>
-            {rejecting?.cafe.name} · {ADMIN.rejectLead}
+            {rejecting?.cafe.name} · {t("admin.rejectLead")}
           </p>
           <label className="field">
-            {ADMIN.rejectReason}
+            {t("admin.rejectReason")}
             <textarea className={safety.textarea} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
           {error && <p className="error">{error}</p>}
           <div className={safety.row2}>
             <button type="button" className="btn dark" onClick={() => rejectRef.current?.close()}>
-              {SAFETY.cancel}
+              {t("common.cancel")}
             </button>
             <button className={safety.btnDanger} disabled={busy != null}>
-              {busy != null ? ADMIN.working : ADMIN.reject}
+              {busy != null ? t("common.working") : t("admin.reject")}
             </button>
           </div>
         </form>

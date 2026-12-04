@@ -3,21 +3,26 @@
 import Link from "next/link";
 import { useState } from "react";
 import { clientApi } from "@/lib/client";
-import { ADMIN, SAFETY } from "@/lib/copy";
+import { useT } from "@/i18n/client";
+import type { T } from "@/i18n/translate";
 import { rating } from "@/lib/format";
 import type { AdminReport, AdminUser, Checkin } from "@/lib/types";
 import Avatar from "../Avatar";
 import { toast } from "../safety/Toaster";
-import { fmtDate, ListState, Seg } from "./Common";
+import { dateTime, ListState, Seg } from "./Common";
 import { useAsk } from "./useAsk";
 import { usePaged } from "./usePaged";
 import styles from "./Admin.module.css";
 
 type Status = "open" | "reviewed";
-const reasonLabel = (r: string) => (SAFETY.reasons as Record<string, { label: string }>)[r]?.label ?? r;
+const REASONS = ["spam", "ofensivo", "inapropiado", "otro"] as const;
+const reasonLabel = (t: T, r: string) => ((REASONS as readonly string[]).includes(r) ? t(`safety.reasons.${r as (typeof REASONS)[number]}.label`) : r);
+
+type CommentTarget = { id: number; body?: string; user?: Checkin["user"] | null; checkin_id?: number; checkin?: { id: number; cafe?: { id: number; name: string } } | null };
 
 function Target({ report }: { report: AdminReport }) {
-  if (!report.target) return <p className={styles.sub}>{ADMIN.gone}</p>;
+  const t = useT();
+  if (!report.target) return <p className={styles.sub}>{t("admin.gone")}</p>;
   if (report.target_type === "checkin") {
     const c = report.target as Checkin;
     return (
@@ -25,17 +30,37 @@ function Target({ report }: { report: AdminReport }) {
         {c.photo_url && (
           <a href={c.photo_url} target="_blank" rel="noreferrer" className={styles.thumb}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={c.photo_url} alt="Foto del check-in" />
+            <img src={c.photo_url} alt={t("adminUi.checkinPhoto")} />
           </a>
         )}
         <div className={styles.main}>
           <span className={styles.line}>
-            {c.user?.username ? <Link href={`/u/${c.user.username}`}>@{c.user.username}</Link> : <b>Alguien</b>} en{" "}
-            <Link href={`/cafeterias/${c.cafe.id}?checkin=${c.id}`}>{c.cafe.name}</Link>
+            {c.user?.username ? <Link href={`/u/${c.user.username}`}>@{c.user.username}</Link> : <b>{t("common.someone")}</b>} · <Link href={`/cafeterias/${c.cafe.id}?checkin=${c.id}`}>{c.cafe.name}</Link>
             <span style={{ color: "var(--star)", fontWeight: 700 }}>★ {rating(c.rating)}</span>
           </span>
           {c.drink && <span className={styles.sub}>{c.drink}</span>}
           {c.note && <p className={styles.quote}>{c.note}</p>}
+        </div>
+      </div>
+    );
+  }
+  if ((report.target_type as string) === "comment") {
+    const c = report.target as CommentTarget;
+    const checkinId = c.checkin?.id ?? c.checkin_id;
+    const cafe = c.checkin?.cafe;
+    return (
+      <div className={styles.target}>
+        <div className={styles.main}>
+          <span className={styles.line}>
+            {c.user?.username ? <Link href={`/u/${c.user.username}`}>@{c.user.username}</Link> : <b>{t("common.someone")}</b>}
+            {cafe && checkinId != null && (
+              <>
+                {" · "}
+                <Link href={`/cafeterias/${cafe.id}?checkin=${checkinId}`}>{cafe.name}</Link>
+              </>
+            )}
+          </span>
+          {c.body && <p className={styles.quote}>{c.body}</p>}
         </div>
       </div>
     );
@@ -51,7 +76,7 @@ function Target({ report }: { report: AdminReport }) {
         </span>
         <span className={styles.sub}>
           {u.email && <span>{u.email}</span>}
-          <span>{u.checkins_count} check-ins</span>
+          <span>{t("adminUi.checkins", { count: u.checkins_count })}</span>
         </span>
       </div>
     </div>
@@ -60,6 +85,7 @@ function Target({ report }: { report: AdminReport }) {
 
 // Reportes abiertos / revisados con acciones Descartar · Borrar contenido · Banear.
 export default function Reports() {
+  const t = useT();
   const [status, setStatus] = useState<Status>("open");
   const list = usePaged<AdminReport>(`/admin/reports?status=${status}`);
   const [ask, dialog] = useAsk();
@@ -76,27 +102,27 @@ export default function Reports() {
     setBusy(r.id);
     try {
       await review(r, "dismiss");
-      toast(ADMIN.dismissed);
+      toast(t("admin.dismissed"));
     } catch (e) {
-      toast(e instanceof Error ? e.message : SAFETY.failed);
+      toast(e instanceof Error ? e.message : t("common.tryAgain"));
     } finally {
       setBusy(null);
     }
   }
 
   const author = (r: AdminReport) =>
-    r.target_type === "user" ? (r.target as AdminUser | null)?.username : (r.target as Checkin | null)?.user?.username;
+    r.target_type === "user" ? (r.target as AdminUser | null)?.username : (r.target as Checkin | CommentTarget | null)?.user?.username;
 
   return (
     <>
       <div className={styles.bar}>
         <Seg
-          label="Estado"
+          label={t("adminUi.status")}
           value={status}
           onChange={setStatus}
           options={[
-            { value: "open", label: ADMIN.open },
-            { value: "reviewed", label: ADMIN.reviewed },
+            { value: "open", label: t("admin.open") },
+            { value: "reviewed", label: t("admin.reviewed") },
           ]}
         />
       </div>
@@ -107,17 +133,17 @@ export default function Reports() {
             <article key={r.id} className={styles.item}>
               <div className={styles.main}>
                 <span className={styles.line}>
-                  <span className={`${styles.tag} ${styles.red}`}>{reasonLabel(r.reason)}</span>
-                  <span className={styles.tag}>{r.target_type === "checkin" ? "Check-in" : "Usuario"}</span>
-                  {r.reports_count > 1 && <span className={`${styles.tag} ${styles.amber}`}>{ADMIN.reportsCount(r.reports_count)}</span>}
+                  <span className={`${styles.tag} ${styles.red}`}>{reasonLabel(t, r.reason)}</span>
+                  <span className={styles.tag}>{t(r.target_type === "checkin" ? "adminUi.targetCheckin" : (r.target_type as string) === "comment" ? "adminUi.targetComment" : "adminUi.targetUser")}</span>
+                  {r.reports_count > 1 && <span className={`${styles.tag} ${styles.amber}`}>{t("admin.reportsCount", { count: r.reports_count })}</span>}
                 </span>
                 <span className={styles.sub}>
                   <span>
-                    {ADMIN.reportedBy}{" "}
-                    {r.reporter?.username ? <Link href={`/u/${r.reporter.username}`}>@{r.reporter.username}</Link> : "alguien"}
+                    {t("admin.reportedBy")}{" "}
+                    {r.reporter?.username ? <Link href={`/u/${r.reporter.username}`}>@{r.reporter.username}</Link> : t("common.someone")}
                   </span>
-                  <time dateTime={r.created_at}>{fmtDate(r.created_at)}</time>
-                  {r.reviewed_at && <span>Revisado {fmtDate(r.reviewed_at)}</span>}
+                  <time dateTime={r.created_at}>{dateTime(r.created_at, t)}</time>
+                  {r.reviewed_at && <span>{t("adminUi.reviewedAt", { date: dateTime(r.reviewed_at, t) })}</span>}
                 </span>
                 {r.details && <p className={styles.quote}>“{r.details}”</p>}
                 <Target report={r} />
@@ -125,25 +151,25 @@ export default function Reports() {
               {status === "open" && (
                 <div className={styles.actions}>
                   <button type="button" className={styles.btn} disabled={busy === r.id} onClick={() => dismiss(r)}>
-                    {ADMIN.dismiss}
+                    {t("admin.dismiss")}
                   </button>
-                  {r.target_type === "checkin" && r.target && (
+                  {(r.target_type === "checkin" || (r.target_type as string) === "comment") && r.target && (
                     <button
                       type="button"
                       className={`${styles.btn} ${styles.danger}`}
                       onClick={() =>
                         ask({
-                          title: ADMIN.removeTitle,
-                          lead: ADMIN.removeLead,
-                          action: ADMIN.removeContent,
+                          title: r.target_type === "checkin" ? t("admin.removeTitle") : t("admin.removeCommentTitle"),
+                          lead: r.target_type === "checkin" ? t("admin.removeLead") : undefined,
+                          action: t("admin.removeContent"),
                           run: async () => {
                             await review(r, "remove");
-                            toast(ADMIN.removed);
+                            toast(t("admin.removed"));
                           },
                         })
                       }
                     >
-                      {ADMIN.removeContent}
+                      {t("admin.removeContent")}
                     </button>
                   )}
                   {r.target && who && (
@@ -152,17 +178,17 @@ export default function Reports() {
                       className={`${styles.btn} ${styles.danger}`}
                       onClick={() =>
                         ask({
-                          title: ADMIN.banTitle(who),
-                          lead: ADMIN.banLead,
-                          action: ADMIN.ban,
+                          title: t("admin.banTitle", { user: who }),
+                          lead: t("admin.banLead"),
+                          action: t("admin.ban"),
                           run: async () => {
                             await review(r, "ban");
-                            toast(ADMIN.banned(who));
+                            toast(t("admin.banned", { user: who }));
                           },
                         })
                       }
                     >
-                      {ADMIN.ban}
+                      {t("admin.ban")}
                     </button>
                   )}
                 </div>
@@ -171,7 +197,7 @@ export default function Reports() {
           );
         })}
       </div>
-      <ListState loading={list.loading} error={list.error} empty={list.items.length === 0} emptyText={ADMIN.emptyReports} next={list.next} onMore={list.more} onRetry={list.reload} />
+      <ListState loading={list.loading} error={list.error} empty={list.items.length === 0} emptyText={t("admin.emptyReports")} next={list.next} onMore={list.more} onRetry={list.reload} />
       {dialog}
     </>
   );

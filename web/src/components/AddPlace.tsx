@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { clientApi } from "@/lib/client";
-import { KIND, KINDS, type Kind } from "@/lib/kinds";
+import { KIND, KINDS, kindLabel, type Kind } from "@/lib/kinds";
+import { useT } from "@/i18n/client";
+import type { T } from "@/i18n/translate";
 import type { Cafe } from "@/lib/types";
 import { ADD_RADIUS_M as RADIUS_M } from "@/lib/kinds";
 
@@ -13,12 +15,12 @@ type Pos = { lat: number; lng: number };
 type State = { step: "locating" } | { step: "blocked"; reason: string } | { step: "ready"; me: Pos };
 
 // Ubicación fresca (sin caché): para dar de alta hay que estar en el lugar.
-function locate(): Promise<Pos> {
+function locate(t: T): Promise<Pos> {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error("Tu navegador no comparte ubicación."));
+    if (!navigator.geolocation) return reject(new Error(t("location.unsupported")));
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      (e) => reject(new Error(e.code === e.PERMISSION_DENIED ? "Bloqueaste el acceso a tu ubicación." : "No pudimos obtener tu ubicación.")),
+      (e) => reject(new Error(e.code === e.PERMISSION_DENIED ? t("addPlace.blockedReason") : t("addPlace.unavailableReason"))),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   });
@@ -27,6 +29,7 @@ function locate(): Promise<Pos> {
 // "¿No está? Agrégala": solo con ubicación. El lugar se guarda donde dejes el pin (máximo 150 m de ti)
 // y mandamos tu posición para que el API confirme que estás ahí.
 export default function AddPlace({ onCancel, onCreated }: { onCancel: () => void; onCreated: (cafe: Cafe) => void }) {
+  const t = useT();
   const [state, setState] = useState<State>({ step: "locating" });
   const [spot, setSpot] = useState<Pos | null>(null);
   const [name, setName] = useState("");
@@ -35,7 +38,7 @@ export default function AddPlace({ onCancel, onCreated }: { onCancel: () => void
   const [error, setError] = useState<string | null>(null);
 
   function run() {
-    locate()
+    locate(t)
       .then((me) => {
         setState({ step: "ready", me });
         setSpot(me);
@@ -49,7 +52,7 @@ export default function AddPlace({ onCancel, onCreated }: { onCancel: () => void
   }
 
   // Se pide la ubicación al abrir (el clic en "¿No está? Agrégala").
-  useEffect(run, []);
+  useEffect(run, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submit() {
     if (state.step !== "ready" || !spot) return;
@@ -62,7 +65,7 @@ export default function AddPlace({ onCancel, onCreated }: { onCancel: () => void
       });
       onCreated(cafe);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo agregar");
+      setError(e instanceof Error ? e.message : t("google.failed"));
       setBusy(false);
     }
   }
@@ -71,9 +74,9 @@ export default function AddPlace({ onCancel, onCreated }: { onCancel: () => void
     return (
       <div className="sheet-card add-place" role="status">
         <span className="locating-dot" aria-hidden="true" />
-        <b>Buscando tu ubicación…</b>
+        <b>{t("addPlace.locating")}</b>
         <span className="muted" style={{ fontSize: 14 }}>
-          Para dar de alta un lugar necesitamos saber que estás ahí. Acepta el permiso de ubicación del navegador.
+          {t("addPlace.locatingHint")}
         </span>
       </div>
     );
@@ -83,22 +86,22 @@ export default function AddPlace({ onCancel, onCreated }: { onCancel: () => void
     return (
       <div className="sheet-card add-place blocked" role="alert">
         <b className="d" style={{ fontSize: 20 }}>
-          Necesitamos tu ubicación
+          {t("addPlace.needLocation")}
         </b>
         <span style={{ fontSize: 14.5, lineHeight: 1.5, color: "var(--note)" }}>
-          Para dar de alta un lugar necesitamos tu ubicación — así sabemos que estás ahí. {state.reason}
+          {t("addPlace.needLocationLead")} {state.reason}
         </span>
         <ol className="how-to">
-          <li>Toca el candado 🔒 junto a la dirección de la página.</li>
-          <li>En “Ubicación”, elige “Permitir”.</li>
-          <li>Regresa aquí y toca “Intentar de nuevo”.</li>
+          {t.raw<string[]>("addPlace.howTo").map((step) => (
+            <li key={step}>{step}</li>
+          ))}
         </ol>
         <div className="add-actions">
           <button type="button" className="btn dark" onClick={onCancel}>
-            Cancelar
+            {t("common.cancel")}
           </button>
           <button type="button" className="btn" onClick={request}>
-            Intentar de nuevo
+            {t("addPlace.tryAgain")}
           </button>
         </div>
       </div>
@@ -113,34 +116,34 @@ export default function AddPlace({ onCancel, onCreated }: { onCancel: () => void
         submit();
       }}
     >
-      <div className="field" role="group" aria-label="¿Qué es?">
-        ¿Qué es?
+      <div className="field" role="group" aria-label={t("addPlace.what")}>
+        {t("addPlace.what")}
         <div className="chips">
           {KINDS.map((k) => (
             <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
-              {KIND[k].label}
+              {kindLabel(t, k)}
             </button>
           ))}
         </div>
       </div>
       <label className="field">
-        Nombre del lugar
+        {t("addPlace.name")}
         <input className="input" style={{ background: "var(--bg)" }} autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
       </label>
       <div className="field">
-        ¿Dónde está?
+        {t("addPlace.where")}
         <div className="picker-wrap">
           <PlacePicker me={state.me} color={KIND[kind].color} onChange={setSpot} />
         </div>
-        <span style={{ fontWeight: 400, fontSize: 13 }}>Arrastra el pin a la entrada. Puede quedar hasta a {RADIUS_M} m de ti.</span>
+        <span style={{ fontWeight: 400, fontSize: 13 }}>{t("addPlace.dragHint", { meters: RADIUS_M })}</span>
       </div>
       {error && <p className="error">{error}</p>}
       <div className="add-actions">
         <button type="button" className="btn dark" onClick={onCancel}>
-          Cancelar
+          {t("common.cancel")}
         </button>
         <button className="btn" disabled={name.trim().length < 2 || busy}>
-          {busy ? "Agregando…" : "Agregar y calificar"}
+          {busy ? t("google.adding") : t("addPlace.submit")}
         </button>
       </div>
     </form>

@@ -1,5 +1,6 @@
 // Piezas compartidas de los mapas (portada y mapas chicos). Solo se importa desde componentes de cliente.
 import type { LngLatBoundsLike, StyleSpecification } from "maplibre-gl";
+import type { T } from "@/i18n/translate";
 import type { MapCafe } from "@/lib/types";
 import { KIND } from "@/lib/kinds";
 import { rating } from "@/lib/format";
@@ -46,7 +47,7 @@ export function roast(style: StyleSpecification): StyleSpecification {
   return { ...style, layers };
 }
 
-export function pinElement(cafe: Pick<MapCafe, "kind" | "name" | "rating_avg">) {
+export function pinElement(cafe: Pick<MapCafe, "kind" | "name" | "rating_avg">, t: T) {
   const el = document.createElement("button");
   el.type = "button";
   el.className = "pin";
@@ -54,7 +55,7 @@ export function pinElement(cafe: Pick<MapCafe, "kind" | "name" | "rating_avg">) 
   el.style.setProperty("--k", KIND[cafe.kind].color);
   const unrated = cafe.rating_avg == null;
   if (unrated) el.dataset.unrated = "";
-  el.setAttribute("aria-label", unrated ? `${cafe.name}, sin calificar` : `${cafe.name}, ${rating(cafe.rating_avg)} estrellas`);
+  el.setAttribute("aria-label", unrated ? t("map.pinUnrated", { name: cafe.name }) : t("map.pinRated", { name: cafe.name, rating: rating(cafe.rating_avg) }));
   const dot = document.createElement("span");
   dot.className = "pin-dot";
   dot.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[cafe.kind]}</svg>`;
