@@ -7,9 +7,15 @@ class ReportMailer < ApplicationMailer
     @link =
       case @target
       when Checkin then "https://#{host}/cafeterias/#{@target.cafe_id}"
+      when Comment then "https://#{host}/cafeterias/#{@target.checkin.cafe_id}"
       when User then "https://#{host}/u/#{@target.username}"
       end
-    label = @target.is_a?(Checkin) ? "check-in ##{@target.id}" : "usuario @#{@target.username}"
+    label =
+      case @target
+      when Checkin then "check-in ##{@target.id}"
+      when Comment then "comentario ##{@target.id}"
+      else "usuario @#{@target.username}"
+      end
     mail(to: ENV.fetch("REPORTS_EMAIL"), subject: "Reporte ##{report.id}: #{label} (#{report.reason})")
   end
 end

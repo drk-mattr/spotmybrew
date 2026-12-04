@@ -51,7 +51,13 @@ module ApiJson
 
   def me(user)
     self.user(user).merge(email: user.email, needs_username: user.username.nil?, admin: user.admin?,
-      unread_notifications: user.notifications.visible_to(user).unread.count)
+      superadmin: user.superadmin?, locale: Locales.normalize(user.locale) || I18n.locale.to_s,
+      comments_enabled: user.comments_enabled, unread_notifications: user.notifications.visible_to(user).unread.count)
+  end
+
+  # GET/PATCH /v1/me/settings
+  def settings(user)
+    { locale: Locales.normalize(user.locale) || I18n.locale.to_s, comments_enabled: user.comments_enabled, push: user.push_preferences }
   end
 
   # `actor.following` = si quien recibe el aviso ya sigue al actor (para "Seguir también").
@@ -71,7 +77,8 @@ module ApiJson
     }
   end
 
-  # like → la calificación: { type: "checkin", id, cafe, drink, rating, photo_url }. follow → nil.
+  # like, repost, friend_post → la calificación: { type: "checkin", id, cafe, drink, rating, photo_url }.
+  # comment → la calificación + `comment: { id, body }`. follow → nil.
   # claim → el lugar reclamado: { type: "cafe", id, name, kind, status }.
   # El controlador precarga cafe y foto de los check-ins de la página.
   def notification_subject(notification)
@@ -79,8 +86,15 @@ module ApiJson
     if notification.kind == "claim" && subject.is_a?(CafeClaim)
       return { type: "cafe", id: subject.cafe.id, name: subject.cafe.name, kind: subject.cafe.kind, status: subject.status }
     end
-    return unless notification.kind == "like" && subject.is_a?(Checkin)
+    if notification.kind == "comment" && subject.is_a?(Comment)
+      return checkin_subject(subject.checkin).merge(comment: { id: subject.id, body: subject.body })
+    end
+    return unless notification.kind.in?(%w[like repost friend_post]) && subject.is_a?(Checkin)
 
+    checkin_subject(subject)
+  end
+
+  def checkin_subject(subject)
     {
       type: "checkin",
       id: subject.id,
@@ -151,8 +165,9 @@ module ApiJson
     }.tap { with_favorited(_1, "Cafe", cafe.id) if cafe }
   end
 
-  # `liked_ids` (Set) solo con sesión: lo precalcula quien llama con Checkin.liked_ids para toda la página.
-  def checkin(checkin, liked_ids: nil)
+  # `liked_ids` / `reposted_ids` (Set) solo con sesión: los precalcula quien llama con Checkin.viewer_flags
+  # para toda la página. `comments_enabled` es la configuración del autor.
+  def checkin(checkin, liked_ids: nil, reposted_ids: nil)
     {
       id: checkin.id,
       rating: checkin.rating.to_f,
@@ -161,11 +176,32 @@ module ApiJson
       note: checkin.note,
       photo_url: attachment_url(checkin.photo, :display),
       created_at: checkin.created_at.iso8601,
-      user: { id: checkin.user.id, username: checkin.user.username, display_name: checkin.user.display_name, avatar_url: attachment_url(checkin.user.avatar, :thumb) },
+      user: user_summary(checkin.user),
       cafe: { id: checkin.cafe.id, kind: checkin.cafe.kind, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f },
       likes_count: checkin.likes_count,
+      comments_count: checkin.comments_count,
+      comments_enabled: checkin.user.comments_enabled,
+      reposts_count: checkin.reposts_count,
       by_owner: checkin.cafe.owner_id.present? && checkin.cafe.owner_id == checkin.user_id
-    }.tap { _1[:liked] = liked_ids.include?(checkin.id) if liked_ids }
+    }.tap do |json|
+      json[:liked] = liked_ids.include?(checkin.id) if liked_ids
+      json[:reposted] = reposted_ids.include?(checkin.id) if reposted_ids
+    end
+  end
+
+  # `user` corto (como el de un check-in) para listas largas: comentarios, `reposted_by`.
+  def user_summary(user)
+    { id: user.id, username: user.username, display_name: user.display_name, avatar_url: attachment_url(user.avatar, :thumb) }
+  end
+
+  # `can_delete` solo con sesión (`viewer`): autor del comentario, autor del check-in o admin.
+  def comment(comment, viewer: nil)
+    {
+      id: comment.id,
+      body: comment.body,
+      created_at: comment.created_at.iso8601,
+      user: user_summary(comment.user)
+    }.tap { _1[:can_delete] = comment.deletable_by?(viewer) if viewer }
   end
 
   def drink(drink)

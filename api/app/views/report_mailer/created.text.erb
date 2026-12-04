@@ -10,7 +10,10 @@ Lugar: <%= @target.cafe.name %> (id <%= @target.cafe_id %>)
 Calificación: <%= @target.rating.to_f %><% if @target.drink.present? %> — <%= @target.drink %><% end %>
 <% if @target.note.present? %>Nota: <%= @target.note %>
 <% end %><% if @target.photo.attached? %>Foto: <%= Rails.application.routes.url_helpers.rails_blob_url(@target.photo) %>
-<% end %><% else %>Usuario: @<%= @target.username %> (id <%= @target.id %>)
+<% end %><% elsif @target.is_a?(Comment) %>Comentario id: <%= @target.id %> (check-in <%= @target.checkin_id %>)
+Autor: @<%= @target.user.username %> (id <%= @target.user_id %>)
+Texto: <%= @target.body %>
+<% else %>Usuario: @<%= @target.username %> (id <%= @target.id %>)
 Nombre: <%= @target.display_name %>
 <% end %>
 Ver: <%= @link %>

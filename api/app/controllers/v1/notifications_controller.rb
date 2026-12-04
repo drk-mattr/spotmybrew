@@ -4,9 +4,9 @@ module V1
 
     # unread_count se consulta seguido (la campana hace polling): límite generoso por usuario.
     rate_limit to: 240, within: 1.minute, only: :unread_count, by: -> { Current.user&.id || request.remote_ip },
-      with: -> { render json: { error: "Demasiadas solicitudes. Intenta en un momento." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_many_requests") }, status: :too_many_requests }
     rate_limit to: 120, within: 1.minute, only: %i[index mark_read], by: -> { Current.user&.id || request.remote_ip },
-      with: -> { render json: { error: "Demasiadas solicitudes. Intenta en un momento." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_many_requests") }, status: :too_many_requests }
 
     # GET /v1/notifications?before=<id>
     def index
@@ -40,9 +40,11 @@ module V1
         current_user.notifications.visible_to(current_user).unread.count
       end
 
-      # El lugar y la foto de los check-ins de avisos "like", en pocas consultas para toda la página.
+      # El lugar y la foto de los check-ins de los avisos (directos o de un comentario), en pocas consultas.
       def preload_checkin_subjects(records)
-        checkins = records.filter_map { _1.subject if _1.subject.is_a?(Checkin) }
+        comments = records.filter_map { _1.subject if _1.subject.is_a?(Comment) }
+        ActiveRecord::Associations::Preloader.new(records: comments, associations: :checkin).call
+        checkins = records.filter_map { _1.subject if _1.subject.is_a?(Checkin) } + comments.map(&:checkin)
         ActiveRecord::Associations::Preloader.new(records: checkins, associations: [ :cafe, { photo_attachment: :blob } ]).call
         claims = records.filter_map { _1.subject if _1.subject.is_a?(CafeClaim) }
         ActiveRecord::Associations::Preloader.new(records: claims, associations: :cafe).call

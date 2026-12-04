@@ -28,14 +28,14 @@ module V1
       end
 
       # POST /v1/admin/reports/:id/review { action: dismiss|remove|ban }
-      # Marca revisados todos los reportes abiertos del mismo target. remove borra el check-in (si es un
-      # usuario, lo suspende); ban suspende al autor.
+      # Marca revisados todos los reportes abiertos del mismo target. remove borra el check-in o comentario
+      # (si es un usuario, lo suspende); ban suspende al autor.
       def review
         report = Report.find(params[:id])
         # `action` choca con el parámetro de ruta de Rails: se lee del cuerpo (o del query string).
         action = request.request_parameters["action"] || request.query_parameters["action"]
         unless action.to_s.in?(ACTIONS)
-          return render json: { error: "action debe ser dismiss, remove o ban" }, status: :unprocessable_entity
+          return render json: { error: I18n.t("api.review_action") }, status: :unprocessable_entity
         end
 
         target = report.target
@@ -46,6 +46,8 @@ module V1
 
           case [ action, target ]
           in [ "remove", Checkin ] then AdminAction.destroy_checkin!(current_user, target)
+          in [ "remove", Comment ] then AdminAction.destroy_comment!(current_user, target)
+          in [ "ban", Comment ] then AdminAction.ban!(current_user, target.user, report_id: report.id)
           in [ "remove" | "ban", User ] then AdminAction.ban!(current_user, target, report_id: report.id)
           in [ "ban", Checkin ] then AdminAction.ban!(current_user, target.user, report_id: report.id)
           else nil # dismiss, o el contenido ya no existe
@@ -58,6 +60,8 @@ module V1
         def preload_targets(reports)
           checkins = reports.filter_map { _1.target if _1.target.is_a?(Checkin) }
           users = reports.filter_map { _1.target if _1.target.is_a?(User) }
+          comments = reports.filter_map { _1.target if _1.target.is_a?(Comment) }
+          ActiveRecord::Associations::Preloader.new(records: comments, associations: { user: { avatar_attachment: :blob } }).call
           ActiveRecord::Associations::Preloader.new(records: checkins,
             associations: [ :cafe, { user: { avatar_attachment: :blob } }, { photo_attachment: :blob } ]).call
           ActiveRecord::Associations::Preloader.new(records: users, associations: { avatar_attachment: :blob }).call
@@ -67,6 +71,7 @@ module V1
           case report.target
           when Checkin then ApiJson.checkin(report.target)
           when User then ApiJson.admin_user(report.target)
+          when Comment then ApiJson.comment(report.target).merge(checkin_id: report.target.checkin_id)
           end
         end
     end

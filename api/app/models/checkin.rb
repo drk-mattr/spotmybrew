@@ -12,6 +12,10 @@ class Checkin < ApplicationRecord
   has_many :reports, as: :target, dependent: nil
   has_many :likes, dependent: :delete_all
   has_many :notifications, as: :subject, dependent: :delete_all
+  # Antes de borrar los comentarios, sus avisos (subject = el comentario).
+  before_destroy :delete_comment_notifications
+  has_many :comments, dependent: :delete_all
+  has_many :reposts, dependent: :delete_all
 
   has_one_attached :photo do |attachable|
     attachable.variant :display, resize_to_limit: [ 1200, 1200 ], format: :jpeg, saver: { quality: 82 }
@@ -27,6 +31,8 @@ class Checkin < ApplicationRecord
   before_create :link_menu_drink
   after_create :refresh_stats
   after_destroy :refresh_stats
+  # Aviso "friend_post" a los amigos (follow mutuo) del autor, en segundo plano.
+  after_create_commit -> { FriendPostJob.perform_later(id) }
 
   # Al borrar una cuenta se recalculan los lugares y bebidas una sola vez al final.
   attribute :skip_stats, :boolean, default: false
@@ -37,9 +43,19 @@ class Checkin < ApplicationRecord
   scope :visible_to, ->(viewer) { viewer ? by_active_users.where.not(user_id: viewer.blocked_ids) : by_active_users }
   scope :newest_first, -> { order(id: :desc) }
   scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, photo_attachment: :blob) }
+  # Sin los de usuarios suspendidos ni los de usuarios con bloqueo de por medio (en cualquier dirección).
+  scope :visible_both_ways, ->(viewer) { where(user_id: User.without_blocks_with(viewer).select(:id)) }
 
   def refresh_likes_count!
     update_columns(likes_count: likes.count)
+  end
+
+  def refresh_comments_count!
+    update_columns(comments_count: comments.count)
+  end
+
+  def refresh_reposts_count!
+    update_columns(reposts_count: reposts.count)
   end
 
   # Ids (Set) de los check-ins de esta lista a los que `user` dio like; una consulta para toda la página.
@@ -49,13 +65,31 @@ class Checkin < ApplicationRecord
     Like.where(user_id: user.id, checkin_id: checkins.map(&:id)).pluck(:checkin_id).to_set
   end
 
+  # Ids (Set) de los check-ins de esta lista que `user` reposteó.
+  def self.reposted_ids(user, checkins)
+    return Set.new if user.nil? || checkins.empty?
+
+    Repost.where(user_id: user.id, checkin_id: checkins.map(&:id)).pluck(:checkin_id).to_set
+  end
+
+  # `liked` y `reposted` de una página para ApiJson.checkin (vacío sin sesión).
+  def self.viewer_flags(user, checkins)
+    return {} unless user
+
+    { liked_ids: liked_ids(user, checkins), reposted_ids: reposted_ids(user, checkins) }
+  end
+
   private
+    def delete_comment_notifications
+      Notification.where(subject_type: "Comment", subject_id: comments.select(:id)).delete_all
+    end
+
     def rating_in_half_steps
       return if rating.blank?
 
       value = rating.to_d
       unless value.between?(0.5, 5) && (value * 2) == (value * 2).floor
-        errors.add(:rating, "debe ir de 0.5 a 5 en medias estrellas")
+        errors.add(:rating, :half_steps)
       end
     end
 
@@ -69,17 +103,17 @@ class Checkin < ApplicationRecord
       return unless recent.any? { |other| Drink.normalize_name(other.to_s) == mine }
 
       if mine.empty?
-        errors.add(:base, "Ya calificaste este lugar hace menos de una hora. Elige qué tomaste para calificar otra bebida")
+        errors.add(:base, :already_rated_place)
       else
-        errors.add(:base, "Ya calificaste #{drink.squish} aquí hace menos de una hora")
+        errors.add(:base, :already_rated_drink, drink: drink.squish)
       end
     end
 
     def photo_is_an_image
       return unless photo.attached?
 
-      errors.add(:photo, "debe ser JPG, PNG, WEBP o HEIC") unless photo.blob.content_type.in?(PHOTO_TYPES)
-      errors.add(:photo, "pesa más de 10 MB") if photo.blob.byte_size > PHOTO_MAX_BYTES
+      errors.add(:photo, :image_type) unless photo.blob.content_type.in?(PHOTO_TYPES)
+      errors.add(:photo, :too_heavy) if photo.blob.byte_size > PHOTO_MAX_BYTES
     end
 
     def link_menu_drink

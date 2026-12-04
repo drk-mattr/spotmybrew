@@ -1,23 +1,24 @@
-# Reporte de contenido objetable (un check-in o un usuario). Se revisan a mano en menos de 24 h;
+# Reporte de contenido objetable (un check-in, un comentario o un usuario). Se revisan a mano en menos de 24 h;
 # cada reporte nuevo avisa por correo a REPORTS_EMAIL si está configurado.
 class Report < ApplicationRecord
   REASONS = %w[spam ofensivo inapropiado otro].freeze
-  TARGET_TYPES = { "checkin" => "Checkin", "user" => "User" }.freeze
+  TARGET_TYPES = { "checkin" => "Checkin", "comment" => "Comment", "user" => "User" }.freeze
 
   belongs_to :reporter, class_name: "User"
   belongs_to :target, polymorphic: true
 
-  validates :reason, inclusion: { in: REASONS, message: "no es válido" }
+  validates :reason, inclusion: { in: REASONS, message: :invalid }
   validates :details, length: { maximum: 500 }
   validates :target_type, inclusion: { in: TARGET_TYPES.values }
   validate :not_self
 
   after_create_commit :notify_moderators
 
-  # Busca lo reportado a partir de "checkin" | "user" y su id (o username para usuarios).
+  # Busca lo reportado a partir de "checkin" | "comment" | "user" y su id (o username para usuarios).
   def self.find_target(type, id)
     case type.to_s
     when "checkin" then Checkin.find(id)
+    when "comment" then Comment.find(id)
     when "user" then User.find_by(id: id.to_s[/\A\d+\z/]) || User.find_by!(username: id.to_s.downcase.delete_prefix("@"))
     else raise ArgumentError, "target_type no válido"
     end
@@ -26,7 +27,7 @@ class Report < ApplicationRecord
   private
     def not_self
       own = target.is_a?(User) ? target_id == reporter_id : target.respond_to?(:user_id) && target.user_id == reporter_id
-      errors.add(:base, "No puedes reportarte a ti mismo") if reporter_id && target && own
+      errors.add(:base, :cannot_report_self) if reporter_id && target && own
     end
 
     def notify_moderators

@@ -16,18 +16,20 @@ class Block < ApplicationRecord
   end
 
   private
-    # Deja de seguirse en los dos sentidos y se quitan los likes entre los dos (con sus avisos);
-    # cada like borrado recalcula el contador de su check-in.
+    # Deja de seguirse en los dos sentidos y se quitan los likes y reposts entre los dos (con sus avisos);
+    # cada uno borrado recalcula el contador de su check-in.
     def cut_ties
       Follow.where(follower_id: blocker_id, followed_id: blocked_id)
         .or(Follow.where(follower_id: blocked_id, followed_id: blocker_id)).destroy_all
       Like.joins(:checkin).where(user_id: blocker_id, checkins: { user_id: blocked_id })
         .or(Like.joins(:checkin).where(user_id: blocked_id, checkins: { user_id: blocker_id })).destroy_all
-      Notification.where(kind: "like", recipient_id: blocker_id, actor_id: blocked_id)
-        .or(Notification.where(kind: "like", recipient_id: blocked_id, actor_id: blocker_id)).delete_all
+      Repost.joins(:checkin).where(user_id: blocker_id, checkins: { user_id: blocked_id })
+        .or(Repost.joins(:checkin).where(user_id: blocked_id, checkins: { user_id: blocker_id })).destroy_all
+      Notification.where(kind: %w[like repost], recipient_id: blocker_id, actor_id: blocked_id)
+        .or(Notification.where(kind: %w[like repost], recipient_id: blocked_id, actor_id: blocker_id)).delete_all
     end
 
     def not_self
-      errors.add(:blocked, "no puedes bloquearte a ti mismo") if blocker_id.present? && blocker_id == blocked_id
+      errors.add(:blocked, :cannot_block_self) if blocker_id.present? && blocker_id == blocked_id
     end
 end

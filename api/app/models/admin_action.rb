@@ -22,10 +22,18 @@ class AdminAction < ApplicationRecord
     end
   end
 
+  # Borra un comentario (recalcula el contador; borra su aviso) y lo anota.
+  def self.destroy_comment!(admin, comment)
+    transaction do
+      comment.destroy!
+      log!(admin, "delete_comment", comment, user_id: comment.user_id, checkin_id: comment.checkin_id, body: comment.body)
+    end
+  end
+
   # Suspende a `user` y lo anota. No se puede suspender a uno mismo ni a otro admin.
   def self.ban!(admin, user, **details)
-    raise NotAllowed, "No puedes suspenderte a ti mismo" if user.id == admin.id
-    raise NotAllowed, "No puedes suspender a otro administrador" if user.admin?
+    raise NotAllowed, I18n.t("api.cannot_ban_self") if user.id == admin.id
+    raise NotAllowed, I18n.t("api.cannot_ban_admin") if user.admin?
 
     transaction do
       user.ban! unless user.banned?
