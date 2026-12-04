@@ -1,4 +1,4 @@
-# SpotMyBrew — ficha de App Store (iOS 1.2.3)
+# SpotMyBrew — ficha de App Store (iOS 1.3.0)
 
 Todo lo que pide App Store Connect, campo por campo. Los límites de caracteres ya están revisados.
 Las imágenes viven en `store/ios/` (capturas, header) y el ícono va dentro del build.
@@ -50,7 +50,7 @@ LO MEJOR DE TJ
 Rankings de café y de cerveza que no se dejan engañar: un lugar con una sola calificación de 5 no le gana a uno con muchas de 4.6. Filtra por café, cerveza o todo.
 
 TUS AMIGOS, LO QUE TOMAN
-Sigue a otras personas. Cuando se siguen los dos, sus calificaciones aparecen en tu feed de Amigos. También puedes ver todo lo que se toma en Tijuana en tiempo real.
+Sigue a otras personas. En Inicio, "Para ti" junta lo de tus amigos, lo que repostean y lo que se toma cerca de ti. Comenta, repostea y recibe avisos cuando te sigan, den like o comenten.
 
 FOTOS DE LO QUE TE TOMAS
 Cada lugar tiene su galería y su menú de bebidas con calificaciones de la comunidad.
@@ -97,7 +97,7 @@ THE BEST OF TJ
 Coffee and beer rankings that can't be gamed: a place with a single 5-star rating doesn't beat one with lots of 4.6s. Filter by coffee, beer or both.
 
 YOUR FRIENDS, THEIR DRINKS
-Follow people. When you follow each other, their ratings show up in your Friends feed. You can also watch everything being rated in Tijuana in real time.
+Follow people. On Home, "For you" brings together your friends' ratings, what they repost and what's being rated near you. Comment, repost and get notified when someone follows you, likes or comments.
 
 PHOTOS OF WHAT YOU DRINK
 Every place has a photo gallery and a drinks menu with community ratings.
@@ -129,15 +129,39 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 - **iPad:** no aplica (la app es solo iPhone).
 - **App Preview (video):** opcional, no lo subimos en 1.0.
 
+## What's New in This Version (1.3.0)
+
+**Spanish (Mexico):**
+
+```
+• Inicio nuevo: un solo feed "Para ti" con lo de tus amigos, lo que repostean y lo que se toma cerca de ti.
+• Comentarios: comenta las calificaciones. Tú decides si se pueden comentar las tuyas (Configuración › Privacidad).
+• Repost: comparte con tus seguidores la calificación de alguien más.
+• Notificaciones push: te avisamos cuando te sigan, den like, comenten, reposteen o tus amigos califiquen algo. Elige cuáles en Configuración.
+• La app ya está en español e inglés: cámbialo en Configuración › Idioma.
+• Nueva pantalla de Configuración (el engrane en tu perfil).
+```
+
+**English (U.S.):**
+
+```
+• New Home: a single "For you" feed with your friends' ratings, what they repost and what's being rated near you.
+• Comments: comment on ratings. You decide whether yours can be commented on (Settings › Privacy).
+• Repost: share someone else's rating with your followers.
+• Push notifications: we'll let you know when someone follows you, likes, comments, reposts or a friend rates something. Choose which ones in Settings.
+• The app now speaks Spanish and English: switch in Settings › Language.
+• New Settings screen (the gear on your profile).
+```
+
 ## Build
 
-- Elige el build **1.2.3 (9)** que subiste desde Xcode (el más reciente).
+- Elige el build **1.3.0 (10)** que subiste desde Xcode (el más reciente).
 - **Export compliance:** "None of the algorithms mentioned above" (ya va declarado `ITSAppUsesNonExemptEncryption = NO`).
 
 ## General App Information del version
 
 - **Copyright:** `2026 SpotMyBrew`
-- **Version:** `1.2.3`
+- **Version:** `1.3.0`
 - **Routing App Coverage File:** no aplica.
 
 ## App Review Information
