@@ -33,7 +33,7 @@ Rails.application.routes.draw do
       resource :favorite, only: %i[create destroy]
     end
 
-    resources :checkins, only: %i[create destroy] do
+    resources :checkins, only: %i[show create destroy] do
       resource :like, only: %i[create destroy]
       get :likes, on: :member, to: "likes#index"
       resource :repost, only: %i[create destroy]

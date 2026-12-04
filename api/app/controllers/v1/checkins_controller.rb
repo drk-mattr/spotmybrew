@@ -1,5 +1,7 @@
 module V1
   class CheckinsController < ApplicationController
+    allow_public_access only: :show
+    public_rate_limit to: 300, only: :show
     rate_limit to: 10, within: 1.minute, only: :create,
       by: -> { Current.user&.id || request.remote_ip },
       with: -> { render json: { error: I18n.t("api.too_fast") }, status: :too_many_requests }
@@ -16,6 +18,13 @@ module V1
       end
     rescue PlacesClient::Error
       render json: { error: I18n.t("api.place_not_found") }, status: :bad_gateway
+    end
+
+    # GET /v1/checkins/:id — el check-in como en los feeds (para abrirlo desde un push o un aviso). 404 si no
+    # existe, si su autor está baneado o si hay un bloqueo en cualquier dirección con quien lo pide.
+    def show
+      checkin = Checkin.visible_both_ways(current_user).with_includes.find(params[:id])
+      render json: ApiJson.checkin(checkin, **Checkin.viewer_flags(current_user, [ checkin ]))
     end
 
     # DELETE /v1/checkins/:id — el autor o un admin (queda en la bitácora).
