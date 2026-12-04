@@ -7,6 +7,10 @@ Rails.application.routes.draw do
     delete "auth/session", to: "auth#destroy"
 
     resource :me, only: %i[show update destroy], controller: "me"
+    get "me/settings", to: "settings#show"
+    patch "me/settings", to: "settings#update"
+    get "locales", to: "locales#index"
+    resources :devices, only: %i[create destroy], param: :token, constraints: { token: %r{[^/]+} }
     get "me/favorites", to: "favorites#index"
     get "feed", to: "feed#index"
 
@@ -32,7 +36,10 @@ Rails.application.routes.draw do
     resources :checkins, only: %i[create destroy] do
       resource :like, only: %i[create destroy]
       get :likes, on: :member, to: "likes#index"
+      resource :repost, only: %i[create destroy]
+      resources :comments, only: %i[index create]
     end
+    resources :comments, only: :destroy
     resources :uploads, only: :create
     resources :reports, only: :create
 
@@ -54,6 +61,18 @@ Rails.application.routes.draw do
         post :approve, on: :member
         post :reject, on: :member
       end
+    end
+
+    # Panel del superadmin (solo web). Todo responde 404 si no eres superadmin.
+    namespace :superadmin do
+      get "overview", to: "overview#show"
+      post "push_test", to: "actions#push_test"
+      post "users/:id/admin", to: "actions#grant_admin"
+      delete "users/:id/admin", to: "actions#revoke_admin"
+      delete "sessions/:id", to: "actions#destroy_session"
+      delete "comments/:id", to: "actions#destroy_comment"
+      get "users/:id", to: "tables#user", constraints: { id: /\d+/ }
+      get ":table", to: "tables#index", constraints: { table: /[a-z_]+/ }
     end
 
     # Antes de `resources :users` para que "search" no se lea como username.

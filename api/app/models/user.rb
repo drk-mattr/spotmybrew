@@ -2,8 +2,11 @@ class User < ApplicationRecord
   USERNAME_FORMAT = /\A[a-z0-9_]{3,20}\z/
   # Chocan con rutas (/v1/users/search).
   RESERVED_USERNAMES = %w[search].freeze
+  # Avisos push que se pueden apagar (uno por kind de notificación). Default: todos prendidos.
+  PUSH_KINDS = %w[follow like comment repost friend_post claim].freeze
 
   has_many :sessions, dependent: :destroy
+  has_many :devices, dependent: :delete_all
   has_many :checkins, dependent: :destroy
   has_many :active_follows, class_name: "Follow", foreign_key: :follower_id, dependent: :destroy, inverse_of: :follower
   has_many :passive_follows, class_name: "Follow", foreign_key: :followed_id, dependent: :destroy, inverse_of: :followed
@@ -15,6 +18,9 @@ class User < ApplicationRecord
   has_many :reports, foreign_key: :reporter_id, dependent: :delete_all, inverse_of: :reporter
   has_many :reports_against, class_name: "Report", as: :target, dependent: :delete_all
   has_many :likes, dependent: :destroy
+  # Uno por uno: cada uno recalcula el contador del check-in ajeno.
+  has_many :comments, dependent: :destroy
+  has_many :reposts, dependent: :destroy
   has_many :favorites, dependent: :delete_all
   has_many :sent_notifications, class_name: "Notification", foreign_key: :actor_id, dependent: :delete_all, inverse_of: :actor
   has_many :cafe_claims, dependent: :destroy
@@ -29,9 +35,10 @@ class User < ApplicationRecord
   normalizes :username, with: ->(username) { username.strip.downcase.delete_prefix("@") }
 
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
-  validates :username, uniqueness: true, format: { with: USERNAME_FORMAT, message: "debe tener de 3 a 20 letras, números o _" }, allow_nil: true
-  validates :username, exclusion: { in: RESERVED_USERNAMES, message: "no está disponible" }, allow_nil: true
+  validates :username, uniqueness: true, format: { with: USERNAME_FORMAT, message: :username_format }, allow_nil: true
+  validates :username, exclusion: { in: RESERVED_USERNAMES, message: :not_available }, allow_nil: true
   validates :display_name, length: { maximum: 60 }
+  validates :locale, inclusion: { in: ->(_) { Locales.codes }, message: :not_available }, allow_nil: true
   validate :avatar_is_an_image
 
   before_save :set_normalized_display_name, if: :display_name_changed?
@@ -69,8 +76,31 @@ class User < ApplicationRecord
 
   # Se vuelve admin si su email está en ADMIN_EMAILS. Sacarlo de la lista no le quita el admin.
   def promote_admin_from_env!
-    update_column(:admin, true) if !admin? && email.to_s.downcase.in?(self.class.admin_emails)
+    update_column(:admin, true) if !self[:admin] && email.to_s.downcase.in?(self.class.admin_emails)
     self
+  end
+
+  # Correos de SUPERADMIN_EMAILS (separados por comas, sin distinguir mayúsculas).
+  def self.superadmin_emails
+    ENV["SUPERADMIN_EMAILS"].to_s.split(",").map { _1.strip.downcase }.reject(&:empty?)
+  end
+
+  # Superadmin se calcula del env (no se guarda) y también es admin.
+  def superadmin?
+    email.present? && email.to_s.downcase.in?(self.class.superadmin_emails)
+  end
+
+  def admin?
+    self[:admin] || superadmin?
+  end
+
+  # { "follow" => true, … } con todos los kinds (los que no ha tocado salen prendidos).
+  def push_preferences
+    PUSH_KINDS.index_with { push_settings.fetch(_1, true) != false }
+  end
+
+  def push_enabled?(kind)
+    push_preferences.fetch(kind.to_s, false)
   end
 
   def banned?
@@ -83,6 +113,7 @@ class User < ApplicationRecord
     transaction do
       update_columns(banned_at: Time.current, updated_at: Time.current)
       sessions.delete_all
+      devices.delete_all
       recalculate_rated_stats!
     end
   end
@@ -153,8 +184,8 @@ class User < ApplicationRecord
       return unless avatar.attached?
 
       unless avatar.blob.content_type.in?(Checkin::PHOTO_TYPES)
-        errors.add(:avatar, "debe ser JPG, PNG, WEBP o HEIC")
+        errors.add(:avatar, :image_type)
       end
-      errors.add(:avatar, "pesa más de 10 MB") if avatar.blob.byte_size > Checkin::PHOTO_MAX_BYTES
+      errors.add(:avatar, :too_heavy) if avatar.blob.byte_size > Checkin::PHOTO_MAX_BYTES
     end
 end
