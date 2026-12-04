@@ -118,6 +118,20 @@ final class APIClient {
         return Call(method: "GET", path: "/v1/feed", query: query)
     }
 
+    /// Inicio "Para ti": tuyos, de quien sigues, sus reposts y lo de 50 km a la redonda. Pagina con `cursor` opaco.
+    func forYou(near: (lat: Double, lng: Double)?, cursor: String?) async throws -> FeedPage {
+        try await request(Self.forYouCall(near: near, cursor: cursor))
+    }
+
+    static func forYouCall(near: (lat: Double, lng: Double)?, cursor: String?) -> Call {
+        Call(method: "GET", path: "/v1/feed", query: [
+            "scope": "for_you",
+            "lat": near.map { String(format: "%.6f", $0.lat) },
+            "lng": near.map { String(format: "%.6f", $0.lng) },
+            "cursor": cursor?.isEmpty == false ? cursor : nil,
+        ])
+    }
+
     func nearby(lat: Double, lng: Double, kind: PlaceKind? = nil) async throws -> [Place] {
         let res: Items<Place> = try await request("GET", "/v1/places/nearby", query: ["lat": "\(lat)", "lng": "\(lng)", "kind": kind?.rawValue])
         return res.items
@@ -288,6 +302,84 @@ final class APIClient {
         try await request("GET", "/v1/checkins/\(checkinId)/likes", query: ["before": before.map(String.init)])
     }
 
+    // MARK: Comentarios y reposts
+
+    /// Una página de comentarios (más viejos primero dentro de la página); `before` trae los anteriores.
+    func comments(_ checkinId: Int, before: Int? = nil) async throws -> Page<Comment> {
+        try await request(Self.commentsCall(checkinId, before: before))
+    }
+
+    static func commentsCall(_ checkinId: Int, before: Int?) -> Call {
+        Call(method: "GET", path: "/v1/checkins/\(checkinId)/comments", query: ["before": before.map(String.init)])
+    }
+
+    func addComment(_ checkinId: Int, body: String) async throws -> Comment {
+        try await request(Self.addCommentCall(checkinId, body: body))
+    }
+
+    static func addCommentCall(_ checkinId: Int, body: String) -> Call {
+        Call(method: "POST", path: "/v1/checkins/\(checkinId)/comments", json: ["body": String(body.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))])
+    }
+
+    func deleteComment(_ id: Int) async throws {
+        try await perform("DELETE", "/v1/comments/\(id)")
+    }
+
+    func repost(_ checkinId: Int, _ on: Bool) async throws -> RepostResult {
+        try await request(Self.repostCall(checkinId, on))
+    }
+
+    static func repostCall(_ checkinId: Int, _ on: Bool) -> Call {
+        Call(method: on ? "POST" : "DELETE", path: "/v1/checkins/\(checkinId)/repost")
+    }
+
+    // MARK: Configuración
+
+    func settings() async throws -> UserSettings { try await request("GET", "/v1/me/settings") }
+
+    /// PATCH parcial: solo las llaves que cambian.
+    func updateSettings(_ changes: SettingsChange) async throws -> UserSettings {
+        try await request(Self.settingsCall(changes))
+    }
+
+    /// Lo que se manda en PATCH /v1/me/settings.
+    enum SettingsChange: Equatable {
+        case locale(AppLanguage)
+        case commentsEnabled(Bool)
+        case push(PushPrefs.Kind, Bool)
+    }
+
+    static func settingsCall(_ change: SettingsChange) -> Call {
+        let json: [String: Any] = switch change {
+        case .locale(let lang): ["locale": lang.rawValue]
+        case .commentsEnabled(let on): ["comments_enabled": on]
+        case .push(let kind, let on): ["push": [kind.rawValue: on]]
+        }
+        return Call(method: "PATCH", path: "/v1/me/settings", json: json)
+    }
+
+    // MARK: Push
+
+    /// Registra (o actualiza) este dispositivo para recibir push.
+    func registerDevice(_ device: DeviceRegistration) async throws {
+        try await perform(Self.registerDeviceCall(device))
+    }
+
+    static func registerDeviceCall(_ device: DeviceRegistration) -> Call {
+        Call(method: "POST", path: "/v1/devices", json: [
+            "token": device.token, "platform": "ios", "environment": device.environment,
+            "app_version": device.appVersion, "locale": device.locale,
+        ])
+    }
+
+    func unregisterDevice(token: String) async throws {
+        try await perform(Self.unregisterDeviceCall(token: token))
+    }
+
+    static func unregisterDeviceCall(token: String) -> Call {
+        Call(method: "DELETE", path: "/v1/devices/\(token)")
+    }
+
     // MARK: Avisos
 
     func notifications(before: Int? = nil) async throws -> NotificationsPage {
@@ -336,7 +428,7 @@ final class APIClient {
         res.directUpload.headers.forEach { put.setValue($0.value, forHTTPHeaderField: $0.key) }
         let (_, response) = try await session.upload(for: put, from: jpeg, delegate: UploadProgress(progress))
         guard (response as? HTTPURLResponse)?.statusCode ?? 500 < 300 else {
-            throw APIError(status: 500, message: "No se pudo subir la foto")
+            throw APIError(status: 500, message: L("No se pudo subir la foto"))
         }
         progress?(1)
         return res.signedId
@@ -479,6 +571,11 @@ final class APIClient {
         try await request(Call(method: method, path: path, query: query, json: json))
     }
 
+    /// Idioma que mandamos en `Accept-Language` (el de la app, no necesariamente el del sistema).
+    var acceptLanguage: String { (languageOverride ?? LanguageStore.shared.current).rawValue }
+    /// Para pruebas.
+    var languageOverride: AppLanguage?
+
     /// Arma el URLRequest (con el token si hay sesión).
     func makeRequest(_ call: Call) throws -> URLRequest {
         var components = URLComponents(url: baseURL.appendingPathComponent(call.path), resolvingAgainstBaseURL: false)!
@@ -488,6 +585,8 @@ final class APIClient {
         var req = URLRequest(url: components.url!)
         req.httpMethod = call.method
         req.setValue("application/json", forHTTPHeaderField: "Accept")
+        // El API contesta errores y textos en el idioma de la app.
+        req.setValue(acceptLanguage, forHTTPHeaderField: "Accept-Language")
         if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let json = call.json {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -509,7 +608,7 @@ final class APIClient {
         }
         guard (200..<300).contains(status) else {
             let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-            throw APIError(status: status, message: message ?? "Algo salió mal (\(status))")
+            throw APIError(status: status, message: message ?? L("Algo salió mal (\(status))"))
         }
         return try decoder.decode(T.self, from: data.isEmpty ? Data("{}".utf8) : data)
     }

@@ -28,9 +28,9 @@ enum FollowList: String, Hashable {
     var searchPrompt: String { self == .followers ? "Buscar en seguidores…" : "Buscar en siguiendo…" }
 }
 
-/// Qué se reporta: un check-in (por id) o una persona (por id o @usuario).
+/// Qué se reporta: un check-in (por id), una persona (por id o @usuario) o un comentario.
 struct ReportTarget: Identifiable, Hashable {
-    enum Kind: String { case checkin, user }
+    enum Kind: String { case checkin, user, comment }
     let kind: Kind
     let targetId: String
     /// "este check-in de @ana" / "a @ana", para el encabezado de la hoja.
@@ -39,11 +39,15 @@ struct ReportTarget: Identifiable, Hashable {
     var id: String { "\(kind.rawValue)-\(targetId)" }
 
     static func checkin(_ checkin: Checkin) -> ReportTarget {
-        ReportTarget(kind: .checkin, targetId: String(checkin.id), label: "el check-in de \(checkin.user.username.map { "@\($0)" } ?? "alguien")")
+        ReportTarget(kind: .checkin, targetId: String(checkin.id), label: L("el check-in de \(checkin.user.username.map { "@\($0)" } ?? L("alguien"))"))
     }
 
     static func user(_ username: String) -> ReportTarget {
-        ReportTarget(kind: .user, targetId: username, label: "a @\(username)")
+        ReportTarget(kind: .user, targetId: username, label: L("a @\(username)"))
+    }
+
+    static func comment(_ comment: Comment) -> ReportTarget {
+        ReportTarget(kind: .comment, targetId: String(comment.id), label: L("el comentario de \(comment.user.username.map { "@\($0)" } ?? L("alguien"))"))
     }
 }
 
@@ -83,6 +87,9 @@ struct Me: Codable {
     var avatarUrl: URL? = nil
     /// Solo en /v1/me: si puede entrar al panel de admin. nil en respuestas viejas = no.
     var admin: Bool? = nil
+    /// v6: idioma guardado en el API y si habilitó comentarios en sus posts.
+    var locale: String? = nil
+    var commentsEnabled: Bool? = nil
 }
 
 /// Un lugar nuestro (cafetería o cervecería). El API lo sigue llamando "cafe".
@@ -206,6 +213,146 @@ struct Checkin: Codable, Identifiable, Hashable {
     var liked: Bool? = nil
     /// El autor es el dueño verificado del lugar (badge "Dueño"); nil en respuestas viejas.
     var byOwner: Bool? = nil
+    /// v6: comentarios y reposts (nil en respuestas viejas).
+    var commentsCount: Int? = nil
+    /// Si el autor tiene habilitados los comentarios en sus posts.
+    var commentsEnabled: Bool? = nil
+    var repostsCount: Int? = nil
+    /// Solo con sesión: si yo lo reposteé.
+    var reposted: Bool? = nil
+    /// En el feed "Para ti" y en el perfil: quién lo reposteó ("↻ @ana reposteó").
+    var repostedBy: CheckinUser? = nil
+    /// En el feed "Para ti": id del evento (check-in o repost) y por qué salió.
+    var feedId: FlexibleID? = nil
+    var feedReason: String? = nil
+
+    /// Llave estable en listas: el mismo check-in puede salir como post y como repost.
+    var listId: String { feedId?.value ?? (repostedBy.map { "r\($0.id)-\(id)" } ?? "c\(id)") }
+
+    /// El botón de comentar sale si el autor los habilitó o si ya hay comentarios que leer.
+    var showsComments: Bool { commentsEnabled == true || (commentsCount ?? 0) > 0 }
+}
+
+/// Un id que el API puede mandar como número o como texto (`feed_id`).
+struct FlexibleID: Codable, Hashable {
+    let value: String
+
+    init(_ value: String) { self.value = value }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let s = try? c.decode(String.self) { value = s } else { value = String(try c.decode(Int.self)) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(value)
+    }
+}
+
+/// GET /v1/feed?scope=for_you: página con cursor opaco.
+struct FeedPage: Decodable {
+    let items: [Checkin]
+    var nextCursor: String? = nil
+    var areaName: String? = nil
+
+    enum CodingKeys: String, CodingKey { case items, nextCursor, areaName }
+
+    init(items: [Checkin], nextCursor: String?, areaName: String? = nil) {
+        self.items = items; self.nextCursor = nextCursor; self.areaName = areaName
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        items = try c.decode([Checkin].self, forKey: .items)
+        // El cursor es opaco: puede venir como texto o número; vacío = no hay más.
+        let cursor = try? c.decodeIfPresent(FlexibleID.self, forKey: .nextCursor)
+        nextCursor = cursor?.value.isEmpty == false ? cursor?.value : nil
+        areaName = try? c.decodeIfPresent(String.self, forKey: .areaName)
+    }
+}
+
+/// Respuesta de POST/DELETE /v1/checkins/:id/repost.
+struct RepostResult: Codable, Hashable {
+    let reposted: Bool
+    let repostsCount: Int
+}
+
+/// Un comentario de una calificación.
+struct Comment: Codable, Identifiable, Hashable {
+    let id: Int
+    let body: String
+    let createdAt: Date
+    let user: CheckinUser
+    /// Con sesión: lo escribiste tú, es tu post o eres admin.
+    var canDelete: Bool? = nil
+}
+
+/// Configuración del usuario (GET/PATCH /v1/me/settings).
+struct UserSettings: Codable, Equatable {
+    var locale: String?
+    var commentsEnabled: Bool
+    var push: PushPrefs
+
+    static let defaults = UserSettings(locale: nil, commentsEnabled: false, push: PushPrefs())
+
+    init(locale: String?, commentsEnabled: Bool, push: PushPrefs) {
+        self.locale = locale; self.commentsEnabled = commentsEnabled; self.push = push
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        locale = try? c.decodeIfPresent(String.self, forKey: .locale)
+        commentsEnabled = (try? c.decodeIfPresent(Bool.self, forKey: .commentsEnabled)) ?? false
+        push = (try? c.decodeIfPresent(PushPrefs.self, forKey: .push)) ?? PushPrefs()
+    }
+}
+
+/// Qué avisos llegan como push. Lo que no venga cuenta como prendido.
+struct PushPrefs: Codable, Equatable {
+    var follow = true
+    var like = true
+    var comment = true
+    var repost = true
+    var friendPost = true
+    var claim = true
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func on(_ key: CodingKeys) -> Bool { (try? c.decodeIfPresent(Bool.self, forKey: key)) ?? true }
+        follow = on(.follow); like = on(.like); comment = on(.comment)
+        repost = on(.repost); friendPost = on(.friendPost); claim = on(.claim)
+    }
+
+    /// Los switches de Configuración › Notificaciones, en orden, con su llave del API.
+    enum Kind: String, CaseIterable, Identifiable {
+        case follow, like, comment, repost, friendPost = "friend_post", claim
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .follow: L("Nuevos seguidores")
+            case .like: L("Likes")
+            case .comment: L("Comentarios")
+            case .repost: L("Reposts")
+            case .friendPost: L("Publicaciones de amigos")
+            case .claim: L("Reclamos de lugar")
+            }
+        }
+
+        var keyPath: WritableKeyPath<PushPrefs, Bool> {
+            switch self {
+            case .follow: \.follow
+            case .like: \.like
+            case .comment: \.comment
+            case .repost: \.repost
+            case .friendPost: \.friendPost
+            case .claim: \.claim
+            }
+        }
+    }
 }
 
 /// Respuesta de POST/DELETE /v1/checkins/:id/like.

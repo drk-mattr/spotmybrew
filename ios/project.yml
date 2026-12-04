@@ -7,8 +7,8 @@ options:
   developmentLanguage: es
 settings:
   base:
-    MARKETING_VERSION: "1.2.3"
-    CURRENT_PROJECT_VERSION: "9"
+    MARKETING_VERSION: "1.3.0"
+    CURRENT_PROJECT_VERSION: "10"
     SWIFT_VERSION: "5.10"
     DEVELOPMENT_TEAM: N7C26WC5U7
     CODE_SIGN_STYLE: Automatic
@@ -35,15 +35,26 @@ targets:
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Para que entres a SpotMyBrew sin escribir el código."
         INFOPLIST_KEY_NSCameraUsageDescription: "Para tomarle foto a tu bebida y agregarla a tu calificación."
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        CODE_SIGN_ENTITLEMENTS: SpotMyBrew/SpotMyBrew.entitlements
       configs:
         Debug:
           API_BASE_URL: "http:/$()/localhost:3000"
+          APS_ENVIRONMENT: development
         Release:
           API_BASE_URL: "https:/$()/api.spotmybrew.com"
+          APS_ENVIRONMENT: production
+    entitlements:
+      path: SpotMyBrew/SpotMyBrew.entitlements
+      properties:
+        aps-environment: $(APS_ENVIRONMENT)
     info:
       path: SpotMyBrew/Info.plist
       properties:
         API_BASE_URL: $(API_BASE_URL)
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
         UIAppFonts:
           - BricolageGrotesque-ExtraBold.ttf
           - BricolageGrotesque24pt-ExtraBold.ttf
@@ -71,3 +82,6 @@ schemes:
         SpotMyBrew: all
     test:
       targets: [SpotMyBrewTests]
+      # Las pruebas esperan los textos en español (idioma fuente).
+      language: es
+      region: MX
