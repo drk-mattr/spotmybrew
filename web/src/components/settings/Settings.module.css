@@ -1,0 +1,36 @@
+/* /configuracion: secciones en tarjetas, filas con switch. Night Roast. */
+.page { max-width: 720px; margin: 0 auto; padding: var(--top) 20px calc(120px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 22px; }
+.title { margin: 0; font-family: var(--display); font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -0.035em; }
+.sub { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.section { display: flex; flex-direction: column; gap: 10px; }
+.section > h2 { margin: 0 4px; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 6px; display: flex; flex-direction: column; }
+.note { margin: 2px 4px 0; font-size: 13px; color: var(--muted); line-height: 1.45; display: flex; gap: 8px; align-items: flex-start; }
+.note svg { flex: none; margin-top: 1px; }
+.row { display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 14px; border-radius: 16px; cursor: pointer; }
+.row + .row { border-top: 1px solid var(--line); border-radius: 0 0 16px 16px; }
+.row:hover { background: #2a221c; }
+.rowText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rowText b { font-size: 15.5px; font-weight: 600; }
+.rowText span { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.langRow { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 10px 10px 10px 14px; }
+
+/* Switch accesible: input checkbox con role="switch". */
+.switch { position: relative; flex: none; width: 50px; height: 30px; }
+.switch input { appearance: none; margin: 0; width: 50px; height: 30px; border-radius: 15px; background: var(--star-off); cursor: pointer; transition: background 0.18s; }
+.switch input:checked { background: var(--accent); }
+.switch input:disabled { opacity: 0.55; cursor: default; }
+.switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.switch span { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); pointer-events: none; transition: transform 0.18s; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+.switch input:checked + span { transform: translateX(20px); background: #fff; }
+@media (prefers-reduced-motion: reduce) { .switch input, .switch span { transition: none; } }
+
+.links { display: flex; flex-direction: column; }
+.links a, .links button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border-radius: 16px; font-size: 15.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.links a:hover, .links button:hover { background: #2a221c; color: var(--ink); }
+.links a:focus-visible, .links button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.links > * + * { border-top: 1px solid var(--line); }
+.links span { color: var(--muted); font-weight: 500; font-size: 14px; }
+.who { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.who b { font-size: 15.5px; }
+.who span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }

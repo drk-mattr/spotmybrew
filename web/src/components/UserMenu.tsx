@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import Avatar from "./Avatar";
-import { ADMIN } from "@/lib/copy";
+import { useT } from "@/i18n/client";
 
-type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string; admin?: boolean };
+type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string; admin?: boolean; superadmin?: boolean };
 
-// Avatar con menú: perfil, feed y cerrar sesión. <details> para que funcione aun sin JS.
+// Avatar con menú: perfil, feed, configuración y cerrar sesión. <details> para que funcione aun sin JS.
 export default function UserMenu({ viewer }: { viewer: Viewer }) {
+  const t = useT();
   const router = useRouter();
   const ref = useRef<HTMLDetailsElement>(null);
 
@@ -29,7 +30,7 @@ export default function UserMenu({ viewer }: { viewer: Viewer }) {
 
   return (
     <details className="user-menu" ref={ref}>
-      <summary aria-label="Tu cuenta">
+      <summary aria-label={t("account.menu")}>
         <Avatar user={viewer} size={38} accent />
       </summary>
       <div className="user-menu-pop" onClick={() => ref.current && (ref.current.open = false)}>
@@ -37,13 +38,15 @@ export default function UserMenu({ viewer }: { viewer: Viewer }) {
           <b>{viewer.display_name || viewer.username}</b>
           {viewer.username && <span>@{viewer.username}</span>}
         </div>
-        <Link href="/perfil">Mi perfil</Link>
-        <Link href="/inicio">Mi feed</Link>
-        <Link href="/calificar">Calificar un lugar</Link>
-        <Link href="/soporte">Ayuda y soporte</Link>
-        {viewer.admin && <Link href="/admin">{ADMIN.menu}</Link>}
+        <Link href="/perfil">{t("account.myProfile")}</Link>
+        <Link href="/inicio">{t("home.myFeed")}</Link>
+        <Link href="/calificar">{t("home.introCta")}</Link>
+        <Link href="/configuracion">{t("settings.title")}</Link>
+        <Link href="/soporte">{t("account.help")}</Link>
+        {viewer.admin && <Link href="/admin">{t("admin.menu")}</Link>}
+        {viewer.superadmin && <Link href="/superadmin">{t("account.superadmin")}</Link>}
         <button type="button" onClick={logout}>
-          Cerrar sesión
+          {t("settings.logout")}
         </button>
       </div>
     </details>
