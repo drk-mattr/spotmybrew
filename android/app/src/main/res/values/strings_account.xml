@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Entrar / @usuario -->
+    <string name="login_kicker">THE BREW SOCIAL NETWORK</string>
+    <string name="login_headline">Tu próximo lugar favorito está a la vuelta.</string>
+    <string name="login_subtitle">Califica cada café y cada cerveza. Descubre lo mejor cerca de ti.</string>
+    <string name="login_email_label">Tu email</string>
+    <string name="login_wait">Un momento…</string>
+    <string name="login_enter">Entrar</string>
+    <string name="login_no_passwords">Sin contraseñas. Te mandamos un código al correo.</string>
+    <string name="login_resend">¿No te llegó? Reenviar código</string>
+    <string name="login_code_label">Código de 6 dígitos</string>
+    <string name="login_choose_username">Elige tu @usuario</string>
+    <string name="login_choose_username_sub">Así te van a encontrar tus amigos.</string>
+    <string name="login_username_label">Tu @usuario</string>
+    <string name="login_username_hint">De 3 a 20 letras, números o guion bajo.</string>
+    <string name="login_username_placeholder">tu_usuario</string>
+    <string name="login_done">Listo</string>
+
+    <!-- Bloqueo -->
+    <string name="lock_title">Qué gusto verte de nuevo.</string>
+    <string name="lock_text">Tu sesión está protegida en este teléfono. Ábrela con tu huella o tu rostro.</string>
+    <string name="lock_use_email">Usar mi correo</string>
+
+    <!-- Huella o rostro -->
+    <string name="bio_label">Entrar con huella o rostro</string>
+    <string name="bio_enable_title">Activar entrar con huella o rostro</string>
+    <string name="bio_invalidated">Cambiaron las huellas o el rostro de este teléfono. Entra con tu correo y vuelve a activarlo.</string>
+    <string name="bio_failed">No se pudo usar la huella o el rostro.</string>
+    <string name="bio_enable_failed">No se pudo activar.</string>
+    <string name="bio_toggle_hint">Al abrir la app y después de 5 min fuera.</string>
+    <string name="bio_offer_title">¿Entrar con huella o rostro?</string>
+    <string name="bio_offer_text">La próxima vez entras sin código: tu sesión queda cifrada en este teléfono y solo se abre con tu huella o tu rostro.</string>
+    <string name="bio_offer_enable">Activar</string>
+    <string name="bio_offer_later">Ahora no</string>
+
+    <!-- Navegación -->
+    <string name="root_tab_home">Inicio</string>
+    <string name="root_tab_explore">Explorar</string>
+    <string name="root_tab_map">Mapa</string>
+    <string name="root_tab_profile">Perfil</string>
+    <string name="root_rate">Calificar</string>
+    <string name="root_loading_profile">Cargando tu perfil</string>
+    <string name="root_profile_error">No pudimos cargar tu perfil.</string>
+
+    <!-- Inicio -->
+    <string name="feed_greeting">Hola, %1$s</string>
+    <string name="feed_search">Buscar lugar o bebida</string>
+    <string name="feed_your_profile">Tu perfil</string>
+    <string name="feed_title">¿Qué tomamos hoy?</string>
+    <string name="feed_tab_friends">Amigos</string>
+    <string name="feed_tab_nearby">Cerca</string>
+    <string name="feed_empty_friends">Aún no hay check-ins de la gente que sigues.</string>
+    <string name="feed_empty_nearby">Nadie ha calificado cerca todavía. ¡Sé el primero!</string>
+    <string name="feed_rate_place">Calificar un lugar</string>
+
+    <!-- Likes -->
+    <string name="likes_title">Les gustó</string>
+    <string name="likes_empty">Todavía nadie le da like.</string>
+    <string name="likes_like">Me gusta</string>
+    <string name="likes_liked">Te gusta</string>
+    <string name="likes_not_liked">No te gusta</string>
+    <string name="likes_see_who">Ver a quién le gustó</string>
+    <string name="likes_count_label">Les gustó: %1$s</string>
+    <plurals name="likes_count">
+        <item quantity="one">%1$d like</item>
+        <item quantity="many">%1$d likes</item>
+        <item quantity="other">%1$d likes</item>
+    </plurals>
+
+    <!-- Perfil -->
+    <string name="profile_search_people">Buscar personas</string>
+    <string name="profile_change_photo">Cambiar foto de perfil</string>
+    <string name="profile_edit">Editar</string>
+    <string name="profile_unblock">Desbloquear</string>
+    <string name="profile_following">Siguiendo</string>
+    <string name="profile_follow">Seguir</string>
+    <string name="profile_more_options">Más opciones</string>
+    <string name="profile_report">Reportar</string>
+    <string name="profile_block">Bloquear</string>
+    <string name="profile_ban_admin">Banear (admin)</string>
+    <string name="profile_ban">Banear</string>
+    <string name="profile_your_photos">Tus fotos</string>
+    <string name="profile_photos">Fotos</string>
+    <string name="profile_photo_at">foto en %1$s</string>
+    <string name="profile_your_ratings">Tus calificaciones</string>
+    <string name="profile_ratings">Calificaciones</string>
+    <string name="profile_blocked_notice">Bloqueaste a %1$s. No verás sus check-ins ni avisos.</string>
+    <string name="profile_empty_mine">Aún no calificas ningún lugar.</string>
+    <string name="profile_empty_other">Aún no tiene check-ins.</string>
+    <string name="profile_report_user">Reportar a %1$s</string>
+    <string name="profile_block_title">¿Bloquear a %1$s?</string>
+    <string name="profile_block_text">Ya no verás sus check-ins ni sus avisos, y dejarán de seguirse entre ustedes. No podrá seguirte mientras esté bloqueado. No le avisamos y puedes desbloquearlo cuando quieras.</string>
+    <string name="profile_ban_title">¿Banear a %1$s?</string>
+    <string name="profile_ban_text">No podrá entrar y su contenido desaparece de feeds, búsquedas y lugares. Puedes quitar el baneo desde Admin.</string>
+    <string name="profile_banned_toast">%1$s fue baneado.</string>
+    <string name="profile_admin">Admin</string>
+    <string name="profile_admin_open">Abrir el panel de admin</string>
+    <string name="profile_admin_subtitle">Reportes, reclamos, usuarios y lugares</string>
+    <plurals name="profile_places_discovered">
+        <item quantity="one">lugar\ndescubierto</item>
+        <item quantity="many">lugares\ndescubiertos</item>
+        <item quantity="other">lugares\ndescubiertos</item>
+    </plurals>
+    <string name="profile_stat_checkins">Check-ins</string>
+    <string name="profile_stat_following">Siguiendo</string>
+    <string name="profile_stat_followers">Seguidores</string>
+    <string name="profile_stat_open">Ver %1$s</string>
+    <string name="profile_edit_title">Editar perfil</string>
+    <string name="profile_saving">Guardando…</string>
+    <string name="profile_logout">Cerrar sesión</string>
+    <string name="profile_about">Acerca de</string>
+    <string name="profile_legal_privacy">Privacidad</string>
+    <string name="profile_legal_terms">Términos</string>
+    <string name="profile_legal_support">Soporte</string>
+    <string name="profile_open_in_browser">Abrir %1$s en el navegador</string>
+    <string name="profile_delete_account">Eliminar mi cuenta</string>
+    <string name="profile_delete_explain">Se borran tu perfil, tus calificaciones, tus fotos, a quién sigues y quién te sigue, y tus avisos. Los lugares que diste de alta se quedan, pero sin tu nombre. No se puede deshacer.</string>
+    <string name="profile_delete_title">¿Eliminar tu cuenta?</string>
+    <string name="profile_delete_text">Se borra todo para siempre y no se puede deshacer. Escribe %1$s para confirmar.</string>
+    <string name="profile_delete_type">Escribe %1$s</string>
+    <string name="profile_deleting">Eliminando…</string>
+    <string name="profile_deleted_toast">Tu cuenta se eliminó.</string>
+    <string name="profile_favorites">Favoritos</string>
+    <string name="profile_fav_places">Lugares</string>
+    <string name="profile_fav_drinks">Bebidas</string>
+    <string name="profile_loading">Cargando…</string>
+    <string name="profile_fav_places_empty">Guarda lugares con el marcador para tenerlos a la mano.</string>
+    <string name="profile_fav_drinks_empty">Guarda tus bebidas desde el menú de cada lugar.</string>
+    <string name="profile_unrated">Sin calificar</string>
+    <string name="profile_drink_at">en %1$s</string>
+    <string name="profile_photo_unreadable">No pudimos leer esa foto. Prueba con otra.</string>
+    <string name="profile_photo_upload_failed">No se pudo subir la foto.</string>
+    <string name="profile_take_photo">Tomar foto</string>
+    <string name="profile_no_camera">No encontramos una app de cámara.</string>
+    <string name="profile_choose_photo">Elegir foto</string>
+    <string name="profile_remove_photo">Quitar foto</string>
+    <string name="profile_photo_title">Foto de perfil</string>
+    <string name="profile_uploading">Subiendo… %1$d%%</string>
+    <string name="profile_photo_hint_change">Toca la foto para cambiarla o quitarla.</string>
+    <string name="profile_photo_hint_add">Toca para tomar o elegir una foto.</string>
+</resources>

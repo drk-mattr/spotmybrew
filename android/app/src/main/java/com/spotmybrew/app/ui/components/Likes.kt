@@ -1,5 +1,8 @@
 package com.spotmybrew.app.ui.components
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -37,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Checkin
-import com.spotmybrew.app.data.likesLabel
 import com.spotmybrew.app.ui.Brand
 import kotlinx.coroutines.launch
 
@@ -51,6 +53,9 @@ fun LikeButton(session: Session, checkin: Checkin, onLikes: (Int) -> Unit, idle:
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val state = session.likeState(checkin)
+    val likeLabel = stringResource(R.string.likes_like)
+    val stateLabel = stringResource(if (state.liked) R.string.likes_liked else R.string.likes_not_liked)
+    val countLabel = stringResource(R.string.likes_count_label, pluralStringResource(R.plurals.likes_count, state.count, state.count))
     val pop by animateFloatAsState(if (state.liked) 1f else 0.88f, spring(dampingRatio = 0.4f), label = "like")
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
@@ -66,8 +71,8 @@ fun LikeButton(session: Session, checkin: Checkin, onLikes: (Int) -> Unit, idle:
                 }
                 .semantics {
                     role = Role.Switch
-                    contentDescription = "Me gusta"
-                    stateDescription = if (state.liked) "Te gusta" else "No te gusta"
+                    contentDescription = likeLabel
+                    stateDescription = stateLabel
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -86,8 +91,8 @@ fun LikeButton(session: Session, checkin: Checkin, onLikes: (Int) -> Unit, idle:
                     .heightIn(min = 40.dp)
                     .then(if (reserveCount) Modifier.widthIn(min = 28.dp) else Modifier)
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClickLabel = "Ver a quién le gustó") { onLikes(checkin.id) }
-                    .semantics { contentDescription = "Les gustó: ${likesLabel(state.count)}" }
+                    .clickable(onClickLabel = stringResource(R.string.likes_see_who)) { onLikes(checkin.id) }
+                    .semantics { contentDescription = countLabel }
                     .padding(start = 2.dp, end = 8.dp, top = 10.dp),
             )
         }

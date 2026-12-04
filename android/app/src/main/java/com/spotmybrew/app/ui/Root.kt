@@ -1,5 +1,8 @@
 package com.spotmybrew.app.ui
 
+import androidx.annotation.StringRes
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -91,10 +94,10 @@ import com.spotmybrew.app.ui.screens.SearchScreen
 import com.spotmybrew.app.ui.screens.UsernameScreen
 import com.spotmybrew.app.ui.screens.WhereScreen
 
-private data class TabItem(val route: String, val label: String, val icon: ImageVector)
+private data class TabItem(val route: String, @StringRes val label: Int, val icon: ImageVector)
 
-private val leftTabs = listOf(TabItem("inicio", "Inicio", AppIcons.Home), TabItem("explorar", "Explorar", AppIcons.Explore))
-private val rightTabs = listOf(TabItem("mapa", "Mapa", AppIcons.Map), TabItem("perfil", "Perfil", AppIcons.Person))
+private val leftTabs = listOf(TabItem("inicio", R.string.root_tab_home, AppIcons.Home), TabItem("explorar", R.string.root_tab_explore, AppIcons.Explore))
+private val rightTabs = listOf(TabItem("mapa", R.string.root_tab_map, AppIcons.Map), TabItem("perfil", R.string.root_tab_profile, AppIcons.Person))
 private val tabRoutes = setOf("inicio", "explorar", "mapa", "perfil")
 
 /** Rutas del flujo de calificar: pantalla completa, sin barra. */
@@ -155,17 +158,18 @@ private fun ProfileLoading(session: Session) {
     Box(Modifier.fillMaxSize().background(Brand.Bg).windowInsetsPadding(WindowInsets.safeDrawing).padding(28.dp)) {
         val error = session.profileError
         if (error == null) {
+            val loadingLabel = stringResource(R.string.root_loading_profile)
             CircularProgressIndicator(
                 color = Brand.Accent, strokeWidth = 3.dp,
-                modifier = Modifier.size(36.dp).align(Alignment.Center).semantics { contentDescription = "Cargando tu perfil" },
+                modifier = Modifier.size(36.dp).align(Alignment.Center).semantics { contentDescription = loadingLabel },
             )
         } else {
             Column(Modifier.align(Alignment.Center), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("No pudimos cargar tu perfil.", style = Brand.display(28, tracking = -0.03))
+                Text(stringResource(R.string.root_profile_error), style = Brand.display(28, tracking = -0.03))
                 ErrorText(error)
-                PrimaryButton("Reintentar") { scope.launch { session.refresh() } }
+                PrimaryButton(stringResource(R.string.common_retry)) { scope.launch { session.refresh() } }
                 TextButton(onClick = { session.useEmailInstead() }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Usar mi correo", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink)
+                    Text(stringResource(R.string.lock_use_email), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink)
                 }
             }
         }
@@ -285,13 +289,14 @@ private fun FloatingNav(active: String, onTab: (String) -> Unit, modifier: Modif
     ) {
         leftTabs.forEach { NavTab(it, active == it.route, onTab) }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            val rateLabel = stringResource(R.string.root_rate)
             Box(
                 Modifier
                     .size(56.dp)
                     .clip(CircleShape)
                     .background(Brand.Accent)
                     .clickable { onTab("calificar") }
-                    .semantics { contentDescription = "Calificar"; role = Role.Button },
+                    .semantics { contentDescription = rateLabel; role = Role.Button },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(AppIcons.Plus, null, tint = Brand.OnAccent, modifier = Modifier.size(26.dp))
@@ -314,7 +319,7 @@ private fun androidx.compose.foundation.layout.RowScope.NavTab(tab: TabItem, sel
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         Icon(tab.icon, null, tint = color, modifier = Modifier.size(24.dp))
-        Text(tab.label, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, color = color)
+        Text(stringResource(tab.label), fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, color = color)
     }
 }
 
@@ -323,11 +328,11 @@ private fun androidx.compose.foundation.layout.RowScope.NavTab(tab: TabItem, sel
 private fun BiometricOffer(session: Session) {
     val context = LocalContext.current
     ConfirmDialog(
-        title = "¿${Biometric.LABEL}?",
-        text = "La próxima vez entras sin código: tu sesión queda cifrada en este teléfono y solo se abre con tu huella o tu rostro.",
-        confirm = "Activar",
+        title = stringResource(R.string.bio_offer_title),
+        text = stringResource(R.string.bio_offer_text),
+        confirm = stringResource(R.string.bio_offer_enable),
         danger = false,
-        dismiss = "Ahora no",
+        dismiss = stringResource(R.string.bio_offer_later),
         onConfirm = {
             session.offerBiometric = false
             Biometric.activity(context)?.let { activity ->

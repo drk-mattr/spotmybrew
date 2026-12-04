@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,16 +64,16 @@ fun LockScreen(session: Session) {
             Box(Modifier.size(88.dp).background(Brand.Tint, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(AppIcons.Cup, null, tint = Brand.Accent, modifier = Modifier.size(44.dp))
             }
-            Text("Qué gusto verte de nuevo.", style = Brand.display(44, tracking = -0.035))
+            Text(stringResource(R.string.lock_title), style = Brand.display(44, tracking = -0.035))
             Text(
-                "Tu sesión está protegida en este teléfono. Ábrela con tu huella o tu rostro.",
+                stringResource(R.string.lock_text),
                 fontSize = 16.sp, lineHeight = 1.5.em, color = Brand.Muted,
             )
             Spacer(Modifier.weight(1f))
             ErrorText(error)
-            PrimaryButton(Biometric.LABEL) { unlock() }
+            PrimaryButton(stringResource(R.string.bio_label)) { unlock() }
             TextButton(onClick = { session.useEmailInstead() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Usar mi correo", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink)
+                Text(stringResource(R.string.lock_use_email), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink)
             }
         }
     }

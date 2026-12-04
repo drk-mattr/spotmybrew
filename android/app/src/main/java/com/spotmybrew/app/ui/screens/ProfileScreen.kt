@@ -1,5 +1,8 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -159,7 +162,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         if (isMe) item {
             // Arriba a la derecha: buscar personas y la campana de avisos.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                RoundIconButton(AppIcons.People, "Buscar personas") { nav.people() }
+                RoundIconButton(AppIcons.People, stringResource(R.string.profile_search_people)) { nav.people() }
                 BellButton(session.unread) { nav.notifications() }
             }
         }
@@ -167,7 +170,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Tu foto: tocarla abre "Editar perfil", donde se cambia (Tomar foto / Elegir foto / Quitar foto).
-                Box(Modifier.clickable(onClickLabel = "Cambiar foto de perfil") { editing = true }) {
+                Box(Modifier.clickable(onClickLabel = stringResource(R.string.profile_change_photo)) { editing = true }) {
                     Avatar(u.displayName ?: u.username, u.avatarUrl, size = 76.dp, own = true)
                     Box(
                         Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape)
@@ -180,12 +183,12 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                     Text(u.handle, fontSize = 15.sp, color = Brand.Muted)
                 }
                 if (isMe) {
-                    SmallPill("Editar") { editing = true }
+                    SmallPill(stringResource(R.string.profile_edit)) { editing = true }
                 } else if (u.blocked == true) {
-                    SmallPill("Desbloquear") { u.username?.let { setBlocked(it, block = false) } }
+                    SmallPill(stringResource(R.string.profile_unblock)) { u.username?.let { setBlocked(it, block = false) } }
                 } else {
                     val following = u.following == true
-                    SmallPill(if (following) "Siguiendo" else "Seguir", accent = !following) {
+                    SmallPill(stringResource(if (following) R.string.profile_following else R.string.profile_follow), accent = !following) {
                         scope.launch {
                             val name = u.username ?: return@launch
                             runCatching { session.client.call { if (following) session.client.api.unfollow(name) else session.client.api.follow(name) } }
@@ -195,13 +198,17 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                     }
                 }
                 if (!isMe && u.username != null) {
+                    val reportLabel = stringResource(R.string.profile_report)
+                    val unblockLabel = stringResource(R.string.profile_unblock)
+                    val blockLabel = stringResource(R.string.profile_block)
+                    val banLabel = stringResource(R.string.profile_ban_admin)
                     OverflowMenu(
-                        "Más opciones",
+                        stringResource(R.string.profile_more_options),
                         listOf(
-                            MenuAction("Reportar") { reporting = true },
-                            if (u.blocked == true) MenuAction("Desbloquear") { setBlocked(u.username, block = false) }
-                            else MenuAction("Bloquear", danger = true) { confirmBlock = true },
-                        ) + if (session.admin) listOf(MenuAction("Banear (admin)", danger = true) { confirmBan = true }) else emptyList(),
+                            MenuAction(reportLabel) { reporting = true },
+                            if (u.blocked == true) MenuAction(unblockLabel) { setBlocked(u.username, block = false) }
+                            else MenuAction(blockLabel, danger = true) { confirmBlock = true },
+                        ) + if (session.admin) listOf(MenuAction(banLabel, danger = true) { confirmBan = true }) else emptyList(),
                         size = 40.dp,
                         background = Brand.Card,
                     )
@@ -215,10 +222,11 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         // Si lo bloqueaste no mostramos sus fotos ni su historial.
         val shown = if (u.blocked == true) emptyList() else history
         item {
+            val context = LocalContext.current
             PhotoGrid(
-                if (isMe) "Tus fotos" else "Fotos",
+                stringResource(if (isMe) R.string.profile_your_photos else R.string.profile_photos),
                 shown.filter { it.photoUrl != null }.map { c ->
-                    PhotoItem(url = c.photoUrl!!, description = "foto en ${c.cafe.name}", caption = "${c.cafe.name} · ★ ${Format.rating(c.rating)}", checkin = c)
+                    PhotoItem(url = c.photoUrl!!, description = context.getString(R.string.profile_photo_at, c.cafe.name), caption = "${c.cafe.name} · ★ ${Format.rating(c.rating)}", checkin = c)
                 },
                 max = 9,
             )
@@ -226,9 +234,9 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         if (isMe) item {
             FavoritesSection(session, nav, favorites, favoriteDrinks) { favoriteDrinks = it }
         }
-        item { SectionLabel(if (isMe) "Tus calificaciones" else "Calificaciones") }
-        if (u.blocked == true) item { MutedText("Bloqueaste a ${u.handle}. No verás sus check-ins ni avisos.") }
-        else if (shown.isEmpty()) item { MutedText(if (isMe) "Aún no calificas ningún lugar." else "Aún no tiene check-ins.") }
+        item { SectionLabel(stringResource(if (isMe) R.string.profile_your_ratings else R.string.profile_ratings)) }
+        if (u.blocked == true) item { MutedText(stringResource(R.string.profile_blocked_notice, u.handle)) }
+        else if (shown.isEmpty()) item { MutedText(stringResource(if (isMe) R.string.profile_empty_mine else R.string.profile_empty_other)) }
         // Sus calificaciones con las mismas tarjetas del feed (foto, bebida, nota, likes y ⋯).
         items(shown, key = { "checkin-${it.id}" }) { c ->
             CheckinCard(c, onUser = { name -> if (name != u.username) nav.user(name) }, onCafe = nav::cafe, likes = { LikeButton(session, c, nav::likes) }) {
@@ -257,14 +265,13 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
 
     val u = user
     if (reporting && u != null) {
-        ReportSheet(session, ReportTarget.UserTarget(u.id), "Reportar a ${u.handle}") { reporting = false }
+        ReportSheet(session, ReportTarget.UserTarget(u.id), stringResource(R.string.profile_report_user, u.handle)) { reporting = false }
     }
     if (confirmBlock && u?.username != null) {
         ConfirmDialog(
-            title = "¿Bloquear a ${u.handle}?",
-            text = "Ya no verás sus check-ins ni sus avisos, y dejarán de seguirse entre ustedes. " +
-                "No podrá seguirte mientras esté bloqueado. No le avisamos y puedes desbloquearlo cuando quieras.",
-            confirm = "Bloquear",
+            title = stringResource(R.string.profile_block_title, u.handle),
+            text = stringResource(R.string.profile_block_text),
+            confirm = stringResource(R.string.profile_block),
             onConfirm = { confirmBlock = false; setBlocked(u.username, block = true) },
             onDismiss = { confirmBlock = false },
         )
@@ -272,14 +279,14 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
     if (confirmBan && u?.username != null) {
         val context = LocalContext.current
         ConfirmDialog(
-            title = "¿Banear a ${u.handle}?",
-            text = "No podrá entrar y su contenido desaparece de feeds, búsquedas y lugares. Puedes quitar el baneo desde Admin.",
-            confirm = "Banear",
+            title = stringResource(R.string.profile_ban_title, u.handle),
+            text = stringResource(R.string.profile_ban_text),
+            confirm = stringResource(R.string.profile_ban),
             onConfirm = {
                 confirmBan = false
                 scope.launch {
                     runCatching { session.client.call { session.client.api.adminBan(u.username) } }
-                        .onSuccess { Toast.makeText(context, "${u.handle} fue baneado.", Toast.LENGTH_LONG).show() }
+                        .onSuccess { Toast.makeText(context, context.getString(R.string.profile_banned_toast, u.handle), Toast.LENGTH_LONG).show() }
                         .onFailure { error = it.message }
                 }
             },
@@ -296,14 +303,14 @@ private fun AdminEntry(onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(Brand.Card)
-            .clickable(onClickLabel = "Abrir el panel de admin", onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.profile_admin_open), onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Admin", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text("Reportes, reclamos, usuarios y lugares", fontSize = 13.sp, color = Brand.Muted)
+            Text(stringResource(R.string.profile_admin), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.profile_admin_subtitle), fontSize = 13.sp, color = Brand.Muted)
         }
         Icon(AppIcons.Arrow, null, tint = Brand.Accent, modifier = Modifier.size(18.dp))
     }
@@ -319,23 +326,24 @@ private fun StatsCard(u: User, onFollows: (followers: Boolean) -> Unit) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("${u.cafesCount}", style = Brand.display(72, tracking = -0.05, lineHeight = 0.85, color = Brand.Accent))
             Text(
-                if (u.cafesCount == 1) "lugar\ndescubierto" else "lugares\ndescubiertos",
+                pluralStringResource(R.plurals.profile_places_discovered, u.cafesCount),
                 style = Brand.display(20, tracking = 0.0, lineHeight = 1.1),
             )
         }
         HorizontalDivider(color = Brand.Line, thickness = 1.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(u.checkinsCount to "Check-ins", u.followingCount to "Siguiendo", u.followersCount to "Seguidores").forEach { (n, label) ->
-                val open: (() -> Unit)? = when (label) {
-                    "Siguiendo" -> { { onFollows(false) } }
-                    "Seguidores" -> { { onFollows(true) } }
-                    else -> null
-                }
+            listOf(
+                Triple(u.checkinsCount, stringResource(R.string.profile_stat_checkins), null),
+                Triple(u.followingCount, stringResource(R.string.profile_stat_following), false),
+                Triple(u.followersCount, stringResource(R.string.profile_stat_followers), true),
+            ).forEach { (n, label, followers) ->
+                val open: (() -> Unit)? = followers?.let { f -> { onFollows(f) } }
+                val openLabel = stringResource(R.string.profile_stat_open, label)
                 Column(
                     Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .then(if (open != null) Modifier.clickable(onClickLabel = "Ver $label", onClick = open) else Modifier),
+                        .then(if (open != null) Modifier.clickable(onClickLabel = openLabel, onClick = open) else Modifier),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text("$n", style = Brand.display(24, tracking = 0.0, lineHeight = 1.1))
@@ -394,18 +402,18 @@ private fun EditProfileSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Editar perfil", style = Brand.display(28, tracking = -0.03, lineHeight = 1.0), modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.profile_edit_title), style = Brand.display(28, tracking = -0.03, lineHeight = 1.0), modifier = Modifier.weight(1f))
                 // Regresar sin tener que deslizar la hoja hacia abajo.
-                RoundIconButton(AppIcons.Close, "Cerrar", background = Brand.Bg, onClick = onDismiss)
+                RoundIconButton(AppIcons.Close, stringResource(R.string.common_close), background = Brand.Bg, onClick = onDismiss)
             }
             AvatarEditor(session, onAvatar)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Tu @usuario", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
+                Text(stringResource(R.string.login_username_label), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
                 UsernameField(username) { username = it }
-                Text("De 3 a 20 letras, números o guion bajo.", color = Brand.Muted, fontSize = 13.sp)
+                Text(stringResource(R.string.login_username_hint), color = Brand.Muted, fontSize = 13.sp)
             }
             ErrorText(error)
-            PrimaryButton(if (busy) "Guardando…" else "Guardar", enabled = !busy && username.length >= 3 && username != current) {
+            PrimaryButton(if (busy) stringResource(R.string.profile_saving) else stringResource(R.string.common_save), enabled = !busy && username.length >= 3 && username != current) {
                 scope.launch {
                     busy = true
                     error = null
@@ -417,7 +425,7 @@ private fun EditProfileSheet(
             }
             BiometricToggle(session)
             TextButton(onClick = { scope.launch { session.logout() } }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Cerrar sesión", color = Brand.Error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.profile_logout), color = Brand.Error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
             AboutLinks()
             DangerZone { deleting = true }
@@ -430,10 +438,10 @@ private fun EditProfileSheet(
 }
 
 /** Páginas legales y de soporte en la web. */
-val LegalLinks = listOf(
-    "Privacidad" to "https://spotmybrew.com/privacidad",
-    "Términos" to "https://spotmybrew.com/terminos",
-    "Soporte" to "https://spotmybrew.com/soporte",
+val LegalLinks: List<Pair<Int, String>> = listOf(
+    R.string.profile_legal_privacy to "https://spotmybrew.com/privacidad",
+    R.string.profile_legal_terms to "https://spotmybrew.com/terminos",
+    R.string.profile_legal_support to "https://spotmybrew.com/soporte",
 )
 
 /** "Acerca de": Privacidad, Términos y Soporte abren la web. */
@@ -441,15 +449,16 @@ val LegalLinks = listOf(
 private fun AboutLinks() {
     val uri = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel("Acerca de")
+        SectionLabel(stringResource(R.string.profile_about))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.Bg)) {
-            LegalLinks.forEachIndexed { i, (label, url) ->
+            LegalLinks.forEachIndexed { i, (labelRes, url) ->
+                val label = stringResource(labelRes)
                 if (i > 0) HorizontalDivider(color = Brand.Line, thickness = 1.dp, modifier = Modifier.padding(horizontal = 16.dp))
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .height(52.dp)
-                        .clickable(onClickLabel = "Abrir $label en el navegador") { runCatching { uri.openUri(url) } }
+                        .clickable(onClickLabel = stringResource(R.string.profile_open_in_browser, label)) { runCatching { uri.openUri(url) } }
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -469,10 +478,9 @@ private fun DangerZone(onDelete: () -> Unit) {
         Modifier.fillMaxWidth().clip(shape).border(1.dp, Brand.Error.copy(alpha = 0.45f), shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Eliminar mi cuenta", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.Error)
+        Text(stringResource(R.string.profile_delete_account), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.Error)
         Text(
-            "Se borran tu perfil, tus calificaciones, tus fotos, a quién sigues y quién te sigue, y tus avisos. " +
-                "Los lugares que diste de alta se quedan, pero sin tu nombre. No se puede deshacer.",
+            stringResource(R.string.profile_delete_explain),
             fontSize = 14.sp, color = Brand.InkSoft, lineHeight = 20.sp,
         )
         Box(
@@ -485,7 +493,7 @@ private fun DangerZone(onDelete: () -> Unit) {
                 .padding(horizontal = 18.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Eliminar mi cuenta", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.Error)
+            Text(stringResource(R.string.profile_delete_account), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.Error)
         }
     }
 }
@@ -498,18 +506,19 @@ private fun DeleteAccountDialog(session: Session, onDismiss: () -> Unit) {
     var typed by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val typeHint = stringResource(R.string.profile_delete_type, DELETE_CONFIRM_WORD)
 
     ConfirmDialog(
-        title = "¿Eliminar tu cuenta?",
-        text = "Se borra todo para siempre y no se puede deshacer. Escribe $DELETE_CONFIRM_WORD para confirmar.",
-        confirm = if (busy) "Eliminando…" else "Eliminar",
+        title = stringResource(R.string.profile_delete_title),
+        text = stringResource(R.string.profile_delete_text, DELETE_CONFIRM_WORD),
+        confirm = if (busy) stringResource(R.string.profile_deleting) else stringResource(R.string.common_delete),
         confirmEnabled = !busy && deleteConfirmed(typed),
         onConfirm = {
             scope.launch {
                 busy = true
                 error = null
                 runCatching { session.deleteAccount() }
-                    .onSuccess { Toast.makeText(context, "Tu cuenta se eliminó.", Toast.LENGTH_LONG).show() }
+                    .onSuccess { Toast.makeText(context, context.getString(R.string.profile_deleted_toast), Toast.LENGTH_LONG).show() }
                     .onFailure { error = it.message; busy = false }
             }
         },
@@ -523,7 +532,7 @@ private fun DeleteAccountDialog(session: Session, onDismiss: () -> Unit) {
             textStyle = TextStyle(fontFamily = Inter, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink),
             cursorBrush = SolidColor(Brand.Error),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Escribe $DELETE_CONFIRM_WORD" },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = typeHint },
             decorationBox = { inner ->
                 Box(
                     Modifier
@@ -547,17 +556,17 @@ private fun DeleteAccountDialog(session: Session, onDismiss: () -> Unit) {
 @Composable
 private fun FavoritesSection(session: Session, nav: Nav, favorites: Favorites?, drinks: Boolean, onTab: (Boolean) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel("Favoritos")
-        PillToggle(listOf("Lugares", "Bebidas"), if (drinks) 1 else 0) { onTab(it == 1) }
-        if (favorites == null) return@Column MutedText("Cargando…")
+        SectionLabel(stringResource(R.string.profile_favorites))
+        PillToggle(listOf(stringResource(R.string.profile_fav_places), stringResource(R.string.profile_fav_drinks)), if (drinks) 1 else 0) { onTab(it == 1) }
+        if (favorites == null) return@Column MutedText(stringResource(R.string.profile_loading))
         if (!drinks) {
             // Lo que quitas aquí se queda (con el marcador vacío) hasta recargar, para poder volver a guardarlo.
             val cafes = favorites.cafes
-            if (cafes.isEmpty()) MutedText("Guarda lugares con el marcador para tenerlos a la mano.")
+            if (cafes.isEmpty()) MutedText(stringResource(R.string.profile_fav_places_empty))
             cafes.forEach { c ->
                 CafeRow(
                     name = c.name,
-                    subtitle = listOf(c.kind.label, Format.distance(c.distanceM), if (c.checkinsCount > 0) Format.ratings(c.checkinsCount) else "Sin calificar")
+                    subtitle = listOf(c.kind.label, Format.distance(c.distanceM), if (c.checkinsCount > 0) Format.ratings(c.checkinsCount) else stringResource(R.string.profile_unrated))
                         .filter { it.isNotEmpty() }.joinToString(" · "),
                     rating = c.ratingAvg,
                     kind = c.kind,
@@ -571,11 +580,11 @@ private fun FavoritesSection(session: Session, nav: Nav, favorites: Favorites?, 
             }
         } else {
             val saved = favorites.drinks
-            if (saved.isEmpty()) MutedText("Guarda tus bebidas desde el menú de cada lugar.")
+            if (saved.isEmpty()) MutedText(stringResource(R.string.profile_fav_drinks_empty))
             saved.forEach { f ->
                 CafeRow(
                     name = f.drink.name,
-                    subtitle = "en ${f.cafe.name}",
+                    subtitle = stringResource(R.string.profile_drink_at, f.cafe.name),
                     rating = f.drink.ratingAvg,
                     kind = f.cafe.kind,
                     trailing = {
@@ -617,8 +626,8 @@ private fun BiometricToggle(session: Session) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(Biometric.LABEL, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("Al abrir la app y después de 5 min fuera.", fontSize = 13.sp, color = Brand.Muted)
+                Text(stringResource(R.string.bio_label), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.bio_toggle_hint), fontSize = 13.sp, color = Brand.Muted)
             }
             Switch(
                 checked = on, onCheckedChange = null,
@@ -650,14 +659,14 @@ private fun AvatarEditor(session: Session, onChanged: (Me) -> Unit) {
         progress = 0f
         val jpeg = Photos.prepare(context, uri, square = true)
         if (jpeg == null) {
-            error = "No pudimos leer esa foto. Prueba con otra."
+            error = context.getString(R.string.profile_photo_unreadable)
             progress = null
             return@launch
         }
         runCatching {
             val id = session.client.uploadPhoto(jpeg) { progress = it }
             session.client.setAvatar(id)
-        }.onSuccess(onChanged).onFailure { error = it.message ?: "No se pudo subir la foto." }
+        }.onSuccess(onChanged).onFailure { error = it.message ?: context.getString(R.string.profile_photo_upload_failed) }
         progress = null
     }
 
@@ -677,7 +686,7 @@ private fun AvatarEditor(session: Session, onChanged: (Me) -> Unit) {
             Box(
                 Modifier
                     .clip(CircleShape)
-                    .clickable(enabled = !busy, onClickLabel = "Cambiar foto de perfil") { menu = true }
+                    .clickable(enabled = !busy, onClickLabel = stringResource(R.string.profile_change_photo)) { menu = true }
                     .semantics { role = Role.Button },
             ) {
                 Avatar(session.greetingName, session.avatarUrl, size = 76.dp, own = true)
@@ -706,21 +715,21 @@ private fun AvatarEditor(session: Session, onChanged: (Me) -> Unit) {
                         onClick = { menu = false; action() },
                     )
                 }
-                item("Tomar foto", false) {
+                item(stringResource(R.string.profile_take_photo), false) {
                     val uri = Photos.cameraUri(context).also { cameraUri = it }
-                    runCatching { camera.launch(uri) }.onFailure { error = "No encontramos una app de cámara." }
+                    runCatching { camera.launch(uri) }.onFailure { error = context.getString(R.string.profile_no_camera) }
                 }
-                item("Elegir foto", false) { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                if (session.avatarUrl != null) item("Quitar foto", true) { remove() }
+                item(stringResource(R.string.profile_choose_photo), false) { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                if (session.avatarUrl != null) item(stringResource(R.string.profile_remove_photo), true) { remove() }
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Foto de perfil", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.profile_photo_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 when {
-                    progress != null -> "Subiendo… ${((progress ?: 0f) * 100).toInt()}%"
-                    session.avatarUrl != null -> "Toca la foto para cambiarla o quitarla."
-                    else -> "Toca para tomar o elegir una foto."
+                    progress != null -> stringResource(R.string.profile_uploading, ((progress ?: 0f) * 100).toInt())
+                    session.avatarUrl != null -> stringResource(R.string.profile_photo_hint_change)
+                    else -> stringResource(R.string.profile_photo_hint_add)
                 },
                 fontSize = 13.sp, color = Brand.Muted,
             )

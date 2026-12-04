@@ -1,5 +1,6 @@
 package com.spotmybrew.app.ui
 
+import com.spotmybrew.app.R
 import android.content.Context
 import android.content.ContextWrapper
 import android.security.keystore.KeyPermanentlyInvalidatedException
@@ -13,8 +14,8 @@ import javax.crypto.Cipher
 
 /** "Entrar con huella o rostro" con BiometricPrompt (BIOMETRIC_STRONG) y CryptoObject. */
 object Biometric {
-    const val LABEL = "Entrar con huella o rostro"
-    const val INVALIDATED = "Cambiaron las huellas o el rostro de este teléfono. Entra con tu correo y vuelve a activarlo."
+    /** Aviso en Entrar cuando la llave se invalidó (huellas o rostro nuevos). */
+    private fun invalidated(context: Context) = context.getString(R.string.bio_invalidated)
 
     /** El teléfono tiene huella o rostro fuerte registrado. */
     fun available(context: Context): Boolean =
@@ -40,7 +41,7 @@ object Biometric {
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     val authorized = result.cryptoObject?.cipher
-                    if (authorized == null) onError("No se pudo usar la huella o el rostro.") else onDone(authorized)
+                    if (authorized == null) onError(activity.getString(R.string.bio_failed)) else onDone(authorized)
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -54,7 +55,7 @@ object Biometric {
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
             .setSubtitle("SpotMyBrew")
-            .setNegativeButtonText("Cancelar")
+            .setNegativeButtonText(activity.getString(R.string.common_cancel))
             .setAllowedAuthenticators(BIOMETRIC_STRONG)
             .build()
         prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
@@ -62,9 +63,9 @@ object Biometric {
 
     /** Activar: cifra el token con una llave nueva después de la huella o el rostro. */
     fun enable(activity: FragmentActivity, session: Session, onResult: (String?) -> Unit) {
-        val cipher = runCatching { session.biometricEncryptCipher() }.getOrNull() ?: return onResult("No se pudo activar.")
-        prompt(activity, "Activar $LABEL", cipher, onDone = {
-            runCatching { session.enableBiometric(it) }.onSuccess { onResult(null) }.onFailure { onResult("No se pudo activar.") }
+        val cipher = runCatching { session.biometricEncryptCipher() }.getOrNull() ?: return onResult(activity.getString(R.string.bio_enable_failed))
+        prompt(activity, activity.getString(R.string.bio_enable_title), cipher, onDone = {
+            runCatching { session.enableBiometric(it) }.onSuccess { onResult(null) }.onFailure { onResult(activity.getString(R.string.bio_enable_failed)) }
         }, onError = { onResult(it) })
     }
 
@@ -73,14 +74,14 @@ object Biometric {
         val cipher = try {
             session.biometricDecryptCipher()
         } catch (e: KeyPermanentlyInvalidatedException) {
-            session.useEmailInstead(INVALIDATED)
+            session.useEmailInstead(invalidated(activity))
             return
         } catch (e: Exception) {
-            session.useEmailInstead(INVALIDATED)
+            session.useEmailInstead(invalidated(activity))
             return
         }
-        prompt(activity, LABEL, cipher, onDone = {
-            runCatching { session.unlock(it) }.onFailure { session.useEmailInstead(INVALIDATED) }
+        prompt(activity, activity.getString(R.string.bio_label), cipher, onDone = {
+            runCatching { session.unlock(it) }.onFailure { session.useEmailInstead(invalidated(activity)) }
         }, onError = onError)
     }
 }

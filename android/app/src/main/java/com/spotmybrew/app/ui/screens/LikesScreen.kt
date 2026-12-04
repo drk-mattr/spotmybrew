@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,12 +40,12 @@ fun LikesScreen(session: Session, nav: Nav, checkinId: Int) {
     ScreenList(modifier = Modifier.fillMaxWidth(), top = 12.dp, spacing = 4.dp) {
         item {
             Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                RoundIconButton(AppIcons.Back, "Regresar") { nav.back() }
-                ScreenTitle("Les gustó", size = 30)
+                RoundIconButton(AppIcons.Back, stringResource(R.string.common_back)) { nav.back() }
+                ScreenTitle(stringResource(R.string.likes_title), size = 30)
             }
         }
         state.error?.let { item { ErrorText(it) } }
-        if (loaded && state.users.isEmpty() && state.error == null) item { MutedText("Todavía nadie le da like.") }
+        if (loaded && state.users.isEmpty() && state.error == null) item { MutedText(stringResource(R.string.likes_empty)) }
         items(state.users, key = { it.id }) { u ->
             PeopleRow(state, session, nav, u, canRemoveFollower = false)
             if (u == state.users.last()) LaunchedEffect(u.id) { load(more = true) }

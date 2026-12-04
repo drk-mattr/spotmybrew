@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,29 +93,30 @@ fun FeedScreen(session: Session, nav: Nav) {
                 // Saludo con los botones a la derecha y el título debajo, a todo lo ancho.
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(session.greetingName?.let { "Hola, $it" }.orEmpty(), fontSize = 14.sp, color = Brand.Muted, modifier = Modifier.weight(1f))
-                        RoundIconButton(AppIcons.Search, "Buscar lugar o bebida") { nav.search() }
+                        Text(session.greetingName?.let { stringResource(R.string.feed_greeting, it) }.orEmpty(), fontSize = 14.sp, color = Brand.Muted, modifier = Modifier.weight(1f))
+                        RoundIconButton(AppIcons.Search, stringResource(R.string.feed_search)) { nav.search() }
                         Spacer(Modifier.width(10.dp))
                         BellButton(session.unread) { nav.notifications() }
                         Spacer(Modifier.width(10.dp))
+                        val profileLabel = stringResource(R.string.feed_your_profile)
                         Box(
                             Modifier
                                 .clip(CircleShape)
                                 .clickable { nav.tab("perfil") }
-                                .semantics { contentDescription = "Tu perfil"; role = Role.Button },
+                                .semantics { contentDescription = profileLabel; role = Role.Button },
                         ) {
                             Avatar(session.greetingName, session.avatarUrl, size = 44.dp, own = true)
                         }
                     }
-                    Text("¿Qué tomamos hoy?", style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
+                    Text(stringResource(R.string.feed_title), style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
                 }
-                PillToggle(listOf("Amigos", "Cerca"), if (friends == false) 1 else 0) { friends = it == 0 }
+                PillToggle(listOf(stringResource(R.string.feed_tab_friends), stringResource(R.string.feed_tab_nearby)), if (friends == false) 1 else 0) { friends = it == 0 }
             }
         }
         error?.let { item { ErrorText(it) } }
         if (loaded && checkins.isEmpty() && error == null) {
-            item { MutedText(if (friends == true) "Aún no hay check-ins de la gente que sigues." else "Nadie ha calificado cerca todavía. ¡Sé el primero!") }
-            item { PrimaryButton("Calificar un lugar") { nav.tab("calificar") } }
+            item { MutedText(stringResource(if (friends == true) R.string.feed_empty_friends else R.string.feed_empty_nearby)) }
+            item { PrimaryButton(stringResource(R.string.feed_rate_place)) { nav.tab("calificar") } }
         }
         items(checkins, key = { it.id }) { checkin ->
             CheckinCard(checkin, onUser = nav::user, onCafe = nav::cafe, likes = { LikeButton(session, checkin, nav::likes) }) {

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sign in / @username -->
+    <string name="login_kicker">THE BREW SOCIAL NETWORK</string>
+    <string name="login_headline">Your next favorite spot is around the corner.</string>
+    <string name="login_subtitle">Rate every coffee and every beer. Discover the best near you.</string>
+    <string name="login_email_label">Your email</string>
+    <string name="login_wait">One moment…</string>
+    <string name="login_enter">Sign in</string>
+    <string name="login_no_passwords">No passwords. We\'ll email you a code.</string>
+    <string name="login_resend">Didn\'t get it? Resend code</string>
+    <string name="login_code_label">6-digit code</string>
+    <string name="login_choose_username">Pick your @username</string>
+    <string name="login_choose_username_sub">This is how your friends will find you.</string>
+    <string name="login_username_label">Your @username</string>
+    <string name="login_username_hint">3 to 20 letters, numbers or underscores.</string>
+    <string name="login_username_placeholder">your_username</string>
+    <string name="login_done">Done</string>
+
+    <!-- Lock -->
+    <string name="lock_title">Good to see you again.</string>
+    <string name="lock_text">Your session is protected on this phone. Open it with your fingerprint or face.</string>
+    <string name="lock_use_email">Use my email</string>
+
+    <!-- Fingerprint or face -->
+    <string name="bio_label">Sign in with fingerprint or face</string>
+    <string name="bio_enable_title">Turn on sign in with fingerprint or face</string>
+    <string name="bio_invalidated">The fingerprints or face on this phone changed. Sign in with your email and turn it on again.</string>
+    <string name="bio_failed">Couldn\'t use your fingerprint or face.</string>
+    <string name="bio_enable_failed">Couldn\'t turn it on.</string>
+    <string name="bio_toggle_hint">When you open the app and after 5 min away.</string>
+    <string name="bio_offer_title">Sign in with fingerprint or face?</string>
+    <string name="bio_offer_text">Next time you\'re in without a code: your session stays encrypted on this phone and only opens with your fingerprint or face.</string>
+    <string name="bio_offer_enable">Turn on</string>
+    <string name="bio_offer_later">Not now</string>
+
+    <!-- Navigation -->
+    <string name="root_tab_home">Home</string>
+    <string name="root_tab_explore">Explore</string>
+    <string name="root_tab_map">Map</string>
+    <string name="root_tab_profile">Profile</string>
+    <string name="root_rate">Rate</string>
+    <string name="root_loading_profile">Loading your profile</string>
+    <string name="root_profile_error">We couldn\'t load your profile.</string>
+
+    <!-- Home -->
+    <string name="feed_greeting">Hi, %1$s</string>
+    <string name="feed_search">Search a place or drink</string>
+    <string name="feed_your_profile">Your profile</string>
+    <string name="feed_title">What are we drinking today?</string>
+    <string name="feed_tab_friends">Friends</string>
+    <string name="feed_tab_nearby">Nearby</string>
+    <string name="feed_empty_friends">No check-ins from people you follow yet.</string>
+    <string name="feed_empty_nearby">Nobody has rated nearby yet. Be the first!</string>
+    <string name="feed_rate_place">Rate a place</string>
+
+    <!-- Likes -->
+    <string name="likes_title">Liked by</string>
+    <string name="likes_empty">No likes yet.</string>
+    <string name="likes_like">Like</string>
+    <string name="likes_liked">Liked</string>
+    <string name="likes_not_liked">Not liked</string>
+    <string name="likes_see_who">See who liked it</string>
+    <string name="likes_count_label">Liked by: %1$s</string>
+    <plurals name="likes_count">
+        <item quantity="one">%1$d like</item>
+        <item quantity="other">%1$d likes</item>
+    </plurals>
+
+    <!-- Profile -->
+    <string name="profile_search_people">Find people</string>
+    <string name="profile_change_photo">Change profile photo</string>
+    <string name="profile_edit">Edit</string>
+    <string name="profile_unblock">Unblock</string>
+    <string name="profile_following">Following</string>
+    <string name="profile_follow">Follow</string>
+    <string name="profile_more_options">More options</string>
+    <string name="profile_report">Report</string>
+    <string name="profile_block">Block</string>
+    <string name="profile_ban_admin">Ban (admin)</string>
+    <string name="profile_ban">Ban</string>
+    <string name="profile_your_photos">Your photos</string>
+    <string name="profile_photos">Photos</string>
+    <string name="profile_photo_at">photo at %1$s</string>
+    <string name="profile_your_ratings">Your ratings</string>
+    <string name="profile_ratings">Ratings</string>
+    <string name="profile_blocked_notice">You blocked %1$s. You won\'t see their check-ins or notifications.</string>
+    <string name="profile_empty_mine">You haven\'t rated any place yet.</string>
+    <string name="profile_empty_other">No check-ins yet.</string>
+    <string name="profile_report_user">Report %1$s</string>
+    <string name="profile_block_title">Block %1$s?</string>
+    <string name="profile_block_text">You won\'t see their check-ins or notifications, and you\'ll stop following each other. They can\'t follow you while blocked. We don\'t tell them, and you can unblock them anytime.</string>
+    <string name="profile_ban_title">Ban %1$s?</string>
+    <string name="profile_ban_text">They won\'t be able to sign in, and their content disappears from feeds, searches and places. You can lift the ban from Admin.</string>
+    <string name="profile_banned_toast">%1$s was banned.</string>
+    <string name="profile_admin">Admin</string>
+    <string name="profile_admin_open">Open the admin panel</string>
+    <string name="profile_admin_subtitle">Reports, claims, users and places</string>
+    <plurals name="profile_places_discovered">
+        <item quantity="one">place\ndiscovered</item>
+        <item quantity="other">places\ndiscovered</item>
+    </plurals>
+    <string name="profile_stat_checkins">Check-ins</string>
+    <string name="profile_stat_following">Following</string>
+    <string name="profile_stat_followers">Followers</string>
+    <string name="profile_stat_open">See %1$s</string>
+    <string name="profile_edit_title">Edit profile</string>
+    <string name="profile_saving">Saving…</string>
+    <string name="profile_logout">Sign out</string>
+    <string name="profile_about">About</string>
+    <string name="profile_legal_privacy">Privacy</string>
+    <string name="profile_legal_terms">Terms</string>
+    <string name="profile_legal_support">Support</string>
+    <string name="profile_open_in_browser">Open %1$s in the browser</string>
+    <string name="profile_delete_account">Delete my account</string>
+    <string name="profile_delete_explain">This deletes your profile, your ratings, your photos, who you follow and who follows you, and your notifications. Places you added stay, but without your name. This can\'t be undone.</string>
+    <string name="profile_delete_title">Delete your account?</string>
+    <string name="profile_delete_text">Everything is deleted forever and can\'t be undone. Type %1$s to confirm.</string>
+    <string name="profile_delete_type">Type %1$s</string>
+    <string name="profile_deleting">Deleting…</string>
+    <string name="profile_deleted_toast">Your account was deleted.</string>
+    <string name="profile_favorites">Favorites</string>
+    <string name="profile_fav_places">Places</string>
+    <string name="profile_fav_drinks">Drinks</string>
+    <string name="profile_loading">Loading…</string>
+    <string name="profile_fav_places_empty">Save places with the bookmark to keep them handy.</string>
+    <string name="profile_fav_drinks_empty">Save drinks from each place\'s menu.</string>
+    <string name="profile_unrated">Not rated</string>
+    <string name="profile_drink_at">at %1$s</string>
+    <string name="profile_photo_unreadable">We couldn\'t read that photo. Try another one.</string>
+    <string name="profile_photo_upload_failed">Couldn\'t upload the photo.</string>
+    <string name="profile_take_photo">Take photo</string>
+    <string name="profile_no_camera">We couldn\'t find a camera app.</string>
+    <string name="profile_choose_photo">Choose photo</string>
+    <string name="profile_remove_photo">Remove photo</string>
+    <string name="profile_photo_title">Profile photo</string>
+    <string name="profile_uploading">Uploading… %1$d%%</string>
+    <string name="profile_photo_hint_change">Tap the photo to change or remove it.</string>
+    <string name="profile_photo_hint_add">Tap to take or choose a photo.</string>
+</resources>

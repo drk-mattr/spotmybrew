@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -119,14 +121,15 @@ fun LoginScreen(session: Session) {
                     verticalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("THE BREW SOCIAL NETWORK", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.14.em, color = Brand.Accent)
-                        Text("Tu próximo lugar favorito está a la vuelta.", style = Brand.display(52, tracking = -0.035))
-                        Text("Califica cada café y cada cerveza. Descubre lo mejor cerca de ti.", fontSize = 16.sp, lineHeight = 1.5.em, color = Brand.Muted)
+                        Text(stringResource(R.string.login_kicker), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.14.em, color = Brand.Accent)
+                        Text(stringResource(R.string.login_headline), style = Brand.display(52, tracking = -0.035))
+                        Text(stringResource(R.string.login_subtitle), fontSize = 16.sp, lineHeight = 1.5.em, color = Brand.Muted)
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val emailLabel = stringResource(R.string.login_email_label)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Tu email", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
+                            Text(emailLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
                             BasicTextField(
                                 value = email,
                                 onValueChange = {
@@ -138,7 +141,7 @@ fun LoginScreen(session: Session) {
                                 cursorBrush = SolidColor(Brand.Accent),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
                                 keyboardActions = KeyboardActions(onSend = { if (email.contains("@")) send() }),
-                                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Tu email" },
+                                modifier = Modifier.fillMaxWidth().semantics { contentDescription = emailLabel },
                                 decorationBox = { inner ->
                                     Box(
                                         Modifier
@@ -163,18 +166,18 @@ fun LoginScreen(session: Session) {
                     if (error != null) ErrorText(error) else session.loginNotice?.let { ErrorText(it) }
 
                     PrimaryButton(
-                        text = if (busy) "Un momento…" else "Entrar",
+                        text = stringResource(if (busy) R.string.login_wait else R.string.login_enter),
                         enabled = !busy && (if (sent) code.length == 6 else email.contains("@")),
                         trailingIcon = if (busy) null else AppIcons.Arrow,
                     ) { if (sent) verify() else send() }
 
                     Text(
-                        "Sin contraseñas. Te mandamos un código al correo.",
+                        stringResource(R.string.login_no_passwords),
                         fontSize = 13.sp, color = Brand.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                     )
                     if (sent) {
                         TextButton(onClick = { code = ""; send() }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                            Text("¿No te llegó? Reenviar código", color = Brand.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.login_resend), color = Brand.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -189,6 +192,7 @@ private fun CodeBoxes(code: String, onChange: (String) -> Unit) {
     // Al aparecer, el foco pasa al código para que lo que escribas no caiga en el email.
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    val codeLabel = stringResource(R.string.login_code_label)
     BasicTextField(
         value = code,
         onValueChange = { onChange(it.filter(Char::isDigit).take(6)) },
@@ -196,7 +200,7 @@ private fun CodeBoxes(code: String, onChange: (String) -> Unit) {
         cursorBrush = SolidColor(Color.Transparent),
         textStyle = TextStyle(color = Color.Transparent),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Código de 6 dígitos" },
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = codeLabel },
         decorationBox = { _ ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeat(6) { i ->
@@ -251,13 +255,13 @@ fun UsernameScreen(session: Session) {
         Modifier.fillMaxSize().background(Brand.Bg).windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(28.dp).padding(top = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Text("Elige tu @usuario", style = Brand.display(40, tracking = -0.035))
-        Text("Así te van a encontrar tus amigos.", color = Brand.Muted, fontSize = 16.sp)
+        Text(stringResource(R.string.login_choose_username), style = Brand.display(40, tracking = -0.035))
+        Text(stringResource(R.string.login_choose_username_sub), color = Brand.Muted, fontSize = 16.sp)
         UsernameField(username) { username = it }
-        Text("De 3 a 20 letras, números o guion bajo.", color = Brand.Muted, fontSize = 13.sp)
+        Text(stringResource(R.string.login_username_hint), color = Brand.Muted, fontSize = 13.sp)
         ErrorText(error)
         Spacer(Modifier.weight(1f))
-        PrimaryButton(if (busy) "Guardando…" else "Listo", enabled = !busy && username.length >= 3) {
+        PrimaryButton(stringResource(if (busy) R.string.profile_saving else R.string.login_done), enabled = !busy && username.length >= 3) {
             scope.launch {
                 busy = true
                 runCatching { session.client.call { session.client.api.updateMe(buildJsonObject { put("username", JsonPrimitive(username)) }) } }
@@ -272,13 +276,14 @@ fun UsernameScreen(session: Session) {
 /** Campo de @usuario con el estilo de los inputs de Night Roast. */
 @Composable
 fun UsernameField(value: String, onChange: (String) -> Unit) {
+    val fieldLabel = stringResource(R.string.login_username_label)
     BasicTextField(
         value = value,
         onValueChange = { v -> onChange(v.lowercase().filter { it in 'a'..'z' || it.isDigit() || it == '_' }.take(20)) },
         singleLine = true,
         textStyle = TextStyle(fontFamily = Inter, fontSize = 17.sp, color = Brand.Ink),
         cursorBrush = SolidColor(Brand.Accent),
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Tu @usuario" },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = fieldLabel },
         decorationBox = { inner ->
             Row(
                 Modifier
@@ -291,7 +296,7 @@ fun UsernameField(value: String, onChange: (String) -> Unit) {
             ) {
                 Text("@", fontSize = 17.sp, color = Brand.Muted)
                 Box(Modifier.weight(1f)) {
-                    if (value.isEmpty()) Text("tu_usuario", fontSize = 17.sp, color = Brand.Faint)
+                    if (value.isEmpty()) Text(stringResource(R.string.login_username_placeholder), fontSize = 17.sp, color = Brand.Faint)
                     inner()
                 }
             }
