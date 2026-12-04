@@ -22,7 +22,7 @@ struct WhereView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                StepHeader(step: 1, icon: .close, label: "Cerrar") { app.finishRating(goHome: false) }
+                StepHeader(step: 1, icon: .close, label: L("Cerrar")) { app.finishRating(goHome: false) }
                 Text("¿Dónde estás?").display(40, tracking: -0.035, lineHeight: 1)
                     .accessibilityAddTraits(.isHeader)
                 searchField
@@ -50,7 +50,7 @@ struct WhereView: View {
                         } else {
                             CafeListRow(
                                 name: place.name,
-                                subtitle: Format.dot(Format.distance(place.distanceM), place.checkinsCount > 0 ? Format.ratings(place.checkinsCount) : "Sé el primero"),
+                                subtitle: Format.dot(Format.distance(place.distanceM), place.checkinsCount > 0 ? Format.ratings(place.checkinsCount) : L("Sé el primero")),
                                 rating: place.ratingAvg,
                                 isNew: place.checkinsCount == 0,
                                 kind: place.kind
@@ -64,7 +64,7 @@ struct WhereView: View {
                     GoogleSectionLabel().padding(.top, places.isEmpty ? 0 : 8)
                     ForEach(google, id: \.key) { place in
                         Button { Task { await rateFromGoogle(place) } } label: {
-                            GooglePlaceRow(place: place, busy: adding == place.key, actionLabel: "Calificar")
+                            GooglePlaceRow(place: place, busy: adding == place.key, actionLabel: L("Calificar"))
                         }
                         .buttonStyle(.plain)
                         .disabled(adding != nil)
@@ -149,11 +149,11 @@ private struct NearestCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 5) {
                     KindIcon(kind: place.kind, size: 13, lineWidth: 2.6)
-                    Text(Format.dot("MÁS CERCA", place.kind.label.uppercased(), Format.distance(place.distanceM).uppercased()))
+                    Text(Format.dot(L("MÁS CERCA"), place.kind.label.uppercased(), Format.distance(place.distanceM).uppercased()))
                         .eyebrow(11, weight: .heavy)
                 }
                 Text(place.name).display(24, tracking: -0.02).lineLimit(2)
-                Text(place.checkinsCount > 0 ? "★ \(Format.rating(place.ratingAvg)) · \(Format.ratings(place.checkinsCount))" : "Sé el primero")
+                Text(place.checkinsCount > 0 ? "★ \(Format.rating(place.ratingAvg)) · \(Format.ratings(place.checkinsCount))" : L("Sé el primero"))
                     .font(AppFont.text(13, .semibold))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -247,7 +247,7 @@ struct RateView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                StepHeader(step: 2, icon: .back, label: "Cambiar lugar") { dismiss() }
+                StepHeader(step: 2, icon: .back, label: L("Cambiar lugar")) { dismiss() }
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
@@ -268,7 +268,7 @@ struct RateView: View {
                     writing.toggle()
                     noteFocused = writing
                 } label: {
-                    extraLabel(.pencil, note.isEmpty ? "Agregar nota" : "Nota agregada", active: writing || !note.isEmpty)
+                    extraLabel(.pencil, note.isEmpty ? L("Agregar nota") : L("Nota agregada"), active: writing || !note.isEmpty)
                 }
                 .buttonStyle(.plain)
 
@@ -352,8 +352,8 @@ struct RateView: View {
     }
 
     private var publishTitle: String {
-        if let progress = photo.progress { return "Subiendo foto… \(Int(progress * 100))%" }
-        return busy ? "Publicando…" : "Publicar calificación"
+        if let progress = photo.progress { return L("Subiendo foto… \(Int(progress * 100))%") }
+        return busy ? L("Publicando…") : L("Publicar calificación")
     }
 
     /// Sube la foto (si hay y no se ha subido) y publica. Si la foto falla, se puede reintentar o publicar sin ella.
@@ -403,7 +403,7 @@ struct DoneView: View {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(cafe?.name ?? info.cafeName).font(AppFont.display(22)).lineLimit(2)
-                    Text(Format.dot("Tu \(Format.rating(info.myRating))", cafe.map { "promedio de \(Format.ratings($0.checkinsCount))" }))
+                    Text(Format.dot(L("Tu \(Format.rating(info.myRating))"), cafe.map { L("promedio de \(Format.ratings($0.checkinsCount))") }))
                         .font(AppFont.text(13)).foregroundStyle(Theme.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

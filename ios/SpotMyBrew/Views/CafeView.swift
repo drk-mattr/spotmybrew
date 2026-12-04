@@ -28,7 +28,7 @@ struct CafeView: View {
             }
             .ignoresSafeArea(edges: .top)
             .overlay(alignment: .topLeading) {
-                CircleIconButton(icon: .back, label: "Regresar", background: Theme.bg) { dismiss() }
+                CircleIconButton(icon: .back, label: L("Regresar"), background: Theme.bg) { dismiss() }
                     .padding(.leading, 16)
                     .padding(.top, Theme.top(52))
             }
@@ -134,7 +134,7 @@ struct CafeView: View {
     /// Solo admins: borrar el lugar (con confirmación).
     private func adminZone(_ cafe: Cafe) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "ADMIN")
+            SectionLabel(text: L("ADMIN"))
             Button("Borrar lugar (admin)") { confirmingDelete = true }
                 .buttonStyle(DangerButtonStyle())
         }
@@ -162,7 +162,7 @@ struct CafeView: View {
         do {
             try await app.api.adminDeleteCafe(cafe.id)
             app.publishes += 1
-            app.notice = "Borraste \(cafe.name)."
+            app.notice = L("Borraste \(cafe.name).")
             dismiss()
         } catch {
             app.notice = error.localizedDescription
@@ -197,7 +197,7 @@ struct CafeView: View {
                         }
                         BookmarkButton(cafe: cafe, isOn: app.social.isFavorite(cafe), size: 20, background: Theme.card)
                     }
-                    let place = Format.dot(cafe.address, cafe.distanceM.map { "a \(Format.distance($0)) de ti" })
+                    let place = Format.dot(cafe.address, cafe.distanceM.map { L("a \(Format.distance($0)) de ti") })
                     if !place.isEmpty {
                         Text(place).font(AppFont.text(14)).foregroundStyle(Theme.muted)
                     }
@@ -245,12 +245,12 @@ if cafe.ratingAvg == nil {
                 PlaceInfoSection(cafe: cafe)
                 ownerActions(cafe)
 
-                PhotoGrid(title: "FOTOS", photos: PhotoItem.from(checkins, place: false))
+                PhotoGrid(title: L("FOTOS"), photos: PhotoItem.from(checkins, place: false))
                     .padding(.top, 4)
 
                 if !menu.isEmpty { drinksSection(cafe.kind) }
 
-                SectionLabel(text: "LO QUE DICE LA GENTE").padding(.top, 4)
+                SectionLabel(text: L("LO QUE DICE LA GENTE")).padding(.top, 4)
                 if checkins.isEmpty {
                     Text("Nadie lo ha calificado todavía.").font(AppFont.text(14)).foregroundStyle(Theme.muted)
                 }
@@ -275,7 +275,7 @@ if cafe.ratingAvg == nil {
         let shown = allDrinks ? menu : Array(menu.prefix(5))
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                SectionLabel(text: "BEBIDAS")
+                SectionLabel(text: L("BEBIDAS"))
                 Text("\(menu.count)").font(AppFont.text(13, .bold)).foregroundStyle(Theme.faint)
             }
             VStack(spacing: 0) {

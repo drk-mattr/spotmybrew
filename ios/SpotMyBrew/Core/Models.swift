@@ -17,15 +17,15 @@ struct User: Codable, Identifiable, Hashable {
     /// En listas de seguidores/siguiendo: cursor de la página.
     var followId: Int? = nil
 
-    var handle: String { username.map { "@\($0)" } ?? "Alguien" }
+    var handle: String { username.map { "@\($0)" } ?? L("Alguien") }
 }
 
 /// Las dos listas de un perfil.
 enum FollowList: String, Hashable {
     case followers, following
 
-    var title: String { self == .followers ? "Seguidores" : "Siguiendo" }
-    var searchPrompt: String { self == .followers ? "Buscar en seguidores…" : "Buscar en siguiendo…" }
+    var title: String { self == .followers ? L("Seguidores") : L("Siguiendo") }
+    var searchPrompt: String { self == .followers ? L("Buscar en seguidores…") : L("Buscar en siguiendo…") }
 }
 
 /// Qué se reporta: un check-in (por id), una persona (por id o @usuario) o un comentario.
@@ -57,19 +57,19 @@ enum ReportReason: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .spam: "Spam"
-        case .ofensivo: "Ofensivo"
-        case .inapropiado: "Inapropiado"
-        case .otro: "Otro"
+        case .spam: L("Spam")
+        case .ofensivo: L("Ofensivo")
+        case .inapropiado: L("Inapropiado")
+        case .otro: L("Otro")
         }
     }
 
     var detail: String {
         switch self {
-        case .spam: "Publicidad, enlaces o contenido repetido"
-        case .ofensivo: "Insultos, acoso u odio"
-        case .inapropiado: "Fotos o texto que no van aquí"
-        case .otro: "Cuéntanos qué pasa"
+        case .spam: L("Publicidad, enlaces o contenido repetido")
+        case .ofensivo: L("Insultos, acoso u odio")
+        case .inapropiado: L("Fotos o texto que no van aquí")
+        case .otro: L("Cuéntanos qué pasa")
         }
     }
 }
@@ -127,7 +127,7 @@ struct Cafe: Codable, Identifiable, Hashable {
 
     /// "#2 EN PHOENIX" (sin ciudad conocida: "#2 EN LA ZONA").
     var rankLabel: String? {
-        rank.map { "#\($0) EN \(Area.upper(cityName))" }
+        rank.map { L("#\($0) EN \(Area.upper(cityName))") }
     }
 }
 
@@ -135,14 +135,14 @@ struct Cafe: Codable, Identifiable, Hashable {
 enum Area {
     /// "Lo mejor de Phoenix" / "Lo mejor cerca de ti".
     static func bestTitle(_ area: String?) -> String {
-        guard let area = clean(area) else { return "Lo mejor cerca de ti" }
-        return "Lo mejor de \(area)"
+        guard let area = clean(area) else { return L("Lo mejor cerca de ti") }
+        return L("Lo mejor de \(area)")
     }
 
     /// "LO MEJOR DE PHOENIX" / "LO MEJOR CERCA DE TI".
     static func bestEyebrow(_ area: String?) -> String { bestTitle(area).uppercased() }
 
-    static func upper(_ city: String?) -> String { clean(city)?.uppercased() ?? "LA ZONA" }
+    static func upper(_ city: String?) -> String { clean(city)?.uppercased() ?? L("LA ZONA") }
 
     static func clean(_ area: String?) -> String? {
         guard let t = area?.trimmingCharacters(in: .whitespaces), !t.isEmpty, t.lowercased() != "otra" else { return nil }
@@ -374,6 +374,8 @@ struct Page<T: Codable>: Codable {
     let nextBefore: Int?
     /// En el feed cercano: el nombre de la zona ("Phoenix").
     var areaName: String? = nil
+    /// v6, en el perfil (check-ins + reposts): cursor opaco de la siguiente página.
+    var nextCursor: String? = nil
 }
 
 struct Items<T: Codable>: Codable {

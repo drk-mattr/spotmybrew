@@ -28,7 +28,7 @@ struct LoginView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             Text("THE BREW SOCIAL NETWORK").eyebrow(12, weight: .heavy, tracking: 0.12)
                                 .foregroundStyle(Theme.accent)
-                            TightTitle(text: "Tu próximo lugar favorito está a la vuelta.", size: 52, lineHeight: 0.95, tracking: -0.035)
+                            TightTitle(text: L("Tu próximo lugar favorito está a la vuelta."), size: 52, lineHeight: 0.95, tracking: -0.035)
                             Text("Califica cada café y cada cerveza. Descubre lo mejor cerca de ti.")
                                 .font(AppFont.text(16)).lineSpacing(16 * 0.3)
                                 .foregroundStyle(Theme.muted)
@@ -57,7 +57,7 @@ struct LoginView: View {
 
                         Button { Task { await primary() } } label: {
                             HStack(spacing: 10) {
-                                Text(busy ? "Un momento…" : "Entrar")
+                                Text(busy ? L("Un momento…") : L("Entrar"))
                                 if !busy { Icon(name: .arrow, size: 20, lineWidth: 2.4) }
                             }
                         }
@@ -166,7 +166,7 @@ struct UsernameView: View {
             UsernameField(username: $username)
             if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
             Spacer()
-            Button(busy ? "Guardando…" : "Listo") {
+            Button(busy ? L("Guardando…") : L("Listo")) {
                 Task {
                     busy = true
                     do {

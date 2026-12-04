@@ -44,8 +44,8 @@ struct FavoritesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "FAVORITOS")
-            PillToggle(options: [(false, "Lugares"), (true, "Bebidas")], selection: $drinksTab)
+            SectionLabel(text: L("FAVORITOS"))
+            PillToggle(options: [(false, L("Lugares")), (true, L("Bebidas"))], selection: $drinksTab)
             if let favorites {
                 if drinksTab { drinks(favorites.drinks) } else { places(favorites.cafes) }
             } else {
@@ -63,12 +63,12 @@ struct FavoritesSection: View {
     @ViewBuilder
     private func places(_ cafes: [Cafe]) -> some View {
         if cafes.isEmpty {
-            empty("Guarda lugares con el marcador y aquí los tienes a la mano.")
+            empty(L("Guarda lugares con el marcador y aquí los tienes a la mano."))
         }
         ForEach(cafes) { cafe in
             CafeListRow(
                 name: cafe.name,
-                subtitle: Format.dot(cafe.checkinsCount > 0 ? Format.ratings(cafe.checkinsCount) : "Sin calificar", Format.distance(cafe.distanceM)),
+                subtitle: Format.dot(cafe.checkinsCount > 0 ? Format.ratings(cafe.checkinsCount) : L("Sin calificar"), Format.distance(cafe.distanceM)),
                 rating: cafe.ratingAvg,
                 ratingSize: 20,
                 kind: cafe.kind,
@@ -82,7 +82,7 @@ struct FavoritesSection: View {
     @ViewBuilder
     private func drinks(_ hits: [DrinkHit]) -> some View {
         if hits.isEmpty {
-            empty("Guarda tus bebidas favoritas desde el menú de cada lugar.")
+            empty(L("Guarda tus bebidas favoritas desde el menú de cada lugar."))
         }
         ForEach(hits) { hit in
             DrinkHitRow(hit: hit, distance: Format.distance(hit.cafe.distanceM), bookmark: true)

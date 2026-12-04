@@ -82,7 +82,7 @@ final class PhotoDraft {
                 guard self.image === picked else { return }
                 self.data = jpeg
                 self.preparing = false
-                if jpeg == nil { self.error = "No pudimos leer esa foto. Prueba con otra." }
+                if jpeg == nil { self.error = L("No pudimos leer esa foto. Prueba con otra.") }
             }
         }
     }
@@ -92,7 +92,7 @@ final class PhotoDraft {
         preparing = true
         guard let raw = try? await item.loadTransferable(type: Data.self), let picked = UIImage(data: raw) else {
             preparing = false
-            error = "No pudimos abrir esa foto. Prueba con otra."
+            error = L("No pudimos abrir esa foto. Prueba con otra.")
             return
         }
         set(picked)
@@ -114,7 +114,7 @@ final class PhotoDraft {
             signedId = id
             return id
         } catch {
-            self.error = "No se pudo subir la foto. Revisa tu conexión e intenta de nuevo."
+            self.error = L("No se pudo subir la foto. Revisa tu conexión e intenta de nuevo.")
             return nil
         }
     }
@@ -164,10 +164,10 @@ struct PhotoPickerSection: View {
             }
             HStack(spacing: 10) {
                 if hasCamera {
-                    Button { camera = true } label: { pill(.camera, "Cámara") }
+                    Button { camera = true } label: { pill(.camera, L("Cámara")) }
                         .buttonStyle(.plain)
                 }
-                PhotosPicker(selection: $item, matching: .images, preferredItemEncoding: .compatible) { pill(.photo, "Galería") }
+                PhotosPicker(selection: $item, matching: .images, preferredItemEncoding: .compatible) { pill(.photo, L("Galería")) }
                     .buttonStyle(.plain)
             }
         }
@@ -214,11 +214,11 @@ struct PhotoPickerSection: View {
                 if !busy {
                     HStack(spacing: 8) {
                         if hasCamera {
-                            Button { camera = true } label: { chip("Otra") }.buttonStyle(.plain)
+                            Button { camera = true } label: { chip(L("Otra")) }.buttonStyle(.plain)
                         }
-                        PhotosPicker(selection: $item, matching: .images, preferredItemEncoding: .compatible) { chip("Cambiar") }
+                        PhotosPicker(selection: $item, matching: .images, preferredItemEncoding: .compatible) { chip(L("Cambiar")) }
                             .buttonStyle(.plain)
-                        Button { item = nil; draft.clear() } label: { chip("Quitar") }
+                        Button { item = nil; draft.clear() } label: { chip(L("Quitar")) }
                             .buttonStyle(.plain)
                     }
                     .padding(12)
@@ -417,7 +417,7 @@ struct PhotoViewer: View {
                         .background(Theme.bg.opacity(0.7), in: Capsule())
                 }
                 Spacer()
-                CircleIconButton(icon: .close, label: "Cerrar", background: Theme.bg.opacity(0.7)) { dismiss() }
+                CircleIconButton(icon: .close, label: L("Cerrar"), background: Theme.bg.opacity(0.7)) { dismiss() }
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)

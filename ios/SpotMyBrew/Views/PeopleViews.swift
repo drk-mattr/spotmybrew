@@ -77,9 +77,9 @@ struct PersonRow: View {
         onRemoved?(user)
         do {
             try await app.api.removeFollower(name)
-            app.notice = "Quitaste a @\(name) de tus seguidores."
+            app.notice = L("Quitaste a @\(name) de tus seguidores.")
         } catch {
-            app.notice = "No pudimos quitar a @\(name). Intenta de nuevo."
+            app.notice = L("No pudimos quitar a @\(name). Intenta de nuevo.")
             app.publishes += 1
         }
     }
@@ -91,9 +91,9 @@ struct PersonRow: View {
             _ = try await app.api.block(name, true)
             app.social.following[name] = false
             app.publishes += 1
-            app.notice = "Bloqueaste a @\(name)."
+            app.notice = L("Bloqueaste a @\(name).")
         } catch {
-            app.notice = "No pudimos bloquear a @\(name)."
+            app.notice = L("No pudimos bloquear a @\(name).")
             app.publishes += 1
         }
     }
@@ -145,12 +145,12 @@ struct PeopleSearchView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ScreenHeader(title: "Buscar personas")
-                PeopleSearchField(prompt: "Nombre o @usuario", text: $query, focused: $focused)
+                ScreenHeader(title: L("Buscar personas"))
+                PeopleSearchField(prompt: L("Nombre o @usuario"), text: $query, focused: $focused)
                 LazyVStack(spacing: 0) {
                     if let error { Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger) }
                     if q.isEmpty {
-                        Text("Encuentra a tus amigos y sigue lo que toman. Cuando se siguen los dos, salen en Amigos.")
+                        Text("Encuentra a tus amigos y sigue lo que toman. Cuando se siguen los dos, son amigos y ves lo que califican en Inicio.")
                             .font(AppFont.text(15)).lineSpacing(15 * 0.25).foregroundStyle(Theme.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     } else if let results {
@@ -188,7 +188,7 @@ struct PeopleSearchView: View {
                 let found = try await app.api.searchUsers(q)
                 if !Task.isCancelled { results = found; error = nil }
             } catch {
-                if !Task.isCancelled { self.error = "No pudimos buscar. Intenta de nuevo." }
+                if !Task.isCancelled { self.error = L("No pudimos buscar. Intenta de nuevo.") }
             }
         }
     }
@@ -246,10 +246,10 @@ struct FollowListView: View {
     private struct LoadKey: Hashable { let q: String; let publishes: Int }
 
     private var emptyText: String {
-        if !q.isEmpty { return "Nadie con “\(q)” en esta lista." }
+        if !q.isEmpty { return L("Nadie con “\(q)” en esta lista.") }
         switch list {
-        case .followers: return mine ? "Todavía nadie te sigue." : "Todavía nadie sigue a @\(username)."
-        case .following: return mine ? "Todavía no sigues a nadie. Busca personas en Explorar." : "@\(username) todavía no sigue a nadie."
+        case .followers: return mine ? L("Todavía nadie te sigue.") : L("Todavía nadie sigue a @\(username).")
+        case .following: return mine ? L("Todavía no sigues a nadie. Busca personas en Explorar.") : L("@\(username) todavía no sigue a nadie.")
         }
     }
 
@@ -263,7 +263,7 @@ struct FollowListView: View {
         } catch is CancellationError {
         } catch {
             if (error as? URLError)?.code == .cancelled { return }
-            if !more { self.error = "No pudimos cargar la lista." }
+            if !more { self.error = L("No pudimos cargar la lista.") }
         }
         loaded = true
     }

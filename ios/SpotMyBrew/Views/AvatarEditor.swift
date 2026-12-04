@@ -47,7 +47,7 @@ struct AvatarEditor: View {
             .accessibilityLabel("Foto de perfil")
             .accessibilityHint("Cambiar o quitar la foto")
 
-            Text(busy ? "Subiendo…" : "Cambiar foto")
+            Text(busy ? L("Subiendo…") : L("Cambiar foto"))
                 .font(AppFont.text(14, .semibold)).foregroundStyle(busy ? Theme.muted : Theme.accent)
                 .onTapGesture { if !busy { choosing = true } }
             if let error {
@@ -69,7 +69,7 @@ struct AvatarEditor: View {
             item = nil
             Task {
                 guard let raw = try? await picked.loadTransferable(type: Data.self), let image = UIImage(data: raw) else {
-                    error = "No pudimos abrir esa foto. Prueba con otra."
+                    error = L("No pudimos abrir esa foto. Prueba con otra.")
                     return
                 }
                 await save(image)
@@ -92,7 +92,7 @@ struct AvatarEditor: View {
             var signedId: String?
             if let image {
                 guard let jpeg = await Task.detached(priority: .userInitiated, operation: { PhotoPrep.avatarJpeg(from: image) }).value else {
-                    throw APIError(status: 0, message: "No pudimos leer esa foto. Prueba con otra.")
+                    throw APIError(status: 0, message: L("No pudimos leer esa foto. Prueba con otra."))
                 }
                 signedId = try await app.api.upload(jpeg: jpeg) { value in
                     Task { @MainActor in progress = value }
@@ -104,13 +104,13 @@ struct AvatarEditor: View {
             if me.avatarUrl == nil, image != nil { preview = image } else { preview = nil }
             app.publishes += 1
             await onChanged()
-            app.notice = image == nil ? "Quitaste tu foto de perfil." : "Listo, tu foto de perfil cambió."
+            app.notice = image == nil ? L("Quitaste tu foto de perfil.") : L("Listo, tu foto de perfil cambió.")
         } catch let err as APIError where err.status == 503 {
             preview = nil
-            error = "Las fotos no están disponibles en este momento. Intenta más tarde."
+            error = L("Las fotos no están disponibles en este momento. Intenta más tarde.")
         } catch {
             preview = nil
-            self.error = (error as? APIError)?.message ?? "No se pudo subir la foto. Revisa tu conexión e intenta de nuevo."
+            self.error = (error as? APIError)?.message ?? L("No se pudo subir la foto. Revisa tu conexión e intenta de nuevo.")
         }
     }
 }

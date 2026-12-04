@@ -1,0 +1,54 @@
+{
+  "sourceLanguage" : "es",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To take a photo of your drink and add it to your rating."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para tomarle foto a tu bebida y agregarla a tu calificación."
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So you can sign in to SpotMyBrew without typing the code."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para que entres a SpotMyBrew sin escribir el código."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We use your location to show you nearby places and to confirm you're at the place you're adding."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usamos tu ubicación para mostrarte los lugares que tienes cerca y para confirmar que estás en el lugar que das de alta."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

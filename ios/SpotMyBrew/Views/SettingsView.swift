@@ -72,7 +72,13 @@ struct SettingsView: View {
                 .presentationCornerRadius(32)
         }
         #if DEBUG
-        .onAppear { if DebugLaunch.flag("deleteConfirm") { deleting = true } }
+        .onAppear {
+            if DebugLaunch.flag("deleteConfirm") { deleting = true }
+            // `-switchLanguage en`: cambia el idioma con la pantalla abierta (como tocar la fila).
+            if DebugLaunch.enabled, let code = UserDefaults.standard.string(forKey: "switchLanguage"), let lang = AppLanguage(code: code) {
+                Task { try? await Task.sleep(for: .seconds(1.5)); language.set(lang) }
+            }
+        }
         #endif
     }
 
@@ -322,7 +328,7 @@ struct PushPromptSheet: View {
             }
             Spacer(minLength: 0)
             VStack(spacing: 10) {
-                Button(busy ? "Un momento…" : "Activar notificaciones") {
+                Button(busy ? L("Un momento…") : L("Activar notificaciones")) {
                     Task {
                         busy = true
                         #if DEBUG

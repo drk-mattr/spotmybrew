@@ -11,7 +11,7 @@ struct NotificationsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                ScreenHeader(title: "Avisos") {
+                ScreenHeader(title: L("Avisos")) {
                     if items.contains(where: { !$0.read }) {
                         Button("Marcar todo como leído") { Task { await markAll() } }
                             .font(AppFont.text(13, .semibold))

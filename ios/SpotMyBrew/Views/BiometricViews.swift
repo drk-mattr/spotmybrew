@@ -94,7 +94,7 @@ struct BiometricOfferSheet: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("Así no tienes que escribir el código cada vez. Puedes cambiarlo cuando quieras en Perfil › Editar.")
+                Text("Así no tienes que escribir el código cada vez. Puedes cambiarlo cuando quieras en Perfil › Configuración.")
                     .font(AppFont.text(15)).lineSpacing(15 * 0.25)
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
@@ -102,11 +102,11 @@ struct BiometricOfferSheet: View {
             }
             Spacer(minLength: 0)
             VStack(spacing: 10) {
-                Button(busy ? "Un momento…" : "Activar") {
+                Button(busy ? L("Un momento…") : L("Activar")) {
                     Task {
                         busy = true
                         if await app.enableBiometrics() {
-                            app.notice = "Listo. La próxima vez entras con \(biometry.name)."
+                            app.notice = L("Listo. La próxima vez entras con \(biometry.name).")
                             dismiss()
                         }
                         busy = false

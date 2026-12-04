@@ -8,7 +8,7 @@ enum GoogleSearch {
         q.trimmingCharacters(in: .whitespaces).count >= minQuery
     }
 
-    static func toast(_ name: String) -> String { "Agregamos \(name) a SpotMyBrew" }
+    static func toast(_ name: String) -> String { L("Agregamos \(name) a SpotMyBrew") }
 }
 
 /// Encabezado "EN GOOGLE MAPS".
@@ -16,7 +16,7 @@ struct GoogleSectionLabel: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "map").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.muted)
-            SectionLabel(text: "EN GOOGLE MAPS")
+            SectionLabel(text: L("EN GOOGLE MAPS"))
         }
     }
 }
@@ -25,7 +25,7 @@ struct GoogleSectionLabel: View {
 struct GooglePlaceRow: View {
     let place: Place
     var busy = false
-    var actionLabel = "Agregar"
+    var actionLabel = L("Agregar")
 
     var body: some View {
         HStack(spacing: 12) {
@@ -85,7 +85,7 @@ extension AppState {
             notice = GoogleSearch.toast(cafe.name)
             return cafe
         } catch {
-            notice = (error as? APIError)?.message ?? "No pudimos agregar \(place.name). Intenta de nuevo."
+            notice = (error as? APIError)?.message ?? L("No pudimos agregar \(place.name). Intenta de nuevo.")
             return nil
         }
     }

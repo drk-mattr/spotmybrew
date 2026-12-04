@@ -43,7 +43,7 @@ struct FollowButton: View {
         Button {
             if on { confirming = true } else { Task { await app.setFollowing(user, true) } }
         } label: {
-            Text(on ? "Siguiendo" : (followBack || user.followsYou == true ? "Seguir también" : "Seguir"))
+            Text(on ? L("Siguiendo") : (followBack || user.followsYou == true ? L("Seguir también") : L("Seguir")))
                 .font(AppFont.text(compact ? 13 : 14, .bold))
                 .foregroundStyle(on ? Theme.ink : Theme.onAccent)
                 .lineLimit(1)
@@ -82,7 +82,7 @@ struct ScreenHeader<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            CircleIconButton(icon: .back, label: "Regresar") { dismiss() }
+            CircleIconButton(icon: .back, label: L("Regresar")) { dismiss() }
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).display(26, tracking: -0.03, lineHeight: 1.05)
                     .lineLimit(1).minimumScaleFactor(0.8)

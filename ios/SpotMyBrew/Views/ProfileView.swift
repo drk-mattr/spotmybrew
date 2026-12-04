@@ -8,6 +8,7 @@ struct ProfileView: View {
     @State private var user: User?
     @State private var history: [Checkin] = []
     @State private var nextBefore: Int?
+    @State private var nextCursor: String?
     @State private var confirmingBan = false
     @State private var error: String?
     @State private var editing = false
@@ -21,7 +22,7 @@ struct ProfileView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if username != nil {
-                    CircleIconButton(icon: .back, label: "Regresar") { dismiss() }
+                    CircleIconButton(icon: .back, label: L("Regresar")) { dismiss() }
                 } else {
                     HStack(spacing: 10) {
                         Spacer()
@@ -52,13 +53,13 @@ struct ProfileView: View {
                 } else if let user {
                     header(user)
                     stats(user)
-                    PhotoGrid(title: isMe ? "TUS FOTOS" : "FOTOS", photos: PhotoItem.from(history, place: true))
+                    PhotoGrid(title: isMe ? L("TUS FOTOS") : L("FOTOS"), photos: PhotoItem.from(history, place: true))
                     if isMe { FavoritesSection().id("favoritos") }
                     if isMe && app.isAdmin { adminRow }
-                    SectionLabel(text: isMe ? "TUS CALIFICACIONES" : "CALIFICACIONES")
+                    SectionLabel(text: isMe ? L("TUS CALIFICACIONES") : L("CALIFICACIONES"))
                     LazyVStack(spacing: 16) {
                         if history.isEmpty {
-                            Text(isMe ? "Aún no calificas ningún lugar." : "Aún no tiene check-ins.")
+                            Text(isMe ? L("Aún no calificas ningún lugar.") : L("Aún no tiene check-ins."))
                                 .font(AppFont.text(15)).foregroundStyle(Theme.muted)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -154,14 +155,14 @@ struct ProfileView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if isMe {
-                    pill("Editar", filled: false) { editing = true }
+                    pill(L("Editar"), filled: false) { editing = true }
                 }
             }
             if !isMe {
                 // Acciones en su propia fila para que el nombre no se corte.
                 HStack(spacing: 10) {
                     if user.blocked == true {
-                        pill("Desbloquear", filled: false) { Task { await setBlocked(false) } }
+                        pill(L("Desbloquear"), filled: false) { Task { await setBlocked(false) } }
                     } else {
                         FollowButton(user: user)
                     }
@@ -172,7 +173,7 @@ struct ProfileView: View {
         }
     }
 
-    private var blockTitle: String { "¿Bloquear a \(user?.handle ?? "esta persona")?" }
+    private var blockTitle: String { L("¿Bloquear a \(user?.handle ?? "esta persona")?") }
 
     /// "⋯" en el perfil de alguien más: reportar y bloquear.
     private func moreMenu(_ user: User) -> some View {
@@ -234,7 +235,7 @@ struct ProfileView: View {
             }
             .accessibilityElement(children: .combine)
             HStack(alignment: .top, spacing: 8) {
-                stat(user.checkinsCount, "Check-ins")
+                stat(user.checkinsCount, L("Check-ins"))
                 followStat(user, .following, user.followingCount + followDelta(user, .following))
                 followStat(user, .followers, user.followersCount + followDelta(user, .followers))
             }
@@ -281,24 +282,27 @@ struct ProfileView: View {
             user = loaded
             let page = try await h
             history = loaded.blocked == true ? [] : page.items
-            nextBefore = loaded.blocked == true ? nil : page.nextBefore
+            nextCursor = loaded.blocked == true ? nil : page.nextCursor
+            nextBefore = loaded.blocked == true || page.nextCursor != nil ? nil : page.nextBefore
             error = nil
         } catch {
             self.error = error.localizedDescription
         }
     }
 
-    /// Siguiente página de calificaciones (30 por página, `before` = id).
+    /// Siguiente página: con `next_cursor` (v6, mezcla reposts) o con `before` = id (API viejo).
     private func loadMore() async {
-        guard let name = resolved, let before = nextBefore, user?.blocked != true else { return }
-        nextBefore = nil
+        guard let name = resolved, user?.blocked != true, nextCursor != nil || nextBefore != nil else { return }
+        let (cursor, before) = (nextCursor, nextBefore)
+        nextCursor = nil; nextBefore = nil
         do {
-            let page = try await app.api.userCheckins(name, before: before)
+            let page = try await app.api.userCheckins(name, before: before, cursor: cursor)
             let seen = Set(history.map(\.listId))
             history += page.items.filter { !seen.contains($0.listId) }
-            nextBefore = page.nextBefore
+            nextCursor = page.nextCursor
+            nextBefore = page.nextCursor == nil && cursor == nil ? page.nextBefore : nil
         } catch {
-            nextBefore = before
+            nextCursor = cursor; nextBefore = before
         }
     }
 
@@ -330,7 +334,7 @@ struct ProfileView: View {
             try await app.api.ban(name, true)
             history = []
             app.publishes += 1
-            app.notice = "Baneaste a @\(name)."
+            app.notice = L("Baneaste a @\(name).")
         } catch {
             app.notice = error.localizedDescription
         }
@@ -344,7 +348,7 @@ struct ProfileView: View {
             if on { history = []; app.social.following[name] = false }
             // El feed y los lugares se recargan sin sus check-ins (o con ellos de vuelta).
             app.publishes += 1
-            app.notice = on ? "Bloqueaste a @\(name)." : "Desbloqueaste a @\(name)."
+            app.notice = on ? L("Bloqueaste a @\(name).") : L("Desbloqueaste a @\(name).")
         } catch {
             app.notice = error.localizedDescription
         }
@@ -379,7 +383,7 @@ struct EditProfileSheet: View {
                 AvatarEditor { await onSaved() }
                 UsernameField(username: $username)
                 if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
-                Button(busy ? "Guardando…" : "Guardar") { Task { await save() } }
+                Button(busy ? L("Guardando…") : L("Guardar")) { Task { await save() } }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(busy || username.count < 3 || username == app.username)
                 Text("Idioma, notificaciones, privacidad y la sesión están en Configuración (el engrane de tu perfil).")

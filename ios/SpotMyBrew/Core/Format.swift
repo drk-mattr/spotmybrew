@@ -14,7 +14,7 @@ enum Format {
     /// "hace 12 min"
     static func timeAgo(_ date: Date, now: Date = .now) -> String {
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "es_MX")
+        formatter.locale = LanguageStore.shared.locale
         formatter.unitsStyle = .short
         return formatter.localizedString(for: date, relativeTo: now)
     }
@@ -24,10 +24,10 @@ enum Format {
         let s = max(0, Int(now.timeIntervalSince(date)))
         switch s {
         case ..<60: return "ahora"
-        case ..<3600: return "hace \(s / 60) min"
-        case ..<86_400: return "hace \(s / 3600) h"
-        case ..<(86_400 * 7): return "hace \(s / 86_400) d"
-        default: return "hace \(s / (86_400 * 7)) sem"
+        case ..<3600: return L("hace \(s / 60) min")
+        case ..<86_400: return L("hace \(s / 3600) h")
+        case ..<(86_400 * 7): return L("hace \(s / 86_400) d")
+        default: return L("hace \(s / (86_400 * 7)) sem")
         }
     }
 
@@ -35,15 +35,15 @@ enum Format {
     static func day(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
         switch days {
-        case ..<1: return "Hoy"
-        case 1: return "Ayer"
-        default: return "Hace \(days) días"
+        case ..<1: return L("Hoy")
+        case 1: return L("Ayer")
+        default: return L("Hace \(days) días")
         }
     }
 
     /// La palabra de la pantalla de estrellas. Medias estrellas van hacia abajo (4.5 = Muy bueno).
     static func ratingWord(_ value: Double) -> String {
-        let words = ["Nel", "Meh", "Está bien", "Muy bueno", "¡Brutal!"]
+        let words = [L("Nel"), L("Meh"), L("Está bien"), L("Muy bueno"), L("¡Brutal!")]
         let index = min(5, max(1, Int(value.rounded(.down)))) - 1
         return words[index]
     }
@@ -55,12 +55,12 @@ enum Format {
 
     /// "1 calificación" / "21 calificaciones".
     static func ratings(_ count: Int) -> String {
-        count == 1 ? "1 calificación" : "\(count) calificaciones"
+        count == 1 ? L("1 calificación") : L("\(count) calificaciones")
     }
 
     /// "1 lugar" / "12 lugares" (café y cerveza cuentan igual).
     static func places(_ count: Int) -> String {
-        count == 1 ? "1 lugar" : "\(count) lugares"
+        count == 1 ? L("1 lugar") : L("\(count) lugares")
     }
 
     static func initials(_ name: String?) -> String {

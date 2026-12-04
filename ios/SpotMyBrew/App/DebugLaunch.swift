@@ -331,7 +331,7 @@ enum MockData {
             return """
             {"id":\(id),"kind":"\(kind)","created_at":"\(at(minutes))","read":\(read),"actor":\(user(who)),
              "subject":{"type":"checkin","id":\(checkin),"cafe":{"id":\(c.id),"name":"\(c.name)","kind":"\(c.kind.rawValue)"},
-             "drink":\(drink.map { "\"\($0)\"" } ?? "null"),"rating":4.5,"photo_url":"\(MockPhotos.url(checkin, beer: c.kind == .beer))"\(body.map { ",\"body\":\"\($0)\"" } ?? "")}}
+             "drink":\(drink.map { "\"\($0)\"" } ?? "null"),"rating":4.5,"photo_url":"\(MockPhotos.url(checkin, beer: c.kind == .beer))"\(body.map { ",\"comment\":{\"id\":\(id * 10),\"body\":\"\($0)\"}" } ?? "")}}
             """
         }
         let items = [

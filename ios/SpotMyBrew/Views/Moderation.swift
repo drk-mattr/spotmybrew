@@ -42,7 +42,7 @@ struct CheckinMenu: View {
         do {
             try await app.api.adminDeleteCheckin(checkin.id)
             app.publishes += 1
-            app.notice = "Check-in borrado."
+            app.notice = L("Check-in borrado.")
         } catch {
             app.notice = error.localizedDescription
         }
@@ -73,7 +73,7 @@ struct ReportSheet: View {
                             .font(AppFont.text(15)).foregroundStyle(Theme.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    CircleIconButton(icon: .close, label: "Cerrar") { dismiss() }
+                    CircleIconButton(icon: .close, label: L("Cerrar")) { dismiss() }
                 }
 
                 VStack(spacing: 8) {
@@ -83,7 +83,7 @@ struct ReportSheet: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel(text: "DETALLES (OPCIONAL)")
+                    SectionLabel(text: L("DETALLES (OPCIONAL)"))
                     TextField("Cuéntanos qué viste", text: $details, axis: .vertical)
                         .lineLimit(3...6)
                         .focused($detailsFocused)
@@ -99,7 +99,7 @@ struct ReportSheet: View {
 
                 if let error { Text(error).font(AppFont.text(13)).foregroundStyle(Theme.danger) }
 
-                Button(busy ? "Enviando…" : "Enviar reporte") { Task { await send() } }
+                Button(busy ? L("Enviando…") : L("Enviar reporte")) { Task { await send() } }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(reason == nil || busy)
                 Text("Nadie más ve tu reporte. Revisamos cada uno en menos de 24 h.")
@@ -145,7 +145,7 @@ struct ReportSheet: View {
         do {
             try await app.api.report(target, reason: reason, details: details)
             dismiss()
-            app.notice = "Gracias. Revisamos los reportes en menos de 24 h."
+            app.notice = L("Gracias. Revisamos los reportes en menos de 24 h.")
         } catch {
             self.error = error.localizedDescription
         }
@@ -201,9 +201,9 @@ enum Legal {
 struct LegalLinks: View {
     var body: some View {
         VStack(spacing: 8) {
-            row("Privacidad", "hand.raised", Legal.privacy)
-            row("Términos", "doc.text", Legal.terms)
-            row("Soporte", "questionmark.circle", Legal.support)
+            row(L("Privacidad"), "hand.raised", Legal.privacy)
+            row(L("Términos"), "doc.text", Legal.terms)
+            row(L("Soporte"), "questionmark.circle", Legal.support)
         }
     }
 
@@ -245,13 +245,13 @@ struct DeleteAccountZone: View {
 
 enum DeleteAccountCopy {
     static let confirmWord = "ELIMINAR"
-    static let summary = "Se borra tu perfil, tus calificaciones, tus fotos, a quién sigues y quién te sigue, y tus avisos. Los lugares que diste de alta se quedan, pero sin tu nombre. No se puede deshacer."
+    static let summary = L("Se borra tu perfil, tus calificaciones, tus fotos, a quién sigues y quién te sigue, y tus avisos. Los lugares que diste de alta se quedan, pero sin tu nombre. No se puede deshacer.")
     static let items = [
-        "Tu perfil y tu @usuario",
-        "Todas tus calificaciones y notas",
-        "Tus fotos",
-        "A quién sigues y quién te sigue",
-        "Tus avisos",
+        L("Tu perfil y tu @usuario"),
+        L("Todas tus calificaciones y notas"),
+        L("Tus fotos"),
+        L("A quién sigues y quién te sigue"),
+        L("Tus avisos"),
     ]
 }
 
@@ -273,10 +273,10 @@ struct DeleteAccountSheet: View {
                     Text("¿Eliminar tu cuenta?").display(30, tracking: -0.03, lineHeight: 1)
                         .accessibilityAddTraits(.isHeader)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    CircleIconButton(icon: .close, label: "Cerrar") { dismiss() }
+                    CircleIconButton(icon: .close, label: L("Cerrar")) { dismiss() }
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionLabel(text: "SE BORRA PARA SIEMPRE")
+                    SectionLabel(text: L("SE BORRA PARA SIEMPRE"))
                     ForEach(DeleteAccountCopy.items, id: \.self) { item in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.danger)
@@ -305,7 +305,7 @@ struct DeleteAccountSheet: View {
 
                 if let error { Text(error).font(AppFont.text(13)).foregroundStyle(Theme.danger) }
 
-                Button(busy ? "Eliminando…" : "Eliminar mi cuenta para siempre") { Task { await delete() } }
+                Button(busy ? L("Eliminando…") : L("Eliminar mi cuenta para siempre")) { Task { await delete() } }
                     .buttonStyle(DangerButtonStyle(filled: true))
                     .disabled(!confirmed || busy)
                 Button("Cancelar") { dismiss() }

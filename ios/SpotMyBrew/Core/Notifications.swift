@@ -15,8 +15,13 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         var name: String? = nil
         var kind: String? = nil
         var status: String? = nil
-        /// En `comment`: el texto del comentario (puede venir recortado).
-        var body: String? = nil
+        /// En `comment`: `{ id, body }` del comentario.
+        var comment: CommentRef? = nil
+
+        struct CommentRef: Decodable, Hashable {
+            var id: Int? = nil
+            var body: String? = nil
+        }
 
         var placeKind: PlaceKind? { kind.flatMap(PlaceKind.init(rawValue:)) }
     }
@@ -73,7 +78,7 @@ struct AppNotification: Decodable, Identifiable, Hashable {
             if let drink { return L("le dio like a tu calificación de \(drink) en \(place)") }
             return L("le dio like a tu calificación en \(place)")
         case .comment:
-            if let body = subject?.body?.trimmingCharacters(in: .whitespacesAndNewlines), !body.isEmpty {
+            if let body = subject?.comment?.body?.trimmingCharacters(in: .whitespacesAndNewlines), !body.isEmpty {
                 let short = body.count > 60 ? String(body.prefix(60)) + "…" : body
                 return L("comentó tu calificación en \(place): “\(short)”")
             }

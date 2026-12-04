@@ -35,7 +35,7 @@ enum PushTarget: Equatable {
     case user(String)
     case cafe(Int)
 
-    /// `{ notification_id, kind, target: { type, id | username } }`. Acepta ids como número o texto.
+    /// APNs: `{ aps, notification_id, kind, target: { type, id, username?, comment_id? } }`. Acepta ids como número o texto.
     init?(userInfo: [AnyHashable: Any]) {
         let data = (userInfo["data"] as? [String: Any]) ?? (userInfo as? [String: Any]) ?? [:]
         guard let target = data["target"] as? [String: Any], let type = target["type"] as? String else { return nil }

@@ -228,8 +228,16 @@ final class APIClient {
 
     func user(_ username: String) async throws -> User { try await request("GET", "/v1/users/\(username)") }
 
-    func userCheckins(_ username: String, before: Int? = nil) async throws -> Page<Checkin> {
-        try await request("GET", "/v1/users/\(username)/checkins", query: ["before": before.map(String.init)])
+    /// Sus calificaciones y (API v6) sus reposts mezclados por fecha. Con `next_cursor` se pagina con `cursor`;
+    /// en el API viejo, con `before`.
+    func userCheckins(_ username: String, before: Int? = nil, cursor: String? = nil) async throws -> Page<Checkin> {
+        try await request(Self.userCheckinsCall(username, before: before, cursor: cursor))
+    }
+
+    static func userCheckinsCall(_ username: String, before: Int?, cursor: String?) -> Call {
+        Call(method: "GET", path: "/v1/users/\(username)/checkins", query: [
+            "cursor": cursor, "before": cursor == nil ? before.map(String.init) : nil,
+        ])
     }
 
     func follow(_ username: String, _ on: Bool) async throws -> User {

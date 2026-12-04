@@ -34,7 +34,7 @@ struct DrinkPicker: View {
                             if fromMenu && !on {
                                 Circle().fill(kind.color).frame(width: 6, height: 6)
                             }
-                            Text(option).font(AppFont.text(15, .semibold))
+                            Text(option == "Otro" ? L("Otro") : option).font(AppFont.text(15, .semibold))
                         }
                         .foregroundStyle(on ? Theme.onAccent : Theme.ink)
                         .padding(.horizontal, 16).frame(minHeight: 44)

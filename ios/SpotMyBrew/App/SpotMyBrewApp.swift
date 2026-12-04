@@ -107,6 +107,8 @@ final class AppState {
 
     /// Recién entró con el código: sincroniza el idioma y ofrece push (pantalla previa, no el permiso en frío).
     func afterLogin() async {
+        // Al entrar siempre se guarda el idioma elegido (el API puede tener el del request, no uno guardado).
+        serverLocale = nil
         await syncLocale()
         if await PushManager.shared.shouldOfferPrompt() { pushPrompt = true }
     }

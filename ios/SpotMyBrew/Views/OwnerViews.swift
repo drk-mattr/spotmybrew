@@ -71,14 +71,14 @@ struct ClaimSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(sent ? "¡Listo!" : "¿Es tu lugar?").display(30, tracking: -0.03, lineHeight: 1)
+                        Text(sent ? L("¡Listo!") : L("¿Es tu lugar?")).display(30, tracking: -0.03, lineHeight: 1)
                             .accessibilityAddTraits(.isHeader)
                         Text(sent ? "Recibimos tu solicitud. Te avisamos cuando la revisemos." : "Reclama \(cafe.name) para editar su información y aparecer como dueño verificado.")
                             .font(AppFont.text(15)).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    CircleIconButton(icon: .close, label: "Cerrar") { dismiss() }
+                    CircleIconButton(icon: .close, label: L("Cerrar")) { dismiss() }
                 }
                 if sent {
                     Image(systemName: "checkmark.seal.fill")
@@ -100,7 +100,7 @@ struct ClaimSheet: View {
     @ViewBuilder
     private var formBody: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: "¿QUIÉN ERES?")
+            SectionLabel(text: L("¿QUIÉN ERES?"))
             HStack(spacing: 8) {
                 ForEach(ClaimRole.allCases) { role in
                     let on = form.role == role
@@ -117,7 +117,7 @@ struct ClaimSheet: View {
             }
         }
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: "TELÉFONO DE CONTACTO (OPCIONAL)")
+            SectionLabel(text: L("TELÉFONO DE CONTACTO (OPCIONAL)"))
             TextField("664 123 4567", text: $form.phone)
                 .keyboardType(.phonePad)
                 .textContentType(.telephoneNumber)
@@ -126,7 +126,7 @@ struct ClaimSheet: View {
             Text("Solo lo usamos para confirmar que el lugar es tuyo.").font(AppFont.text(12)).foregroundStyle(Theme.faint)
         }
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: "MENSAJE (OPCIONAL)")
+            SectionLabel(text: L("MENSAJE (OPCIONAL)"))
             TextField("Cuéntanos cómo podemos confirmarlo", text: $form.message, axis: .vertical)
                 .lineLimit(3...6)
                 .font(AppFont.text(16))
@@ -139,7 +139,7 @@ struct ClaimSheet: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         if let error { Text(error).font(AppFont.text(13)).foregroundStyle(Theme.danger) }
-        Button(busy ? "Enviando…" : "Enviar solicitud") { Task { await send() } }
+        Button(busy ? L("Enviando…") : L("Enviar solicitud")) { Task { await send() } }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(!form.isValid || busy)
     }
@@ -179,18 +179,18 @@ struct EditCafeSheet: View {
                     Text("Editar lugar").display(30, tracking: -0.03, lineHeight: 1)
                         .accessibilityAddTraits(.isHeader)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    CircleIconButton(icon: .close, label: "Cerrar") { dismiss() }
+                    CircleIconButton(icon: .close, label: L("Cerrar")) { dismiss() }
                 }
-                field("NOMBRE", "Nombre del lugar", $edit.name)
-                field("DIRECCIÓN", "Calle, número, colonia", $edit.address)
+                field(L("NOMBRE"), L("Nombre del lugar"), $edit.name)
+                field(L("DIRECCIÓN"), L("Calle, número, colonia"), $edit.address)
                 if admin {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionLabel(text: "TIPO")
+                        SectionLabel(text: L("TIPO"))
                         PillToggle(options: PlaceKind.allCases.map { ($0, $0.label) }, selection: $edit.kind)
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionLabel(text: "DESCRIPCIÓN")
+                        SectionLabel(text: L("DESCRIPCIÓN"))
                         TextField("Qué hace especial a tu lugar", text: $edit.description, axis: .vertical)
                             .lineLimit(3...6)
                             .font(AppFont.text(16)).foregroundStyle(Theme.ink)
@@ -203,12 +203,12 @@ struct EditCafeSheet: View {
                         Text("\(edit.description.count)/\(CafeEdit.descriptionLimit)").font(AppFont.text(12)).foregroundStyle(Theme.faint)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
-                    field("SITIO WEB", "tulugar.com", $edit.website, keyboard: .URL)
-                    field("INSTAGRAM", "@tulugar", $edit.instagram, keyboard: .twitter)
-                    field("TELÉFONO", "664 123 4567", $edit.phone, keyboard: .phonePad)
+                    field(L("SITIO WEB"), "tulugar.com", $edit.website, keyboard: .URL)
+                    field(L("INSTAGRAM"), L("@tulugar"), $edit.instagram, keyboard: .twitter)
+                    field(L("TELÉFONO"), "664 123 4567", $edit.phone, keyboard: .phonePad)
                 }
                 if let error { Text(error).font(AppFont.text(13)).foregroundStyle(Theme.danger) }
-                Button(busy ? "Guardando…" : "Guardar") { Task { await save() } }
+                Button(busy ? L("Guardando…") : L("Guardar")) { Task { await save() } }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(!edit.isValid || busy || edit == CafeEdit(cafe: cafe))
             }
@@ -238,7 +238,7 @@ struct EditCafeSheet: View {
             let saved = admin ? try await app.api.adminUpdateCafe(cafe.id, edit) : try await app.api.updateCafe(cafe.id, edit)
             onSaved(saved)
             app.publishes += 1
-            app.notice = "Guardamos los cambios de \(saved.name)."
+            app.notice = L("Guardamos los cambios de \(saved.name).")
             dismiss()
         } catch {
             self.error = error.localizedDescription

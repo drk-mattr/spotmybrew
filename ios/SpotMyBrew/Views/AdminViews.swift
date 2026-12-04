@@ -11,18 +11,18 @@ struct AdminView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                ScreenHeader(title: "Admin", subtitle: "Solo lo ven los administradores")
+                ScreenHeader(title: L("Admin"), subtitle: L("Solo lo ven los administradores"))
                 if let error { Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger) }
-                SectionLabel(text: "RESUMEN")
+                SectionLabel(text: L("RESUMEN"))
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    tile(summary?.openReports, "Reportes abiertos", highlight: (summary?.openReports ?? 0) > 0)
-                    tile(summary?.pendingClaims, "Reclamos pendientes", highlight: (summary?.pendingClaims ?? 0) > 0)
-                    tile(summary?.users, "Usuarios")
-                    tile(summary?.cafes, "Lugares")
-                    tile(summary?.checkins, "Check-ins")
-                    tile(summary?.checkinsToday, "Check-ins hoy")
+                    tile(summary?.openReports, L("Reportes abiertos"), highlight: (summary?.openReports ?? 0) > 0)
+                    tile(summary?.pendingClaims, L("Reclamos pendientes"), highlight: (summary?.pendingClaims ?? 0) > 0)
+                    tile(summary?.users, L("Usuarios"))
+                    tile(summary?.cafes, L("Lugares"))
+                    tile(summary?.checkins, L("Check-ins"))
+                    tile(summary?.checkinsToday, L("Check-ins hoy"))
                 }
-                SectionLabel(text: "MODERAR").padding(.top, 6)
+                SectionLabel(text: L("MODERAR")).padding(.top, 6)
                 VStack(spacing: 8) {
                     ForEach(AdminSection.allCases, id: \.self) { section in
                         NavigationLink(value: Route.adminSection(section)) { row(section) }
@@ -147,11 +147,11 @@ struct AdminReportsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ScreenHeader(title: "Reportes")
-                PillToggle(options: [(false, "Abiertos"), (true, "Revisados")], selection: $reviewed)
+                ScreenHeader(title: L("Reportes"))
+                PillToggle(options: [(false, L("Abiertos")), (true, L("Revisados"))], selection: $reviewed)
                 LazyVStack(spacing: 12) {
                     AdminListState(loaded: loaded, empty: items.isEmpty, error: error,
-                                   emptyText: reviewed ? "No hay reportes revisados." : "No hay reportes abiertos. Todo en orden.")
+                                   emptyText: reviewed ? L("No hay reportes revisados.") : L("No hay reportes abiertos. Todo en orden."))
                     ForEach(items) { report in
                         card(report)
                             .onAppear { if report == items.last { Task { await load(more: true) } } }
@@ -170,15 +170,15 @@ struct AdminReportsView: View {
             Button(p.action.title, role: .destructive) { Task { await review(p.report, p.action) } }
             Button("Cancelar", role: .cancel) {}
         } message: { p in
-            Text(p.action == .ban ? "No podrá entrar y su contenido deja de verse para todos." : "Se borra para siempre, con su foto y sus likes.")
+            Text(p.action == .ban ? L("No podrá entrar y su contenido deja de verse para todos.") : L("Se borra para siempre, con su foto y sus likes."))
         }
     }
 
     private func confirmTitle(_ p: Pending) -> String {
         switch p.action {
-        case .ban: "¿Banear a \(author(p.report) ?? "esta persona")?"
-        case .remove: p.report.targetType == "user" ? "¿Banear a \(author(p.report) ?? "esta persona")?" : "¿Borrar este check-in?"
-        case .dismiss: "¿Descartar?"
+        case .ban: L("¿Banear a \(author(p.report) ?? "esta persona")?")
+        case .remove: p.report.targetType == "user" ? L("¿Banear a \(author(p.report) ?? "esta persona")?") : L("¿Borrar este check-in?")
+        case .dismiss: L("¿Descartar?")
         }
     }
 
@@ -194,7 +194,7 @@ struct AdminReportsView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 AdminTag(text: report.reasonTitle.uppercased(), color: Theme.danger.opacity(0.18), ink: Theme.danger)
-                if report.reportsCount > 1 { AdminTag(text: "\(report.reportsCount) reportes") }
+                if report.reportsCount > 1 { AdminTag(text: L("\(report.reportsCount) reportes")) }
                 Spacer()
                 if let date = report.created {
                     Text(Format.shortAgo(date)).font(AppFont.text(12)).foregroundStyle(Theme.muted)
@@ -210,12 +210,12 @@ struct AdminReportsView: View {
             }
             if !report.isReviewed {
                 HStack(spacing: 8) {
-                    action("Descartar", filled: false) { Task { await review(report, .dismiss) } }
+                    action(L("Descartar"), filled: false) { Task { await review(report, .dismiss) } }
                     if report.target != nil {
                         if report.targetType == "checkin" {
-                            action("Borrar", filled: true) { pending = Pending(report: report, action: .remove) }
+                            action(L("Borrar"), filled: true) { pending = Pending(report: report, action: .remove) }
                         }
-                        action("Banear", filled: true) { pending = Pending(report: report, action: .ban) }
+                        action(L("Banear"), filled: true) { pending = Pending(report: report, action: .ban) }
                     }
                 }
             }
@@ -251,7 +251,7 @@ struct AdminReportsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(u.handle).font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink)
-                            if u.isBanned { AdminTag(text: "Baneado", color: Theme.danger.opacity(0.18), ink: Theme.danger) }
+                            if u.isBanned { AdminTag(text: L("Baneado"), color: Theme.danger.opacity(0.18), ink: Theme.danger) }
                         }
                         if let email = u.email { Text(email).font(AppFont.text(12)).foregroundStyle(Theme.muted).lineLimit(1) }
                     }
@@ -319,10 +319,10 @@ struct AdminClaimsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ScreenHeader(title: "Reclamos")
+                ScreenHeader(title: L("Reclamos"))
                 PillToggle(options: ClaimStatus.allCases.map { ($0, $0.title) }, selection: $status)
                 LazyVStack(spacing: 12) {
-                    AdminListState(loaded: loaded, empty: items.isEmpty, error: error, emptyText: "No hay reclamos \(status.title.lowercased()).")
+                    AdminListState(loaded: loaded, empty: items.isEmpty, error: error, emptyText: L("No hay reclamos \(status.title.lowercased())."))
                     ForEach(items) { claim in
                         card(claim)
                             .onAppear { if claim == items.last { Task { await load(more: true) } } }
@@ -437,7 +437,7 @@ struct AdminClaimsView: View {
             _ = try await app.api.reviewClaim(claim.id, approve: approve, reason: reason)
             withAnimation { items.removeAll { $0.id == claim.id } }
             app.publishes += 1
-            app.notice = approve ? "Aprobado: \(claim.user?.handle ?? "ya") administra \(claim.cafe.name)." : "Reclamo rechazado."
+            app.notice = approve ? L("Aprobado: \(claim.user?.handle ?? "ya") administra \(claim.cafe.name).") : L("Reclamo rechazado.")
         } catch {
             app.notice = error.localizedDescription
         }
@@ -460,10 +460,10 @@ struct AdminUsersView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ScreenHeader(title: "Usuarios")
-                PeopleSearchField(prompt: "Buscar por nombre, @usuario o correo", text: $query, focused: $focused)
+                ScreenHeader(title: L("Usuarios"))
+                PeopleSearchField(prompt: L("Buscar por nombre, @usuario o correo"), text: $query, focused: $focused)
                 LazyVStack(spacing: 8) {
-                    AdminListState(loaded: loaded, empty: items.isEmpty, error: error, emptyText: "Nadie coincide con “\(query)”.")
+                    AdminListState(loaded: loaded, empty: items.isEmpty, error: error, emptyText: L("Nadie coincide con “\(query)”."))
                     ForEach(items) { user in
                         row(user)
                             .onAppear { if user == items.last { Task { await load(more: true) } } }
@@ -504,8 +504,8 @@ struct AdminUsersView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(user.handle).font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
-                    if user.isAdmin { AdminTag(text: "Admin", color: Theme.accent.opacity(0.18), ink: Theme.accent) }
-                    if user.isBanned { AdminTag(text: "Baneado", color: Theme.danger.opacity(0.18), ink: Theme.danger) }
+                    if user.isAdmin { AdminTag(text: L("Admin"), color: Theme.accent.opacity(0.18), ink: Theme.accent) }
+                    if user.isBanned { AdminTag(text: L("Baneado"), color: Theme.danger.opacity(0.18), ink: Theme.danger) }
                 }
                 Text(Format.dot(user.displayName, user.email)).font(AppFont.text(12)).foregroundStyle(Theme.muted).lineLimit(1)
             }
@@ -560,7 +560,7 @@ struct AdminUsersView: View {
                 items[i].bannedAt = on ? ISO8601DateFormatter().string(from: .now) : nil
             }
             app.publishes += 1
-            app.notice = on ? "Baneaste a @\(name)." : "Desbaneaste a @\(name)."
+            app.notice = on ? L("Baneaste a @\(name).") : L("Desbaneaste a @\(name).")
         } catch {
             app.notice = error.localizedDescription
         }
@@ -572,7 +572,7 @@ struct AdminUsersView: View {
             try await app.api.adminDeleteUser(name)
             withAnimation { items.removeAll { $0.id == user.id } }
             app.publishes += 1
-            app.notice = "Borraste la cuenta de @\(name)."
+            app.notice = L("Borraste la cuenta de @\(name).")
         } catch {
             app.notice = error.localizedDescription
         }
@@ -594,15 +594,15 @@ struct AdminPlacesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ScreenHeader(title: "Lugares")
-                PeopleSearchField(prompt: "Buscar un lugar por nombre", text: $query, focused: $focused)
+                ScreenHeader(title: L("Lugares"))
+                PeopleSearchField(prompt: L("Buscar un lugar por nombre"), text: $query, focused: $focused)
                 LazyVStack(spacing: 8) {
                     if query.trimmingCharacters(in: .whitespaces).isEmpty {
                         Text("Escribe el nombre del lugar para editarlo o borrarlo.")
                             .font(AppFont.text(15)).foregroundStyle(Theme.muted)
                             .frame(maxWidth: .infinity).padding(.top, 40)
                     } else {
-                        AdminListState(loaded: searched, empty: results.isEmpty, error: error, emptyText: "No hay lugares con “\(query)”.")
+                        AdminListState(loaded: searched, empty: results.isEmpty, error: error, emptyText: L("No hay lugares con “\(query)”."))
                     }
                     ForEach(results) { row($0) }
                 }
@@ -681,7 +681,7 @@ struct AdminPlacesView: View {
             try await app.api.adminDeleteCafe(cafe.id)
             withAnimation { results.removeAll { $0.id == cafe.id } }
             app.publishes += 1
-            app.notice = "Borraste \(cafe.name)."
+            app.notice = L("Borraste \(cafe.name).")
         } catch {
             app.notice = error.localizedDescription
         }

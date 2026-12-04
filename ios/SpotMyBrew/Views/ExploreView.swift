@@ -37,7 +37,7 @@ struct ExploreView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Buscar personas")
                 }
-                PillToggle(options: [(true, Area.clean(areaName).map { "Top \($0)" } ?? "Ranking"), (false, "Cerca de ti")], selection: $showTop)
+                PillToggle(options: [(true, Area.clean(areaName).map { L("Top \($0)") } ?? L("Ranking")), (false, L("Cerca de ti"))], selection: $showTop)
                 if !located { LocationHint(location: location) { await load() } }
                 KindChips(selection: $kind)
             }
@@ -129,7 +129,7 @@ struct ExploreView: View {
             } label: {
                 CafeListRow(
                     name: place.name,
-                    subtitle: Format.dot(Format.distance(place.distanceM), place.checkinsCount > 0 ? Format.ratings(place.checkinsCount) : "Sé el primero"),
+                    subtitle: Format.dot(Format.distance(place.distanceM), place.checkinsCount > 0 ? Format.ratings(place.checkinsCount) : L("Sé el primero")),
                     rating: place.ratingAvg,
                     isNew: place.checkinsCount == 0,
                     ratingSize: 20,

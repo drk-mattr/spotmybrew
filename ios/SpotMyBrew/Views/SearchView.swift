@@ -36,7 +36,7 @@ struct SearchView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 10) {
-                    CircleIconButton(icon: .back, label: "Regresar") { dismiss() }
+                    CircleIconButton(icon: .back, label: L("Regresar")) { dismiss() }
                     field
                 }
                 KindChips(selection: $kind)
@@ -125,7 +125,7 @@ struct SearchView: View {
         Text("¿Dónde hay Honey Cinnamon Latte? ¿Quién tiene la mejor Hazy IPA? Busca una bebida y te decimos dónde la sirven y qué tan buena es.")
             .font(AppFont.text(15)).lineSpacing(15 * 0.25).foregroundStyle(Theme.muted)
         if !popular.isEmpty {
-            SectionLabel(text: "LO MÁS PEDIDO").padding(.top, 10)
+            SectionLabel(text: L("LO MÁS PEDIDO")).padding(.top, 10)
             FlowLayout(spacing: 8) {
                 ForEach(popular, id: \.name) { s in
                     Button { query = s.name; focused = false } label: {
@@ -146,7 +146,7 @@ struct SearchView: View {
     private var results: some View {
         let places = places
         if !places.isEmpty {
-            SectionLabel(text: "LUGARES")
+            SectionLabel(text: L("LUGARES"))
             ForEach(places) { cafe in
                 NavigationLink(value: Route.cafe(cafe.id)) {
                     CafeListRow(
@@ -161,7 +161,7 @@ struct SearchView: View {
         }
         if let drinks {
             if !drinks.isEmpty {
-                SectionLabel(text: "BEBIDAS").padding(.top, places.isEmpty ? 0 : 12)
+                SectionLabel(text: L("BEBIDAS")).padding(.top, places.isEmpty ? 0 : 12)
                 ForEach(drinks) { hit in
                     DrinkHitRow(hit: hit, distance: distance(to: hit.cafe))
                         .onTapGesture { app.append(.cafe(hit.cafe.id)) }
@@ -177,7 +177,7 @@ struct SearchView: View {
             }
             if !people.isEmpty {
                 HStack {
-                    SectionLabel(text: "PERSONAS")
+                    SectionLabel(text: L("PERSONAS"))
                     Spacer()
                     NavigationLink(value: Route.people(q)) {
                         Text("Ver más").font(AppFont.text(14, .semibold)).foregroundStyle(Theme.accent)
@@ -297,7 +297,7 @@ struct DrinkMenuRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(drink.name).font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
-                Text(drink.checkinsCount == 0 ? "Sin calificar" : Format.ratings(drink.checkinsCount))
+                Text(drink.checkinsCount == 0 ? L("Sin calificar") : Format.ratings(drink.checkinsCount))
                     .font(AppFont.text(13)).foregroundStyle(Theme.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

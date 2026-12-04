@@ -115,7 +115,7 @@ struct CommentsSheet: View {
             Text("Comentarios").display(26, tracking: -0.03, lineHeight: 1.05)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 12)
-            CircleIconButton(icon: .close, label: "Cerrar") { dismiss() }
+            CircleIconButton(icon: .close, label: L("Cerrar")) { dismiss() }
         }
         .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 12)
     }

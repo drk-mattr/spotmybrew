@@ -60,7 +60,7 @@ struct MapScreen: View {
                     .stroke(Theme.accent.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
             }
             if let me = userCoord {
-                Annotation("Tú", coordinate: me, anchor: .center) { UserDot() }
+                Annotation(L("Tú"), coordinate: me, anchor: .center) { UserDot() }
                     .annotationTitles(.hidden)
             }
             ForEach(shown) { cafe in
@@ -190,8 +190,8 @@ struct MapScreen: View {
                     Capsule().fill(Theme.line).frame(width: 40, height: 5)
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(onlyFavorites ? "\(shown.count == 1 ? "1 favorito" : "\(shown.count) favoritos") en \(radius.label)" : radius.countLabel(shown.count)).font(AppFont.display(20)).foregroundStyle(Theme.ink)
-                            Text(error ?? (shown.isEmpty ? (onlyFavorites ? "No tienes favoritos en esta zona." : "Nada por aquí. Prueba con un radio más grande.") : "Más cercanos primero"))
+                            Text(onlyFavorites ? L("\(shown.count == 1 ? "1 favorito" : "\(shown.count) favoritos") en \(radius.label)") : radius.countLabel(shown.count)).font(AppFont.display(20)).foregroundStyle(Theme.ink)
+                            Text(error ?? (shown.isEmpty ? (onlyFavorites ? L("No tienes favoritos en esta zona.") : L("Nada por aquí. Prueba con un radio más grande.")) : L("Más cercanos primero")))
                                 .font(AppFont.text(13)).foregroundStyle(error == nil ? Theme.muted : Theme.danger)
                                 .lineLimit(1)
                         }
@@ -272,7 +272,7 @@ struct MapScreen: View {
         } catch is CancellationError {
         } catch {
             if (error as? URLError)?.code == .cancelled { return }
-            self.error = "No se pudo cargar el mapa."
+            self.error = L("No se pudo cargar el mapa.")
         }
     }
 
@@ -394,7 +394,7 @@ struct MapListRow: View {
                 .background(Theme.photo, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(cafe.name).font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
-                Text(Format.dot(Format.distance(cafe.distanceM), cafe.checkinsCount > 0 ? Format.ratings(cafe.checkinsCount) : "Sin calificar"))
+                Text(Format.dot(Format.distance(cafe.distanceM), cafe.checkinsCount > 0 ? Format.ratings(cafe.checkinsCount) : L("Sin calificar")))
                     .font(AppFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

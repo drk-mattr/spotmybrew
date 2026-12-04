@@ -42,7 +42,7 @@ struct AddPlaceView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 HStack {
-                    CircleIconButton(icon: .back, label: "Regresar") { dismiss() }
+                    CircleIconButton(icon: .back, label: L("Regresar")) { dismiss() }
                     Spacer()
                 }
                 Text("Agrega un lugar").display(40, tracking: -0.035, lineHeight: 1)
@@ -74,7 +74,7 @@ struct AddPlaceView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityAddTraits(.updatesFrequently)
                     }
-                    Button(busy ? "Agregando…" : "Agregar y calificar") { Task { await submit() } }
+                    Button(busy ? L("Agregando…") : L("Agregar y calificar")) { Task { await submit() } }
                         .buttonStyle(PrimaryButtonStyle())
                         .disabled(!canSubmit)
                 }
@@ -112,9 +112,9 @@ struct AddPlaceView: View {
                 .fixedSize(horizontal: false, vertical: true)
             if denied {
                 VStack(alignment: .leading, spacing: 8) {
-                    step(1, "Toca “Abrir Ajustes”.")
-                    step(2, "En Ubicación, elige “Al usar la app”.")
-                    step(3, "Regresa aquí: seguimos solos.")
+                    step(1, L("Toca “Abrir Ajustes”."))
+                    step(2, L("En Ubicación, elige “Al usar la app”."))
+                    step(3, L("Regresa aquí: seguimos solos."))
                 }
                 .padding(.top, 2)
             }
@@ -160,10 +160,10 @@ struct AddPlaceView: View {
 
     private func form(me: CLLocationCoordinate2D) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            label("¿Qué es?") {
+            label(L("¿Qué es?")) {
                 KindChips(selection: Binding(get: { kind }, set: { kind = $0 ?? kind }), all: false)
             }
-            label("Nombre del lugar") {
+            label(L("Nombre del lugar")) {
                 TextField("", text: $name, prompt: Text(kind == .beer ? "p. ej. Bodega 664" : "p. ej. Café de la Esquina").foregroundStyle(Theme.faint))
                     .focused($nameFocused)
                     .textInputAutocapitalization(.words)
@@ -171,7 +171,7 @@ struct AddPlaceView: View {
                     .onChange(of: name) { _, value in if value.count > 120 { name = String(value.prefix(120)) } }
                     .fieldStyle()
             }
-            label("¿Dónde está?") {
+            label(L("¿Dónde está?")) {
                 PinPicker(me: me, spot: Binding(get: { spot ?? me }, set: { spot = $0 }), color: kind.color)
                     .frame(height: 300)
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -263,7 +263,7 @@ struct PinPicker: View {
                 MapCircle(center: me, radius: Geo.addRadius)
                     .foregroundStyle(color.opacity(0.10))
                     .stroke(color.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
-                Annotation("Tú", coordinate: me, anchor: .center) {
+                Annotation(L("Tú"), coordinate: me, anchor: .center) {
                     Circle().fill(Color(hex: 0x4DA3FF))
                         .overlay(Circle().stroke(.white, lineWidth: 2.5))
                         .frame(width: 16, height: 16)

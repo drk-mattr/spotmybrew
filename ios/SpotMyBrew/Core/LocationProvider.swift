@@ -7,7 +7,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     private var continuation: CheckedContinuation<CLLocationCoordinate2D, Error>?
 
     struct Denied: LocalizedError {
-        var errorDescription: String? { "Activa la ubicación en Ajustes para ver lugares cerca." }
+        var errorDescription: String? { L("Activa la ubicación en Ajustes para ver lugares cerca.") }
     }
 
     override init() {

@@ -24,9 +24,9 @@ enum ClaimRole: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .owner: "Dueño"
-        case .manager: "Gerente"
-        case .employee: "Empleado"
+        case .owner: L("Dueño")
+        case .manager: L("Gerente")
+        case .employee: L("Empleado")
         }
     }
 
@@ -43,17 +43,17 @@ enum ClaimStatus: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .pending: "Pendientes"
-        case .approved: "Aprobados"
-        case .rejected: "Rechazados"
+        case .pending: L("Pendientes")
+        case .approved: L("Aprobados")
+        case .rejected: L("Rechazados")
         }
     }
 
     var label: String {
         switch self {
-        case .pending: "En revisión"
-        case .approved: "Aprobado"
-        case .rejected: "Rechazado"
+        case .pending: L("En revisión")
+        case .approved: L("Aprobado")
+        case .rejected: L("Rechazado")
         }
     }
 }
@@ -235,7 +235,7 @@ struct AdminUser: Decodable, Identifiable, Hashable {
     var createdAt: String? = nil
     var checkinsCount: Int? = nil
 
-    var handle: String { username.map { "@\($0)" } ?? "Sin usuario" }
+    var handle: String { username.map { "@\($0)" } ?? L("Sin usuario") }
     var isBanned: Bool { bannedAt?.isEmpty == false }
     var isAdmin: Bool { admin == true }
 }
@@ -287,17 +287,17 @@ enum ReportAction: String {
 
     var title: String {
         switch self {
-        case .dismiss: "Descartar"
-        case .remove: "Borrar contenido"
-        case .ban: "Banear"
+        case .dismiss: L("Descartar")
+        case .remove: L("Borrar contenido")
+        case .ban: L("Banear")
         }
     }
 
     var done: String {
         switch self {
-        case .dismiss: "Reporte descartado."
-        case .remove: "Contenido borrado."
-        case .ban: "Cuenta baneada."
+        case .dismiss: L("Reporte descartado.")
+        case .remove: L("Contenido borrado.")
+        case .ban: L("Cuenta baneada.")
         }
     }
 }
@@ -324,10 +324,10 @@ enum AdminSection: String, Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .reports: "Reportes"
-        case .claims: "Reclamos"
-        case .users: "Usuarios"
-        case .places: "Lugares"
+        case .reports: L("Reportes")
+        case .claims: L("Reclamos")
+        case .users: L("Usuarios")
+        case .places: L("Lugares")
         }
     }
 

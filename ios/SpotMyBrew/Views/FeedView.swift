@@ -17,6 +17,9 @@ struct FeedView: View {
                 .padding(.top, Theme.top(60))
 
             LazyVStack(spacing: 16) {
+                SectionLabel(text: L("PARA TI"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
                 if let error { Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger) }
 
                 if !loaded && error == nil { ProgressView().frame(maxWidth: .infinity).padding(.top, 40) }
@@ -39,7 +42,7 @@ struct FeedView: View {
                 if loadingMore { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 8) }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 22)
+            .padding(.top, 18)
             .padding(.bottom, Theme.navClearance)
         }
         .screenBackground()

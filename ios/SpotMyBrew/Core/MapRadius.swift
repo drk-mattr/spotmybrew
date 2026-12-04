@@ -33,7 +33,7 @@ enum MapRadius: Int, CaseIterable, Identifiable, Hashable {
     }
 
     /// "12 lugares en 2 km" / "1 lugar en 500 m".
-    func countLabel(_ count: Int) -> String { "\(Format.places(count)) en \(label)" }
+    func countLabel(_ count: Int) -> String { L("\(Format.places(count)) en \(label)") }
 
     /// ¿Se movió el mapa lo suficiente para ofrecer "Buscar en esta zona"?
     /// Más de un cuarto del radio desde donde buscamos (mínimo 150 m).

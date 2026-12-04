@@ -75,6 +75,9 @@ final class LanguageStore {
         onChange?(language)
     }
 
+    /// Pinta en `language` sin guardarlo ni avisar (pruebas).
+    func use(_ language: AppLanguage) { current = language }
+
     /// Se llama al cambiar de idioma (AppState lo manda a PATCH /v1/me/settings y al registro del dispositivo).
     @ObservationIgnored var onChange: ((AppLanguage) -> Void)?
 

@@ -49,7 +49,7 @@ enum Biometry: Equatable {
     }
 
     /// "Entrar con Face ID".
-    var signInLabel: String { "Entrar con \(name)" }
+    var signInLabel: String { L("Entrar con \(name)") }
 }
 
 /// Cuándo se vuelve a pedir Face ID: al abrir la app y al regresar después de más de 5 min en segundo plano.
@@ -72,7 +72,7 @@ enum BiometricSettings {
         set { UserDefaults.standard.set(newValue, forKey: enabledKey) }
     }
 
-    /// Dijo "Ahora no": no se lo volvemos a ofrecer al entrar (sigue en Perfil › Editar).
+    /// Dijo "Ahora no": no se lo volvemos a ofrecer al entrar (sigue en Perfil › Configuración).
     static var declined: Bool {
         get { UserDefaults.standard.bool(forKey: declinedKey) }
         set { UserDefaults.standard.set(newValue, forKey: declinedKey) }
@@ -120,7 +120,7 @@ enum SecureToken {
         await Task.detached(priority: .userInitiated) {
             let context = LAContext()
             context.localizedReason = reason
-            context.localizedCancelTitle = "Usar mi correo"
+            context.localizedCancelTitle = L("Usar mi correo")
             var query = baseQuery
             query[kSecReturnData as String] = true
             query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -159,7 +159,7 @@ enum SecureToken {
     /// Pide Face ID una vez (al activar), para confirmar que es la persona y que el permiso está dado.
     static func confirm(reason: String) async -> Bool {
         let context = LAContext()
-        context.localizedCancelTitle = "Cancelar"
+        context.localizedCancelTitle = L("Cancelar")
         return (try? await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason)) ?? false
     }
 }

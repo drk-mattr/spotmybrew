@@ -10,8 +10,8 @@ enum PlaceKind: String, Codable, CaseIterable, Hashable {
         self = raw == "beer" ? .beer : .coffee
     }
 
-    var label: String { self == .beer ? "Cerveza" : "Café" }
-    var noun: String { self == .beer ? "cervecería" : "cafetería" }
+    var label: String { self == .beer ? L("Cerveza") : L("Café") }
+    var noun: String { self == .beer ? L("cervecería") : L("cafetería") }
     var color: Color { self == .beer ? Theme.beer : Theme.coffee }
 
     /// Chips de "¿Qué tomaste?". `drink` es texto libre; esto solo son atajos.
@@ -63,7 +63,7 @@ struct KindChips: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            if all { chip(nil, "Todo") }
+            if all { chip(nil, L("Todo")) }
             ForEach(PlaceKind.allCases, id: \.self) { chip($0, $0.label) }
             Spacer(minLength: 0)
         }

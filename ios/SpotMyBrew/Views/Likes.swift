@@ -84,7 +84,7 @@ struct LikesListView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if showsBack {
-                    ScreenHeader(title: "Les gustó")
+                    ScreenHeader(title: L("Les gustó"))
                 } else {
                     Text("Les gustó").display(26, tracking: -0.03, lineHeight: 1.05)
                         .accessibilityAddTraits(.isHeader)
@@ -118,7 +118,7 @@ struct LikesListView: View {
             nextBefore = page.nextBefore
             error = nil
         } catch {
-            if !more { self.error = "No pudimos cargar la lista." }
+            if !more { self.error = L("No pudimos cargar la lista.") }
         }
         loaded = true
     }

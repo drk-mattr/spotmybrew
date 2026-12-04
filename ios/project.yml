@@ -73,6 +73,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: TestSetup
     dependencies:
       - target: SpotMyBrew
 schemes:
