@@ -1,0 +1,45 @@
+/* Hoja de comentarios de un check-in (contrato v6 §3). En escritorio, diálogo al centro; en móvil, hoja abajo. */
+.dialog { width: min(520px, calc(100vw - 24px)); height: min(680px, calc(100dvh - 48px)); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 26px; background: var(--card); color: var(--ink); display: none; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); }
+.dialog[open] { display: flex; }
+.dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+@media (max-width: 639px) {
+  .dialog { width: 100vw; max-width: 100vw; height: min(86dvh, 720px); margin: auto 0 0; border-radius: 26px 26px 0 0; border-bottom: 0; }
+}
+.head { display: flex; align-items: center; gap: 10px; padding: 16px 16px 12px 20px; border-bottom: 1px solid var(--line); }
+.headText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.head h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: -0.02em; }
+.headText span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.close { width: 36px; height: 36px; border-radius: 18px; border: 0; background: var(--bg); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+.close:hover { background: var(--line); }
+
+.body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 12px; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; }
+.older { align-self: center; margin: 6px 0 4px; height: 32px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+.older:hover:not(:disabled) { color: var(--ink); border-color: var(--muted); }
+.older:disabled { cursor: default; opacity: 0.6; }
+.note { margin: auto 0; padding: 32px 20px; text-align: center; color: var(--muted); font-size: 14.5px; line-height: 1.45; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.note b { color: var(--ink); font-size: 16px; }
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.item { display: flex; gap: 10px; padding: 10px 6px 10px 8px; border-radius: 16px; }
+.item:hover { background: #2a221c; }
+.item.mine { }
+.itemMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.itemHead { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted); }
+.itemHead a { color: var(--ink); font-weight: 700; font-size: 14px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.itemHead a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.itemHead time { flex: none; }
+.text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--note); white-space: pre-wrap; overflow-wrap: anywhere; }
+.fresh { animation: fresh 1.2s ease-out; }
+@keyframes fresh { from { background: #3a2617; } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .fresh { animation: none; } }
+
+.foot { border-top: 1px solid var(--line); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); background: var(--card); }
+.composer { display: flex; align-items: flex-end; gap: 10px; }
+.input { flex: 1; min-height: 44px; max-height: 140px; resize: none; border: 1px solid var(--line); border-radius: 22px; padding: 11px 16px; background: var(--bg); color: var(--ink); font-size: 15.5px; line-height: 1.4; field-sizing: content; }
+.input:focus { outline: none; border-color: var(--accent); }
+.send { flex: none; height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 700; cursor: pointer; }
+.send:disabled { opacity: 0.4; cursor: default; }
+.meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; padding: 0 6px; font-size: 12px; color: var(--muted); }
+.meta .over { color: #ff8a7a; }
+.off { margin: 0; text-align: center; font-size: 14px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.login { display: flex; justify-content: center; }

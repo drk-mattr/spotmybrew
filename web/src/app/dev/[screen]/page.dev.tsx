@@ -44,7 +44,7 @@ export default async function DevScreen({ params }: { params: Promise<{ screen: 
     case "inicio":
       return (
         <>
-          <Inicio me={me} tab="cerca" feed={{ items: feed, next_before: null }} />
+          <Inicio me={me} feed={{ items: feed, next_cursor: null }} />
           <TabBar active="inicio" />
         </>
       );

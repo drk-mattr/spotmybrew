@@ -3,41 +3,73 @@
 import Link from "next/link";
 import { useState } from "react";
 import { clientApi } from "@/lib/client";
-import { NOTIF, OWNER } from "@/lib/copy";
-import { timeAgo } from "@/lib/format";
-import type { AppNotification, ClaimSubject, LikeSubject, User } from "@/lib/types";
+import { useT } from "@/i18n/client";
+import type { T } from "@/i18n/translate";
+import { rating, timeAgo } from "@/lib/format";
+import type { AppNotification, CheckinSubject, ClaimSubject, User } from "@/lib/types";
 import { KIND, kindOf } from "@/lib/kinds";
 import KindIcon from "./KindIcon";
-import { Check, Close, Heart } from "./Icons";
+import { Check, Close, Comment, Heart, Repost, Star } from "./Icons";
 import Avatar from "./Avatar";
 
-export const KNOWN_KINDS = new Set(["follow", "like", "claim"]);
+// Kinds que sabemos pintar; los demás se ignoran (contrato: el API puede agregar más).
+export const KNOWN_KINDS = new Set(["follow", "like", "claim", "comment", "repost", "friend_post"]);
+
+const COMMENT_PREVIEW = 60;
+const preview = (text: string) => (text.length > COMMENT_PREVIEW ? `${text.slice(0, COMMENT_PREVIEW).trimEnd()}…` : text);
+
+// Texto de las notificaciones sobre un check-in (like, comment, repost, friend_post).
+function checkinText(t: T, kind: string, s: CheckinSubject) {
+  const place = s.cafe.name;
+  switch (kind) {
+    case "comment":
+      return t("notif.commented", { place });
+    case "repost":
+      return t("notif.reposted", { place });
+    case "friend_post":
+      return s.drink ? t("notif.friendPostDrink", { drink: s.drink, place, rating: rating(s.rating) }) : t("notif.friendPost", { place, rating: rating(s.rating) });
+    default:
+      return s.drink ? t("notif.likedDrink", { drink: s.drink, place }) : t("notif.liked", { place });
+  }
+}
+
+function KindBadge({ kind }: { kind: string }) {
+  const icon =
+    kind === "comment" ? <Comment size={11} width={2.6} /> : kind === "repost" ? <Repost size={11} width={2.6} /> : kind === "friend_post" ? <Star size={11} /> : <Heart size={11} width={2.4} filled />;
+  return (
+    <span className="notif-kind-badge" data-kind={kind} aria-hidden="true">
+      {icon}
+    </span>
+  );
+}
 
 // Una notificación: avatar, "@ana te empezó a seguir", hace cuánto, punto si es nueva y "Seguir también".
 // La fila lleva al perfil; el botón va aparte para no anidar elementos interactivos.
-// "@ana le dio like a tu calificación de Latte en Café La Mesa": lleva al lugar con ese check-in resaltado
-// y muestra la foto (o el ícono del tipo) a la derecha.
-function LikeRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: boolean; onNavigate?: () => void }) {
+// Sobre un check-in ("@ana le dio like / comentó / reposteó tu calificación…", "@ana calificó Latte en Café X ★ 4.5"):
+// lleva al lugar con ese check-in resaltado (comment: con sus comentarios abiertos) y muestra la foto a la derecha.
+function CheckinRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: boolean; onNavigate?: () => void }) {
+  const t = useT();
   const actor = item.actor as User;
-  const subject = item.subject as LikeSubject | null;
+  const subject = item.subject as CheckinSubject | null;
   if (!subject?.cafe) return null;
   const kind = kindOf(subject.cafe.kind);
-  const handle = actor.username ? `@${actor.username}` : actor.display_name || "Alguien";
+  const handle = actor.username ? `@${actor.username}` : actor.display_name || t("common.someone");
+  const body = item.kind === "comment" ? (subject.comment?.body ?? subject.body ?? null) : null;
+  const href = `/cafeterias/${subject.cafe.id}?checkin=${subject.id}${item.kind === "comment" ? "&comentarios=1" : ""}`;
   return (
     <li className={fresh ? "notif fresh" : "notif"}>
-      <Link href={`/cafeterias/${subject.cafe.id}?checkin=${subject.id}`} className="notif-main" onClick={onNavigate}>
+      <Link href={href} className="notif-main" onClick={onNavigate}>
         <span className="notif-avatar">
           <Avatar user={actor} size={40} />
-          <span className="notif-kind-badge" aria-hidden="true">
-            <Heart size={11} width={2.4} filled />
-          </span>
+          <KindBadge kind={item.kind} />
         </span>
         <span className="notif-text">
           <span>
-            <b>{handle}</b> {NOTIF.liked(subject.drink, subject.cafe.name)}
+            <b>{handle}</b> {checkinText(t, item.kind, subject)}
+            {body && <> “{preview(body)}”</>}
           </span>
           <span className="notif-meta">
-            <time dateTime={item.created_at}>{timeAgo(item.created_at)}</time>
+            <time dateTime={item.created_at}>{timeAgo(item.created_at, t)}</time>
           </span>
         </span>
         <span className="notif-thumb" style={{ ["--k" as string]: KIND[kind].color }} aria-hidden="true">
@@ -45,7 +77,7 @@ function LikeRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: bo
           {subject.photo_url ? <img src={subject.photo_url} alt="" loading="lazy" /> : <KindIcon kind={kind} size={20} width={2} />}
         </span>
       </Link>
-      {fresh && <span className="notif-dot" role="img" aria-label="Nueva" />}
+      {fresh && <span className="notif-dot" role="img" aria-label={t("common.new")} />}
     </li>
   );
 }
@@ -53,16 +85,17 @@ function LikeRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: bo
 export default function NotificationRow(props: { item: AppNotification; fresh: boolean; onNavigate?: () => void }) {
   if (props.item.kind === "claim") return <ClaimRow {...props} />;
   if (!props.item.actor) return null;
-  if (props.item.kind === "like") return <LikeRow {...props} />;
   if (props.item.kind === "follow") return <FollowRow {...props} />;
+  if (KNOWN_KINDS.has(props.item.kind)) return <CheckinRow {...props} />;
   return null;
 }
 
 function FollowRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: boolean; onNavigate?: () => void }) {
+  const t = useT();
   const actor = item.actor as User;
   const [following, setFollowing] = useState(Boolean(actor.following));
   const [busy, setBusy] = useState(false);
-  const handle = actor.username ? `@${actor.username}` : actor.display_name || "Alguien";
+  const handle = actor.username ? `@${actor.username}` : actor.display_name || t("common.someone");
   const href = actor.username ? `/u/${actor.username}` : null;
 
   async function toggle() {
@@ -81,11 +114,11 @@ function FollowRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: 
       <Avatar user={actor} size={40} />
       <span className="notif-text">
         <span>
-          <b>{handle}</b> {NOTIF.followed}
+          <b>{handle}</b> {t("notif.followed")}
         </span>
         <span className="notif-meta">
-          <time dateTime={item.created_at}>{timeAgo(item.created_at)}</time>
-          {!following && actor.username && <span className="notif-hint"> · {NOTIF.followBackHint}</span>}
+          <time dateTime={item.created_at}>{timeAgo(item.created_at, t)}</time>
+          {!following && actor.username && <span className="notif-hint"> · {t("notif.followBackHint")}</span>}
         </span>
       </span>
     </>
@@ -100,10 +133,10 @@ function FollowRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: 
       ) : (
         <div className="notif-main">{body}</div>
       )}
-      {fresh && <span className="notif-dot" role="img" aria-label="Nueva" />}
+      {fresh && <span className="notif-dot" role="img" aria-label={t("common.new")} />}
       {actor.username && (
         <button type="button" className={following ? "notif-follow" : "notif-follow on"} disabled={busy} onClick={toggle} aria-pressed={following}>
-          {following ? NOTIF.following : NOTIF.followBack}
+          {following ? t("notif.following") : t("notif.followBack")}
         </button>
       )}
     </li>
@@ -112,6 +145,7 @@ function FollowRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: 
 
 // "Ya eres dueño de Café La Mesa en SpotMyBrew" / "No pudimos confirmar que Café La Mesa es tuyo". Lleva al lugar.
 function ClaimRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: boolean; onNavigate?: () => void }) {
+  const t = useT();
   const subject = item.subject as ClaimSubject | null;
   if (!subject?.id || !subject.name) return null;
   const kind = kindOf(subject.kind);
@@ -128,13 +162,13 @@ function ClaimRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: b
           </span>
         </span>
         <span className="notif-text">
-          <span>{ok ? OWNER.claimed(subject.name) : OWNER.rejected(subject.name)}</span>
+          <span>{ok ? t("owner.claimed", { name: subject.name }) : t("owner.rejected", { name: subject.name })}</span>
           <span className="notif-meta">
-            <time dateTime={item.created_at}>{timeAgo(item.created_at)}</time>
+            <time dateTime={item.created_at}>{timeAgo(item.created_at, t)}</time>
           </span>
         </span>
       </Link>
-      {fresh && <span className="notif-dot" role="img" aria-label="Nueva" />}
+      {fresh && <span className="notif-dot" role="img" aria-label={t("common.new")} />}
     </li>
   );
 }

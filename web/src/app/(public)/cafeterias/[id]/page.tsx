@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { api, getToken, publicApi } from "@/lib/api";
-import { KIND, kindOf } from "@/lib/kinds";
+import { kindLabel, kindOf } from "@/lib/kinds";
+import { getT } from "@/i18n/server";
 import { rating } from "@/lib/format";
 import type { Cafe, Checkin, Drink, Page } from "@/lib/types";
 import Cafeteria from "@/screens/Cafeteria";
@@ -11,7 +12,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const cafe = await publicApi<Cafe>(`/v1/cafes/${encodeURIComponent(id)}`);
   if (!cafe) return {};
-  const description = `${KIND[kindOf(cafe.kind)].label}${cafe.city_name ? ` en ${cafe.city_name}` : ""} · ★ ${rating(cafe.rating_avg)} (${cafe.checkins_count} calificaciones)${cafe.address ? ` · ${cafe.address}` : ""}`;
+  const t = await getT();
+  const label = kindLabel(t, kindOf(cafe.kind));
+  const where = cafe.city_name ? t("place.metaIn", { kind: label, city: cafe.city_name }) : label;
+  const description = `${where} · ★ ${rating(cafe.rating_avg)} (${t("common.ratings", { count: cafe.checkins_count })})${cafe.address ? ` · ${cafe.address}` : ""}`;
   return {
     title: cafe.name,
     description,
@@ -19,9 +23,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   };
 }
 
-export default async function CafeteriaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ bebida?: string; checkin?: string }> }) {
+export default async function CafeteriaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ bebida?: string; checkin?: string; comentarios?: string }> }) {
   const { id } = await params;
-  const { bebida, checkin } = await searchParams;
+  const { bebida, checkin, comentarios } = await searchParams;
   // Sin lat/lng: la distancia la calcula el navegador si ya diste permiso de ubicación.
   const [cafe, checkins, drinks, token, viewer] = await Promise.all([
     api<Cafe>(`/v1/cafes/${encodeURIComponent(id)}`),
@@ -31,5 +35,5 @@ export default async function CafeteriaPage({ params, searchParams }: { params: 
     getViewer(),
   ]);
 
-  return <Cafeteria cafe={cafe} checkins={checkins} drinks={drinks?.items ?? []} highlight={typeof bebida === "string" ? bebida : undefined} loggedIn={Boolean(token)} viewerId={viewer?.id} admin={Boolean(viewer?.admin)} focus={typeof checkin === "string" && /^\d+$/.test(checkin) ? Number(checkin) : undefined} />;
+  return <Cafeteria cafe={cafe} checkins={checkins} drinks={drinks?.items ?? []} highlight={typeof bebida === "string" ? bebida : undefined} loggedIn={Boolean(token)} viewerId={viewer?.id} admin={Boolean(viewer?.admin)} openComments={comentarios === "1"} focus={typeof checkin === "string" && /^\d+$/.test(checkin) ? Number(checkin) : undefined} />;
 }

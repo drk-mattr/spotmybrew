@@ -1,0 +1,17 @@
+/* Botones de la tarjeta del feed: comentar y repostear (el like vive en globals.css). */
+.action { display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 0 10px 0 6px; margin-left: 4px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; text-decoration: none; transition: color 0.15s, background 0.15s, transform 0.15s; }
+.action svg { flex: none; margin: 0 4px 0 2px; }
+.action:hover { color: var(--ink); background: rgba(246, 235, 221, 0.06); }
+.action:active { transform: scale(0.94); }
+.action:disabled { cursor: default; opacity: 0.6; }
+.action[aria-pressed="true"] { color: #5fd39a; }
+.action[aria-pressed="true"]:hover { background: rgba(95, 211, 154, 0.1); color: #5fd39a; }
+.action[aria-pressed="true"] svg { animation: spin-in 0.35s ease-out; }
+@keyframes spin-in { from { transform: rotate(-120deg) scale(0.7); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .action[aria-pressed="true"] svg { animation: none; } }
+
+/* "↻ @ana reposteó" arriba de la tarjeta. */
+.repostBanner { display: flex; align-items: center; gap: 6px; padding: 10px 16px 0; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
+.repostBanner svg { flex: none; color: #5fd39a; }
+.repostBanner a { color: var(--muted); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.repostBanner a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }

@@ -1,68 +1,124 @@
+"use client";
+
 import Link from "next/link";
-import type { Checkin } from "@/lib/types";
+import { useT } from "@/i18n/client";
+import type { FeedItem } from "@/lib/types";
 import { rating, timeAgo } from "@/lib/format";
 import Avatar from "./Avatar";
-import { ColdBrew, Cup } from "./Icons";
+import { ColdBrew, Cup, Repost } from "./Icons";
 import KindIcon from "./KindIcon";
 import ZoomPhoto from "./ZoomPhoto";
 import CheckinMenu from "./safety/CheckinMenu";
 import LikeButton from "./LikeButton";
+import RepostButton from "./RepostButton";
+import CommentsButton from "./comments/CommentsButton";
+import styles from "./Actions.module.css";
 
-function Who({ checkin }: { checkin: Checkin }) {
+function Who({ checkin }: { checkin: FeedItem }) {
+  const t = useT();
   const { user, cafe } = checkin;
+  const handle = user.username ? (
+    <Link href={`/u/${user.username}`} className="user">
+      @{user.username}
+    </Link>
+  ) : (
+    <strong>{t("common.someone")}</strong>
+  );
+  const place = (
+    <Link href={`/cafeterias/${cafe.id}`} className="cafe">
+      {cafe.name}
+    </Link>
+  );
+  // "{user} en {place}": el orden lo decide el diccionario.
+  const [before, middle, after] = t("common.at", { user: "\u0000", place: "\u0001" }).split(/[\u0000\u0001]/);
   return (
     <span className="post-line">
-      {user.username ? (
-        <Link href={`/u/${user.username}`} className="user">
-          @{user.username}
-        </Link>
-      ) : (
-        <strong>Alguien</strong>
-      )}
-      {" en "}
-      <Link href={`/cafeterias/${cafe.id}`} className="cafe">
-        {cafe.name}
-      </Link>
+      {before}
+      {handle}
+      {middle}
+      {place}
+      {after}
     </span>
+  );
+}
+
+// "↻ @ana reposteó" arriba de la tarjeta (feed "Para ti" y perfil).
+function RepostBanner({ by, viewerId }: { by: NonNullable<FeedItem["reposted_by"]>; viewerId?: number | null }) {
+  const t = useT();
+  const mine = viewerId != null && by.id === viewerId;
+  return (
+    <div className={styles.repostBanner}>
+      <Repost size={14} width={2.4} />
+      {mine ? (
+        <span>{t("feed.repostedByYou")}</span>
+      ) : by.username ? (
+        <Link href={`/u/${by.username}`}>{t("feed.repostedBy", { user: by.username })}</Link>
+      ) : (
+        <span>{t("feed.repostedBy", { user: by.display_name ?? "" })}</span>
+      )}
+    </div>
   );
 }
 
 // Tarjeta del feed: grande con foto, badge naranja y chip de bebida; compacta si no hay foto.
 // `viewerId`: quien ve el feed (para el "⋯" de reportar; no sale en sus propios check-ins).
-export default function FeedCard({ checkin, viewerId, admin = false }: { checkin: Checkin; viewerId?: number | null; admin?: boolean }) {
+// Acciones: like · comentar (si el autor los habilitó o ya hay) · repost (no en lo tuyo).
+export default function FeedCard({ checkin, viewerId, admin = false }: { checkin: FeedItem; viewerId?: number | null; admin?: boolean }) {
+  const t = useT();
+  const loggedIn = viewerId != null;
+  const own = loggedIn && checkin.user.id === viewerId;
   const menu = <CheckinMenu checkinId={checkin.id} authorId={checkin.user.id} viewerId={viewerId} admin={admin} />;
-  const viewer = viewerId != null ? { id: viewerId, username: null } : null;
-  const like = <LikeButton checkinId={checkin.id} count={checkin.likes_count} liked={checkin.liked} viewer={viewer} />;
+  const viewer = loggedIn ? { id: viewerId, username: null } : null;
+  const commentsCount = checkin.comments_count ?? 0;
+  const showComments = Boolean(checkin.comments_enabled) || commentsCount > 0;
+  const context = t("common.at", { user: checkin.user.username ? `@${checkin.user.username}` : t("common.someone"), place: checkin.cafe.name });
+  const actions = (
+    <div className="post-actions">
+      <LikeButton checkinId={checkin.id} count={checkin.likes_count} liked={checkin.liked} viewer={viewer} />
+      {showComments && (
+        <CommentsButton
+          target={{ checkinId: checkin.id, enabled: checkin.comments_enabled !== false, context }}
+          count={commentsCount}
+          viewerId={viewerId ?? null}
+        />
+      )}
+      {!own && <RepostButton checkinId={checkin.id} count={checkin.reposts_count ?? 0} reposted={checkin.reposted} loggedIn={loggedIn} />}
+    </div>
+  );
+  const banner = checkin.reposted_by ? <RepostBanner by={checkin.reposted_by} viewerId={viewerId} /> : null;
+
   if (!checkin.photo_url) {
     const cold = checkin.drink?.toLowerCase() === "cold brew";
     const beer = checkin.cafe.kind === "beer";
     return (
       <article className="post compact">
+        {banner}
         <div className="post-head">
           <div className="post-tile" style={{ background: cold ? "#26313A" : beer ? "#2e2210" : "var(--photo)" }}>
             {beer ? <KindIcon kind="beer" size={34} color="#F2C27A" width={1.8} /> : cold ? <ColdBrew /> : <Cup />}
           </div>
           <div className="row-main">
             <Who checkin={checkin} />
-            <span className="row-sub">{[checkin.drink, timeAgo(checkin.created_at)].filter(Boolean).join(" · ")}</span>
+            <span className="row-sub">{[checkin.drink, timeAgo(checkin.created_at, t)].filter(Boolean).join(" · ")}</span>
           </div>
           <span className="post-rate">{rating(checkin.rating)}</span>
           {menu}
         </div>
         {checkin.note && <p className="post-note">{checkin.note}</p>}
-        <div className="post-actions">{like}</div>
+        {actions}
       </article>
     );
   }
 
   return (
     <article className="post">
+      {banner && <div style={{ paddingBottom: 10 }}>{banner}</div>}
       <div className="post-photo">
         <ZoomPhoto
           photo={{
             src: checkin.photo_url,
-            alt: `Foto en ${checkin.cafe.name}`,
-            caption: `${checkin.user.username ? `@${checkin.user.username} en ` : ""}${checkin.cafe.name} · ★ ${rating(checkin.rating)}`,
+            alt: t("feed.photoAlt", { place: checkin.cafe.name }),
+            caption: `${checkin.user.username ? t("common.at", { user: `@${checkin.user.username}`, place: checkin.cafe.name }) : checkin.cafe.name} · ★ ${rating(checkin.rating)}`,
             href: `/cafeterias/${checkin.cafe.id}`,
             like: { checkinId: checkin.id, count: checkin.likes_count, liked: checkin.liked, viewer },
           }}
@@ -75,12 +131,12 @@ export default function FeedCard({ checkin, viewerId, admin = false }: { checkin
           <Avatar user={checkin.user} size={34} />
           <div style={{ display: "flex", flexDirection: "column", gap: 1, flex: 1, minWidth: 0 }}>
             <Who checkin={checkin} />
-            <span style={{ fontSize: 12, color: "var(--muted)" }}>{timeAgo(checkin.created_at)}</span>
+            <span style={{ fontSize: 12, color: "var(--muted)" }}>{timeAgo(checkin.created_at, t)}</span>
           </div>
           {menu}
         </div>
         {checkin.note && <p className="post-note">{checkin.note}</p>}
-        <div className="post-actions">{like}</div>
+        {actions}
       </div>
     </article>
   );
