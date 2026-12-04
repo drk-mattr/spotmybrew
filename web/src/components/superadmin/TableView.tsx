@@ -22,6 +22,7 @@ export default function TableView({ table }: { table: SuperTable }) {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState(sortsFor(table)[0]);
+  const [apiSorts, setApiSorts] = useState<string[] | null>(null);
   const [rows, setRows] = useState<SuperRow[]>([]);
   const [next, setNext] = useState<Record<string, string> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,6 +53,7 @@ export default function TableView({ table }: { table: SuperTable }) {
         if (!alive) return;
         setRows(page.items ?? []);
         setNext(nextOf(page));
+        if (Array.isArray(page.sorts) && page.sorts.length) setApiSorts(page.sorts);
       } catch (e) {
         if (!alive) return;
         setRows([]);
@@ -148,7 +150,7 @@ export default function TableView({ table }: { table: SuperTable }) {
           {t("superadmin.sort")}
         </label>
         <select id={`sort-${table}`} className={styles.select} value={sort} onChange={(e) => setSort(e.target.value)}>
-          {sortsFor(table).map((s) => (
+          {(apiSorts ?? sortsFor(table)).map((s) => (
             <option key={s} value={s}>
               {t.raw<string | undefined>(`superadmin.sorts.${s}` as MessageKey) ?? s}
             </option>

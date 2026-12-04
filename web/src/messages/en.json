@@ -769,7 +769,11 @@
       "checkins": "Most check-ins",
       "rating": "Top rated",
       "likes": "Most likes",
-      "comments": "Most comments"
+      "comments": "Most comments",
+      "cafes": "Most places",
+      "reposts": "Most reposts",
+      "score": "Best score",
+      "last_used": "Last used"
     },
     "tables": {
       "users": "Users",

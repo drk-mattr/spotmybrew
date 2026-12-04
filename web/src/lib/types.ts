@@ -200,7 +200,8 @@ export type SuperTable =
   | "users" | "checkins" | "comments" | "reposts" | "likes" | "follows" | "cafes" | "drinks"
   | "claims" | "reports" | "admin_actions" | "devices" | "push_deliveries" | "notifications" | "sessions";
 export type SuperRow = { id?: number | string } & Record<string, unknown>;
-export type SuperPage = { items: SuperRow[]; next_before?: number | string | null; next_cursor?: string | null };
+// `sorts`: los órdenes que acepta esa tabla (el API los manda; si no, se usan los locales).
+export type SuperPage = { items: SuperRow[]; next_before?: number | string | null; next_cursor?: string | null; sorts?: string[] };
 // GET /v1/superadmin/overview?days=: totales, series por día y tops (cualquier forma razonable).
 export type SuperOverview = Record<string, unknown>;
 // GET /v1/superadmin/users/:id: perfil + listas relacionadas.
