@@ -77,8 +77,9 @@ final class AppState {
         signedIn = api.token != nil
         api.onUnauthorized = { [weak self] in self?.signOutLocally() }
         PushManager.shared.app = self
-        // Ya había sesión (actualización desde 1.2): se queda el idioma del sistema sin preguntar.
-        if signedIn, !LanguageStore.shared.chosen { LanguageStore.shared.set(LanguageStore.shared.current) }
+        // Ya había sesión (actualización desde 1.2, que solo estaba en español): se queda en español sin
+        // preguntar; se cambia en Configuración › Idioma.
+        if signedIn, !LanguageStore.shared.chosen { LanguageStore.shared.set(AppLanguage.source) }
         LanguageStore.shared.onChange = { [weak self] lang in
             guard let self else { return }
             Task { await self.languageChanged(lang) }

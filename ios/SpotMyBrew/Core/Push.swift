@@ -147,7 +147,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// Con la app abierta también se ve el banner; se actualiza el número de la campana.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        await MainActor.run { Task { await PushManager.shared.app?.refreshUnread() } }
+        Task { @MainActor in await PushManager.shared.app?.refreshUnread() }
         return [.banner, .list, .sound, .badge]
     }
 
