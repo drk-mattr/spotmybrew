@@ -115,6 +115,8 @@ interface SpotMyBrewApi {
     @PATCH("v1/me/settings") suspend fun updateSettings(@Body body: JsonObject): UserSettings
     @POST("v1/devices") suspend fun registerDevice(@Body body: JsonObject): retrofit2.Response<Unit>
     @DELETE("v1/devices/{token}") suspend fun unregisterDevice(@Path("token") token: String): retrofit2.Response<Unit>
+    /** Una calificación (público; mismo JSON que los feeds). 404 si se borró, está bloqueada o el autor baneado. */
+    @GET("v1/checkins/{id}") suspend fun checkin(@Path("id") id: Int): Checkin
     @GET("v1/checkins/{id}/comments") suspend fun comments(@Path("id") id: Int, @Query("before") before: Int?): CommentsPage
     @POST("v1/checkins/{id}/comments") suspend fun addComment(@Path("id") id: Int, @Body body: JsonObject): Comment
     @DELETE("v1/comments/{id}") suspend fun deleteComment(@Path("id") id: Int): retrofit2.Response<Unit>
@@ -227,6 +229,18 @@ class ApiClient(
 
     /** Cambia la foto de perfil (signed_id de [uploadPhoto]) o la quita con null. */
     suspend fun setAvatar(signedId: String?): Me = call { api.updateMe(avatarBody(signedId)) }
+
+    /** GET /v1/checkins/:id → [CheckinLoad.Ready], [CheckinLoad.Gone] (404/410) o [CheckinLoad.Failed] con el mensaje. */
+    suspend fun loadCheckin(id: Int): CheckinLoad = try {
+        CheckinDetail.outcome(api.checkin(id), null, null)
+    } catch (e: HttpException) {
+        if (CheckinDetail.isGone(e.code())) CheckinLoad.Gone
+        else CheckinLoad.Failed(runCatching { call<Unit> { throw e } }.exceptionOrNull()?.message)
+    } catch (e: java.io.IOException) {
+        CheckinLoad.Failed(strings(R.string.error_offline, emptyArray()))
+    } catch (e: kotlinx.serialization.SerializationException) {
+        CheckinLoad.Failed(strings(R.string.error_generic, arrayOf(0)))
+    }
 
     /** Respuestas 204 / {ok}: lanza si el API no respondió 2xx. */
     suspend fun expectOk(block: suspend SpotMyBrewApi.() -> retrofit2.Response<Unit>) = call {

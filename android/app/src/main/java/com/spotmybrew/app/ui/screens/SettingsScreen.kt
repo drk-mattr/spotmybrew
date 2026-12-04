@@ -111,7 +111,8 @@ fun SettingsScreen(session: Session, nav: Nav) {
                 if (push != null && needsPermission) {
                     SettingsCard {
                         LinkRow(stringResource(R.string.settings_push_allow), stringResource(R.string.settings_push_allow_hint), color = Brand.Accent) {
-                            if (Build.VERSION.SDK_INT >= 33 && !push.asked) {
+                            if (Build.VERSION.SDK_INT >= 33 && !push.requested) {
+                                push.requested = true
                                 askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                             } else {
                                 // Ya se negó una vez: Android solo deja cambiarlo en sus ajustes.
@@ -210,7 +211,10 @@ fun PushPromptScreen(session: Session) {
         }
         Column(Modifier.align(Alignment.BottomCenter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PrimaryButton(stringResource(R.string.push_prompt_allow)) {
-                if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                if (Build.VERSION.SDK_INT >= 33) {
+                    session.push?.requested = true
+                    ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
                 else scope.launch { session.pushPromptDone() }
             }
             TextButton(onClick = { scope.launch { session.pushPromptDone() } }, modifier = Modifier.fillMaxWidth()) {

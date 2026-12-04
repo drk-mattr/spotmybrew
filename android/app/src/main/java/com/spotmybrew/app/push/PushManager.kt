@@ -42,8 +42,22 @@ class PushManager(context: Context, private val language: AppLanguage) {
         get() = prefs.getString("token", null)
         set(value) = prefs.edit().apply { if (value == null) remove("token") else putString("token", value) }.apply()
 
-    /** Mostrar la pantalla previa: hay push, nunca la vimos y falta el permiso. */
-    val shouldOffer: Boolean get() = available && !asked && needsPermission && !permissionGranted
+    /** Ya lanzamos el diálogo del sistema alguna vez (para saber si lo negó para siempre). */
+    var requested: Boolean
+        get() = prefs.getBoolean("requested", false)
+        set(value) = prefs.edit().putBoolean("requested", value).apply()
+
+    /**
+     * Mostrar la pantalla previa: hay push, nunca la vimos, falta el permiso y no lo negó para siempre.
+     * `showRationale` = Activity.shouldShowRequestPermissionRationale(POST_NOTIFICATIONS).
+     */
+    fun shouldOffer(showRationale: Boolean): Boolean = Push.shouldOfferPermission(
+        available = available,
+        alreadyShown = asked,
+        needsPermission = needsPermission,
+        granted = permissionGranted,
+        deniedPermanently = Push.deniedPermanently(requested, permissionGranted, showRationale),
+    )
 
     suspend fun token(): String? = if (!available) null else runCatching { FirebaseMessaging.getInstance().token.await() }.getOrNull()
 

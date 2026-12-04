@@ -72,4 +72,8 @@
     <string name="feed_for_you">Para ti</string>
     <string name="feed_for_you_in">Para ti · %1$s</string>
     <string name="feed_empty_for_you">Aquí verás lo que califican tus amigos, la gente que sigues y los lugares cerca de ti. ¡Sé el primero!</string>
+
+    <string name="checkin_title">Calificación</string>
+    <string name="checkin_gone">Esta calificación ya no está disponible</string>
+    <string name="checkin_view_place">Ver el lugar</string>
 </resources>

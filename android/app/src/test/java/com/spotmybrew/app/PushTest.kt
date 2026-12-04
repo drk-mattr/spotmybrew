@@ -44,7 +44,7 @@ class PushTest {
         assertEquals(PushTarget.Checkin(40, openComments = true, cafeId = 3), Push.target(comment))
         val repost = notification("""{"id":1,"kind":"repost","created_at":"x","actor":{"id":2,"username":"ana"},
             "subject":{"type":"checkin","id":40,"cafe":{"id":3,"name":"Café X"}}}""")
-        assertEquals(PushTarget.Cafe(3), Push.target(repost))
+        assertEquals(PushTarget.Checkin(40, cafeId = 3), Push.target(repost))
         val follow = notification("""{"id":1,"kind":"follow","created_at":"x","actor":{"id":2,"username":"ana"}}""")
         assertEquals(PushTarget.User("ana"), Push.target(follow))
         assertNull(Push.target(notification("""{"id":1,"kind":"mystery","created_at":"x"}""")))

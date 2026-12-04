@@ -70,4 +70,8 @@
     <string name="feed_for_you">For you</string>
     <string name="feed_for_you_in">For you · %1$s</string>
     <string name="feed_empty_for_you">Here you\'ll see what your friends, the people you follow and places near you are rating. Be the first!</string>
+
+    <string name="checkin_title">Rating</string>
+    <string name="checkin_gone">This rating is no longer available</string>
+    <string name="checkin_view_place">View the place</string>
 </resources>

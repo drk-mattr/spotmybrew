@@ -10,7 +10,7 @@ import kotlinx.serialization.json.jsonObject
 
 /** A qué pantalla lleva un push (o un aviso): `target` del payload. */
 sealed interface PushTarget {
-    /** Check-in: si es un comentario, abre su hoja de comentarios; si no, el lugar (si viene) o Avisos. */
+    /** Check-in: abre su pantalla (si es un comentario, baja a los comentarios). `cafeId`: "Ver el lugar" si ya no está. */
     data class Checkin(val id: Int, val openComments: Boolean = false, val cafeId: Int? = null) : PushTarget
     data class User(val username: String) : PushTarget
     data class Cafe(val id: Int) : PushTarget
@@ -90,11 +90,31 @@ object Push {
     fun target(n: AppNotification): PushTarget? = when (n.kind) {
         Notifications.FOLLOW -> n.actor?.username?.let { PushTarget.User(it) }
         Notifications.CLAIM -> n.subject?.id?.let { PushTarget.Cafe(it) }
-        "comment" -> n.subject?.id?.let { PushTarget.Checkin(it, openComments = true, cafeId = n.subject.cafe?.id) }
-        Notifications.LIKE, "repost", "friend_post" ->
-            n.subject?.cafe?.id?.let { PushTarget.Cafe(it) } ?: n.subject?.id?.let { PushTarget.Checkin(it) }
+        Notifications.COMMENT -> n.subject?.id?.let { PushTarget.Checkin(it, openComments = true, cafeId = n.subject.cafe?.id) }
+        Notifications.LIKE, Notifications.REPOST, Notifications.FRIEND_POST ->
+            n.subject?.id?.let { PushTarget.Checkin(it, cafeId = n.subject.cafe?.id) } ?: n.subject?.cafe?.id?.let { PushTarget.Cafe(it) }
         else -> null
     }
+
+    /**
+     * Pantalla previa al permiso de notificaciones: una sola vez, ya dentro de la app (también para quien ya
+     * tenía sesión desde 1.2), si hay Firebase, Android pide el permiso (13+), no está concedido y no lo negó
+     * para siempre.
+     */
+    fun shouldOfferPermission(
+        available: Boolean,
+        alreadyShown: Boolean,
+        needsPermission: Boolean,
+        granted: Boolean,
+        deniedPermanently: Boolean,
+    ): Boolean = available && !alreadyShown && needsPermission && !granted && !deniedPermanently
+
+    /**
+     * Android no dice directo si se negó "para siempre": si ya se pidió alguna vez, sigue sin concederse y
+     * no toca explicar (shouldShowRequestPermissionRationale = false), el sistema ya no muestra el diálogo.
+     */
+    fun deniedPermanently(requestedBefore: Boolean, granted: Boolean, showRationale: Boolean): Boolean =
+        requestedBefore && !granted && !showRationale
 
     private fun JsonObject?.str(key: String): String? = (this?.get(key) as? JsonPrimitive)?.contentOrNull
     private fun JsonObject?.int(key: String): Int? = (this?.get(key) as? JsonPrimitive)?.let { it.intOrNull ?: it.contentOrNull?.toIntOrNull() }

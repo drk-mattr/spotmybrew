@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -74,6 +75,7 @@ import com.spotmybrew.app.data.Feed
 import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Format
 import com.spotmybrew.app.ui.Inter
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** Íconos de trazo del contrato v6 (mismo estilo que [AppIcons]). */
@@ -202,31 +204,32 @@ private fun RepostButton(session: Session, checkin: Checkin) {
  * Hoja de comentarios: los más recientes (30) en orden de conversación, "Ver anteriores" arriba,
  * caja para escribir si el autor los acepta y, si no, "Los comentarios están desactivados".
  */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CommentsSheet(session: Session, target: CommentsTarget, onUser: (String) -> Unit, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var comments by remember { mutableStateOf<List<Comment>>(emptyList()) }
-    var nextBefore by remember { mutableStateOf<Int?>(null) }
-    var loaded by remember { mutableStateOf(false) }
-    var loadingOlder by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var text by remember { mutableStateOf("") }
-    var sending by remember { mutableStateOf(false) }
-    var reporting by remember { mutableStateOf<Comment?>(null) }
-    var deleting by remember { mutableStateOf<Comment?>(null) }
-    val list = rememberLazyListState()
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
-    val deletedMsg = stringResource(R.string.comments_deleted)
+/**
+ * Comentarios de un check-in (los usan la hoja y la pantalla de la calificación): los más recientes (30)
+ * en orden de conversación, "Ver anteriores", publicar y borrar. `count` es el conteo que se conocía al abrir.
+ */
+class CommentThread(private val session: Session, val checkinId: Int, private val count: Int, private val scope: CoroutineScope) {
+    var comments by mutableStateOf<List<Comment>>(emptyList())
+        private set
+    var nextBefore by mutableStateOf<Int?>(null)
+        private set
+    var loaded by mutableStateOf(false)
+        private set
+    var loadingOlder by mutableStateOf(false)
+        private set
+    var error by mutableStateOf<String?>(null)
+    var text by mutableStateOf("")
+    var sending by mutableStateOf(false)
+        private set
+    var reporting by mutableStateOf<Comment?>(null)
+    var deleting by mutableStateOf<Comment?>(null)
 
-    LaunchedEffect(target.checkinId) {
-        runCatching { session.client.call { session.client.api.comments(target.checkinId, null) } }
+    suspend fun load() {
+        runCatching { session.client.call { session.client.api.comments(checkinId, null) } }
             .onSuccess { page ->
                 comments = page.items
                 nextBefore = page.nextBefore
                 error = null
-                if (page.items.isNotEmpty()) list.scrollToItem(page.items.size)
             }
             .onFailure { error = it.message }
         loaded = true
@@ -234,9 +237,10 @@ fun CommentsSheet(session: Session, target: CommentsTarget, onUser: (String) -> 
 
     fun loadOlder() {
         val before = nextBefore ?: return
+        if (loadingOlder) return
         scope.launch {
             loadingOlder = true
-            runCatching { session.client.call { session.client.api.comments(target.checkinId, before) } }
+            runCatching { session.client.call { session.client.api.comments(checkinId, before) } }
                 .onSuccess { page ->
                     comments = Comments.prependOlder(comments, page.items)
                     nextBefore = page.nextBefore
@@ -246,20 +250,57 @@ fun CommentsSheet(session: Session, target: CommentsTarget, onUser: (String) -> 
         }
     }
 
-    fun send() {
+    /** Publica lo escrito; `onSent` corre ya con el comentario en la lista (p. ej. para bajar al final). */
+    fun send(onSent: suspend () -> Unit = {}) {
         if (!Comments.canSend(text) || sending) return
         scope.launch {
             sending = true
             error = null
-            runCatching { session.addComment(target.checkinId, text, target.count) }
+            runCatching { session.addComment(checkinId, text, count) }
                 .onSuccess {
                     comments = Comments.appendNew(comments, it)
                     text = ""
-                    list.animateScrollToItem(comments.size)
+                    onSent()
                 }
                 .onFailure { error = it.message }
             sending = false
         }
+    }
+
+    fun delete(c: Comment, onDeleted: () -> Unit) {
+        scope.launch {
+            runCatching { session.deleteComment(checkinId, c.id, count) }
+                .onSuccess {
+                    comments = comments.filterNot { it.id == c.id }
+                    onDeleted()
+                }
+                .onFailure { error = it.message }
+        }
+    }
+}
+
+@Composable
+fun rememberCommentThread(session: Session, checkinId: Int, count: Int): CommentThread {
+    val scope = rememberCoroutineScope()
+    val thread = remember(checkinId) { CommentThread(session, checkinId, count, scope) }
+    LaunchedEffect(thread) { thread.load() }
+    return thread
+}
+
+/**
+ * Hoja de comentarios: los más recientes (30) en orden de conversación, "Ver anteriores" arriba,
+ * caja para escribir si el autor los acepta y, si no, "Los comentarios están desactivados".
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CommentsSheet(session: Session, target: CommentsTarget, onUser: (String) -> Unit, onDismiss: () -> Unit) {
+    val thread = rememberCommentThread(session, target.checkinId, target.count)
+    val list = rememberLazyListState()
+    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
+
+    // Al cargar, baja al más nuevo.
+    LaunchedEffect(thread.loaded) {
+        if (thread.loaded && thread.comments.isNotEmpty()) list.scrollToItem(thread.comments.size)
     }
 
     ModalBottomSheet(
@@ -278,64 +319,79 @@ fun CommentsSheet(session: Session, target: CommentsTarget, onUser: (String) -> 
                 state = list,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                if (nextBefore != null) item(key = "older") {
-                    Text(
-                        stringResource(if (loadingOlder) R.string.common_loading else R.string.comments_older),
-                        fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Brand.Accent,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(enabled = !loadingOlder) { loadOlder() }
-                            .padding(vertical = 8.dp, horizontal = 4.dp),
-                    )
-                }
-                if (!loaded) item(key = "loading") {
-                    Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Brand.Accent, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
-                    }
-                } else if (comments.isEmpty() && error == null) item(key = "empty") {
-                    Text(
-                        stringResource(if (target.enabled == false) R.string.comments_none_disabled else R.string.comments_empty),
-                        fontSize = 15.sp, color = Brand.Muted,
-                    )
-                }
-                items(comments, key = { it.id }) { c ->
-                    CommentRow(session, c, onUser, onReport = { reporting = c }, onDelete = { deleting = c })
-                }
+                commentItems(session, thread, target.enabled, onUser)
             }
-            error?.let { Text(it, color = Brand.Error, fontSize = 14.sp) }
-            if (Comments.canWrite(session.signedIn, target.enabled)) {
-                Composer(text, sending, onChange = { text = it.take(COMMENT_MAX) }, onSend = ::send)
-            } else if (target.enabled == false) {
-                Text(
-                    stringResource(R.string.comments_disabled),
-                    fontSize = 14.sp, color = Brand.Faint,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.Bg).padding(14.dp),
-                )
-            }
+            thread.error?.let { Text(it, color = Brand.Error, fontSize = 14.sp) }
+            CommentInput(session, thread, target.enabled) { list.animateScrollToItem(thread.comments.size) }
         }
     }
+    CommentDialogs(session, thread)
+}
 
-    reporting?.let { c ->
-        ReportSheet(session, CommentTarget(c.id), stringResource(R.string.comments_report_title)) { reporting = null }
+/** Filas de la conversación: "Ver anteriores", cargando o vacío, y cada comentario. */
+fun LazyListScope.commentItems(session: Session, thread: CommentThread, enabled: Boolean?, onUser: (String) -> Unit) {
+    if (thread.nextBefore != null) item(key = "older") {
+        Text(
+            stringResource(if (thread.loadingOlder) R.string.common_loading else R.string.comments_older),
+            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Brand.Accent,
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(enabled = !thread.loadingOlder) { thread.loadOlder() }
+                .padding(vertical = 8.dp, horizontal = 4.dp),
+        )
     }
-    deleting?.let { c ->
+    if (!thread.loaded) item(key = "loading") {
+        Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = Brand.Accent, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
+        }
+    } else if (thread.comments.isEmpty() && thread.error == null) item(key = "empty") {
+        Text(
+            stringResource(if (enabled == false) R.string.comments_none_disabled else R.string.comments_empty),
+            fontSize = 15.sp, color = Brand.Muted,
+        )
+    }
+    items(thread.comments, key = { "comment-${it.id}" }) { c ->
+        CommentRow(
+            session, c, onUser,
+            onReport = { thread.reporting = c },
+            onDelete = { thread.deleting = c },
+        )
+    }
+}
+
+/** Caja para escribir si el autor acepta comentarios; si no, "Los comentarios están desactivados". */
+@Composable
+fun CommentInput(session: Session, thread: CommentThread, enabled: Boolean?, onSent: suspend () -> Unit) {
+    if (Comments.canWrite(session.signedIn, enabled)) {
+        Composer(thread.text, thread.sending, onChange = { thread.text = it.take(COMMENT_MAX) }, onSend = { thread.send(onSent) })
+    } else if (enabled == false) {
+        Text(
+            stringResource(R.string.comments_disabled),
+            fontSize = 14.sp, color = Brand.Faint,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.Bg).padding(14.dp),
+        )
+    }
+}
+
+/** Reportar o borrar un comentario (confirmación). */
+@Composable
+fun CommentDialogs(session: Session, thread: CommentThread) {
+    val context = LocalContext.current
+    val deletedMsg = stringResource(R.string.comments_deleted)
+    thread.reporting?.let { c ->
+        ReportSheet(session, CommentTarget(c.id), stringResource(R.string.comments_report_title)) { thread.reporting = null }
+    }
+    thread.deleting?.let { c ->
         ConfirmDialog(
             title = stringResource(R.string.comments_delete_title),
             text = stringResource(R.string.comments_delete_text),
             confirm = stringResource(R.string.common_delete),
             dismiss = stringResource(R.string.common_cancel),
             onConfirm = {
-                deleting = null
-                scope.launch {
-                    runCatching { session.deleteComment(target.checkinId, c.id, target.count) }
-                        .onSuccess {
-                            comments = comments.filterNot { it.id == c.id }
-                            Toast.makeText(context, deletedMsg, Toast.LENGTH_SHORT).show()
-                        }
-                        .onFailure { error = it.message }
-                }
+                thread.deleting = null
+                thread.delete(c) { Toast.makeText(context, deletedMsg, Toast.LENGTH_SHORT).show() }
             },
-            onDismiss = { deleting = null },
+            onDismiss = { thread.deleting = null },
         )
     }
 }

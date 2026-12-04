@@ -295,7 +295,6 @@ class Session(
     /** Ya dentro: el idioma del teléfono manda (se eligió antes del correo) y se registra el push. */
     private suspend fun afterProfile(me: Me) {
         if (me.locale != languageCode) runCatching { client.call { client.api.updateSettings(settingsBody(locale = languageCode)) } }
-        if (push?.shouldOffer == true) offerPush = true
         registerPush()
     }
 
@@ -344,6 +343,19 @@ class Session(
     /** FCM rotó el token: se registra el nuevo. */
     suspend fun onNewPushToken(token: String) {
         if (token != push?.registeredToken) registerPush(force = true)
+    }
+
+    /**
+     * Ya dentro de la app (desbloqueada, pantalla principal visible): la pantalla previa al permiso, una sola
+     * vez. Sirve también para quien ya tenía sesión desde 1.2 (nunca pasa por Entrar). Se marca como vista al
+     * mostrarla, así no vuelve aunque cierren la app con ella abierta.
+     */
+    fun maybeOfferPush(showRationale: Boolean) {
+        val push = push ?: return
+        if (!signedIn || locked || offerPush || offerBiometric) return
+        if (!push.shouldOffer(showRationale)) return
+        push.asked = true
+        offerPush = true
     }
 
     /** Después de la pantalla previa (aceptó o no): ya no se vuelve a mostrar. */

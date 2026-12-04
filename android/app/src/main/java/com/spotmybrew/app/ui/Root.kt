@@ -100,6 +100,11 @@ import com.spotmybrew.app.ui.components.CommentsSheet
 import com.spotmybrew.app.ui.components.CommentsTarget
 import com.spotmybrew.app.ui.components.LocalComments
 import com.spotmybrew.app.data.PushTarget
+import com.spotmybrew.app.data.CheckinDetail
+import com.spotmybrew.app.ui.screens.CheckinScreen
+import android.Manifest
+import android.os.Build
+import androidx.core.app.ActivityCompat
 
 private data class TabItem(val route: String, @StringRes val label: Int, val icon: ImageVector)
 
@@ -109,7 +114,8 @@ private val tabRoutes = setOf("inicio", "explorar", "mapa", "perfil")
 
 /** Rutas del flujo de calificar: pantalla completa, sin barra. */
 private fun hidesNav(route: String?) =
-    route == null || route == "calificar" || route == "buscar" || route == "agregar" || route.startsWith("rate") || route.startsWith("done")
+    route == null || route == "calificar" || route == "buscar" || route == "agregar" || route.startsWith("rate") || route.startsWith("done") ||
+        route.startsWith("checkin/")
 
 /** Navegación entre pantallas, con helpers para no repetir rutas. */
 class Nav(val controller: NavHostController, private val onComments: (CommentsTarget) -> Unit = {}) {
@@ -117,21 +123,18 @@ class Nav(val controller: NavHostController, private val onComments: (CommentsTa
     fun settings() = controller.navigate("ajustes") { launchSingleTop = true }
     fun comments(target: CommentsTarget) = onComments(target)
 
-    /** Abre lo que señala un push o un aviso (check-in → sus comentarios o su lugar; persona; lugar). */
+    /** Abre lo que señala un push o un aviso (check-in → su pantalla, bajando a comentarios si es uno; persona; lugar). */
     fun open(target: PushTarget) {
         when (target) {
             is PushTarget.User -> user(target.username)
             is PushTarget.Cafe -> cafe(target.id)
-            is PushTarget.Checkin -> when {
-                target.openComments -> {
-                    target.cafeId?.let(::cafe)
-                    comments(CommentsTarget(target.id, enabled = null, count = 0))
-                }
-                target.cafeId != null -> cafe(target.cafeId)
-                else -> notifications()
-            }
+            is PushTarget.Checkin -> checkin(target.id, comments = target.openComments, cafeId = target.cafeId)
         }
     }
+
+    /** Una calificación sola (tarjeta + comentarios). */
+    fun checkin(id: Int, comments: Boolean = false, cafeId: Int? = null) =
+        controller.navigate(CheckinDetail.route(id, comments, cafeId))
 
     /** Al terminar de calificar: abre la cafetería y saca el flujo de calificar del back stack. */
     fun cafeAfterRating(id: Int) = controller.navigate("cafe/$id") { popUpTo("inicio") }
@@ -224,6 +227,16 @@ private fun MainNav(session: Session) {
         }
     }
 
+    // Pantalla previa al permiso de notificaciones: ya dentro (desbloqueada y con la pantalla principal), después
+    // de la oferta de huella. Una sola vez, también para quien ya tenía sesión desde 1.2.
+    val activity = LocalContext.current.let { Biometric.activity(it) }
+    LaunchedEffect(session.offerBiometric) {
+        if (session.offerBiometric) return@LaunchedEffect
+        val rationale = Build.VERSION.SDK_INT >= 33 && activity != null &&
+            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+        session.maybeOfferPush(rationale)
+    }
+
     // Badge de avisos: al volver a la app y cada minuto mientras está al frente.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -259,6 +272,17 @@ private fun MainNav(session: Session) {
             composable("perfil") { ProfileScreen(session, nav, username = null) }
             composable("cafe/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
                 CafeScreen(session, nav, it.arguments!!.getInt("id"))
+            }
+            composable(
+                CheckinDetail.ROUTE,
+                listOf(
+                    navArgument("id") { type = NavType.IntType },
+                    navArgument("comments") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("cafeId") { type = NavType.IntType; defaultValue = -1 },
+                ),
+            ) {
+                val args = it.arguments!!
+                CheckinScreen(session, nav, args.getInt("id"), args.getBoolean("comments"), args.getInt("cafeId").takeIf { id -> id > 0 })
             }
             composable("user/{username}") { ProfileScreen(session, nav, it.arguments?.getString("username")) }
             composable(

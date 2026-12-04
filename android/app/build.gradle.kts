@@ -18,7 +18,7 @@ android {
         applicationId = "com.spotmybrew.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
+        versionCode = 9
         versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "PUSH_ENABLED", hasGoogleServices.toString())
