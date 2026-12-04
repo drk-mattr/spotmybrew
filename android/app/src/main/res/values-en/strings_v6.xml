@@ -11,7 +11,7 @@
     <string name="settings_push_friend_post">Friends\' posts</string>
     <string name="settings_push_claim">Place claims</string>
 
-    <string name="repost_banner">↻ @%1$s reposted</string>
+    <string name="repost_banner">@%1$s reposted</string>
     <string name="repost_open_profile">View profile</string>
     <string name="repost_action">Repost</string>
     <string name="repost_state_on">Reposted</string>

@@ -50,6 +50,31 @@ Si prefieres terminal, genera el wrapper una vez con `gradle wrapper` y luego:
 - **Huella o rostro** (`androidx.biometric` 1.1.0): el token se cifra con una llave del Keystore que pide BIOMETRIC_STRONG en cada uso
   y se invalida con huellas nuevas; se pide al abrir en frío o tras 5 min en segundo plano.
 
+## Contrato v6 (1.3.0 · versionCode 8)
+
+- **Idiomas**: todos los textos en `res/values/strings*.xml` (español, fuente) y `res/values-en/` (inglés). La lista única
+  está en `data/Languages.kt`. **Agregar un idioma** = crear `res/values-xx/` con las mismas llaves + una entrada en
+  `Languages.all` (`locales_config.xml` para Android 13+ se genera solo: `generateLocaleConfig`; `LanguagesTest` revisa
+  que carpetas y lista coincidan). El idioma se elige en el primer arranque (antes del correo, preseleccionado el del
+  sistema) y en Configuración → Idioma; cambia al instante con `AppCompatDelegate.setApplicationLocales` sin cerrar
+  sesión, se guarda con `PATCH /v1/me/settings {locale}` y viaja en `Accept-Language`. El AAB no se parte por idioma.
+  La capa de datos regresa `UiText` (ids de recursos) para poder probarla en JVM.
+- **Configuración** (Perfil → engrane): Idioma · Notificaciones (un switch por tipo) · Privacidad → Comentarios ·
+  huella/rostro · Cuenta (cerrar sesión, legales, eliminar cuenta).
+- **Inicio "Para ti"** (`scope=for_you` + `cursor`), banner de repost, botones like · comentar · repost; hoja de comentarios.
+- **Push (FCM)**: el build funciona **sin** `app/google-services.json` (push apagado, `BuildConfig.PUSH_ENABLED=false`).
+  Con el archivo se aplica el plugin `com.google.gms.google-services` y se activa solo. El archivo está en `.gitignore`.
+  Pantalla previa al permiso después de entrar, POST_NOTIFICATIONS en 13+, canales `social`/`friends`/`places`,
+  `POST /v1/devices` con el token, `DELETE /v1/devices/:token` al cerrar sesión; tocar el push abre su `target`.
+- API local en otro puerto: `./gradlew installDebug -PapiUrl=http://10.0.2.2:3100/`.
+
+### Activar push (dueño)
+1. Firebase console → proyecto (o crea uno) → Agregar app Android con package `com.spotmybrew.app`.
+2. Descarga `google-services.json` y ponlo en `android/app/google-services.json` (no se sube a git).
+3. En el API (DO): `FCM_PROJECT_ID` = id del proyecto y `FCM_SERVICE_ACCOUNT_JSON` = JSON de una cuenta de servicio
+   (Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada) con permiso de Firebase Cloud Messaging.
+4. `./gradlew bundleRelease` y sube el AAB.
+
 ## A Play Console (internal testing)
 
 1. Genera tu keystore de subida y configúralo en `app/build.gradle.kts` (no lo subas al repo).

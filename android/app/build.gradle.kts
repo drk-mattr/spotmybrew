@@ -27,7 +27,9 @@ android {
     buildTypes {
         debug {
             // 10.0.2.2 = localhost de tu computadora desde el emulador.
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:3000/\"")
+            // Otro puerto local: ./gradlew installDebug -PapiUrl=http://10.0.2.2:3100/
+            val apiUrl = (project.findProperty("apiUrl") as String?) ?: "http://10.0.2.2:3000/"
+            buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
         }
         release {
             isMinifyEnabled = true

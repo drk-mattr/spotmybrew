@@ -155,7 +155,8 @@ fun SettingsScreen(session: Session, nav: Nav) {
             }
         }
 
-        item {
+        // Solo si el teléfono tiene huella o rostro (o ya estaba activo).
+        if (session.biometricEnabled || com.spotmybrew.app.ui.Biometric.available(context)) item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionLabel(stringResource(R.string.settings_security))
                 BiometricToggle(session, background = Brand.Card)

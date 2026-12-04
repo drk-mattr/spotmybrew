@@ -12,7 +12,7 @@
     <string name="settings_push_friend_post">Publicaciones de amigos</string>
     <string name="settings_push_claim">Reclamos de lugar</string>
 
-    <string name="repost_banner">↻ @%1$s reposteó</string>
+    <string name="repost_banner">@%1$s reposteó</string>
     <string name="repost_open_profile">Ver perfil</string>
     <string name="repost_action">Repostear</string>
     <string name="repost_state_on">Reposteado</string>
