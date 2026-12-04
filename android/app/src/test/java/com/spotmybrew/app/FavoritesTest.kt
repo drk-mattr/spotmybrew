@@ -43,8 +43,8 @@ class FavoritesTest {
     }
 
     @Test fun copy() {
-        assertEquals("Guardar en favoritos", FavoriteRules.label(false))
-        assertEquals("En favoritos", FavoriteRules.label(true))
+        assertEquals(R.string.fav_save, FavoriteRules.label(false))
+        assertEquals(R.string.fav_saved, FavoriteRules.label(true))
         assertEquals("Ningún favorito en 2 km", MapArea.favoritesLabel(0, 2000))
         assertEquals("1 favorito en 500 m", MapArea.favoritesLabel(1, 500))
         assertEquals("3 favoritos en 5 km", MapArea.favoritesLabel(3, 5000))

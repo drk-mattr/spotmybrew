@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Formatos (ui/Format.kt) -->
+    <string name="fmt_word_1">Nel</string>
+    <string name="fmt_word_2">Meh</string>
+    <string name="fmt_word_3">Está bien</string>
+    <string name="fmt_word_4">Muy bueno</string>
+    <string name="fmt_word_5">¡Brutal!</string>
+    <plurals name="fmt_ratings">
+        <item quantity="one">%d calificación</item>
+        <item quantity="many">%d calificaciones</item>
+        <item quantity="other">%d calificaciones</item>
+    </plurals>
+    <plurals name="fmt_places">
+        <item quantity="one">%d lugar</item>
+        <item quantity="many">%d lugares</item>
+        <item quantity="other">%d lugares</item>
+    </plurals>
+    <plurals name="fmt_likes">
+        <item quantity="one">%d like</item>
+        <item quantity="many">%d likes</item>
+        <item quantity="other">%d likes</item>
+    </plurals>
+    <string name="fmt_just_now">hace un momento</string>
+    <string name="fmt_minutes_ago">hace %1$d min</string>
+    <string name="fmt_hours_ago">hace %1$d h</string>
+    <string name="fmt_yesterday">ayer</string>
+    <plurals name="fmt_days_ago">
+        <item quantity="one">hace %d día</item>
+        <item quantity="many">hace %d días</item>
+        <item quantity="other">hace %d días</item>
+    </plurals>
+    <string name="fmt_today">Hoy</string>
+    <string name="fmt_yesterday_title">Ayer</string>
+    <plurals name="fmt_days_ago_title">
+        <item quantity="one">Hace %d día</item>
+        <item quantity="many">Hace %d días</item>
+        <item quantity="other">Hace %d días</item>
+    </plurals>
+
+    <!-- Avisos (data/Notifications.kt, NotificationsScreen). Los que empiezan con espacio van después del @usuario. -->
+    <string name="notif_title">Avisos</string>
+    <string name="notif_bell_unread">Avisos, %1$d sin leer</string>
+    <string name="notif_mark_all_read">Marcar todo como leído</string>
+    <string name="notif_empty">Aquí verás cuando alguien te siga o le dé like a tus calificaciones.</string>
+    <string name="notif_follow">" te empezó a seguir"</string>
+    <string name="notif_like_drink">" le dio like a tu calificación de %1$s en %2$s"</string>
+    <string name="notif_like">" le dio like a tu calificación en %1$s"</string>
+    <string name="notif_claim_approved">Ya eres dueño de %1$s en SpotMyBrew</string>
+    <string name="notif_claim_rejected">No pudimos confirmar que %1$s es tuyo</string>
+    <string name="notif_with_actor">%1$s%2$s</string>
+    <string name="notif_days_ago_short">hace %1$d d</string>
+    <string name="notif_row_description">%1$s, %2$s</string>
+    <string name="notif_row_description_unread">%1$s, %2$s, sin leer</string>
+    <string name="notif_follow_back">Seguir también</string>
+    <string name="notif_to_be_friends">para ser amigos</string>
+
+    <!-- Personas -->
+    <string name="people_follow">Seguir</string>
+    <string name="people_following">Siguiendo</string>
+    <string name="people_followers">Seguidores</string>
+    <string name="people_follows_you">Te sigue</string>
+    <string name="people_blocked">Bloqueado</string>
+    <string name="people_view_profile">Ver perfil</string>
+    <string name="people_view_profile_of">Ver perfil de %1$s</string>
+    <string name="people_unfollow_title">¿Dejar de seguir a %1$s?</string>
+    <string name="people_unfollow_text">Dejarás de ver sus check-ins en Amigos. Puedes volver a seguirle cuando quieras.</string>
+    <string name="people_unfollow">Dejar de seguir</string>
+    <string name="people_block_title">¿Bloquear a %1$s?</string>
+    <string name="people_block_text">Ya no verás sus check-ins ni sus avisos, y dejarán de seguirse entre ustedes. No podrá seguirte mientras esté bloqueado. No le avisamos y puedes desbloquearlo cuando quieras.</string>
+    <string name="people_block">Bloquear</string>
+    <string name="people_options_of">Opciones de %1$s</string>
+    <string name="people_remove_follower">Quitar seguidor</string>
+    <string name="people_search_hint">Buscar personas</string>
+    <string name="people_search_help">Busca por @usuario o por nombre.</string>
+    <string name="people_searching">Buscando…</string>
+    <string name="people_no_match">Nadie con “%1$s”.</string>
+    <string name="people_search_followers">Buscar en seguidores…</string>
+    <string name="people_search_following">Buscar en siguiendo…</string>
+    <string name="people_no_followers_mine">Todavía nadie te sigue.</string>
+    <string name="people_no_followers">Todavía nadie le sigue.</string>
+    <string name="people_no_following_mine">Todavía no sigues a nadie.</string>
+    <string name="people_no_following">Todavía no sigue a nadie.</string>
+
+    <!-- Tarjetas y filas (ui/components/Components.kt) -->
+    <string name="card_stars_of_5">%1$s de 5 estrellas</string>
+    <string name="card_rating_of_5">Calificación %1$s de 5</string>
+    <string name="card_unrated">Sin calificar</string>
+    <string name="card_new">NUEVO</string>
+    <string name="card_open">Abrir %1$s</string>
+    <string name="card_photo_at">Foto en %1$s</string>
+    <string name="card_owner">Dueño</string>
+
+    <!-- Íconos -->
+    <string name="icon_back">Regresar</string>
+
+    <!-- Favoritos -->
+    <string name="fav_save">Guardar en favoritos</string>
+    <string name="fav_saved">En favoritos</string>
+</resources>

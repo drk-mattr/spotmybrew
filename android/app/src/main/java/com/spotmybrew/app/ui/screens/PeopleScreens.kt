@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -113,19 +115,18 @@ fun rememberPeopleState(session: Session): PeopleState {
 fun PeopleDialogs(state: PeopleState) {
     state.confirmUnfollow?.let { u ->
         ConfirmDialog(
-            title = "¿Dejar de seguir a ${u.handle}?",
-            text = "Dejarás de ver sus check-ins en Amigos. Puedes volver a seguirle cuando quieras.",
-            confirm = "Dejar de seguir",
+            title = stringResource(R.string.people_unfollow_title, u.handle),
+            text = stringResource(R.string.people_unfollow_text),
+            confirm = stringResource(R.string.people_unfollow),
             onConfirm = { state.confirmUnfollow = null; state.setFollowing(u, false) },
             onDismiss = { state.confirmUnfollow = null },
         )
     }
     state.confirmBlock?.let { u ->
         ConfirmDialog(
-            title = "¿Bloquear a ${u.handle}?",
-            text = "Ya no verás sus check-ins ni sus avisos, y dejarán de seguirse entre ustedes. " +
-                "No podrá seguirte mientras esté bloqueado. No le avisamos y puedes desbloquearlo cuando quieras.",
-            confirm = "Bloquear",
+            title = stringResource(R.string.people_block_title, u.handle),
+            text = stringResource(R.string.people_block_text),
+            confirm = stringResource(R.string.people_block),
             onConfirm = { state.confirmBlock = null; state.block(u) },
             onDismiss = { state.confirmBlock = null },
         )
@@ -145,10 +146,10 @@ internal fun PeopleRow(state: PeopleState, session: Session, nav: Nav, u: User, 
         menu = if (me || u.username == null || u.blocked == true) null else {
             {
                 OverflowMenu(
-                    "Opciones de ${u.handle}",
+                    stringResource(R.string.people_options_of, u.handle),
                     listOfNotNull(
-                        if (canRemoveFollower) MenuAction("Quitar seguidor") { state.removeFollower(u) } else null,
-                        MenuAction("Bloquear", danger = true) { state.confirmBlock = u },
+                        if (canRemoveFollower) MenuAction(stringResource(R.string.people_remove_follower)) { state.removeFollower(u) } else null,
+                        MenuAction(stringResource(R.string.people_block), danger = true) { state.confirmBlock = u },
                     ),
                 )
             }
@@ -175,15 +176,15 @@ fun PeopleSearchScreen(session: Session, nav: Nav) {
     ScreenList(modifier = Modifier.fillMaxSize().imePadding(), top = 12.dp, spacing = 4.dp) {
         item {
             Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                RoundIconButton(AppIcons.Back, "Regresar") { nav.back() }
-                Box(Modifier.weight(1f)) { PillField(query, "Buscar personas", leading = true, autoFocus = true) { query = it.take(40) } }
+                RoundIconButton(AppIcons.Back, stringResource(R.string.icon_back)) { nav.back() }
+                Box(Modifier.weight(1f)) { PillField(query, stringResource(R.string.people_search_hint), leading = true, autoFocus = true) { query = it.take(40) } }
             }
         }
         state.error?.let { item { ErrorText(it) } }
         when {
-            q.isEmpty() -> item { MutedText("Busca por @usuario o por nombre.") }
-            searched != q -> item { MutedText("Buscando…") }
-            state.users.isEmpty() -> item { MutedText("Nadie con “$q”.") }
+            q.isEmpty() -> item { MutedText(stringResource(R.string.people_search_help)) }
+            searched != q -> item { MutedText(stringResource(R.string.people_searching)) }
+            state.users.isEmpty() -> item { MutedText(stringResource(R.string.people_no_match, q)) }
         }
         if (q.isNotEmpty()) items(state.users, key = { it.id }) { u -> PeopleRow(state, session, nav, u, canRemoveFollower = false) }
     }
@@ -226,11 +227,11 @@ fun FollowsScreen(session: Session, nav: Nav, username: String, startFollowers: 
         item {
             Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    RoundIconButton(AppIcons.Back, "Regresar") { nav.back() }
+                    RoundIconButton(AppIcons.Back, stringResource(R.string.icon_back)) { nav.back() }
                     ScreenTitle("@$username", size = 26)
                 }
-                PillToggle(listOf("Seguidores", "Siguiendo"), if (followers) 0 else 1) { followers = it == 0; nextBefore = null; loaded = false }
-                PillField(query, if (followers) "Buscar en seguidores…" else "Buscar en siguiendo…", leading = true) { query = it.take(40) }
+                PillToggle(listOf(stringResource(R.string.people_followers), stringResource(R.string.people_following)), if (followers) 0 else 1) { followers = it == 0; nextBefore = null; loaded = false }
+                PillField(query, stringResource(if (followers) R.string.people_search_followers else R.string.people_search_following), leading = true) { query = it.take(40) }
             }
         }
         state.error?.let { item { ErrorText(it) } }
@@ -238,9 +239,9 @@ fun FollowsScreen(session: Session, nav: Nav, username: String, startFollowers: 
             item {
                 MutedText(
                     when {
-                        q.isNotEmpty() -> "Nadie con “$q”."
-                        followers -> if (mine) "Todavía nadie te sigue." else "Todavía nadie le sigue."
-                        else -> if (mine) "Todavía no sigues a nadie." else "Todavía no sigue a nadie."
+                        q.isNotEmpty() -> stringResource(R.string.people_no_match, q)
+                        followers -> stringResource(if (mine) R.string.people_no_followers_mine else R.string.people_no_followers)
+                        else -> stringResource(if (mine) R.string.people_no_following_mine else R.string.people_no_following)
                     },
                 )
             }

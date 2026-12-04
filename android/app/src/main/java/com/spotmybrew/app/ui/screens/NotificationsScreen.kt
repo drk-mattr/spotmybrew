@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,11 +91,11 @@ fun NotificationsScreen(session: Session, nav: Nav) {
     ScreenList(spacing = 6.dp) {
         item {
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundIconButton(AppIcons.Back, "Regresar") { nav.back() }
-                Box(Modifier.weight(1f).padding(start = 14.dp)) { ScreenTitle("Avisos", size = 30) }
+                RoundIconButton(AppIcons.Back, stringResource(R.string.icon_back)) { nav.back() }
+                Box(Modifier.weight(1f).padding(start = 14.dp)) { ScreenTitle(stringResource(R.string.notif_title), size = 30) }
                 if (items.isNotEmpty()) {
                     Text(
-                        "Marcar todo como leído",
+                        stringResource(R.string.notif_mark_all_read),
                         fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Brand.Accent,
                         modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
                             scope.launch { markRead(null) }
@@ -104,7 +106,7 @@ fun NotificationsScreen(session: Session, nav: Nav) {
         }
         error?.let { item { ErrorText(it) } }
         if (loaded && items.isEmpty() && error == null) {
-            item { MutedText("Aquí verás cuando alguien te siga o le dé like a tus calificaciones.") }
+            item { MutedText(stringResource(R.string.notif_empty)) }
         }
         items(items, key = { it.id }) { n ->
             if (n.kind == Notifications.CLAIM) {
@@ -147,10 +149,9 @@ private fun ClaimNotificationRow(n: AppNotification, onOpen: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         KindTile(n.subject?.kind ?: com.spotmybrew.app.data.Kind.Coffee, 40.dp, 20.dp, radius = 20.dp)
+        val description = rowDescription(n)
         Column(
-            Modifier.weight(1f).clearAndSetSemantics {
-                contentDescription = Notifications.text(n) + ", " + Notifications.ago(n.createdAt) + if (!n.read) ", sin leer" else ""
-            },
+            Modifier.weight(1f).clearAndSetSemantics { contentDescription = description },
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(Notifications.message(n), fontSize = 15.sp, lineHeight = 1.35.em, fontWeight = FontWeight.SemiBold)
@@ -161,6 +162,13 @@ private fun ClaimNotificationRow(n: AppNotification, onOpen: () -> Unit) {
         }
     }
 }
+
+/** Lector de pantalla: "@ana te empezó a seguir, hace 5 min, sin leer". */
+@Composable
+private fun rowDescription(n: AppNotification): String = stringResource(
+    if (n.read) R.string.notif_row_description else R.string.notif_row_description_unread,
+    Notifications.text(n), Notifications.ago(n.createdAt),
+)
 
 @Composable
 private fun NotificationRow(n: AppNotification, following: Boolean, onActor: () -> Unit, onOpen: () -> Unit, onFollow: () -> Unit) {
@@ -175,13 +183,12 @@ private fun NotificationRow(n: AppNotification, following: Boolean, onActor: () 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.clip(CircleShape).clickable(onClickLabel = "Ver perfil de ${actor.handle}", onClick = onActor)) {
+        Box(Modifier.clip(CircleShape).clickable(onClickLabel = stringResource(R.string.people_view_profile_of, actor.handle), onClick = onActor)) {
             Avatar(actor.displayName ?: actor.username, actor.avatarUrl, size = 40.dp)
         }
+        val description = rowDescription(n)
         Column(
-            Modifier.weight(1f).clearAndSetSemantics {
-                contentDescription = Notifications.text(n) + ", " + Notifications.ago(n.createdAt) + if (!n.read) ", sin leer" else ""
-            },
+            Modifier.weight(1f).clearAndSetSemantics { contentDescription = description },
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(
@@ -198,8 +205,8 @@ private fun NotificationRow(n: AppNotification, following: Boolean, onActor: () 
         }
         when (n.kind) {
             Notifications.FOLLOW -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                FollowPill(following, label = if (following) "Siguiendo" else "Seguir también", onClick = onFollow)
-                if (!following) Text("para ser amigos", fontSize = 11.sp, color = Brand.Muted)
+                FollowPill(following, label = stringResource(if (following) R.string.people_following else R.string.notif_follow_back), onClick = onFollow)
+                if (!following) Text(stringResource(R.string.notif_to_be_friends), fontSize = 11.sp, color = Brand.Muted)
             }
             Notifications.LIKE -> {
                 val subject = n.subject

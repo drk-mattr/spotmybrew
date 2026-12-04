@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.components
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,6 +50,8 @@ fun BookmarkButton(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val saved = session.isFavorite(key, fromApi)
+    val saveLabel = stringResource(R.string.fav_save)
+    val stateLabel = stringResource(FavoriteRules.label(saved))
     Box(
         Modifier
             .size(size)
@@ -62,8 +66,8 @@ fun BookmarkButton(
             }
             .semantics {
                 role = Role.Switch
-                contentDescription = listOfNotNull("Guardar en favoritos", what).joinToString(": ")
-                stateDescription = FavoriteRules.label(saved)
+                contentDescription = listOfNotNull(saveLabel, what).joinToString(": ")
+                stateDescription = stateLabel
             },
         contentAlignment = Alignment.Center,
     ) {

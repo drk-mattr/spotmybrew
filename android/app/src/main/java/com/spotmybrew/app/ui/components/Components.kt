@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.components
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -68,6 +70,7 @@ import kotlin.math.floor
 @Composable
 fun Stars(value: Double?, fontSize: Int = 18) {
     val lit = floor(value ?: 0.0).toInt().coerceIn(0, 5)
+    val starsLabel = stringResource(R.string.card_stars_of_5, Format.rating(value))
     Text(
         buildAnnotatedString {
             withStyle(SpanStyle(color = Brand.Star)) { append("★".repeat(lit)) }
@@ -75,7 +78,7 @@ fun Stars(value: Double?, fontSize: Int = 18) {
         },
         fontSize = fontSize.sp,
         letterSpacing = 2.sp,
-        modifier = Modifier.semantics { contentDescription = "${Format.rating(value)} de 5 estrellas" },
+        modifier = Modifier.semantics { contentDescription = starsLabel },
     )
 }
 
@@ -85,6 +88,7 @@ fun StarPicker(value: Double, onChange: (Double) -> Unit) {
     val haptics = LocalHapticFeedback.current
     val current by rememberUpdatedState(value)
     val gap = 4.dp
+    val ratingLabel = if (value > 0) stringResource(R.string.card_rating_of_5, Format.rating(value)) else stringResource(R.string.card_unrated)
 
     fun update(x: Float, width: Int) {
         val raw = x / width * 5
@@ -99,7 +103,7 @@ fun StarPicker(value: Double, onChange: (Double) -> Unit) {
         val box = min(60.dp, (maxWidth - gap * 4) / 5)
         Row(
             Modifier
-                .semantics { contentDescription = if (value > 0) "Calificación ${Format.rating(value)} de 5" else "Sin calificar" }
+                .semantics { contentDescription = ratingLabel }
                 .pointerInput(Unit) { detectTapGestures { update(it.x, size.width) } }
                 .pointerInput(Unit) { detectDragGestures { change, _ -> update(change.position.x, size.width) } },
             horizontalArrangement = Arrangement.spacedBy(gap),
@@ -295,7 +299,7 @@ fun KindTile(kind: Kind, size: Dp, iconSize: Dp, radius: Dp = 18.dp, modifier: M
 @Composable
 fun NewBadge() {
     Text(
-        "NUEVO",
+        stringResource(R.string.card_new),
         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent,
         modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Brand.Star).padding(horizontal = 8.dp, vertical = 4.dp),
     )
@@ -322,7 +326,7 @@ fun CheckinCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(26.dp))
             .background(Brand.Card)
-            .clickable(onClickLabel = "Abrir ${cafe.name}") { onCafe(cafe.id) }
+            .clickable(onClickLabel = stringResource(R.string.card_open, cafe.name)) { onCafe(cafe.id) }
             .padding(start = 18.dp, end = 10.dp, top = 14.dp, bottom = if (likes != null || checkin.byOwner == true) 6.dp else 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -358,7 +362,7 @@ fun CheckinCard(
         }
         checkin.photoUrl?.let {
             AsyncImage(
-                model = it, contentDescription = "Foto en ${cafe.name}", contentScale = ContentScale.Crop,
+                model = it, contentDescription = stringResource(R.string.card_photo_at, cafe.name), contentScale = ContentScale.Crop,
                 modifier = Modifier.padding(end = 8.dp).fillMaxWidth().height(220.dp).clip(RoundedCornerShape(20.dp)).background(Brand.Tint),
             )
         }
@@ -366,7 +370,7 @@ fun CheckinCard(
             Row(Modifier.fillMaxWidth().padding(end = 8.dp).offset(x = (-10).dp), verticalAlignment = Alignment.CenterVertically) {
                 likes?.let { Box(Modifier.height(44.dp), contentAlignment = Alignment.Center) { it() } }
                 Spacer(Modifier.weight(1f))
-                if (checkin.byOwner == true) TagPill("Dueño", modifier = Modifier.offset(x = 10.dp))
+                if (checkin.byOwner == true) TagPill(stringResource(R.string.card_owner), modifier = Modifier.offset(x = 10.dp))
             }
         }
     }
@@ -381,14 +385,14 @@ private fun CheckinAuthor(checkin: Checkin, onUser: (String) -> Unit, menu: (@Co
             Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(18.dp))
-                .clickable(enabled = username != null, onClickLabel = "Ver perfil") { username?.let(onUser) },
+                .clickable(enabled = username != null, onClickLabel = stringResource(R.string.people_view_profile)) { username?.let(onUser) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Avatar(checkin.user.displayName ?: username, checkin.user.avatarUrl, size = 34.dp)
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    username?.let { "@$it" } ?: "Alguien",
+                    username?.let { "@$it" } ?: stringResource(R.string.common_someone),
                     fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
@@ -403,12 +407,13 @@ private fun CheckinAuthor(checkin: Checkin, onUser: (String) -> Unit, menu: (@Co
 /** Calificación en píldora: estrella + número en Bricolage amarillo sobre su tinte. */
 @Composable
 private fun RatingPill(rating: Double) {
+    val starsLabel = stringResource(R.string.card_stars_of_5, Format.rating(rating))
     Row(
         Modifier
             .clip(RoundedCornerShape(14.dp))
             .background(Brand.StarBoxOn)
             .padding(horizontal = 10.dp, vertical = 7.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "${Format.rating(rating)} de 5 estrellas" },
+            .semantics(mergeDescendants = true) { contentDescription = starsLabel },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -426,6 +431,7 @@ fun ReviewRow(
     owner: Boolean = false,
     menu: (@Composable () -> Unit)? = null,
 ) {
+    val someone = stringResource(R.string.common_someone)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
         Box(Modifier.clickable(enabled = checkin.user.username != null) { checkin.user.username?.let(onUser) }) {
             Avatar(checkin.user.displayName ?: checkin.user.username, checkin.user.avatarUrl, size = 36.dp)
@@ -433,14 +439,14 @@ fun ReviewRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(checkin.user.username?.let { "@$it" } ?: "Alguien") }
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(checkin.user.username?.let { "@$it" } ?: someone) }
                     append(" ")
                     withStyle(SpanStyle(color = Brand.Star, fontWeight = FontWeight.Bold)) { append("★ ${Format.rating(checkin.rating)}") }
                     checkin.drink?.let { withStyle(SpanStyle(color = Brand.Muted)) { append(" · $it") } }
                 },
                 fontSize = 14.sp,
             )
-            if (owner) TagPill("Dueño")
+            if (owner) TagPill(stringResource(R.string.card_owner))
             checkin.note?.let { Text(it, fontSize = 14.sp, lineHeight = 1.4.em, color = Brand.InkSoft) }
             likes?.let { Box(Modifier.offset(x = (-9).dp).height(36.dp)) { it() } }
         }

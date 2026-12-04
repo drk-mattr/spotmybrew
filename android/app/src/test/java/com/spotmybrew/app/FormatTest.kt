@@ -1,5 +1,8 @@
 package com.spotmybrew.app
 
+import java.util.Locale
+import com.spotmybrew.app.data.likesText
+import com.spotmybrew.app.data.UiText
 import com.spotmybrew.app.data.Cafe
 import com.spotmybrew.app.data.Checkin
 import com.spotmybrew.app.data.apiJson
@@ -31,27 +34,45 @@ class FormatTest {
     }
 
     @Test fun ratingWordUsesFloorWithMinimumOne() {
-        assertEquals("Nel", Format.ratingWord(0.5))
-        assertEquals("Nel", Format.ratingWord(1.5))
-        assertEquals("Meh", Format.ratingWord(2.0))
-        assertEquals("Está bien", Format.ratingWord(3.5))
-        assertEquals("Muy bueno", Format.ratingWord(4.5))
-        assertEquals("¡Brutal!", Format.ratingWord(5.0))
+        assertEquals(UiText.res(R.string.fmt_word_1), Format.ratingWordText(0.5))
+        assertEquals(UiText.res(R.string.fmt_word_1), Format.ratingWordText(1.5))
+        assertEquals(UiText.res(R.string.fmt_word_2), Format.ratingWordText(2.0))
+        assertEquals(UiText.res(R.string.fmt_word_3), Format.ratingWordText(3.5))
+        assertEquals(UiText.res(R.string.fmt_word_4), Format.ratingWordText(4.5))
+        assertEquals(UiText.res(R.string.fmt_word_5), Format.ratingWordText(5.0))
     }
 
     @Test fun plurals() {
-        assertEquals("1 calificación", Format.ratings(1))
-        assertEquals("21 calificaciones", Format.ratings(21))
-        assertEquals("1 lugar", Format.places(1))
-        assertEquals("12 lugares", Format.places(12))
+        assertEquals(UiText.Plural(R.plurals.fmt_ratings, 1, listOf(1)), Format.ratingsText(1))
+        assertEquals(UiText.Plural(R.plurals.fmt_ratings, 21, listOf(21)), Format.ratingsText(21))
+        assertEquals(UiText.Plural(R.plurals.fmt_places, 12, listOf(12)), Format.placesText(12))
+        assertEquals(UiText.Plural(R.plurals.fmt_likes, 5, listOf(5)), likesText(5))
     }
 
     @Test fun historyDay() {
         val now = Instant.parse("2026-12-10T18:00:00Z")
         val utc = ZoneOffset.UTC
-        assertEquals("Hoy", Format.day("2026-12-10T08:00:00Z", now, utc))
-        assertEquals("Ayer", Format.day("2026-12-09T23:00:00Z", now, utc))
-        assertEquals("Hace 3 días", Format.day("2026-12-07T12:00:00Z", now, utc))
+        assertEquals(UiText.res(R.string.fmt_today), Format.dayText("2026-12-10T08:00:00Z", now, utc))
+        assertEquals(UiText.res(R.string.fmt_yesterday_title), Format.dayText("2026-12-09T23:00:00Z", now, utc))
+        assertEquals(UiText.plural(R.plurals.fmt_days_ago_title, 3), Format.dayText("2026-12-07T12:00:00Z", now, utc))
+    }
+
+    @Test fun oldDatesFollowTheLanguage() {
+        val now = Instant.parse("2026-12-20T18:00:00Z")
+        val utc = ZoneOffset.UTC
+        assertEquals("Dec 4", (Format.dayText("2026-12-04T12:00:00Z", now, utc, Locale.forLanguageTag("en")) as UiText.Raw).text)
+        val es = (Format.dayText("2026-12-04T12:00:00Z", now, utc, Locale.forLanguageTag("es")) as UiText.Raw).text
+        assertEquals(true, es.startsWith("4 dic"))
+    }
+
+    @Test fun timeAgo() {
+        val now = Instant.parse("2026-12-10T18:00:00Z")
+        assertEquals(UiText.res(R.string.fmt_just_now), Format.timeAgoText("2026-12-10T17:59:30Z", now))
+        assertEquals(UiText.res(R.string.fmt_minutes_ago, 5L), Format.timeAgoText("2026-12-10T17:55:00Z", now))
+        assertEquals(UiText.res(R.string.fmt_hours_ago, 3L), Format.timeAgoText("2026-12-10T15:00:00Z", now))
+        assertEquals(UiText.res(R.string.fmt_yesterday), Format.timeAgoText("2026-12-09T10:00:00Z", now))
+        assertEquals(UiText.plural(R.plurals.fmt_days_ago, 3), Format.timeAgoText("2026-12-07T10:00:00Z", now))
+        assertEquals(UiText.Raw(""), Format.timeAgoText("nope", now))
     }
 
     @Test fun decodesCafeWithRankAndPhoto() {

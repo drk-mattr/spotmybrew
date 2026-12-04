@@ -62,6 +62,7 @@ import com.spotmybrew.app.ui.components.NewBadge
 import com.spotmybrew.app.ui.components.PillToggle
 import com.spotmybrew.app.ui.components.RankRow
 
+@Composable
 private fun Cafe.subtitle() = listOf(Format.ratings(checkinsCount), Format.distance(distanceM)).filter { it.isNotEmpty() }.joinToString(" · ")
 
 /** Filtro de tipo: null = Todo. */

@@ -1,5 +1,6 @@
 package com.spotmybrew.app
 
+import com.spotmybrew.app.data.UiText
 import com.spotmybrew.app.data.Me
 import com.spotmybrew.app.data.Notifications
 import com.spotmybrew.app.data.NotificationsPage
@@ -49,11 +50,15 @@ class NotificationsTest {
     }
 
     @Test fun copyMatchesContract() {
-        assertEquals("@ana le dio like a tu calificación de Latte en Café La Mesa", Notifications.text(page.items[0]))
-        assertEquals("@ana le dio like a tu calificación en Insurgente", Notifications.text(page.items[1]))
-        assertEquals("@ana te empezó a seguir", Notifications.text(page.items[3]))
-        assertEquals("Ya eres dueño de Insurgente en SpotMyBrew", Notifications.text(page.items[4]))
-        assertEquals("No pudimos confirmar que Café La Mesa es tuyo", Notifications.text(page.items[5]))
+        assertEquals(
+            UiText.res(R.string.notif_with_actor, "@ana", UiText.res(R.string.notif_like_drink, "Latte", "Café La Mesa")),
+            Notifications.textText(page.items[0]),
+        )
+        assertEquals(UiText.res(R.string.notif_like, "Insurgente"), Notifications.messageText(page.items[1]))
+        assertEquals(UiText.res(R.string.notif_with_actor, "@ana", UiText.res(R.string.notif_follow)), Notifications.textText(page.items[3]))
+        // Sin actor: la frase va sola.
+        assertEquals(UiText.res(R.string.notif_claim_approved, "Insurgente"), Notifications.textText(page.items[4]))
+        assertEquals(UiText.res(R.string.notif_claim_rejected, "Café La Mesa"), Notifications.textText(page.items[5]))
         assertEquals(15, Notifications.cafeId(page.items[4]))
         assertEquals(Kind.Beer, page.items[4].subject?.kind)
         assertEquals(2, Notifications.cafeId(page.items[0]))
@@ -73,11 +78,11 @@ class NotificationsTest {
 
     @Test fun relativeTimeWithOffsets() {
         val now = Instant.parse("2026-12-01T18:37:00Z")
-        assertEquals("hace 5 min", Notifications.ago("2026-12-01T10:32:00-08:00", now))
-        assertEquals("hace 2 h", Notifications.ago("2026-12-01T16:30:00Z", now))
-        assertEquals("hace 3 d", Notifications.ago("2026-11-28T10:00:00Z", now))
-        assertEquals("hace un momento", Notifications.ago("2026-12-01T18:36:40Z", now))
-        assertEquals("", Notifications.ago("ayer", now))
+        assertEquals(UiText.res(R.string.fmt_minutes_ago, 5L), Notifications.agoText("2026-12-01T10:32:00-08:00", now))
+        assertEquals(UiText.res(R.string.fmt_hours_ago, 2L), Notifications.agoText("2026-12-01T16:30:00Z", now))
+        assertEquals(UiText.res(R.string.notif_days_ago_short, 3L), Notifications.agoText("2026-11-28T10:00:00Z", now))
+        assertEquals(UiText.res(R.string.fmt_just_now), Notifications.agoText("2026-12-01T18:36:40Z", now))
+        assertEquals(UiText.Raw(""), Notifications.agoText("ayer", now))
     }
 
     @Test fun meAndUnreadCount() {

@@ -11,5 +11,8 @@ data class LikeState(val liked: Boolean, val count: Int) {
     }
 }
 
-/** "1 like", "12 likes" (lector de pantalla). */
+/** "1 like", "12 likes" (lector de pantalla), en el idioma activo. */
+fun likesText(count: Int): UiText = UiText.plural(com.spotmybrew.app.R.plurals.fmt_likes, count)
+
+/** Versión sin traducir que sigue usando el botón de like; preferir [likesText]. */
 fun likesLabel(count: Int): String = if (count == 1) "1 like" else "$count likes"

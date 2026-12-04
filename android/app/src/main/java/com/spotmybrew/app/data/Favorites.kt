@@ -8,7 +8,8 @@ data class FavoriteKey(val type: FavoriteType, val id: Int)
 /** Reglas de favoritos que no dependen de la UI. */
 object FavoriteRules {
     /** Etiqueta del marcador (también para el lector de pantalla). */
-    fun label(saved: Boolean): String = if (saved) "En favoritos" else "Guardar en favoritos"
+    @androidx.annotation.StringRes
+    fun label(saved: Boolean): Int = if (saved) com.spotmybrew.app.R.string.fav_saved else com.spotmybrew.app.R.string.fav_save
 
     /** Lo que muestra el chip "Mis favoritos" del mapa: solo los guardados (con los cambios de esta sesión). */
     fun onlySaved(items: List<Cafe>, overrides: Map<FavoriteKey, Boolean>): List<Cafe> =

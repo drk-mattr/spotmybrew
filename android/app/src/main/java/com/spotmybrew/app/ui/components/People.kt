@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.components
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,7 +36,7 @@ import com.spotmybrew.app.ui.Brand
 fun BellButton(unread: Int, onClick: () -> Unit) {
     val badge = Notifications.badge(unread)
     Box {
-        RoundIconButton(AppIcons.Bell, if (badge == null) "Avisos" else "Avisos, $unread sin leer", onClick = onClick)
+        RoundIconButton(AppIcons.Bell, if (badge == null) stringResource(R.string.notif_title) else stringResource(R.string.notif_bell_unread, unread), onClick = onClick)
         if (badge != null) {
             Box(
                 Modifier
@@ -56,7 +58,7 @@ fun BellButton(unread: Int, onClick: () -> Unit) {
 
 /** Píldora Seguir (naranja) / Siguiendo (contorno). `label` permite "Seguir también". */
 @Composable
-fun FollowPill(following: Boolean, label: String = if (following) "Siguiendo" else "Seguir", height: Int = 36, onClick: () -> Unit) {
+fun FollowPill(following: Boolean, label: String = stringResource(if (following) R.string.people_following else R.string.people_follow), height: Int = 36, onClick: () -> Unit) {
     val shape = RoundedCornerShape((height / 2).dp)
     Box(
         Modifier
@@ -77,7 +79,7 @@ fun FollowPill(following: Boolean, label: String = if (following) "Siguiendo" el
 @Composable
 fun FollowsYouTag() {
     Text(
-        "Te sigue",
+        stringResource(R.string.people_follows_you),
         fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Brand.Muted,
         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Brand.Line).padding(horizontal = 6.dp, vertical = 2.dp),
     )
@@ -100,7 +102,7 @@ fun PersonRow(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .clickable(onClickLabel = "Ver perfil", onClick = onOpen)
+            .clickable(onClickLabel = stringResource(R.string.people_view_profile), onClick = onOpen)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -117,7 +119,7 @@ fun PersonRow(
             }
         }
         if (!me && onFollow != null) {
-            if (user.blocked == true) Text("Bloqueado", fontSize = 13.sp, color = Brand.Muted)
+            if (user.blocked == true) Text(stringResource(R.string.people_blocked), fontSize = 13.sp, color = Brand.Muted)
             else FollowPill(user.following == true, onClick = onFollow)
         }
         menu?.invoke()

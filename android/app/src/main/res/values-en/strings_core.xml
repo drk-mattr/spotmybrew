@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Formats (ui/Format.kt) -->
+    <string name="fmt_word_1">Nope</string>
+    <string name="fmt_word_2">Meh</string>
+    <string name="fmt_word_3">It\'s okay</string>
+    <string name="fmt_word_4">Really good</string>
+    <string name="fmt_word_5">Amazing!</string>
+    <plurals name="fmt_ratings">
+        <item quantity="one">%d rating</item>
+        <item quantity="other">%d ratings</item>
+    </plurals>
+    <plurals name="fmt_places">
+        <item quantity="one">%d place</item>
+        <item quantity="other">%d places</item>
+    </plurals>
+    <plurals name="fmt_likes">
+        <item quantity="one">%d like</item>
+        <item quantity="other">%d likes</item>
+    </plurals>
+    <string name="fmt_just_now">just now</string>
+    <string name="fmt_minutes_ago">%1$d min ago</string>
+    <string name="fmt_hours_ago">%1$d h ago</string>
+    <string name="fmt_yesterday">yesterday</string>
+    <plurals name="fmt_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <string name="fmt_today">Today</string>
+    <string name="fmt_yesterday_title">Yesterday</string>
+    <plurals name="fmt_days_ago_title">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+
+    <!-- Notifications. Strings starting with a space go right after the @username. -->
+    <string name="notif_title">Notifications</string>
+    <string name="notif_bell_unread">Notifications, %1$d unread</string>
+    <string name="notif_mark_all_read">Mark all as read</string>
+    <string name="notif_empty">You\'ll see here when someone follows you or likes your ratings.</string>
+    <string name="notif_follow">" started following you"</string>
+    <string name="notif_like_drink">" liked your %1$s rating at %2$s"</string>
+    <string name="notif_like">" liked your rating at %1$s"</string>
+    <string name="notif_claim_approved">You\'re now the owner of %1$s on SpotMyBrew</string>
+    <string name="notif_claim_rejected">We couldn\'t confirm that %1$s is yours</string>
+    <string name="notif_with_actor">%1$s%2$s</string>
+    <string name="notif_days_ago_short">%1$d d ago</string>
+    <string name="notif_row_description">%1$s, %2$s</string>
+    <string name="notif_row_description_unread">%1$s, %2$s, unread</string>
+    <string name="notif_follow_back">Follow back</string>
+    <string name="notif_to_be_friends">to be friends</string>
+
+    <!-- People -->
+    <string name="people_follow">Follow</string>
+    <string name="people_following">Following</string>
+    <string name="people_followers">Followers</string>
+    <string name="people_follows_you">Follows you</string>
+    <string name="people_blocked">Blocked</string>
+    <string name="people_view_profile">View profile</string>
+    <string name="people_view_profile_of">View %1$s\'s profile</string>
+    <string name="people_unfollow_title">Unfollow %1$s?</string>
+    <string name="people_unfollow_text">You\'ll stop seeing their check-ins in Friends. You can follow them again anytime.</string>
+    <string name="people_unfollow">Unfollow</string>
+    <string name="people_block_title">Block %1$s?</string>
+    <string name="people_block_text">You won\'t see their check-ins or notifications, and you\'ll unfollow each other. They can\'t follow you while blocked. We won\'t tell them, and you can unblock them anytime.</string>
+    <string name="people_block">Block</string>
+    <string name="people_options_of">Options for %1$s</string>
+    <string name="people_remove_follower">Remove follower</string>
+    <string name="people_search_hint">Search people</string>
+    <string name="people_search_help">Search by @username or name.</string>
+    <string name="people_searching">Searching…</string>
+    <string name="people_no_match">No one matches “%1$s”.</string>
+    <string name="people_search_followers">Search followers…</string>
+    <string name="people_search_following">Search following…</string>
+    <string name="people_no_followers_mine">No one follows you yet.</string>
+    <string name="people_no_followers">No followers yet.</string>
+    <string name="people_no_following_mine">You\'re not following anyone yet.</string>
+    <string name="people_no_following">Not following anyone yet.</string>
+
+    <!-- Cards and rows -->
+    <string name="card_stars_of_5">%1$s out of 5 stars</string>
+    <string name="card_rating_of_5">Rating %1$s out of 5</string>
+    <string name="card_unrated">Not rated</string>
+    <string name="card_new">NEW</string>
+    <string name="card_open">Open %1$s</string>
+    <string name="card_photo_at">Photo at %1$s</string>
+    <string name="card_owner">Owner</string>
+
+    <!-- Icons -->
+    <string name="icon_back">Back</string>
+
+    <!-- Favorites -->
+    <string name="fav_save">Save to favorites</string>
+    <string name="fav_saved">Saved</string>
+</resources>
