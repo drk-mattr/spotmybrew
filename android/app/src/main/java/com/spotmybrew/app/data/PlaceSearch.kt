@@ -1,5 +1,7 @@
 package com.spotmybrew.app.data
 
+import com.spotmybrew.app.R
+
 /** Resultados de GET /v1/places/search separados como los pinta la app. */
 data class PlaceGroups(val ours: List<Place>, val google: List<Place>)
 
@@ -21,5 +23,5 @@ object PlaceSearch {
     }
 
     /** Toast al agregar desde Google. */
-    fun addedMessage(name: String) = "Agregamos $name a SpotMyBrew"
+    fun addedMessage(name: String): UiText = UiText.res(R.string.place_added, name)
 }

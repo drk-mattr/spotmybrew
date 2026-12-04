@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -129,7 +131,7 @@ fun AddPlaceScreen(session: Session, nav: Nav) {
             .padding(start = 20.dp, end = 20.dp, top = status + 12.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        StepHeader("Agregar lugar", AppIcons.Close, "Cancelar") { nav.back() }
+        StepHeader(stringResource(R.string.add_title), AppIcons.Close, stringResource(R.string.common_cancel)) { nav.back() }
         if (!granted) {
             LocationNeeded(
                 blocked = blocked,
@@ -155,21 +157,21 @@ private fun LocationNeeded(blocked: Boolean, onRequest: () -> Unit, onSettings: 
         Box(Modifier.size(72.dp).clip(CircleShape).background(Brand.Tint), contentAlignment = Alignment.Center) {
             Icon(AppIcons.Pin, null, tint = Brand.Accent, modifier = Modifier.size(34.dp))
         }
-        ScreenTitle("Necesitamos tu ubicación", size = 34)
+        ScreenTitle(stringResource(R.string.add_location_title), size = 34)
         Text(
-            "Para dar de alta un lugar necesitamos tu ubicación — así sabemos que estás ahí.",
+            stringResource(R.string.add_location_why),
             fontSize = 17.sp, lineHeight = 1.45.em, color = Brand.InkSoft,
         )
         if (blocked) {
             Text(
-                "Le dijiste que no a la ubicación. Actívala en Ajustes › Permisos › Ubicación y regresa.",
+                stringResource(R.string.add_location_blocked),
                 fontSize = 14.sp, lineHeight = 1.5.em, color = Brand.Muted,
             )
-            PrimaryButton("Abrir ajustes", onClick = onSettings)
+            PrimaryButton(stringResource(R.string.add_open_settings), onClick = onSettings)
         } else {
-            PrimaryButton("Permitir ubicación", onClick = onRequest)
+            PrimaryButton(stringResource(R.string.add_allow_location), onClick = onRequest)
         }
-        SecondaryButton("Cancelar", bordered = false, onClick = onCancel)
+        SecondaryButton(stringResource(R.string.common_cancel), bordered = false, onClick = onCancel)
     }
 }
 
@@ -195,18 +197,18 @@ private fun AddPlaceForm(session: Session, nav: Nav) {
 
     when (val state = locating) {
         Locating.Working -> {
-            ScreenTitle("Agregar lugar")
-            MutedText("Buscando tu ubicación…")
+            ScreenTitle(stringResource(R.string.add_title))
+            MutedText(stringResource(R.string.add_locating))
         }
         Locating.Failed -> {
-            ScreenTitle("Agregar lugar")
-            ErrorText("No pudimos obtener tu ubicación. Revisa que el GPS esté prendido.")
-            PrimaryButton("Intentar de nuevo") { attempt++ }
+            ScreenTitle(stringResource(R.string.add_title))
+            ErrorText(stringResource(R.string.add_location_failed))
+            PrimaryButton(stringResource(R.string.add_try_again)) { attempt++ }
         }
         is Locating.Ready -> {
-            ScreenTitle("¿No está? Agrégalo", size = 34)
+            ScreenTitle(stringResource(R.string.place_not_here_add), size = 34)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                FieldLabel("¿Qué es?")
+                FieldLabel(stringResource(R.string.add_what_is_it))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Kind.entries.forEach { k ->
                         KindOption(k, on = kind == k, modifier = Modifier.weight(1f)) { kind = k }
@@ -214,19 +216,19 @@ private fun AddPlaceForm(session: Session, nav: Nav) {
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                FieldLabel("Nombre del lugar")
-                PillField(name, if (kind == Kind.Beer) "Ej. Bodega 664" else "Ej. Café La Mesa") { name = it.take(120) }
+                FieldLabel(stringResource(R.string.add_name))
+                PillField(name, stringResource(if (kind == Kind.Beer) R.string.add_name_hint_beer else R.string.add_name_hint_coffee)) { name = it.take(120) }
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                FieldLabel("¿Dónde está?")
+                FieldLabel(stringResource(R.string.add_where_is_it))
                 PinMap(me = state.me, spot = spot ?: state.me, pinColor = kind.color, onChange = { spot = it })
                 Text(
-                    "Arrastra el pin a la entrada. Puede quedar hasta a ${Geo.ADD_RADIUS_M.toInt()} m de ti.",
+                    stringResource(R.string.add_pin_hint, Geo.ADD_RADIUS_M.toInt()),
                     fontSize = 13.sp, color = Brand.Muted,
                 )
             }
             ErrorText(error)
-            PrimaryButton(if (busy) "Agregando…" else "Agregar y calificar", enabled = name.trim().length >= 2 && !busy) {
+            PrimaryButton(stringResource(if (busy) R.string.add_adding else R.string.add_and_rate), enabled = name.trim().length >= 2 && !busy) {
                 val at = spot ?: state.me
                 scope.launch {
                     busy = true

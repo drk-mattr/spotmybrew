@@ -1,5 +1,8 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.data.text
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.PointF
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -224,7 +227,7 @@ fun MapScreen(session: Session, nav: Nav) {
             }
             if (location == LocationState.Denied) {
                 Text(
-                    Area.ASK_LOCATION,
+                    Area.ASK_LOCATION.text(),
                     fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink,
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
@@ -247,7 +250,7 @@ fun MapScreen(session: Session, nav: Nav) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(AppIcons.Search, null, tint = Brand.OnAccent, modifier = Modifier.size(18.dp))
-                    Text("Buscar en esta zona", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent)
+                    Text(stringResource(R.string.map_search_this_area), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent)
                 }
             }
         }
@@ -265,6 +268,7 @@ fun MapScreen(session: Session, nav: Nav) {
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Brand.Bg.copy(alpha = 0.75f)).padding(horizontal = 6.dp, vertical = 2.dp),
                 )
                 if (me != null) {
+                    val centerLabel = stringResource(R.string.map_center_on_me)
                     Box(
                         Modifier
                             .size(44.dp)
@@ -272,7 +276,7 @@ fun MapScreen(session: Session, nav: Nav) {
                             .background(Brand.Card)
                             .border(1.dp, Brand.Line, CircleShape)
                             .clickable { center = me; selectedId = null }
-                            .semantics { contentDescription = "Centrar en mí"; role = Role.Button },
+                            .semantics { contentDescription = centerLabel; role = Role.Button },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(AppIcons.Locate, null, tint = Brand.Accent, modifier = Modifier.size(20.dp))
@@ -285,9 +289,9 @@ fun MapScreen(session: Session, nav: Nav) {
                 PlacesSheet(
                     title = when {
                         error != null -> error!!
-                        items == null -> "Buscando lugares…"
-                        onlyFavorites -> MapArea.favoritesLabel(shown.size, radius)
-                        else -> MapArea.countLabel(shown.size, radius)
+                        items == null -> stringResource(R.string.map_searching)
+                        onlyFavorites -> MapArea.favoritesLabel(shown.size, radius).text()
+                        else -> MapArea.countLabel(shown.size, radius).text()
                     },
                     places = shown,
                     expanded = expanded,
@@ -351,7 +355,8 @@ private fun MapLibreView(onReady: (MapLibreMap, Style) -> Unit, onCameraIdle: (L
             mapView.onDestroy()
         }
     }
-    AndroidView({ mapView }, Modifier.fillMaxSize().semantics { contentDescription = "Mapa de lugares" })
+    val mapLabel = stringResource(R.string.map_places)
+    AndroidView({ mapView }, Modifier.fillMaxSize().semantics { contentDescription = mapLabel })
 }
 
 private fun addLayers(s: Style) {
@@ -424,12 +429,13 @@ private fun FavoritesChip(on: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(if (on) AppIcons.BookmarkFilled else AppIcons.Bookmark, null, tint = if (on) Brand.OnAccent else Brand.Star, modifier = Modifier.size(16.dp))
-        Text("Mis favoritos", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) Brand.OnAccent else Brand.Ink, maxLines = 1)
+        Text(stringResource(R.string.map_my_favorites), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) Brand.OnAccent else Brand.Ink, maxLines = 1)
     }
 }
 
 @Composable
 private fun RadiusChip(label: String, on: Boolean, onClick: () -> Unit) {
+    val description = stringResource(R.string.map_radius_of, label)
     Box(
         Modifier
             .height(36.dp)
@@ -437,7 +443,7 @@ private fun RadiusChip(label: String, on: Boolean, onClick: () -> Unit) {
             .background(if (on) Brand.Accent else Brand.Card)
             .border(1.dp, if (on) Brand.Accent else Brand.Line, RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
-            .semantics { role = Role.Tab; selected = on; contentDescription = "Radio de $label" }
+            .semantics { role = Role.Tab; selected = on; contentDescription = description }
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -458,7 +464,7 @@ private fun PlacesSheet(title: String, places: List<Cafe>, expanded: Boolean, on
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable(enabled = places.isNotEmpty(), onClickLabel = if (expanded) "Ocultar lista" else "Ver lista", onClick = onToggle)
+                .clickable(enabled = places.isNotEmpty(), onClickLabel = stringResource(if (expanded) R.string.map_hide_list else R.string.map_show_list), onClick = onToggle)
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -476,7 +482,7 @@ private fun PlacesSheet(title: String, places: List<Cafe>, expanded: Boolean, on
                     val rated = p.ratingAvg != null
                     CafeRow(
                         name = p.name,
-                        subtitle = listOf(Format.distance(p.distanceM), if (rated) Format.ratings(p.checkinsCount) else "Sin calificar")
+                        subtitle = listOf(Format.distance(p.distanceM), if (rated) Format.ratings(p.checkinsCount) else stringResource(R.string.place_unrated))
                             .filter { it.isNotEmpty() }.joinToString(" · "),
                         rating = p.ratingAvg,
                         kind = p.kind,
@@ -497,7 +503,7 @@ private fun SelectedPlaceCard(session: Session, cafe: Cafe, onClose: () -> Unit,
             .clip(RoundedCornerShape(24.dp))
             .background(Brand.Card)
             .border(1.dp, Brand.Line, RoundedCornerShape(24.dp))
-            .clickable(onClickLabel = "Abrir ${cafe.name}", onClick = onOpen)
+            .clickable(onClickLabel = stringResource(R.string.place_open, cafe.name), onClick = onOpen)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -513,15 +519,16 @@ private fun SelectedPlaceCard(session: Session, cafe: Cafe, onClose: () -> Unit,
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(cafe.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                listOf(cafe.kind.label, Format.distance(cafe.distanceM), if (cafe.ratingAvg != null) Format.ratings(cafe.checkinsCount) else "Sé el primero")
+                listOf(cafe.kind.label, Format.distance(cafe.distanceM), if (cafe.ratingAvg != null) Format.ratings(cafe.checkinsCount) else stringResource(R.string.place_be_first))
                     .filter { it.isNotEmpty() }.joinToString(" · "),
                 fontSize = 13.sp, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
         if (cafe.ratingAvg != null) RatingNumber(cafe.ratingAvg, 24) else NewBadge()
         BookmarkButton(session, FavoriteKey(FavoriteType.Cafe, cafe.id), cafe.favorited, size = 36.dp, iconSize = 20.dp, what = cafe.name)
+        val closeLabel = stringResource(R.string.common_close)
         Box(
-            Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onClose).semantics { contentDescription = "Cerrar"; role = Role.Button },
+            Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onClose).semantics { contentDescription = closeLabel; role = Role.Button },
             contentAlignment = Alignment.Center,
         ) {
             Icon(AppIcons.Close, null, tint = Brand.Muted, modifier = Modifier.size(16.dp))

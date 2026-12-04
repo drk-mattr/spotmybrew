@@ -1,5 +1,6 @@
 package com.spotmybrew.app
 
+import com.spotmybrew.app.data.UiText
 import com.spotmybrew.app.data.Area
 import com.spotmybrew.app.data.Cafe
 import com.spotmybrew.app.data.FeedPage
@@ -27,14 +28,15 @@ class AreaTest {
     }
 
     @Test fun copyWithoutHardcodedCity() {
-        assertEquals("Lo mejor de Phoenix", Area.bestTitle("Phoenix"))
-        assertEquals("Lo mejor cerca de ti", Area.bestTitle(null))
-        assertEquals("Lo mejor cerca de ti", Area.bestTitle("  "))
-        assertEquals("#2 EN PHOENIX", Area.rankBadge(2, "Phoenix"))
-        assertEquals("#1 EN SAN DIEGO", Area.rankBadge(1, "San Diego"))
-        assertEquals("#3", Area.rankBadge(3, null))
-        assertEquals("Ya llevas 1 lugar.", Area.doneLine(1))
-        assertEquals("Ya llevas 12 lugares.", Area.doneLine(12))
+        assertEquals(UiText.Res(R.string.area_best_in, listOf("Phoenix")), Area.bestTitle("Phoenix"))
+        assertEquals(UiText.Res(R.string.area_best_near_you), Area.bestTitle(null))
+        assertEquals(UiText.Res(R.string.area_best_near_you), Area.bestTitle("  "))
+        assertEquals(UiText.Res(R.string.area_rank_in, listOf(2, "PHOENIX")), Area.rankBadgeText(2, "Phoenix"))
+        assertEquals(UiText.Res(R.string.area_rank_in, listOf(1, "SAN DIEGO")), Area.rankBadgeText(1, " San Diego "))
+        assertEquals(UiText.Res(R.string.area_rank, listOf(3)), Area.rankBadgeText(3, null))
+        assertEquals(UiText.Plural(R.plurals.area_done_line, 1, listOf(1)), Area.doneLine(1))
+        assertEquals(UiText.Plural(R.plurals.area_done_line, 12, listOf(12)), Area.doneLine(12))
+        assertEquals(UiText.Res(R.string.area_ask_location), Area.ASK_LOCATION)
     }
 
     @Test fun feedScope() {

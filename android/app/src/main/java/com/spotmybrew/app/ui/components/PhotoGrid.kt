@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.components
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -69,6 +71,7 @@ fun PhotoGrid(title: String, photos: List<PhotoItem>, modifier: Modifier = Modif
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items.forEachIndexed { col, photo ->
                     val index = row * 3 + col
+                    val description = stringResource(R.string.photo_view, photo.description)
                     Box(
                         Modifier
                             .weight(1f)
@@ -76,7 +79,7 @@ fun PhotoGrid(title: String, photos: List<PhotoItem>, modifier: Modifier = Modif
                             .clip(RoundedCornerShape(14.dp))
                             .background(Brand.Tint)
                             .clickable { openViewer(photos, index) }
-                            .semantics { contentDescription = "Ver foto: ${photo.description}"; role = Role.Button },
+                            .semantics { contentDescription = description; role = Role.Button },
                     ) {
                         AsyncImage(model = photo.url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         if (index == shown.lastIndex && extra > 0) {
@@ -111,8 +114,8 @@ fun PhotoViewer(photos: List<PhotoItem>, start: Int, onClose: () -> Unit, footer
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${pager.currentPage + 1} / ${photos.size}", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink, modifier = Modifier.weight(1f))
-            RoundIconButton(AppIcons.Close, "Cerrar", background = Brand.Card, onClick = onClose)
+            Text(stringResource(R.string.photo_position, pager.currentPage + 1, photos.size), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink, modifier = Modifier.weight(1f))
+            RoundIconButton(AppIcons.Close, stringResource(R.string.common_close), background = Brand.Card, onClick = onClose)
         }
         HorizontalPager(pager, modifier = Modifier.fillMaxWidth().weight(1f), key = { photos[it].url + it }) { page ->
             ZoomableImage(photos[page])

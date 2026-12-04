@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.components
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +37,7 @@ fun GooglePlaceRow(place: Place, busy: Boolean, enabled: Boolean, onClick: () ->
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(Brand.Card)
-            .clickable(enabled = enabled && !busy, onClickLabel = "Agregar ${place.name} a SpotMyBrew", onClick = onClick)
+            .clickable(enabled = enabled && !busy, onClickLabel = stringResource(R.string.place_add_to_app, place.name), onClick = onClick)
             .semantics { role = Role.Button }
             .padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -54,7 +56,7 @@ fun GooglePlaceRow(place: Place, busy: Boolean, enabled: Boolean, onClick: () ->
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(AppIcons.PlusThin, null, tint = Brand.Accent, modifier = Modifier.size(16.dp))
-                Text("Agregar", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Brand.Accent)
+                Text(stringResource(R.string.place_add), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Brand.Accent)
             }
         }
     }

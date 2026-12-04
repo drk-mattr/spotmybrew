@@ -1,5 +1,6 @@
 package com.spotmybrew.app
 
+import com.spotmybrew.app.data.UiText
 import com.spotmybrew.app.data.Cafe
 import com.spotmybrew.app.data.Drink
 import com.spotmybrew.app.data.FavoriteKey
@@ -45,8 +46,8 @@ class FavoritesTest {
     @Test fun copy() {
         assertEquals(R.string.fav_save, FavoriteRules.label(false))
         assertEquals(R.string.fav_saved, FavoriteRules.label(true))
-        assertEquals("Ningún favorito en 2 km", MapArea.favoritesLabel(0, 2000))
-        assertEquals("1 favorito en 500 m", MapArea.favoritesLabel(1, 500))
-        assertEquals("3 favoritos en 5 km", MapArea.favoritesLabel(3, 5000))
+        assertEquals(UiText.Res(R.string.map_no_favorites_in, listOf("2 km")), MapArea.favoritesLabel(0, 2000))
+        assertEquals(UiText.Plural(R.plurals.map_favorites_in, 1, listOf(1, "500 m")), MapArea.favoritesLabel(1, 500))
+        assertEquals(UiText.Plural(R.plurals.map_favorites_in, 3, listOf(3, "5 km")), MapArea.favoritesLabel(3, 5000))
     }
 }

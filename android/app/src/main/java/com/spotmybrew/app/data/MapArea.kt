@@ -1,5 +1,6 @@
 package com.spotmybrew.app.data
 
+import com.spotmybrew.app.R
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.log2
@@ -24,18 +25,14 @@ object MapArea {
     }
 
     /** "1 lugar en 2 km", "37 lugares en 500 m". */
-    fun countLabel(count: Int, radiusM: Int): String = when (count) {
-        0 -> "Ningún lugar en ${label(radiusM)}"
-        1 -> "1 lugar en ${label(radiusM)}"
-        else -> "$count lugares en ${label(radiusM)}"
-    }
+    fun countLabel(count: Int, radiusM: Int): UiText =
+        if (count == 0) UiText.res(R.string.map_no_places_in, label(radiusM))
+        else UiText.plural(R.plurals.map_places_in, count, count, label(radiusM))
 
     /** Con el chip "Mis favoritos": "Ningún favorito en 2 km", "3 favoritos en 2 km". */
-    fun favoritesLabel(count: Int, radiusM: Int): String = when (count) {
-        0 -> "Ningún favorito en ${label(radiusM)}"
-        1 -> "1 favorito en ${label(radiusM)}"
-        else -> "$count favoritos en ${label(radiusM)}"
-    }
+    fun favoritesLabel(count: Int, radiusM: Int): UiText =
+        if (count == 0) UiText.res(R.string.map_no_favorites_in, label(radiusM))
+        else UiText.plural(R.plurals.map_favorites_in, count, count, label(radiusM))
 
     /**
      * Zoom de MapLibre (tiles de 512 dp) para que el diámetro del círculo ocupe `fill` del lado corto visible.

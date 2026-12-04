@@ -1,5 +1,10 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.data.text
+import com.spotmybrew.app.data.resolve
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -137,7 +142,7 @@ fun WhereScreen(session: Session, nav: Nav) {
         scope.launch {
             runCatching { session.client.addFromGoogle(placeId) }
                 .onSuccess { cafe ->
-                    Toast.makeText(context, PlaceSearch.addedMessage(cafe.name), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, PlaceSearch.addedMessage(cafe.name).resolve(context.resources), Toast.LENGTH_SHORT).show()
                     nav.rate(cafe.toTarget())
                 }
                 .onFailure { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
@@ -145,9 +150,10 @@ fun WhereScreen(session: Session, nav: Nav) {
         }
     }
 
+    val locationNeeded = stringResource(R.string.place_location_needed)
     LaunchedEffect(location) {
         if (location is LocationState.Denied) {
-            error = "Activa la ubicación para ver lugares cerca."
+            error = locationNeeded
             places = places ?: emptyList()
         }
     }
@@ -168,8 +174,8 @@ fun WhereScreen(session: Session, nav: Nav) {
     ScreenList(top = 12.dp, bottom = 32.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), spacing = 10.dp) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                StepHeader("Paso 1 de 2", AppIcons.Close, "Cerrar") { nav.back() }
-                ScreenTitle("¿Dónde estás?")
+                StepHeader(stringResource(R.string.rate_step_1), AppIcons.Close, stringResource(R.string.common_close)) { nav.back() }
+                ScreenTitle(stringResource(R.string.rate_where_title))
                 SearchPill(query) { query = it }
             }
         }
@@ -177,7 +183,7 @@ fun WhereScreen(session: Session, nav: Nav) {
             item { MiniMap(position, places.orEmpty(), Modifier.padding(top = 8.dp, bottom = 8.dp)) }
         }
         error?.let { item { ErrorText(it) } }
-        if (places == null && error == null) item { MutedText("Buscando lugares cerca…") }
+        if (places == null && error == null) item { MutedText(stringResource(R.string.place_searching_nearby)) }
         itemsIndexed(groups.ours, key = { _, p -> p.key }) { index, place ->
             if (index == 0 && !searching) {
                 NearestCard(place) { nav.rate(place.toTarget()) }
@@ -185,7 +191,7 @@ fun WhereScreen(session: Session, nav: Nav) {
                 val rated = place.checkinsCount > 0
                 CafeRow(
                     name = place.name,
-                    subtitle = listOf(Format.distance(place.distanceM), if (rated) Format.ratings(place.checkinsCount) else "Sé el primero")
+                    subtitle = listOf(Format.distance(place.distanceM), if (rated) Format.ratings(place.checkinsCount) else stringResource(R.string.place_be_first))
                         .filter { it.isNotEmpty() }.joinToString(" · "),
                     rating = place.ratingAvg.takeIf { rated },
                     kind = place.kind,
@@ -194,7 +200,7 @@ fun WhereScreen(session: Session, nav: Nav) {
             }
         }
         if (groups.google.isNotEmpty()) {
-            item { SectionLabel("En Google Maps", Modifier.padding(top = 10.dp)) }
+            item { SectionLabel(stringResource(R.string.place_in_google_maps), Modifier.padding(top = 10.dp)) }
             items(groups.google, key = { "g${it.placeId}" }) { p ->
                 GooglePlaceRow(p, busy = adding == p.placeId, enabled = adding == null) { addFromGoogle(p) }
             }
@@ -206,7 +212,7 @@ fun WhereScreen(session: Session, nav: Nav) {
 /** Buscador en píldora de 52 dp. */
 @Composable
 private fun SearchPill(value: String, onChange: (String) -> Unit) {
-    PillField(value, "Buscar café o cerveza", leading = true, onChange = onChange)
+    PillField(value, stringResource(R.string.rate_search_placeholder), leading = true, onChange = onChange)
 }
 
 @Composable
@@ -248,13 +254,14 @@ internal fun PillField(value: String, placeholder: String, leading: Boolean = fa
 @Composable
 private fun MiniMap(user: LatLng?, places: List<Place>, modifier: Modifier = Modifier) {
     val shown = places.take(8)
+    val description = stringResource(R.string.rate_minimap)
     Canvas(
         modifier
             .fillMaxWidth()
             .height(120.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Brand.Map)
-            .semantics { contentDescription = "Mapa con tu ubicación y lugares cercanos" },
+            .semantics { contentDescription = description },
     ) {
         val sx = size.width / 350f
         val sy = size.height / 120f
@@ -289,7 +296,7 @@ private fun MiniMap(user: LatLng?, places: List<Place>, modifier: Modifier = Mod
 /** La más cercana: tarjeta naranja con flecha en círculo oscuro. */
 @Composable
 private fun NearestCard(place: Place, onClick: () -> Unit) {
-    val label = listOfNotNull("MÁS CERCANA", Format.distance(place.distanceM).takeIf { it.isNotEmpty() }?.uppercase(Locale.ROOT))
+    val label = listOfNotNull(stringResource(R.string.rate_nearest), Format.distance(place.distanceM).takeIf { it.isNotEmpty() }?.uppercase(Locale.ROOT))
         .joinToString(" · ")
     Row(
         Modifier
@@ -312,7 +319,7 @@ private fun NearestCard(place: Place, onClick: () -> Unit) {
                 Text(place.kind.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent)
             }
             Text(
-                if (place.checkinsCount > 0) "★ ${Format.rating(place.ratingAvg)} · ${Format.ratings(place.checkinsCount)}" else "Sé el primero",
+                if (place.checkinsCount > 0) "★ ${Format.rating(place.ratingAvg)} · ${Format.ratings(place.checkinsCount)}" else stringResource(R.string.place_be_first),
                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.OnAccent,
             )
         }
@@ -336,7 +343,7 @@ internal fun AddCafeButton(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         Icon(AppIcons.PlusThin, null, tint = Brand.Ink, modifier = Modifier.size(18.dp))
-        Text("¿No está? Agrégalo", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.place_not_here_add), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -346,6 +353,7 @@ internal fun menuChips(kind: Kind, menu: List<Drink>, max: Int = 8): List<String
     return menu.map { it.name.trim() }.filter { it.length >= 2 && taken.add(normalizeDrink(it)) }.take(max)
 }
 
+/** Marcador de "escribir otra" en [Kind.drinks]; en pantalla se muestra traducido (R.string.rate_other_drink). */
 private const val OTHER = "Otro"
 
 /** 4 · Estrellas (paso 2 de 2) */
@@ -407,7 +415,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
         preparing = true
         photoError = null
         val jpeg = Photos.prepare(context, uri)
-        if (jpeg == null) photoError = "No pudimos leer esa foto. Prueba con otra." else { photo = jpeg; uploaded = null }
+        if (jpeg == null) photoError = context.getString(R.string.rate_photo_unreadable) else { photo = jpeg; uploaded = null }
         preparing = false
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) usePhoto(uri) }
@@ -415,7 +423,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> cameraUri?.takeIf { ok }?.let { usePhoto(it) } }
     fun openCamera() {
         val uri = Photos.cameraUri(context).also { cameraUri = it }
-        runCatching { camera.launch(uri) }.onFailure { photoError = "No encontramos una app de cámara." }
+        runCatching { camera.launch(uri) }.onFailure { photoError = context.getString(R.string.rate_no_camera) }
     }
     fun openGallery() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
@@ -430,7 +438,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
             val result = runCatching { session.client.uploadPhoto(jpeg) { progress = it } }
             progress = null
             photoId = result.getOrElse {
-                photoError = it.message ?: "No se pudo subir la foto."
+                photoError = it.message ?: context.getString(R.string.rate_photo_upload_failed)
                 busy = false
                 return@launch
             }
@@ -451,9 +459,9 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                 .padding(start = 20.dp, end = 20.dp, top = status + 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
-            StepHeader("Paso 2 de 2", AppIcons.Back, "Cambiar lugar") { nav.back() }
+            StepHeader(stringResource(R.string.rate_step_2), AppIcons.Back, stringResource(R.string.rate_change_place)) { nav.back() }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Estás en", fontSize = 14.sp, color = Brand.Muted)
+                Text(stringResource(R.string.rate_you_are_at), fontSize = 14.sp, color = Brand.Muted)
                 Text(target.name, style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
             }
 
@@ -473,17 +481,17 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                     Text("/ 5", fontFamily = Bricolage, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = Brand.Muted, modifier = Modifier.alignByBaseline())
                 }
                 Text(
-                    if (chosen) Format.ratingWord(value) else "¿Qué tal estuvo?",
+                    if (chosen) Format.ratingWord(value) else stringResource(R.string.rate_how_was_it),
                     style = Brand.display(24, tracking = -0.02, lineHeight = 1.1, color = if (chosen) Brand.Ink else Brand.Muted),
                 )
                 Box(Modifier.padding(top = 6.dp)) { StarPicker(value) { value = it } }
-                Text("Toca o arrastra. Se vale media estrella.", fontSize = 12.sp, color = Brand.Muted, modifier = Modifier.padding(top = 4.dp))
+                Text(stringResource(R.string.rate_star_hint), fontSize = 12.sp, color = Brand.Muted, modifier = Modifier.padding(top = 4.dp))
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row {
-                    Text("¿Qué tomaste? ", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text("opcional", fontSize = 14.sp, color = Brand.Muted)
+                    Text(stringResource(R.string.rate_what_drink) + " ", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.rate_optional), fontSize = 14.sp, color = Brand.Muted)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     target.kind.drinks.forEach { option ->
@@ -491,7 +499,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                     }
                 }
                 if (menu.isNotEmpty()) {
-                    Text("En el menú de este lugar", fontSize = 12.sp, color = Brand.Muted, modifier = Modifier.padding(top = 4.dp))
+                    Text(stringResource(R.string.rate_on_menu), fontSize = 12.sp, color = Brand.Muted, modifier = Modifier.padding(top = 4.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         menu.forEach { option ->
                             DrinkChip(option, on = drink == option) { drink = if (drink == option) null else option }
@@ -501,7 +509,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                 if (drink == OTHER) {
                     PillField(
                         customDrink,
-                        if (target.kind == Kind.Beer) "¿Cuál? Ej. Hazy IPA de la casa" else "¿Cuál? Ej. Honey Cinnamon Latte",
+                        stringResource(if (target.kind == Kind.Beer) R.string.rate_which_beer else R.string.rate_which_coffee),
                         autoFocus = true,
                     ) { customDrink = it.take(60) }
                     if (suggestions.isNotEmpty()) {
@@ -515,7 +523,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(s.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(if (s.placesCount == 1) "1 lugar" else "${s.placesCount} lugares", fontSize = 12.sp, color = Brand.Muted)
+                                    Text(pluralStringResource(R.plurals.place_count, s.placesCount, s.placesCount), fontSize = 12.sp, color = Brand.Muted)
                                 }
                             }
                         }
@@ -532,10 +540,10 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                 )
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ExtraButton(if (preparing) "Preparando…" else "Tomar foto", AppIcons.Camera, active = false, modifier = Modifier.weight(1f)) {
+                    ExtraButton(stringResource(if (preparing) R.string.rate_preparing else R.string.rate_take_photo), AppIcons.Camera, active = false, modifier = Modifier.weight(1f)) {
                         if (!preparing) openCamera()
                     }
-                    ExtraButton("Elegir foto", AppIcons.Image, active = false, modifier = Modifier.weight(1f)) {
+                    ExtraButton(stringResource(R.string.rate_choose_photo), AppIcons.Image, active = false, modifier = Modifier.weight(1f)) {
                         if (!preparing) openGallery()
                     }
                 }
@@ -548,18 +556,19 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                     onWithout = { publish(withPhoto = false) },
                 )
             }
-            ExtraButton(if (note.isNotBlank()) "Nota agregada" else "Agregar nota", AppIcons.Pencil, active = showNote, modifier = Modifier.fillMaxWidth()) {
+            ExtraButton(stringResource(if (note.isNotBlank()) R.string.rate_note_added else R.string.rate_add_note), AppIcons.Pencil, active = showNote, modifier = Modifier.fillMaxWidth()) {
                 showNote = !showNote
             }
 
             if (showNote) {
+                val noteLabel = stringResource(R.string.rate_note)
                 BasicTextField(
                     value = note,
                     onValueChange = { note = it.take(500) },
                     textStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Brand.Ink),
                     cursorBrush = SolidColor(Brand.Accent),
                     minLines = 3,
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Nota" },
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = noteLabel },
                     decorationBox = { inner ->
                         Box(
                             Modifier
@@ -568,7 +577,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                                 .border(1.dp, Brand.Line, RoundedCornerShape(20.dp))
                                 .padding(16.dp),
                         ) {
-                            if (note.isEmpty()) Text("¿Qué te gustó?", fontSize = 15.sp, color = Brand.Muted)
+                            if (note.isEmpty()) Text(stringResource(R.string.rate_note_hint), fontSize = 15.sp, color = Brand.Muted)
                             inner()
                         }
                     },
@@ -581,9 +590,9 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
         val uploading = progress
         PrimaryButton(
             when {
-                uploading != null -> "Subiendo foto… ${(uploading * 100).roundToInt()}%"
-                busy -> "Publicando…"
-                else -> "Publicar calificación"
+                uploading != null -> stringResource(R.string.rate_uploading, (uploading * 100).roundToInt())
+                busy -> stringResource(R.string.rate_publishing)
+                else -> stringResource(R.string.rate_publish)
             },
             enabled = value > 0 && !busy && !preparing,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
@@ -604,7 +613,7 @@ private fun DrinkChip(text: String, on: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (on) Brand.OnAccent else Brand.Ink, maxLines = 1)
+        Text(if (text == OTHER) stringResource(R.string.rate_other_drink) else text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (on) Brand.OnAccent else Brand.Ink, maxLines = 1)
     }
 }
 
@@ -629,11 +638,11 @@ private fun ExtraButton(text: String, icon: androidx.compose.ui.graphics.vector.
 @Composable
 private fun PhotoPreview(jpeg: ByteArray, progress: Float?, busy: Boolean, onChange: () -> Unit, onRemove: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(24.dp)).background(Brand.Tint)) {
-        AsyncImage(model = jpeg, contentDescription = "Tu foto", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        AsyncImage(model = jpeg, contentDescription = stringResource(R.string.rate_your_photo), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         if (!busy) {
             Row(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OverlayPill("Cambiar", onChange)
-                OverlayPill("Quitar", onRemove)
+                OverlayPill(stringResource(R.string.rate_change), onChange)
+                OverlayPill(stringResource(R.string.rate_remove), onRemove)
             }
         }
         if (progress != null) {
@@ -680,8 +689,8 @@ private fun PhotoErrorBox(message: String, canRetry: Boolean, onRetry: () -> Uni
         Text(message, fontSize = 14.sp, color = Brand.Error)
         if (canRetry) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Reintentar", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.Accent, modifier = Modifier.clickable(onClick = onRetry).padding(vertical = 4.dp))
-                Text("Publicar sin foto", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.Ink, modifier = Modifier.clickable(onClick = onWithout).padding(vertical = 4.dp))
+                Text(stringResource(R.string.common_retry), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.Accent, modifier = Modifier.clickable(onClick = onRetry).padding(vertical = 4.dp))
+                Text(stringResource(R.string.rate_publish_without_photo), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.Ink, modifier = Modifier.clickable(onClick = onWithout).padding(vertical = 4.dp))
             }
         }
     }
@@ -716,7 +725,7 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("#$count", style = Brand.display(96, tracking = -0.05, lineHeight = 0.9, color = Brand.OnAccent))
-                Text(if (count == 1) "LUGAR" else "LUGARES", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.12.em, color = Brand.OnAccent)
+                Text(pluralStringResource(R.plurals.rate_done_places_stamp, count), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.12.em, color = Brand.OnAccent)
             }
         }
 
@@ -727,10 +736,10 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
                 .padding(start = 24.dp, end = 24.dp, top = status + 24.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Text("CALIFICACIÓN PUBLICADA", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.1.em, color = Brand.OnAccent)
-            Text("¡Listo!", style = Brand.display(88, tracking = -0.05, lineHeight = 0.85, color = Brand.OnAccent))
+            Text(stringResource(R.string.rate_done_published), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.1.em, color = Brand.OnAccent)
+            Text(stringResource(R.string.rate_done_title), style = Brand.display(88, tracking = -0.05, lineHeight = 0.85, color = Brand.OnAccent))
             Text(
-                Area.doneLine(count),
+                Area.doneLine(count).text(),
                 fontSize = 20.sp, lineHeight = 1.35.em, fontWeight = FontWeight.SemiBold, color = Brand.OnAccent,
                 modifier = Modifier.widthIn(max = 200.dp),
             )
@@ -744,8 +753,8 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(c.name, style = Brand.display(22, tracking = 0.0, lineHeight = 1.05), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        val mine = if (myRating > 0) "Tu ${Format.rating(myRating)} · " else ""
-                        Text("${mine}promedio de ${Format.ratings(c.checkinsCount)}", fontSize = 13.sp, color = Brand.Muted)
+                        val mine = if (myRating > 0) stringResource(R.string.rate_done_yours, Format.rating(myRating)) else ""
+                        Text(stringResource(R.string.rate_done_average, mine, Format.ratings(c.checkinsCount)), fontSize = 13.sp, color = Brand.Muted)
                     }
                     Text(Format.rating(c.ratingAvg), style = Brand.display(34, tracking = 0.0, lineHeight = 1.0, color = Brand.Star))
                 }
@@ -755,7 +764,7 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
                 Box(
                     Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(29.dp)).background(Brand.Bg).clickable { nav.cafeAfterRating(cafeId) },
                     contentAlignment = Alignment.Center,
-                ) { Text("Ver lugar", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.Ink) }
+                ) { Text(stringResource(R.string.rate_view_place), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.Ink) }
                 Box(
                     Modifier
                         .weight(1f)
@@ -763,19 +772,19 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
                         .clip(RoundedCornerShape(29.dp))
                         .border(2.dp, Brand.OnAccent, RoundedCornerShape(29.dp))
                         .clickable {
-                            val name = cafe?.name ?: "un lugar"
+                            val name = cafe?.name ?: context.getString(R.string.rate_share_a_place)
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, "Califiqué $name en SpotMyBrew https://spotmybrew.com/cafeterias/$cafeId")
+                                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.rate_share_text, name, "https://spotmybrew.com/cafeterias/$cafeId"))
                             }
-                            context.startActivity(Intent.createChooser(send, "Compartir"))
+                            context.startActivity(Intent.createChooser(send, context.getString(R.string.rate_share)))
                         },
                     contentAlignment = Alignment.Center,
-                ) { Text("Compartir", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent) }
+                ) { Text(stringResource(R.string.rate_share), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent) }
             }
 
             Text(
-                "Volver al inicio",
+                stringResource(R.string.rate_back_home),
                 fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)

@@ -1,5 +1,8 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.data.resolve
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -96,7 +99,7 @@ fun SearchScreen(session: Session, nav: Nav) {
         scope.launch {
             runCatching { session.client.addFromGoogle(placeId) }
                 .onSuccess { cafe ->
-                    Toast.makeText(context, PlaceSearch.addedMessage(cafe.name), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, PlaceSearch.addedMessage(cafe.name).resolve(context.resources), Toast.LENGTH_SHORT).show()
                     nav.cafe(cafe.id)
                 }
                 .onFailure { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
@@ -137,9 +140,9 @@ fun SearchScreen(session: Session, nav: Nav) {
         item {
             Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    RoundIconButton(AppIcons.Back, "Regresar") { nav.back() }
+                    RoundIconButton(AppIcons.Back, stringResource(R.string.search_back)) { nav.back() }
                     Box(Modifier.weight(1f)) {
-                        PillField(query, "Buscar lugar o bebida", leading = true, autoFocus = true) { query = it.take(80) }
+                        PillField(query, stringResource(R.string.search_placeholder), leading = true, autoFocus = true) { query = it.take(80) }
                     }
                 }
                 KindChips(kind) { kind = it }
@@ -150,30 +153,30 @@ fun SearchScreen(session: Session, nav: Nav) {
         when {
             q.length < PlaceSearch.MIN_QUERY -> {
                 if (popular.isNotEmpty()) {
-                    item { SectionLabel("Lo más pedido", Modifier.padding(top = 8.dp)) }
+                    item { SectionLabel(stringResource(R.string.search_popular), Modifier.padding(top = 8.dp)) }
                     item {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             popular.forEach { s -> SuggestionChip(s.name) { query = s.name } }
                         }
                     }
                 } else {
-                    item { MutedText("Escribe una bebida (“cold brew”, “hazy IPA”) o el nombre de un lugar.") }
+                    item { MutedText(stringResource(R.string.search_hint)) }
                 }
             }
-            r == null || r.query != q -> item { MutedText("Buscando…") }
+            r == null || r.query != q -> item { MutedText(stringResource(R.string.search_searching)) }
             r.error != null -> item { ErrorText(r.error) }
             else -> {
                 if (r.drinks.isEmpty() && r.places.isEmpty() && r.people.isEmpty() && r.google.isEmpty()) {
-                    item { MutedText("Nada con “$q” todavía.") }
+                    item { MutedText(stringResource(R.string.search_nothing, q)) }
                 }
                 // Orden: LUGARES (nuestros) · BEBIDAS · PERSONAS · EN GOOGLE MAPS · ¿No está?
                 if (r.places.isNotEmpty()) {
-                    item { SectionLabel("Lugares", Modifier.padding(top = 8.dp)) }
+                    item { SectionLabel(stringResource(R.string.search_places), Modifier.padding(top = 8.dp)) }
                     items(r.places, key = { "p${it.key}" }) { p ->
                         val rated = p.checkinsCount > 0
                         CafeRow(
                             name = p.name,
-                            subtitle = listOf(p.kind.label, Format.distance(p.distanceM), if (rated) Format.ratings(p.checkinsCount) else "Sé el primero")
+                            subtitle = listOf(p.kind.label, Format.distance(p.distanceM), if (rated) Format.ratings(p.checkinsCount) else stringResource(R.string.place_be_first))
                                 .filter { it.isNotEmpty() }.joinToString(" · "),
                             rating = p.ratingAvg.takeIf { rated },
                             kind = p.kind,
@@ -182,17 +185,17 @@ fun SearchScreen(session: Session, nav: Nav) {
                     }
                 }
                 if (r.drinks.isNotEmpty()) {
-                    item { SectionLabel("Bebidas", Modifier.padding(top = 12.dp)) }
+                    item { SectionLabel(stringResource(R.string.search_drinks), Modifier.padding(top = 12.dp)) }
                     items(r.drinks, key = { "d${it.drink.id}" }) { hit -> DrinkHitRow(session, hit) { nav.cafe(hit.cafe.id) } }
                 }
                 if (r.people.isNotEmpty()) {
-                    item { SectionLabel("Personas", Modifier.padding(top = 12.dp)) }
+                    item { SectionLabel(stringResource(R.string.search_people), Modifier.padding(top = 12.dp)) }
                     items(r.people, key = { "u${it.id}" }) { u ->
                         PersonRow(u, me = u.username == session.username, onOpen = { u.username?.let(nav::user) }, onFollow = null)
                     }
                 }
                 if (r.google.isNotEmpty()) {
-                    item { SectionLabel("En Google Maps", Modifier.padding(top = 12.dp)) }
+                    item { SectionLabel(stringResource(R.string.place_in_google_maps), Modifier.padding(top = 12.dp)) }
                     items(r.google, key = { "g${it.placeId}" }) { p ->
                         GooglePlaceRow(p, busy = adding == p.placeId, enabled = adding == null) { addFromGoogle(p) }
                     }
@@ -222,7 +225,7 @@ private fun DrinkHitRow(session: Session, hit: DrinkHit, onClick: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(hit.drink.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                listOf("en ${cafe.name}", Format.distance(cafe.distanceM)).filter { it.isNotEmpty() }.joinToString(" · "),
+                listOf(stringResource(R.string.search_at_place, cafe.name), Format.distance(cafe.distanceM)).filter { it.isNotEmpty() }.joinToString(" · "),
                 fontSize = 13.sp, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -231,10 +234,10 @@ private fun DrinkHitRow(session: Session, hit: DrinkHit, onClick: () -> Unit) {
                 RatingNumber(hit.drink.ratingAvg, 20)
                 Text(Format.ratings(hit.drink.checkinsCount), fontSize = 11.sp, color = Brand.Muted)
             } else {
-                Text("Sin calificar", fontSize = 12.sp, color = Brand.Muted)
+                Text(stringResource(R.string.place_unrated), fontSize = 12.sp, color = Brand.Muted)
             }
         }
-        BookmarkButton(session, FavoriteKey(FavoriteType.Drink, hit.drink.id), hit.drink.favorited, what = "${hit.drink.name} en ${cafe.name}")
+        BookmarkButton(session, FavoriteKey(FavoriteType.Drink, hit.drink.id), hit.drink.favorited, what = stringResource(R.string.search_drink_at_place, hit.drink.name, cafe.name))
     }
 }
 

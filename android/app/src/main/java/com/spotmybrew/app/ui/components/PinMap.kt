@@ -1,5 +1,7 @@
 package com.spotmybrew.app.ui.components
 
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -62,6 +64,7 @@ fun PinMap(me: LatLng, spot: LatLng, pinColor: Color, onChange: (LatLng) -> Unit
     val change by rememberUpdatedState(onChange)
     val density = LocalDensity.current
     val context = LocalContext.current
+    val description = stringResource(R.string.place_pin_map)
 
     BoxWithConstraints(
         modifier
@@ -69,7 +72,7 @@ fun PinMap(me: LatLng, spot: LatLng, pinColor: Color, onChange: (LatLng) -> Unit
             .height(height)
             .clip(RoundedCornerShape(24.dp))
             .background(Brand.Map)
-            .semantics { contentDescription = "Mapa: arrastra el pin a la entrada del lugar" },
+            .semantics { contentDescription = description },
     ) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()

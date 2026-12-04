@@ -1,5 +1,6 @@
 package com.spotmybrew.app
 
+import com.spotmybrew.app.data.UiText
 import com.spotmybrew.app.data.Items
 import com.spotmybrew.app.data.Kind
 import com.spotmybrew.app.data.Place
@@ -60,6 +61,6 @@ class PlaceSearchTest {
         assertEquals(1, PlaceSearch.MIN_QUERY)
         assertEquals(3, PlaceSearch.GOOGLE_MIN_QUERY)
         assertTrue(PlaceSearch.DEBOUNCE_MS >= 300)
-        assertEquals("Agregamos Calendula Café a SpotMyBrew", PlaceSearch.addedMessage("Calendula Café"))
+        assertEquals(UiText.Res(R.string.place_added, listOf("Calendula Café")), PlaceSearch.addedMessage("Calendula Café"))
     }
 }

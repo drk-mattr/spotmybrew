@@ -46,6 +46,9 @@ class KindTest {
     @Test fun drinksByKind() {
         assertEquals(listOf("Americano", "Latte", "Cappuccino", "Cold brew", "Otro"), Kind.Coffee.drinks)
         assertEquals(listOf("IPA", "Lager", "Stout", "Pale Ale", "Sour", "Otro"), Kind.Beer.drinks)
+        // El nombre visible del tipo viene de recursos (es/en); lo que va al API sigue igual.
+        assertEquals(R.string.kind_coffee, Kind.Coffee.labelRes)
+        assertEquals(R.string.kind_beer, Kind.Beer.labelRes)
     }
 
     @Test fun mergedTopSortsByScore() {

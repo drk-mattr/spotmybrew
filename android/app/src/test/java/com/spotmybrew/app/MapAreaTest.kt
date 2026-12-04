@@ -1,5 +1,6 @@
 package com.spotmybrew.app
 
+import com.spotmybrew.app.data.UiText
 import com.spotmybrew.app.data.Cafe
 import com.spotmybrew.app.data.Geo
 import com.spotmybrew.app.data.Kind
@@ -29,9 +30,9 @@ class MapAreaTest {
     }
 
     @Test fun countLabelPlurals() {
-        assertEquals("Ningún lugar en 2 km", MapArea.countLabel(0, 2000))
-        assertEquals("1 lugar en 500 m", MapArea.countLabel(1, 500))
-        assertEquals("37 lugares en 10 km", MapArea.countLabel(37, 10000))
+        assertEquals(UiText.Res(R.string.map_no_places_in, listOf("2 km")), MapArea.countLabel(0, 2000))
+        assertEquals(UiText.Plural(R.plurals.map_places_in, 1, listOf(1, "500 m")), MapArea.countLabel(1, 500))
+        assertEquals(UiText.Plural(R.plurals.map_places_in, 37, listOf(37, "10 km")), MapArea.countLabel(37, 10000))
     }
 
     @Test fun zoomFitsTheCircleAndShrinksAsRadiusGrows() {

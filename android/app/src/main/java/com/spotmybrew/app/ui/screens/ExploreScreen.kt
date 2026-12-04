@@ -1,5 +1,8 @@
 package com.spotmybrew.app.ui.screens
 
+import com.spotmybrew.app.data.text
+import com.spotmybrew.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -110,19 +113,19 @@ fun ExploreScreen(session: Session, nav: Nav) {
         item {
             Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { ScreenTitle(Area.bestTitle(areaName), size = 36) }
-                    RoundIconButton(AppIcons.People, "Buscar personas") { nav.people() }
+                    Box(Modifier.weight(1f)) { ScreenTitle(Area.bestTitle(areaName).text(), size = 36) }
+                    RoundIconButton(AppIcons.People, stringResource(R.string.explore_search_people)) { nav.people() }
                     Spacer(Modifier.width(10.dp))
-                    RoundIconButton(AppIcons.Search, "Buscar lugar o bebida") { nav.search() }
+                    RoundIconButton(AppIcons.Search, stringResource(R.string.search_placeholder)) { nav.search() }
                 }
-                if (location == LocationState.Denied) MutedText(Area.ASK_LOCATION)
-                PillToggle(listOf("Ranking", "Cerca de ti"), if (showTop) 0 else 1) { showTop = it == 0 }
+                if (location == LocationState.Denied) MutedText(Area.ASK_LOCATION.text())
+                PillToggle(listOf(stringResource(R.string.explore_ranking), stringResource(R.string.explore_near_you)), if (showTop) 0 else 1) { showTop = it == 0 }
                 KindChips(kind) { kindIndex = KIND_FILTERS.indexOf(it) }
             }
         }
         if (showTop) {
             error?.let { item { ErrorText(it) } }
-            if (top?.isEmpty() == true) item { MutedText("Todavía no hay lugares calificados.") }
+            if (top?.isEmpty() == true) item { MutedText(stringResource(R.string.explore_no_rated)) }
             // En "Todo" el número es la posición en la lista mezclada y cada fila dice su tipo.
             val mixed = kind == null
             itemsIndexed(top.orEmpty(), key = { _, c -> c.id }) { i, cafe ->
@@ -132,7 +135,7 @@ fun ExploreScreen(session: Session, nav: Nav) {
             }
             if (top?.isNotEmpty() == true) item {
                 Text(
-                    "El ranking pesa cuántas calificaciones tiene cada lugar: una sola de 5 no le gana a muchas de 4.6.",
+                    stringResource(R.string.explore_ranking_note),
                     color = Brand.Muted, fontSize = 12.sp, lineHeight = 1.5.em,
                     modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp),
                 )
@@ -163,7 +166,7 @@ fun KindChips(selected: Kind?, onSelect: (Kind?) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (k != null) Icon(AppIcons.kind(k), null, tint = if (on) Brand.OnAccent else k.color, modifier = Modifier.size(16.dp))
-                Text(k?.label ?: "Todo", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) Brand.OnAccent else Brand.Ink)
+                Text(k?.label ?: stringResource(R.string.explore_all), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) Brand.OnAccent else Brand.Ink)
             }
         }
     }
@@ -217,24 +220,25 @@ private fun NearbyList(session: Session, nav: Nav, kind: Kind?) {
     var places by remember { mutableStateOf<List<Place>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    val locationNeeded = stringResource(R.string.place_location_needed)
     LaunchedEffect(location) {
         when (location) {
             is LocationState.Ready -> runCatching { session.client.call { session.client.api.nearby(location.position.lat, location.position.lng, kind?.api).items } }
                 .onSuccess { places = it }.onFailure { error = it.message }
-            LocationState.Denied -> error = "Activa la ubicación para ver lugares cerca."
+            LocationState.Denied -> error = locationNeeded
             LocationState.Loading -> Unit
         }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ErrorText(error)
-        if (places == null && error == null) MutedText("Buscando lugares cerca…")
-        if (places?.isEmpty() == true) MutedText("No encontramos lugares cerca.")
+        if (places == null && error == null) MutedText(stringResource(R.string.place_searching_nearby))
+        if (places?.isEmpty() == true) MutedText(stringResource(R.string.explore_none_nearby))
         places.orEmpty().forEach { p ->
             val rated = p.checkinsCount > 0
             CafeRow(
                 name = p.name,
-                subtitle = listOf(Format.distance(p.distanceM), if (rated) Format.ratings(p.checkinsCount) else "Sé el primero")
+                subtitle = listOf(Format.distance(p.distanceM), if (rated) Format.ratings(p.checkinsCount) else stringResource(R.string.place_be_first))
                     .filter { it.isNotEmpty() }.joinToString(" · "),
                 rating = p.ratingAvg.takeIf { rated },
                 kind = p.kind,
