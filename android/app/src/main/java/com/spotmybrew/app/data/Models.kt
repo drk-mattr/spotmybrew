@@ -1,5 +1,9 @@
 package com.spotmybrew.app.data
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.spotmybrew.app.R
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -10,9 +14,13 @@ import kotlinx.serialization.Serializable
  * (el Json del ApiClient usa coerceInputValues para caer en el default).
  */
 @Serializable
-enum class Kind(val api: String, val label: String, val noun: String, val drinks: List<String>) {
-    @SerialName("coffee") Coffee("coffee", "Café", "cafetería", listOf("Americano", "Latte", "Cappuccino", "Cold brew", "Otro")),
-    @SerialName("beer") Beer("beer", "Cerveza", "cervecería", listOf("IPA", "Lager", "Stout", "Pale Ale", "Sour", "Otro"));
+enum class Kind(val api: String, @StringRes val labelRes: Int, @StringRes val nounRes: Int, val drinks: List<String>) {
+    // `drinks`: nombres que se mandan al API tal cual; "Otro" es el marcador de "escribir otra" (la UI lo traduce).
+    @SerialName("coffee") Coffee("coffee", R.string.kind_coffee, R.string.kind_coffee_noun, listOf("Americano", "Latte", "Cappuccino", "Cold brew", "Otro")),
+    @SerialName("beer") Beer("beer", R.string.kind_beer, R.string.kind_beer_noun, listOf("IPA", "Lager", "Stout", "Pale Ale", "Sour", "Otro"));
+
+    /** "Café" / "Coffee" en el idioma de la pantalla. */
+    val label: String @Composable get() = stringResource(labelRes)
 
     companion object {
         fun of(value: String?): Kind = if (value == "beer") Beer else Coffee
@@ -37,7 +45,7 @@ data class User(
     /** Id del follow en las listas de seguidores/siguiendo (cursor de `before`). */
     val followId: Int? = null,
 ) {
-    val handle: String get() = username?.let { "@$it" } ?: "Alguien"
+    val handle: String get() = username?.let { "@$it" } ?: "—"
 }
 
 @Serializable

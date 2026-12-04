@@ -254,7 +254,8 @@ fun RankRow(rank: Int, name: String, subtitle: String, rating: Double?, kind: Ki
 private fun KindSubtitle(kind: Kind?, subtitle: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (kind != null) {
-            Icon(AppIcons.kind(kind), null, tint = kind.color, modifier = Modifier.size(15.dp).semantics { contentDescription = kind.label })
+            val label = kind.label
+            Icon(AppIcons.kind(kind), null, tint = kind.color, modifier = Modifier.size(15.dp).semantics { contentDescription = label })
         }
         Text(subtitle, fontSize = 13.sp, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -329,9 +330,10 @@ fun CheckinCard(
         Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val kindLabel = cafe.kind.label
                     Icon(
                         AppIcons.kind(cafe.kind), null, tint = cafe.kind.color,
-                        modifier = Modifier.padding(top = 3.dp).size(18.dp).semantics { contentDescription = cafe.kind.label },
+                        modifier = Modifier.padding(top = 3.dp).size(18.dp).semantics { contentDescription = kindLabel },
                     )
                     Text(
                         cafe.name,

@@ -80,7 +80,7 @@ fun FormField(
 
 /** Fila de opciones en píldora (una sola elegida): rol del reclamo, tipo de lugar. */
 @Composable
-fun <T> ChoiceChips(options: List<T>, selected: T?, label: (T) -> String, onSelect: (T) -> Unit) {
+fun <T> ChoiceChips(options: List<T>, selected: T?, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
             val on = option == selected

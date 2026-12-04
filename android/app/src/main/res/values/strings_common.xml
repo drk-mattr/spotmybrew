@@ -11,4 +11,8 @@
     <string name="common_someone">Alguien</string>
     <string name="error_offline">Sin conexión. Intenta de nuevo.</string>
     <string name="error_generic">Algo salió mal (%1$d)</string>
+    <string name="kind_coffee">Café</string>
+    <string name="kind_coffee_noun">cafetería</string>
+    <string name="kind_beer">Cerveza</string>
+    <string name="kind_beer_noun">cervecería</string>
 </resources>

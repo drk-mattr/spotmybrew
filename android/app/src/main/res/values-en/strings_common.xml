@@ -10,4 +10,8 @@
     <string name="common_someone">Someone</string>
     <string name="error_offline">No connection. Try again.</string>
     <string name="error_generic">Something went wrong (%1$d)</string>
+    <string name="kind_coffee">Coffee</string>
+    <string name="kind_coffee_noun">coffee shop</string>
+    <string name="kind_beer">Beer</string>
+    <string name="kind_beer_noun">brewery</string>
 </resources>
