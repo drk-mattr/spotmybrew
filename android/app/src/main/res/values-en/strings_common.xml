@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_retry">Retry</string>
+    <string name="common_save">Save</string>
+    <string name="common_close">Close</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_back">Back</string>
+    <string name="common_loading">Loading</string>
+    <string name="common_someone">Someone</string>
+    <string name="error_offline">No connection. Try again.</string>
+    <string name="error_generic">Something went wrong (%1$d)</string>
+</resources>

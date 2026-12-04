@@ -1,5 +1,6 @@
 <resources>
-    <style name="Theme.SpotMyBrew" parent="android:Theme.Material.NoActionBar">
+    <!-- AppCompat: necesario para cambiar el idioma de la app al instante (AppCompatDelegate). -->
+    <style name="Theme.SpotMyBrew" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">false</item>

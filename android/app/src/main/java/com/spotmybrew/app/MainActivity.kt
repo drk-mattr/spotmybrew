@@ -2,14 +2,14 @@ package com.spotmybrew.app
 
 import android.os.Bundle
 import android.os.SystemClock
-import androidx.fragment.app.FragmentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import com.spotmybrew.app.ui.SpotMyBrewRoot
 
-/** FragmentActivity para poder mostrar el BiometricPrompt. */
-class MainActivity : FragmentActivity() {
+/** AppCompatActivity (es FragmentActivity): BiometricPrompt y cambio de idioma al instante. */
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // La app siempre es oscura: íconos claros en las barras aunque el sistema esté en modo claro.

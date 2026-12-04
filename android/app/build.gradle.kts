@@ -5,6 +5,11 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Push (FCM): solo se activa si el dueño puso app/google-services.json (no está en git).
+// Sin ese archivo el build compila igual y el push queda apagado (BuildConfig.PUSH_ENABLED = false).
+val hasGoogleServices = file("google-services.json").exists()
+if (hasGoogleServices) apply(plugin = "com.google.gms.google-services")
+
 android {
     namespace = "com.spotmybrew.app"
     compileSdk = 35
@@ -13,9 +18,10 @@ android {
         applicationId = "com.spotmybrew.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.2.3"
+        versionCode = 8
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "PUSH_ENABLED", hasGoogleServices.toString())
     }
 
     buildTypes {
@@ -35,6 +41,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // Idiomas: genera locales_config.xml (idioma por app en Android 13+) a partir de las carpetas values-xx;
+    // el idioma de res/values está en res/resources.properties (es).
+    androidResources { generateLocaleConfig = true }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -61,5 +70,8 @@ dependencies {
     implementation(libs.coroutines.play)
     implementation(libs.maplibre)
     implementation(libs.biometric)
+    implementation(libs.appcompat)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     testImplementation(libs.junit)
 }

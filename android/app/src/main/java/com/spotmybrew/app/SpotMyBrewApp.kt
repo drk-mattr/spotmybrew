@@ -21,9 +21,12 @@ import com.spotmybrew.app.data.apiJson
 class SpotMyBrewApp : Application() {
     lateinit var session: Session
         private set
+    lateinit var language: com.spotmybrew.app.data.AppLanguage
+        private set
 
     override fun onCreate() {
         super.onCreate()
+        language = com.spotmybrew.app.data.AppLanguage(this).also { it.applyAtStart() }
         session = Session(TokenStore(this))
     }
 }
