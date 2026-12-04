@@ -1,20 +1,26 @@
 package com.spotmybrew.app.data
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.spotmybrew.app.R
 import kotlinx.serialization.Serializable
 
-/** Motivo de un reporte (`reason` de POST /v1/reports). */
-enum class ReportReason(val api: String, val label: String) {
-    Spam("spam", "Spam"),
-    Offensive("ofensivo", "Ofensivo"),
-    Inappropriate("inapropiado", "Inapropiado"),
-    Other("otro", "Otro");
+/** Motivo de un reporte (`reason` de POST /v1/reports; `api` no se traduce). */
+enum class ReportReason(val api: String, @StringRes val labelRes: Int) {
+    Spam("spam", R.string.mod_reason_spam),
+    Offensive("ofensivo", R.string.mod_reason_offensive),
+    Inappropriate("inapropiado", R.string.mod_reason_inappropriate),
+    Other("otro", R.string.mod_reason_other);
+
+    val label: String @Composable get() = stringResource(labelRes)
 
     companion object {
         fun of(value: String?): ReportReason? = entries.firstOrNull { it.api == value }
     }
 }
 
-/** Qué se reporta: un check-in o una persona (`target_type` + `target_id`). */
+/** Qué se reporta (`target_type` + `target_id`). Para un tipo nuevo (p. ej. "comment") se agrega otra subclase. */
 sealed class ReportTarget(val type: String, val id: Int) {
     class CheckinTarget(id: Int) : ReportTarget("checkin", id)
     class UserTarget(id: Int) : ReportTarget("user", id)
@@ -26,8 +32,11 @@ const val REPORT_DETAILS_MAX = 500
 @Serializable
 data class ReportResult(val id: Int, val reason: String, val createdAt: String? = null)
 
-/** Palabra que hay que escribir para eliminar la cuenta. */
+/** Palabra que manda el API en DELETE /v1/me (no se traduce). */
 const val DELETE_CONFIRM_WORD = "ELIMINAR"
 
-/** Habilita "Eliminar" solo si escribiste ELIMINAR tal cual (se ignoran espacios a los lados). */
-fun deleteConfirmed(typed: String): Boolean = typed.trim() == DELETE_CONFIRM_WORD
+/**
+ * Habilita "Eliminar" solo si escribiste la palabra tal cual (se ignoran espacios a los lados).
+ * `word` es la que se le pide al usuario en su idioma (por defecto ELIMINAR); al API siempre va [DELETE_CONFIRM_WORD].
+ */
+fun deleteConfirmed(typed: String, word: String = DELETE_CONFIRM_WORD): Boolean = typed.trim() == word

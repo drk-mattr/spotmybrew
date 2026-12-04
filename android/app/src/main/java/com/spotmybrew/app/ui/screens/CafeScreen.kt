@@ -35,6 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.spotmybrew.app.R
+import com.spotmybrew.app.data.text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,7 +96,7 @@ private fun DrinkMenu(session: Session, drinks: List<Drink>) {
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(d.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (d.checkinsCount > 0) Format.ratings(d.checkinsCount) else "En el menú", fontSize = 12.sp, color = Brand.Muted)
+                    Text(if (d.checkinsCount > 0) Format.ratings(d.checkinsCount) else stringResource(R.string.cafe_on_menu), fontSize = 12.sp, color = Brand.Muted)
                 }
                 if (d.ratingAvg != null) RatingNumber(d.ratingAvg, 18) else Text("—", fontSize = 16.sp, color = Brand.Faint)
                 BookmarkButton(session, FavoriteKey(FavoriteType.Drink, d.id), d.favorited, size = 36.dp, iconSize = 20.dp, what = d.name)
@@ -178,9 +182,10 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     KindBadge(c.kind, Modifier.padding(bottom = 4.dp))
                     Text(c.name, style = Brand.display(38, tracking = -0.035))
-                    val meta = listOfNotNull(c.address, c.distanceM?.let { "a ${Format.distance(it)} de ti" }).joinToString(" · ")
+                    val away = c.distanceM?.let { stringResource(R.string.cafe_distance_away, Format.distance(it)) }
+                    val meta = listOfNotNull(c.address, away).joinToString(" · ")
                     if (meta.isNotEmpty()) Text(meta, fontSize = 14.sp, color = Brand.Muted)
-                    Claims.ownerLine(c)?.let { line ->
+                    Claims.ownerLine(c)?.text()?.let { line ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(AppIcons.Check, null, tint = Brand.Accent, modifier = Modifier.size(16.dp))
                             Text(line, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.InkSoft)
@@ -196,22 +201,23 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PrimaryButton("Calificar aquí", height = 56.dp, fontSize = 16, modifier = Modifier.weight(3f)) { nav.rate(c.toTarget()) }
-                    SecondaryButton("Ir", leadingIcon = AppIcons.Pin, bordered = false, modifier = Modifier.weight(2f)) {
+                    PrimaryButton(stringResource(R.string.cafe_rate_here), height = 56.dp, fontSize = 16, modifier = Modifier.weight(3f)) { nav.rate(c.toTarget()) }
+                    SecondaryButton(stringResource(R.string.cafe_go), leadingIcon = AppIcons.Pin, bordered = false, modifier = Modifier.weight(2f)) {
                         val uri = Uri.parse("geo:${c.lat},${c.lng}?q=${c.lat},${c.lng}(${Uri.encode(c.name)})")
                         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                     }
                 }
                 if (c.canEdit) {
-                    SecondaryButton("Editar lugar", leadingIcon = AppIcons.Pencil, height = 48.dp) { editing = true }
+                    SecondaryButton(stringResource(R.string.owner_edit_title), leadingIcon = AppIcons.Pencil, height = 48.dp) { editing = true }
                 }
+                val someone = stringResource(R.string.cafe_someone_lower)
                 PhotoGrid(
-                    "Fotos",
+                    stringResource(R.string.cafe_photos),
                     checkins.filter { it.photoUrl != null }.map { ck ->
-                        val who = ck.user.username?.let { "@$it" } ?: "alguien"
+                        val who = ck.user.username?.let { "@$it" } ?: someone
                         PhotoItem(
                             url = ck.photoUrl!!,
-                            description = "foto de $who en ${c.name}",
+                            description = stringResource(R.string.cafe_photo_description, who, c.name),
                             caption = listOfNotNull(who, "★ ${Format.rating(ck.rating)}", ck.drink).joinToString(" · "),
                             checkin = ck,
                         )
@@ -219,18 +225,18 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 if (drinks.isNotEmpty()) {
-                    SectionLabel("Bebidas", Modifier.padding(top = 4.dp))
+                    SectionLabel(stringResource(R.string.cafe_drinks), Modifier.padding(top = 4.dp))
                     DrinkMenu(session, if (allDrinks) drinks else drinks.take(DRINKS_SHOWN))
                     if (drinks.size > DRINKS_SHOWN) {
                         Text(
-                            if (allDrinks) "Ver menos" else "Ver las ${drinks.size} bebidas",
+                            if (allDrinks) stringResource(R.string.cafe_show_less) else pluralStringResource(R.plurals.cafe_show_all_drinks, drinks.size, drinks.size),
                             fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Brand.Accent,
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { allDrinks = !allDrinks }.padding(vertical = 4.dp, horizontal = 2.dp),
                         )
                     }
                 }
-                SectionLabel("Lo que dice la gente", Modifier.padding(top = 4.dp))
-                if (checkins.isEmpty()) MutedText("Nadie lo ha calificado todavía.")
+                SectionLabel(stringResource(R.string.cafe_reviews), Modifier.padding(top = 4.dp))
+                if (checkins.isEmpty()) MutedText(stringResource(R.string.cafe_no_reviews))
                 checkins.forEach { ck ->
                     ReviewRow(ck, onUser = nav::user, likes = { LikeButton(session, ck, nav::likes) }, owner = Claims.byOwner(ck, c)) {
                         CheckinMenu(session, ck) { checkins = checkins - ck }
@@ -242,7 +248,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
 
         // Botón flotante de regresar sobre el hero.
         Box(Modifier.padding(start = 16.dp, top = status + 12.dp)) {
-            RoundIconButton(AppIcons.Back, "Regresar", background = Brand.Bg) { nav.back() }
+            RoundIconButton(AppIcons.Back, stringResource(R.string.common_back), background = Brand.Bg) { nav.back() }
         }
         // Guardar el lugar en favoritos, arriba a la derecha.
         cafe?.let { c ->
@@ -252,10 +258,10 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
             ) {
                 if (session.admin) {
                     OverflowMenu(
-                        "Opciones de admin",
+                        stringResource(R.string.cafe_admin_options),
                         listOf(
-                            MenuAction("Editar (admin)") { adminEditing = true },
-                            MenuAction("Borrar lugar (admin)", danger = true) { confirmDelete = true },
+                            MenuAction(stringResource(R.string.cafe_admin_edit)) { adminEditing = true },
+                            MenuAction(stringResource(R.string.cafe_admin_delete), danger = true) { confirmDelete = true },
                         ),
                         size = 44.dp,
                         background = Brand.Bg,
@@ -271,7 +277,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
         ClaimSheet(session, c, onSent = {
             claiming = false
             cafe = c.copy(myClaim = ClaimStatus.PENDING)
-            Toast.makeText(context, "Recibimos tu solicitud. Te avisamos cuando la revisemos.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.claim_received), Toast.LENGTH_LONG).show()
         }, onDismiss = { claiming = false })
     }
     // El PATCH regresa el lugar sin distancia ni rank: conservamos lo que ya teníamos.
@@ -280,15 +286,15 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
     if (adminEditing) AdminCafeSheet(session, c, onSaved = { cafe = merged(it); adminEditing = false }, onDismiss = { adminEditing = false })
     if (confirmDelete) {
         ConfirmDialog(
-            title = "¿Borrar ${c.name}?",
-            text = "Se borra el lugar con todos sus check-ins, bebidas y favoritos. No se puede deshacer.",
-            confirm = "Borrar lugar",
+            title = stringResource(R.string.admin_delete_place_title, c.name),
+            text = stringResource(R.string.admin_delete_place_text),
+            confirm = stringResource(R.string.admin_delete_place),
             onConfirm = {
                 confirmDelete = false
                 scope.launch {
                     runCatching { session.client.expectOk { adminDeleteCafe(c.id) } }
                         .onSuccess {
-                            Toast.makeText(context, "Lugar borrado.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.admin_place_deleted), Toast.LENGTH_SHORT).show()
                             nav.back()
                         }
                         .onFailure { error = it.message }
@@ -304,16 +310,16 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
 private fun ClaimFooter(cafe: Cafe, onClaim: () -> Unit) {
     when {
         Claims.pending(cafe) -> Text(
-            "Solicitud en revisión · te avisamos cuando la revisemos",
+            stringResource(R.string.claim_pending_footer),
             fontSize = 13.sp, color = Brand.Muted, modifier = Modifier.padding(top = 8.dp),
         )
         Claims.canClaim(cafe) -> Text(
-            "¿Es tu lugar? Reclámalo",
+            stringResource(R.string.claim_footer),
             fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted,
             modifier = Modifier
                 .padding(top = 8.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .clickable(onClickLabel = "Reclamar este lugar", onClick = onClaim)
+                .clickable(onClickLabel = stringResource(R.string.claim_footer_action), onClick = onClaim)
                 .padding(vertical = 6.dp, horizontal = 2.dp),
         )
     }

@@ -42,6 +42,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.spotmybrew.app.R
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -60,8 +62,6 @@ import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Inter
 import com.spotmybrew.app.ui.PrimaryButton
 import kotlinx.coroutines.launch
-
-const val REPORT_THANKS = "Gracias. Revisamos los reportes en menos de 24 h."
 
 /** Botón "⋯" redondo (menú de opciones). */
 @Composable
@@ -124,27 +124,27 @@ fun CheckinMenu(session: Session, checkin: Checkin, onDeleted: (() -> Unit)? = n
     var reporting by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val actions = buildList {
-        if (!mine) add(MenuAction("Reportar") { reporting = true })
-        if (session.admin) add(MenuAction("Borrar (admin)", danger = true) { deleting = true })
+        if (!mine) add(MenuAction(context.getString(R.string.mod_report)) { reporting = true })
+        if (session.admin) add(MenuAction(context.getString(R.string.mod_admin_delete), danger = true) { deleting = true })
     }
-    OverflowMenu("Opciones del check-in", actions)
+    OverflowMenu(stringResource(R.string.mod_checkin_options), actions)
     if (reporting) {
-        ReportSheet(session, ReportTarget.CheckinTarget(checkin.id), "Reportar check-in") { reporting = false }
+        ReportSheet(session, ReportTarget.CheckinTarget(checkin.id), stringResource(R.string.mod_report_checkin)) { reporting = false }
     }
     if (deleting) {
         ConfirmDialog(
-            title = "¿Borrar este check-in?",
-            text = "Se borra la calificación de @${checkin.user.username} en ${checkin.cafe.name}, con su foto y sus likes. No se puede deshacer.",
-            confirm = "Borrar",
+            title = stringResource(R.string.mod_delete_checkin_title),
+            text = stringResource(R.string.mod_delete_checkin_text, "@${checkin.user.username}", checkin.cafe.name),
+            confirm = stringResource(R.string.admin_delete),
             onConfirm = {
                 deleting = false
                 scope.launch {
                     runCatching { session.client.expectOk { adminDeleteCheckin(checkin.id) } }
                         .onSuccess {
-                            Toast.makeText(context, "Check-in borrado.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mod_checkin_deleted), Toast.LENGTH_SHORT).show()
                             onDeleted?.invoke()
                         }
-                        .onFailure { Toast.makeText(context, it.message ?: "No se pudo borrar.", Toast.LENGTH_LONG).show() }
+                        .onFailure { Toast.makeText(context, it.message ?: context.getString(R.string.mod_delete_failed), Toast.LENGTH_LONG).show() }
                 }
             },
             onDismiss = { deleting = false },
@@ -162,6 +162,7 @@ fun ReportSheet(session: Session, target: ReportTarget, title: String, onDismiss
     var details by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val detailsLabel = stringResource(R.string.mod_report_details)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -174,7 +175,7 @@ fun ReportSheet(session: Session, target: ReportTarget, title: String, onDismiss
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(title, style = Brand.display(28, tracking = -0.03, lineHeight = 1.0))
-            Text("¿Qué está pasando? Nadie más ve tu reporte.", fontSize = 14.sp, color = Brand.Muted)
+            Text(stringResource(R.string.mod_report_prompt), fontSize = 14.sp, color = Brand.Muted)
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ReportReason.entries.forEach { r ->
                     ReasonRow(r.label, selected = reason == r) { reason = r }
@@ -186,7 +187,7 @@ fun ReportSheet(session: Session, target: ReportTarget, title: String, onDismiss
                 textStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Brand.Ink),
                 cursorBrush = SolidColor(Brand.Accent),
                 minLines = 2,
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Detalles (opcional)" },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = detailsLabel },
                 decorationBox = { inner ->
                     Box(
                         Modifier
@@ -195,20 +196,20 @@ fun ReportSheet(session: Session, target: ReportTarget, title: String, onDismiss
                             .border(1.dp, Brand.Line, RoundedCornerShape(16.dp))
                             .padding(14.dp),
                     ) {
-                        if (details.isEmpty()) Text("Detalles (opcional)", fontSize = 15.sp, color = Brand.Faint)
+                        if (details.isEmpty()) Text(detailsLabel, fontSize = 15.sp, color = Brand.Faint)
                         inner()
                     }
                 },
             )
             error?.let { Text(it, color = Brand.Error, fontSize = 14.sp) }
-            PrimaryButton(if (busy) "Enviando…" else "Enviar reporte", enabled = !busy && reason != null) {
+            PrimaryButton(stringResource(if (busy) R.string.mod_report_sending else R.string.mod_report_send), enabled = !busy && reason != null) {
                 val r = reason ?: return@PrimaryButton
                 scope.launch {
                     busy = true
                     error = null
                     runCatching { session.client.report(target, r, details) }
                         .onSuccess {
-                            Toast.makeText(context, REPORT_THANKS, Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, context.getString(R.string.mod_report_thanks), Toast.LENGTH_LONG).show()
                             onDismiss()
                         }
                         .onFailure { error = it.message }
@@ -252,7 +253,7 @@ fun ConfirmDialog(
     confirm: String,
     danger: Boolean = true,
     confirmEnabled: Boolean = true,
-    dismiss: String = "Cancelar",
+    dismiss: String = stringResource(R.string.common_cancel),
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     content: (@Composable () -> Unit)? = null,

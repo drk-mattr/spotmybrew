@@ -31,7 +31,10 @@ class ModerationTest {
 
     @Test fun reportReasonsMapToApi() {
         assertEquals(listOf("spam", "ofensivo", "inapropiado", "otro"), ReportReason.entries.map { it.api })
-        assertEquals(listOf("Spam", "Ofensivo", "Inapropiado", "Otro"), ReportReason.entries.map { it.label })
+        assertEquals(
+            listOf(R.string.mod_reason_spam, R.string.mod_reason_offensive, R.string.mod_reason_inappropriate, R.string.mod_reason_other),
+            ReportReason.entries.map { it.labelRes },
+        )
         assertEquals(ReportReason.Offensive, ReportReason.of("ofensivo"))
         assertNull(ReportReason.of("raro"))
     }
@@ -60,6 +63,8 @@ class ModerationTest {
         assertFalse(deleteConfirmed("eliminar"))
         assertFalse(deleteConfirmed("ELIMINA"))
         assertFalse(deleteConfirmed(""))
+        assertTrue(deleteConfirmed(" DELETE ", word = "DELETE"))
+        assertFalse(deleteConfirmed("ELIMINAR", word = "DELETE"))
     }
 
     @Test fun legalLinksPointToTheWeb() {

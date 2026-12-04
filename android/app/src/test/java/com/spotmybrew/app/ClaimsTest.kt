@@ -6,6 +6,8 @@ import com.spotmybrew.app.data.CafeLink
 import com.spotmybrew.app.data.ClaimRole
 import com.spotmybrew.app.data.Claims
 import com.spotmybrew.app.data.Kind
+import com.spotmybrew.app.data.ClaimStatus
+import com.spotmybrew.app.data.UiText
 import com.spotmybrew.app.data.apiJson
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -37,7 +39,10 @@ class ClaimsTest {
         val owned = cafe(""","claimed":true,"owner":{"id":7,"username":"ana"},"can_edit":true,"my_claim":"approved"""")
         assertFalse(Claims.canClaim(owned))
         assertTrue(owned.canEdit)
-        assertEquals("Lugar verificado · administrado por @ana", Claims.ownerLine(owned))
+        assertEquals(UiText.res(R.string.cafe_verified_by, "ana"), Claims.ownerLine(owned))
+        assertEquals(UiText.res(R.string.cafe_verified), Claims.ownerLine(cafe(""","claimed":true""")))
+        assertEquals(UiText.res(R.string.claim_status_pending), ClaimStatus.label(ClaimStatus.PENDING))
+        assertEquals(UiText.Raw("raro"), ClaimStatus.label("raro"))
         assertTrue(Claims.isOwner(owned, 7))
         assertFalse(Claims.isOwner(owned, 8))
         assertFalse(Claims.isOwner(cafe(), 7))

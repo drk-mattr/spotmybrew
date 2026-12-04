@@ -8,6 +8,7 @@ import com.spotmybrew.app.data.ClaimRole
 import com.spotmybrew.app.data.Kind
 import com.spotmybrew.app.data.Me
 import com.spotmybrew.app.data.Page
+import com.spotmybrew.app.data.UiText
 import com.spotmybrew.app.data.apiJson
 import com.spotmybrew.app.data.avatarBody
 import kotlinx.serialization.json.JsonNull
@@ -51,7 +52,7 @@ class AdminTest {
         assertEquals(9, ck.checkin?.id)
         assertNull(ck.user)
         assertEquals("spammer", ck.authorUsername)
-        assertEquals("Spam", ck.reasonLabel)
+        assertEquals(UiText.res(R.string.mod_reason_spam), ck.reasonLabel)
         assertEquals(2, ck.reportsCount)
         assertEquals("s@x.com", us.user?.email)
         assertNull(us.checkin)
@@ -60,7 +61,8 @@ class AdminTest {
         assertNull(gone.authorUsername)
         assertNull(unknown.checkin)
         assertNull(unknown.user)
-        assertEquals("nuevo", unknown.reasonLabel)
+        assertEquals(UiText.Raw("nuevo"), unknown.reasonLabel)
+        assertNull(apiJson.decodeFromString(AdminReport.serializer(), """{"id":5}""").reasonLabel)
         assertEquals(1, apiJson.decodeFromString(AdminReport.serializer(), """{"id":5}""").reportsCount)
     }
 
@@ -86,11 +88,11 @@ class AdminTest {
                "cafe":{"id":2,"name":"Insurgente","kind":"beer","address":"Av. Revolución","city_name":"Tijuana"},
                "user":{"id":7,"username":"ana","email":"a@b.c"}}""",
         )
-        assertEquals("Gerente", claim.roleLabel)
+        assertEquals(UiText.res(R.string.claim_role_manager), claim.roleLabel)
         assertEquals(Kind.Beer, claim.cafe?.kind)
         assertEquals("a@b.c", claim.user?.email)
         assertEquals(ClaimRole.Owner, ClaimRole.of("dueño"))
-        assertEquals("Otro rol", apiJson.decodeFromString(Claim.serializer(), """{"id":1,"role":"Otro rol"}""").roleLabel)
+        assertEquals(UiText.Raw("Otro rol"), apiJson.decodeFromString(Claim.serializer(), """{"id":1,"role":"Otro rol"}""").roleLabel)
     }
 
     @Test fun avatarBodies() {

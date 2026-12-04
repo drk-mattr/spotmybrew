@@ -26,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import com.spotmybrew.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -84,18 +86,18 @@ fun ClaimSheet(session: Session, cafe: Cafe, onSent: () -> Unit, onDismiss: () -
     var error by remember { mutableStateOf<String?>(null) }
 
     AppSheet(
-        "¿Es tu lugar?",
-        "Cuéntanos quién eres en ${cafe.name}. Lo revisamos y te avisamos; nadie más ve estos datos.",
+        stringResource(R.string.claim_title),
+        stringResource(R.string.claim_subtitle, cafe.name),
         onDismiss = { if (!busy) onDismiss() },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Tu rol", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
+            Text(stringResource(R.string.claim_role), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
             ChoiceChips(ClaimRole.entries, role, { it.label }) { role = it }
         }
-        FormField("Teléfono de contacto (opcional)", phone, { phone = it }, placeholder = "+52 664 123 4567", max = CLAIM_PHONE_MAX, keyboardType = KeyboardType.Phone)
-        FormField("Mensaje (opcional)", message, { message = it }, placeholder = "Algo que nos ayude a confirmarlo", max = CLAIM_MESSAGE_MAX, minLines = 3)
+        FormField(stringResource(R.string.claim_phone), phone, { phone = it }, placeholder = "+52 664 123 4567", max = CLAIM_PHONE_MAX, keyboardType = KeyboardType.Phone)
+        FormField(stringResource(R.string.claim_message), message, { message = it }, placeholder = stringResource(R.string.claim_message_hint), max = CLAIM_MESSAGE_MAX, minLines = 3)
         ErrorText(error)
-        PrimaryButton(if (busy) "Enviando…" else "Enviar solicitud", enabled = !busy && Claims.formValid(role, phone)) {
+        PrimaryButton(stringResource(if (busy) R.string.claim_sending else R.string.claim_send), enabled = !busy && Claims.formValid(role, phone)) {
             val r = role ?: return@PrimaryButton
             scope.launch {
                 busy = true
@@ -122,15 +124,15 @@ fun EditCafeSheet(session: Session, cafe: Cafe, onSaved: (Cafe) -> Unit, onDismi
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    AppSheet("Editar lugar", onDismiss = { if (!busy) onDismiss() }) {
-        FormField("Nombre", name, { name = it }, max = 120)
-        FormField("Dirección", address, { address = it }, max = 255)
-        FormField("Descripción", description, { description = it }, placeholder = "Qué hace especial a tu lugar", max = CAFE_DESCRIPTION_MAX, minLines = 3)
-        FormField("Sitio web", website, { website = it }, placeholder = "tulugar.com", max = CAFE_WEBSITE_MAX, keyboardType = KeyboardType.Uri)
-        FormField("Instagram", instagram, { instagram = it }, placeholder = "@tulugar", max = CAFE_INSTAGRAM_MAX)
-        FormField("Teléfono", phone, { phone = it }, max = CLAIM_PHONE_MAX, keyboardType = KeyboardType.Phone)
+    AppSheet(stringResource(R.string.owner_edit_title), onDismiss = { if (!busy) onDismiss() }) {
+        FormField(stringResource(R.string.owner_name), name, { name = it }, max = 120)
+        FormField(stringResource(R.string.owner_address), address, { address = it }, max = 255)
+        FormField(stringResource(R.string.owner_description), description, { description = it }, placeholder = stringResource(R.string.owner_description_hint), max = CAFE_DESCRIPTION_MAX, minLines = 3)
+        FormField(stringResource(R.string.owner_website), website, { website = it }, placeholder = stringResource(R.string.owner_website_hint), max = CAFE_WEBSITE_MAX, keyboardType = KeyboardType.Uri)
+        FormField(stringResource(R.string.owner_instagram), instagram, { instagram = it }, placeholder = stringResource(R.string.owner_instagram_hint), max = CAFE_INSTAGRAM_MAX)
+        FormField(stringResource(R.string.owner_phone), phone, { phone = it }, max = CLAIM_PHONE_MAX, keyboardType = KeyboardType.Phone)
         ErrorText(error)
-        PrimaryButton(if (busy) "Guardando…" else "Guardar", enabled = !busy && name.isNotBlank()) {
+        PrimaryButton(if (busy) stringResource(R.string.owner_saving) else stringResource(R.string.common_save), enabled = !busy && name.isNotBlank()) {
             scope.launch {
                 busy = true
                 error = null
@@ -155,15 +157,15 @@ fun AdminCafeSheet(session: Session, cafe: Cafe, onSaved: (Cafe) -> Unit, onDism
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    AppSheet("Editar lugar (admin)", onDismiss = { if (!busy) onDismiss() }) {
-        FormField("Nombre", name, { name = it }, max = 120)
-        FormField("Dirección", address, { address = it }, max = 255)
+    AppSheet(stringResource(R.string.owner_edit_admin_title), onDismiss = { if (!busy) onDismiss() }) {
+        FormField(stringResource(R.string.owner_name), name, { name = it }, max = 120)
+        FormField(stringResource(R.string.owner_address), address, { address = it }, max = 255)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Tipo", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
+            Text(stringResource(R.string.owner_kind), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
             ChoiceChips(Kind.entries, kind, { it.label }) { kind = it }
         }
         ErrorText(error)
-        PrimaryButton(if (busy) "Guardando…" else "Guardar", enabled = !busy && name.isNotBlank()) {
+        PrimaryButton(if (busy) stringResource(R.string.owner_saving) else stringResource(R.string.common_save), enabled = !busy && name.isNotBlank()) {
             scope.launch {
                 busy = true
                 error = null
@@ -185,10 +187,11 @@ fun CafeInfo(cafe: Cafe) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         description?.let { Text(it, fontSize = 15.sp, color = Brand.InkSoft, lineHeight = 22.sp) }
         links.forEach { link ->
+            val openLabel = stringResource(R.string.owner_open_link, link.label)
             Row(
                 Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .clickable(onClickLabel = "Abrir ${link.label}") { runCatching { uri.openUri(link.url) } }
+                    .clickable(onClickLabel = openLabel) { runCatching { uri.openUri(link.url) } }
                     .padding(vertical = 4.dp, horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

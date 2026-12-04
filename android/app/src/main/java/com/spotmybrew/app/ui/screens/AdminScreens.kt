@@ -30,6 +30,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
+import com.spotmybrew.app.R
+import com.spotmybrew.app.data.text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,11 +69,13 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** Secciones del panel (ruta admin/{section}). */
-enum class AdminSection(val route: String, val title: String) {
-    Reports("reportes", "Reportes"),
-    Claims("reclamos", "Reclamos"),
-    Users("usuarios", "Usuarios"),
-    Places("lugares", "Lugares");
+enum class AdminSection(val route: String, @StringRes val titleRes: Int) {
+    Reports("reportes", R.string.admin_section_reports),
+    Claims("reclamos", R.string.admin_section_claims),
+    Users("usuarios", R.string.admin_section_users),
+    Places("lugares", R.string.admin_section_places);
+
+    val title: String @Composable get() = stringResource(titleRes)
 
     companion object {
         fun of(route: String?): AdminSection = entries.firstOrNull { it.route == route } ?: Reports
@@ -104,7 +111,7 @@ private fun PendingDialog(pending: Pending?, onError: (String?) -> Unit, onClose
 @Composable
 private fun AdminHeader(title: String, nav: Nav) {
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        RoundIconButton(AppIcons.Back, "Regresar") { nav.back() }
+        RoundIconButton(AppIcons.Back, stringResource(R.string.common_back)) { nav.back() }
         Box(Modifier.weight(1f).padding(start = 14.dp)) { ScreenTitle(title, size = 30) }
     }
 }
@@ -120,22 +127,22 @@ fun AdminScreen(session: Session, nav: Nav) {
             .onFailure { error = it.message }
     }
     ScreenList(spacing = 14.dp) {
-        item { AdminHeader("Admin", nav) }
+        item { AdminHeader(stringResource(R.string.admin_title), nav) }
         error?.let { item { ErrorText(it) } }
         item {
             val s = summary
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Stat("Reportes abiertos", s?.openReports, Modifier.weight(1f), highlight = (s?.openReports ?: 0) > 0)
-                    Stat("Reclamos pendientes", s?.pendingClaims, Modifier.weight(1f), highlight = (s?.pendingClaims ?: 0) > 0)
+                    Stat(stringResource(R.string.admin_stat_open_reports), s?.openReports, Modifier.weight(1f), highlight = (s?.openReports ?: 0) > 0)
+                    Stat(stringResource(R.string.admin_stat_pending_claims), s?.pendingClaims, Modifier.weight(1f), highlight = (s?.pendingClaims ?: 0) > 0)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Stat("Usuarios", s?.users, modifier = Modifier.weight(1f))
-                    Stat("Lugares", s?.cafes, modifier = Modifier.weight(1f))
+                    Stat(stringResource(R.string.admin_section_users), s?.users, modifier = Modifier.weight(1f))
+                    Stat(stringResource(R.string.admin_section_places), s?.cafes, modifier = Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Stat("Check-ins", s?.checkins, modifier = Modifier.weight(1f))
-                    Stat("Check-ins hoy", s?.checkinsToday, modifier = Modifier.weight(1f))
+                    Stat(stringResource(R.string.admin_stat_checkins), s?.checkins, modifier = Modifier.weight(1f))
+                    Stat(stringResource(R.string.admin_stat_checkins_today), s?.checkinsToday, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -196,6 +203,7 @@ private fun ReportsSection(session: Session, nav: Nav) {
     var loaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<Pending?>(null) }
+    val context = LocalContext.current
 
     suspend fun load(more: Boolean = false) {
         if (more && nextBefore == null) return
@@ -212,19 +220,20 @@ private fun ReportsSection(session: Session, nav: Nav) {
     LaunchedEffect(reviewed) { loaded = false; load() }
 
     fun review(report: AdminReport, action: ReviewAction) {
-        val who = report.authorUsername?.let { "@$it" } ?: "esta persona"
+        val who = report.authorUsername?.let { "@$it" } ?: context.getString(R.string.admin_this_person)
+        val isUser = report.targetType == AdminReport.TARGET_USER
         pending = Pending(
             title = when (action) {
-                ReviewAction.Dismiss -> "¿Descartar el reporte?"
-                ReviewAction.Remove -> if (report.targetType == AdminReport.TARGET_USER) "¿Banear a $who?" else "¿Borrar el check-in?"
-                ReviewAction.Ban -> "¿Banear a $who?"
+                ReviewAction.Dismiss -> context.getString(R.string.admin_report_dismiss_title)
+                ReviewAction.Remove -> if (isUser) context.getString(R.string.admin_ban_title, who) else context.getString(R.string.admin_report_remove_title)
+                ReviewAction.Ban -> context.getString(R.string.admin_ban_title, who)
             },
             text = when (action) {
-                ReviewAction.Dismiss -> "Se marcan como revisados todos los reportes abiertos de este contenido, sin cambios."
-                ReviewAction.Remove -> if (report.targetType == AdminReport.TARGET_USER) "No podrá entrar y su contenido desaparece." else "Se borra con su foto y sus likes. No se puede deshacer."
-                ReviewAction.Ban -> "No podrá entrar y su contenido desaparece de feeds, búsquedas y lugares."
+                ReviewAction.Dismiss -> context.getString(R.string.admin_report_dismiss_text)
+                ReviewAction.Remove -> context.getString(if (isUser) R.string.admin_report_remove_user_text else R.string.admin_report_remove_text)
+                ReviewAction.Ban -> context.getString(R.string.admin_ban_text)
             },
-            confirm = action.label,
+            confirm = context.getString(action.labelRes),
             danger = action != ReviewAction.Dismiss,
         ) {
             session.client.call { api.adminReview(report.id, buildJsonObject { put("action", action.api) }) }
@@ -233,10 +242,10 @@ private fun ReportsSection(session: Session, nav: Nav) {
     }
 
     ScreenList(spacing = 12.dp) {
-        item { AdminHeader("Reportes", nav) }
-        item { PillToggle(listOf("Abiertos", "Revisados"), if (reviewed) 1 else 0) { reviewed = it == 1 } }
+        item { AdminHeader(stringResource(R.string.admin_section_reports), nav) }
+        item { PillToggle(listOf(stringResource(R.string.admin_reports_open), stringResource(R.string.admin_reports_reviewed)), if (reviewed) 1 else 0) { reviewed = it == 1 } }
         error?.let { item { ErrorText(it) } }
-        if (loaded && items.isEmpty() && error == null) item { MutedText(if (reviewed) "Nada revisado todavía." else "No hay reportes abiertos.") }
+        if (loaded && items.isEmpty() && error == null) item { MutedText(stringResource(if (reviewed) R.string.admin_reports_empty_reviewed else R.string.admin_reports_empty_open)) }
         items(items, key = { it.id }) { r ->
             ReportCard(r, nav, onAction = if (reviewed) null else { action -> review(r, action) })
             if (r == items.last()) LaunchedEffect(r.id) { load(more = true) }
@@ -252,10 +261,11 @@ private fun ReportCard(r: AdminReport, nav: Nav, onAction: ((ReviewAction) -> Un
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TagPill(r.reasonLabel.ifEmpty { "Reporte" }, Brand.Error)
-            if (r.reportsCount > 1) TagPill("${r.reportsCount} reportes")
+            TagPill(r.reasonLabel?.text() ?: stringResource(R.string.admin_report), Brand.Error)
+            if (r.reportsCount > 1) TagPill(pluralStringResource(R.plurals.admin_reports_count, r.reportsCount, r.reportsCount))
+            val by = r.reporter?.handle?.let { stringResource(R.string.admin_reported_by, it) }
             Text(
-                listOfNotNull(r.createdAt?.let { Notifications.ago(it) }, r.reporter?.handle?.let { "por $it" }).joinToString(" · "),
+                listOfNotNull(r.createdAt?.let { Notifications.ago(it) }, by).joinToString(" · "),
                 fontSize = 12.sp, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
         }
@@ -272,7 +282,7 @@ private fun ReportCard(r: AdminReport, nav: Nav, onAction: ((ReviewAction) -> Un
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "${checkin.user.username?.let { "@$it" } ?: "Alguien"} · ★ ${Format.rating(checkin.rating)}",
+                        "${checkin.user.username?.let { "@$it" } ?: stringResource(R.string.common_someone)} · ★ ${Format.rating(checkin.rating)}",
                         fontSize = 14.sp, fontWeight = FontWeight.Bold,
                     )
                     Text(listOfNotNull(checkin.cafe.name, checkin.drink).joinToString(" · "), fontSize = 13.sp, color = Brand.Muted)
@@ -290,20 +300,20 @@ private fun ReportCard(r: AdminReport, nav: Nav, onAction: ((ReviewAction) -> Un
                     Text(user.handle, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     user.email?.let { Text(it, fontSize = 13.sp, color = Brand.Muted) }
                 }
-                if (user.banned) TagPill("Suspendido", Brand.Error)
+                if (user.banned) TagPill(stringResource(R.string.admin_suspended), Brand.Error)
             }
-            else -> MutedText("El contenido ya no existe.")
+            else -> MutedText(stringResource(R.string.admin_content_gone))
         }
         if (onAction != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionPill("Descartar", Modifier.weight(1f)) { onAction(ReviewAction.Dismiss) }
+                ActionPill(stringResource(R.string.admin_action_dismiss), Modifier.weight(1f)) { onAction(ReviewAction.Dismiss) }
                 if (r.targetType == AdminReport.TARGET_CHECKIN && checkin != null) {
-                    ActionPill("Borrar", Modifier.weight(1f), danger = true) { onAction(ReviewAction.Remove) }
+                    ActionPill(stringResource(R.string.admin_delete), Modifier.weight(1f), danger = true) { onAction(ReviewAction.Remove) }
                 }
-                if (r.authorUsername != null) ActionPill("Banear", Modifier.weight(1f), danger = true) { onAction(ReviewAction.Ban) }
+                if (r.authorUsername != null) ActionPill(stringResource(R.string.admin_action_ban), Modifier.weight(1f), danger = true) { onAction(ReviewAction.Ban) }
             }
         } else {
-            r.reviewedAt?.let { Text("Revisado ${Notifications.ago(it)}", fontSize = 12.sp, color = Brand.Faint) }
+            r.reviewedAt?.let { Text(stringResource(R.string.admin_reviewed_ago, Notifications.ago(it)), fontSize = 12.sp, color = Brand.Faint) }
         }
     }
 }
@@ -336,7 +346,11 @@ private fun ActionPill(text: String, modifier: Modifier = Modifier, danger: Bool
 
 // ---------- Reclamos ----------
 
-private val claimTabs = listOf(ClaimStatus.PENDING to "Pendientes", ClaimStatus.APPROVED to "Aprobados", ClaimStatus.REJECTED to "Rechazados")
+private val claimTabs = listOf(
+    ClaimStatus.PENDING to R.string.admin_claims_pending,
+    ClaimStatus.APPROVED to R.string.admin_claims_approved,
+    ClaimStatus.REJECTED to R.string.admin_claims_rejected,
+)
 
 @Composable
 private fun ClaimsSection(session: Session, nav: Nav) {
@@ -349,6 +363,7 @@ private fun ClaimsSection(session: Session, nav: Nav) {
     var error by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<Pending?>(null) }
     var rejecting by remember { mutableStateOf<Claim?>(null) }
+    val context = LocalContext.current
 
     suspend fun load(more: Boolean = false) {
         if (more && nextBefore == null) return
@@ -365,18 +380,22 @@ private fun ClaimsSection(session: Session, nav: Nav) {
     LaunchedEffect(tab) { loaded = false; load() }
 
     ScreenList(spacing = 12.dp) {
-        item { AdminHeader("Reclamos", nav) }
-        item { PillToggle(claimTabs.map { it.second }, tab) { tab = it } }
+        item { AdminHeader(stringResource(R.string.admin_section_claims), nav) }
+        item { PillToggle(claimTabs.map { stringResource(it.second) }, tab) { tab = it } }
         error?.let { item { ErrorText(it) } }
-        if (loaded && items.isEmpty() && error == null) item { MutedText("No hay reclamos aquí.") }
+        if (loaded && items.isEmpty() && error == null) item { MutedText(stringResource(R.string.admin_claims_empty)) }
         items(items, key = { it.id }) { claim ->
             ClaimCard(
                 claim, nav,
                 onApprove = {
                     pending = Pending(
-                        "¿Aprobar el reclamo?",
-                        "${claim.user?.handle ?: "Esta persona"} queda como dueño de ${claim.cafe?.name ?: "este lugar"} y le avisamos.",
-                        "Aprobar", danger = false,
+                        context.getString(R.string.admin_claim_approve_title),
+                        context.getString(
+                            R.string.admin_claim_approve_text,
+                            claim.user?.handle ?: context.getString(R.string.admin_this_person_cap),
+                            claim.cafe?.name ?: context.getString(R.string.admin_this_place),
+                        ),
+                        context.getString(R.string.admin_approve), danger = false,
                     ) {
                         session.client.call { api.adminApproveClaim(claim.id) }
                         items.remove(claim)
@@ -391,9 +410,9 @@ private fun ClaimsSection(session: Session, nav: Nav) {
     rejecting?.let { claim ->
         var reason by remember(claim.id) { mutableStateOf("") }
         ConfirmDialog(
-            title = "¿Rechazar el reclamo?",
-            text = "Le avisamos que no pudimos confirmar que ${claim.cafe?.name ?: "el lugar"} es suyo.",
-            confirm = "Rechazar",
+            title = stringResource(R.string.admin_claim_reject_title),
+            text = stringResource(R.string.admin_claim_reject_text, claim.cafe?.name ?: stringResource(R.string.admin_the_place)),
+            confirm = stringResource(R.string.admin_reject),
             onConfirm = {
                 rejecting = null
                 scope.launch {
@@ -406,7 +425,7 @@ private fun ClaimsSection(session: Session, nav: Nav) {
             },
             onDismiss = { rejecting = null },
         ) {
-            FormField("Motivo (opcional)", reason, { reason = it }, max = 300, minLines = 2)
+            FormField(stringResource(R.string.admin_reason_optional), reason, { reason = it }, max = 300, minLines = 2)
         }
     }
 }
@@ -431,7 +450,7 @@ private fun ClaimCard(claim: Claim, nav: Nav, onApprove: () -> Unit, onReject: (
             }
         }
         Text(
-            listOfNotNull(claim.user?.handle, claim.roleLabel.ifEmpty { null }, claim.createdAt?.let { Notifications.ago(it) }).joinToString(" · "),
+            listOfNotNull(claim.user?.handle, claim.roleLabel?.text(), claim.createdAt?.let { Notifications.ago(it) }).joinToString(" · "),
             fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable(enabled = claim.user?.username != null) { claim.user?.username?.let(nav::user) },
         )
@@ -439,14 +458,14 @@ private fun ClaimCard(claim: Claim, nav: Nav, onApprove: () -> Unit, onReject: (
             Text(it.joinToString(" · "), fontSize = 13.sp, color = Brand.Muted)
         }
         claim.message?.takeIf { it.isNotBlank() }?.let { Text("“$it”", fontSize = 14.sp, color = Brand.InkSoft) }
-        claim.rejectReason?.takeIf { it.isNotBlank() }?.let { Text("Motivo: $it", fontSize = 13.sp, color = Brand.Error) }
+        claim.rejectReason?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.admin_reason_value, it), fontSize = 13.sp, color = Brand.Error) }
         if (claim.status == ClaimStatus.PENDING) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                ActionPill("Aprobar", Modifier.weight(1f), accent = true, onClick = onApprove)
-                ActionPill("Rechazar", Modifier.weight(1f), danger = true, onClick = onReject)
+                ActionPill(stringResource(R.string.admin_approve), Modifier.weight(1f), accent = true, onClick = onApprove)
+                ActionPill(stringResource(R.string.admin_reject), Modifier.weight(1f), danger = true, onClick = onReject)
             }
         } else {
-            Text(ClaimStatus.label(claim.status), fontSize = 12.sp, color = Brand.Faint)
+            Text(ClaimStatus.label(claim.status).text(), fontSize = 12.sp, color = Brand.Faint)
         }
     }
 }
@@ -487,10 +506,10 @@ private fun UsersSection(session: Session, nav: Nav) {
     }
 
     ScreenList(spacing = 10.dp) {
-        item { AdminHeader("Usuarios", nav) }
-        item { PillField(query, "Buscar por @usuario, nombre o correo", leading = true) { query = it } }
+        item { AdminHeader(stringResource(R.string.admin_section_users), nav) }
+        item { PillField(query, stringResource(R.string.admin_users_search), leading = true) { query = it } }
         error?.let { item { ErrorText(it) } }
-        if (loaded && items.isEmpty() && error == null) item { MutedText("Nadie con ese nombre o correo.") }
+        if (loaded && items.isEmpty() && error == null) item { MutedText(stringResource(R.string.admin_users_empty)) }
         items(items, key = { it.id }) { u ->
             val name = u.username
             Row(
@@ -507,8 +526,8 @@ private fun UsersSection(session: Session, nav: Nav) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(u.handle, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (u.admin) TagPill("Admin")
-                        if (u.banned) TagPill("Suspendido", Brand.Error)
+                        if (u.admin) TagPill(stringResource(R.string.admin_title))
+                        if (u.banned) TagPill(stringResource(R.string.admin_suspended), Brand.Error)
                     }
                     Text(
                         listOfNotNull(u.email, u.createdAt?.let { Format.day(it) }).joinToString(" · "),
@@ -517,24 +536,24 @@ private fun UsersSection(session: Session, nav: Nav) {
                 }
                 if (name != null && !u.admin) {
                     OverflowMenu(
-                        "Opciones de ${u.handle}",
+                        stringResource(R.string.admin_options_for, u.handle),
                         listOf(
-                            if (u.banned) MenuAction("Quitar baneo") {
-                                pending = Pending("¿Quitar el baneo a ${u.handle}?", "Podrá volver a entrar y su contenido vuelve a verse.", "Quitar baneo", danger = false) {
+                            if (u.banned) MenuAction(stringResource(R.string.admin_unban)) {
+                                pending = Pending(context.getString(R.string.admin_unban_title, u.handle), context.getString(R.string.admin_unban_text), context.getString(R.string.admin_unban), danger = false) {
                                     session.client.call { api.adminUnban(name) }
                                     replace(u, u.copy(bannedAt = null))
                                 }
-                            } else MenuAction("Banear", danger = true) {
-                                pending = Pending("¿Banear a ${u.handle}?", "No podrá entrar y su contenido desaparece de feeds, búsquedas y lugares.", "Banear") {
+                            } else MenuAction(stringResource(R.string.admin_action_ban), danger = true) {
+                                pending = Pending(context.getString(R.string.admin_ban_title, u.handle), context.getString(R.string.admin_ban_text), context.getString(R.string.admin_action_ban)) {
                                     session.client.call { api.adminBan(name) }
                                     replace(u, u.copy(bannedAt = java.time.Instant.now().toString()))
                                 }
                             },
-                            MenuAction("Borrar cuenta", danger = true) {
-                                pending = Pending("¿Borrar la cuenta de ${u.handle}?", "Se borra su perfil, calificaciones, fotos y avisos. No se puede deshacer.", "Borrar") {
+                            MenuAction(stringResource(R.string.admin_delete_account), danger = true) {
+                                pending = Pending(context.getString(R.string.admin_delete_account_title, u.handle), context.getString(R.string.admin_delete_account_text), context.getString(R.string.admin_delete)) {
                                     session.client.expectOk { adminDeleteUser(name) }
                                     items.remove(u)
-                                    Toast.makeText(context, "Cuenta borrada.", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(R.string.admin_account_deleted), Toast.LENGTH_SHORT).show()
                                 }
                             },
                         ),
@@ -576,11 +595,11 @@ private fun PlacesSection(session: Session, nav: Nav) {
     }
 
     ScreenList(spacing = 10.dp) {
-        item { AdminHeader("Lugares", nav) }
-        item { PillField(query, "Buscar lugar", leading = true) { query = it } }
+        item { AdminHeader(stringResource(R.string.admin_section_places), nav) }
+        item { PillField(query, stringResource(R.string.admin_places_search), leading = true) { query = it } }
         error?.let { item { ErrorText(it) } }
-        if (query.trim().length < 2) item { MutedText("Escribe al menos 2 letras.") }
-        else if (loaded && results.isEmpty() && error == null) item { MutedText("Sin resultados.") }
+        if (query.trim().length < 2) item { MutedText(stringResource(R.string.admin_places_min_chars)) }
+        else if (loaded && results.isEmpty() && error == null) item { MutedText(stringResource(R.string.admin_places_empty)) }
         items(results, key = { it.key }) { p ->
             val id = p.id ?: return@items
             Row(
@@ -602,18 +621,18 @@ private fun PlacesSection(session: Session, nav: Nav) {
                     )
                 }
                 OverflowMenu(
-                    "Opciones de ${p.name}",
+                    stringResource(R.string.admin_options_for, p.name),
                     listOf(
-                        MenuAction("Editar") {
+                        MenuAction(stringResource(R.string.admin_edit)) {
                             scope.launch {
                                 runCatching { session.client.call { api.cafe(id) } }.onSuccess { editing = it }.onFailure { error = it.message }
                             }
                         },
-                        MenuAction("Borrar lugar", danger = true) {
-                            pending = Pending("¿Borrar ${p.name}?", "Se borra el lugar con todos sus check-ins, bebidas y favoritos. No se puede deshacer.", "Borrar lugar") {
+                        MenuAction(stringResource(R.string.admin_delete_place), danger = true) {
+                            pending = Pending(context.getString(R.string.admin_delete_place_title, p.name), context.getString(R.string.admin_delete_place_text), context.getString(R.string.admin_delete_place)) {
                                 session.client.expectOk { adminDeleteCafe(id) }
                                 results = results - p
-                                Toast.makeText(context, "Lugar borrado.", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.admin_place_deleted), Toast.LENGTH_SHORT).show()
                             }
                         },
                     ),

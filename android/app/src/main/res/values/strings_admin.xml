@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Admin -->
+    <string name="admin_title">Admin</string>
+    <string name="admin_section_reports">Reportes</string>
+    <string name="admin_section_claims">Reclamos</string>
+    <string name="admin_section_users">Usuarios</string>
+    <string name="admin_section_places">Lugares</string>
+    <string name="admin_stat_open_reports">Reportes abiertos</string>
+    <string name="admin_stat_pending_claims">Reclamos pendientes</string>
+    <string name="admin_stat_checkins">Check-ins</string>
+    <string name="admin_stat_checkins_today">Check-ins hoy</string>
+    <string name="admin_action_dismiss">Descartar</string>
+    <string name="admin_action_remove">Borrar contenido</string>
+    <string name="admin_action_ban">Banear</string>
+    <string name="admin_delete">Borrar</string>
+    <string name="admin_edit">Editar</string>
+    <string name="admin_approve">Aprobar</string>
+    <string name="admin_reject">Rechazar</string>
+    <string name="admin_this_person">esta persona</string>
+    <string name="admin_this_person_cap">Esta persona</string>
+    <string name="admin_this_place">este lugar</string>
+    <string name="admin_the_place">el lugar</string>
+    <string name="admin_report_dismiss_title">¿Descartar el reporte?</string>
+    <string name="admin_report_dismiss_text">Se marcan como revisados todos los reportes abiertos de este contenido, sin cambios.</string>
+    <string name="admin_report_remove_title">¿Borrar el check-in?</string>
+    <string name="admin_report_remove_text">Se borra con su foto y sus likes. No se puede deshacer.</string>
+    <string name="admin_report_remove_user_text">No podrá entrar y su contenido desaparece.</string>
+    <string name="admin_ban_title">¿Banear a %1$s?</string>
+    <string name="admin_ban_text">No podrá entrar y su contenido desaparece de feeds, búsquedas y lugares.</string>
+    <string name="admin_reports_open">Abiertos</string>
+    <string name="admin_reports_reviewed">Revisados</string>
+    <string name="admin_reports_empty_reviewed">Nada revisado todavía.</string>
+    <string name="admin_reports_empty_open">No hay reportes abiertos.</string>
+    <string name="admin_report">Reporte</string>
+    <plurals name="admin_reports_count">
+        <item quantity="one">%1$d reporte</item>
+        <item quantity="many">%1$d reportes</item>
+        <item quantity="other">%1$d reportes</item>
+    </plurals>
+    <string name="admin_reported_by">por %1$s</string>
+    <string name="admin_suspended">Suspendido</string>
+    <string name="admin_content_gone">El contenido ya no existe.</string>
+    <string name="admin_reviewed_ago">Revisado %1$s</string>
+    <string name="admin_claims_pending">Pendientes</string>
+    <string name="admin_claims_approved">Aprobados</string>
+    <string name="admin_claims_rejected">Rechazados</string>
+    <string name="admin_claims_empty">No hay reclamos aquí.</string>
+    <string name="admin_claim_approve_title">¿Aprobar el reclamo?</string>
+    <string name="admin_claim_approve_text">%1$s queda como dueño de %2$s y le avisamos.</string>
+    <string name="admin_claim_reject_title">¿Rechazar el reclamo?</string>
+    <string name="admin_claim_reject_text">Le avisamos que no pudimos confirmar que %1$s es suyo.</string>
+    <string name="admin_reason_optional">Motivo (opcional)</string>
+    <string name="admin_reason_value">Motivo: %1$s</string>
+    <string name="admin_users_search">Buscar por @usuario, nombre o correo</string>
+    <string name="admin_users_empty">Nadie con ese nombre o correo.</string>
+    <string name="admin_options_for">Opciones de %1$s</string>
+    <string name="admin_unban">Quitar baneo</string>
+    <string name="admin_unban_title">¿Quitar el baneo a %1$s?</string>
+    <string name="admin_unban_text">Podrá volver a entrar y su contenido vuelve a verse.</string>
+    <string name="admin_delete_account">Borrar cuenta</string>
+    <string name="admin_delete_account_title">¿Borrar la cuenta de %1$s?</string>
+    <string name="admin_delete_account_text">Se borra su perfil, calificaciones, fotos y avisos. No se puede deshacer.</string>
+    <string name="admin_account_deleted">Cuenta borrada.</string>
+    <string name="admin_places_search">Buscar lugar</string>
+    <string name="admin_places_min_chars">Escribe al menos 2 letras.</string>
+    <string name="admin_places_empty">Sin resultados.</string>
+    <string name="admin_delete_place">Borrar lugar</string>
+    <string name="admin_delete_place_title">¿Borrar %1$s?</string>
+    <string name="admin_delete_place_text">Se borra el lugar con todos sus check-ins, bebidas y favoritos. No se puede deshacer.</string>
+    <string name="admin_place_deleted">Lugar borrado.</string>
+
+    <!-- Reclamar un lugar -->
+    <string name="claim_role_owner">Dueño</string>
+    <string name="claim_role_manager">Gerente</string>
+    <string name="claim_role_employee">Empleado</string>
+    <string name="claim_status_pending">En revisión</string>
+    <string name="claim_status_approved">Aprobada</string>
+    <string name="claim_status_rejected">Rechazada</string>
+    <string name="claim_title">¿Es tu lugar?</string>
+    <string name="claim_subtitle">Cuéntanos quién eres en %1$s. Lo revisamos y te avisamos; nadie más ve estos datos.</string>
+    <string name="claim_role">Tu rol</string>
+    <string name="claim_phone">Teléfono de contacto (opcional)</string>
+    <string name="claim_message">Mensaje (opcional)</string>
+    <string name="claim_message_hint">Algo que nos ayude a confirmarlo</string>
+    <string name="claim_sending">Enviando…</string>
+    <string name="claim_send">Enviar solicitud</string>
+    <string name="claim_received">Recibimos tu solicitud. Te avisamos cuando la revisemos.</string>
+    <string name="claim_pending_footer">Solicitud en revisión · te avisamos cuando la revisemos</string>
+    <string name="claim_footer">¿Es tu lugar? Reclámalo</string>
+    <string name="claim_footer_action">Reclamar este lugar</string>
+
+    <!-- Editar lugar (dueño o admin) -->
+    <string name="owner_edit_title">Editar lugar</string>
+    <string name="owner_edit_admin_title">Editar lugar (admin)</string>
+    <string name="owner_name">Nombre</string>
+    <string name="owner_address">Dirección</string>
+    <string name="owner_description">Descripción</string>
+    <string name="owner_description_hint">Qué hace especial a tu lugar</string>
+    <string name="owner_website">Sitio web</string>
+    <string name="owner_website_hint">tulugar.com</string>
+    <string name="owner_instagram">Instagram</string>
+    <string name="owner_instagram_hint">\@tulugar</string>
+    <string name="owner_phone">Teléfono</string>
+    <string name="owner_kind">Tipo</string>
+    <string name="owner_saving">Guardando…</string>
+    <string name="owner_open_link">Abrir %1$s</string>
+
+    <!-- Pantalla del lugar -->
+    <string name="cafe_verified">Lugar verificado</string>
+    <string name="cafe_verified_by">Lugar verificado · administrado por @%1$s</string>
+    <string name="cafe_on_menu">En el menú</string>
+    <string name="cafe_distance_away">a %1$s de ti</string>
+    <string name="cafe_rate_here">Calificar aquí</string>
+    <string name="cafe_go">Ir</string>
+    <string name="cafe_photos">Fotos</string>
+    <string name="cafe_someone_lower">alguien</string>
+    <string name="cafe_photo_description">foto de %1$s en %2$s</string>
+    <string name="cafe_drinks">Bebidas</string>
+    <string name="cafe_show_less">Ver menos</string>
+    <plurals name="cafe_show_all_drinks">
+        <item quantity="one">Ver %1$d bebida</item>
+        <item quantity="many">Ver las %1$d bebidas</item>
+        <item quantity="other">Ver las %1$d bebidas</item>
+    </plurals>
+    <string name="cafe_reviews">Lo que dice la gente</string>
+    <string name="cafe_no_reviews">Nadie lo ha calificado todavía.</string>
+    <string name="cafe_admin_options">Opciones de admin</string>
+    <string name="cafe_admin_edit">Editar (admin)</string>
+    <string name="cafe_admin_delete">Borrar lugar (admin)</string>
+
+    <!-- Moderación: reportes -->
+    <string name="mod_reason_spam">Spam</string>
+    <string name="mod_reason_offensive">Ofensivo</string>
+    <string name="mod_reason_inappropriate">Inapropiado</string>
+    <string name="mod_reason_other">Otro</string>
+    <string name="mod_report">Reportar</string>
+    <string name="mod_admin_delete">Borrar (admin)</string>
+    <string name="mod_checkin_options">Opciones del check-in</string>
+    <string name="mod_report_checkin">Reportar check-in</string>
+    <string name="mod_delete_checkin_title">¿Borrar este check-in?</string>
+    <string name="mod_delete_checkin_text">Se borra la calificación de %1$s en %2$s, con su foto y sus likes. No se puede deshacer.</string>
+    <string name="mod_checkin_deleted">Check-in borrado.</string>
+    <string name="mod_delete_failed">No se pudo borrar.</string>
+    <string name="mod_report_prompt">¿Qué está pasando? Nadie más ve tu reporte.</string>
+    <string name="mod_report_details">Detalles (opcional)</string>
+    <string name="mod_report_sending">Enviando…</string>
+    <string name="mod_report_send">Enviar reporte</string>
+    <string name="mod_report_thanks">Gracias. Revisamos los reportes en menos de 24 h.</string>
+</resources>

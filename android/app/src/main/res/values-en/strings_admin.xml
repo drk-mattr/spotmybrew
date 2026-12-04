@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Admin -->
+    <string name="admin_title">Admin</string>
+    <string name="admin_section_reports">Reports</string>
+    <string name="admin_section_claims">Claims</string>
+    <string name="admin_section_users">Users</string>
+    <string name="admin_section_places">Places</string>
+    <string name="admin_stat_open_reports">Open reports</string>
+    <string name="admin_stat_pending_claims">Pending claims</string>
+    <string name="admin_stat_checkins">Check-ins</string>
+    <string name="admin_stat_checkins_today">Check-ins today</string>
+    <string name="admin_action_dismiss">Dismiss</string>
+    <string name="admin_action_remove">Delete content</string>
+    <string name="admin_action_ban">Ban</string>
+    <string name="admin_delete">Delete</string>
+    <string name="admin_edit">Edit</string>
+    <string name="admin_approve">Approve</string>
+    <string name="admin_reject">Reject</string>
+    <string name="admin_this_person">this person</string>
+    <string name="admin_this_person_cap">This person</string>
+    <string name="admin_this_place">this place</string>
+    <string name="admin_the_place">the place</string>
+    <string name="admin_report_dismiss_title">Dismiss the report?</string>
+    <string name="admin_report_dismiss_text">All open reports for this content are marked as reviewed, with no changes.</string>
+    <string name="admin_report_remove_title">Delete the check-in?</string>
+    <string name="admin_report_remove_text">It\'s deleted along with its photo and likes. This can\'t be undone.</string>
+    <string name="admin_report_remove_user_text">They won\'t be able to sign in and their content disappears.</string>
+    <string name="admin_ban_title">Ban %1$s?</string>
+    <string name="admin_ban_text">They won\'t be able to sign in and their content disappears from feeds, search and places.</string>
+    <string name="admin_reports_open">Open</string>
+    <string name="admin_reports_reviewed">Reviewed</string>
+    <string name="admin_reports_empty_reviewed">Nothing reviewed yet.</string>
+    <string name="admin_reports_empty_open">No open reports.</string>
+    <string name="admin_report">Report</string>
+    <plurals name="admin_reports_count">
+        <item quantity="one">%1$d report</item>
+        <item quantity="other">%1$d reports</item>
+    </plurals>
+    <string name="admin_reported_by">by %1$s</string>
+    <string name="admin_suspended">Suspended</string>
+    <string name="admin_content_gone">This content no longer exists.</string>
+    <string name="admin_reviewed_ago">Reviewed %1$s</string>
+    <string name="admin_claims_pending">Pending</string>
+    <string name="admin_claims_approved">Approved</string>
+    <string name="admin_claims_rejected">Rejected</string>
+    <string name="admin_claims_empty">No claims here.</string>
+    <string name="admin_claim_approve_title">Approve the claim?</string>
+    <string name="admin_claim_approve_text">%1$s becomes the owner of %2$s and we\'ll let them know.</string>
+    <string name="admin_claim_reject_title">Reject the claim?</string>
+    <string name="admin_claim_reject_text">We\'ll let them know we couldn\'t confirm that %1$s is theirs.</string>
+    <string name="admin_reason_optional">Reason (optional)</string>
+    <string name="admin_reason_value">Reason: %1$s</string>
+    <string name="admin_users_search">Search by @username, name or email</string>
+    <string name="admin_users_empty">No one with that name or email.</string>
+    <string name="admin_options_for">Options for %1$s</string>
+    <string name="admin_unban">Unban</string>
+    <string name="admin_unban_title">Unban %1$s?</string>
+    <string name="admin_unban_text">They\'ll be able to sign in again and their content will be visible again.</string>
+    <string name="admin_delete_account">Delete account</string>
+    <string name="admin_delete_account_title">Delete %1$s\'s account?</string>
+    <string name="admin_delete_account_text">Their profile, ratings, photos and notifications are deleted. This can\'t be undone.</string>
+    <string name="admin_account_deleted">Account deleted.</string>
+    <string name="admin_places_search">Search places</string>
+    <string name="admin_places_min_chars">Type at least 2 letters.</string>
+    <string name="admin_places_empty">No results.</string>
+    <string name="admin_delete_place">Delete place</string>
+    <string name="admin_delete_place_title">Delete %1$s?</string>
+    <string name="admin_delete_place_text">The place is deleted with all its check-ins, drinks and favorites. This can\'t be undone.</string>
+    <string name="admin_place_deleted">Place deleted.</string>
+
+    <!-- Claim a place -->
+    <string name="claim_role_owner">Owner</string>
+    <string name="claim_role_manager">Manager</string>
+    <string name="claim_role_employee">Employee</string>
+    <string name="claim_status_pending">In review</string>
+    <string name="claim_status_approved">Approved</string>
+    <string name="claim_status_rejected">Rejected</string>
+    <string name="claim_title">Is this your place?</string>
+    <string name="claim_subtitle">Tell us who you are at %1$s. We\'ll review it and let you know; no one else sees this info.</string>
+    <string name="claim_role">Your role</string>
+    <string name="claim_phone">Contact phone (optional)</string>
+    <string name="claim_message">Message (optional)</string>
+    <string name="claim_message_hint">Anything that helps us confirm it</string>
+    <string name="claim_sending">Sending…</string>
+    <string name="claim_send">Send request</string>
+    <string name="claim_received">We got your request. We\'ll let you know once we review it.</string>
+    <string name="claim_pending_footer">Request in review · we\'ll let you know once we review it</string>
+    <string name="claim_footer">Is this your place? Claim it</string>
+    <string name="claim_footer_action">Claim this place</string>
+
+    <!-- Edit place (owner or admin) -->
+    <string name="owner_edit_title">Edit place</string>
+    <string name="owner_edit_admin_title">Edit place (admin)</string>
+    <string name="owner_name">Name</string>
+    <string name="owner_address">Address</string>
+    <string name="owner_description">Description</string>
+    <string name="owner_description_hint">What makes your place special</string>
+    <string name="owner_website">Website</string>
+    <string name="owner_website_hint">yourplace.com</string>
+    <string name="owner_instagram">Instagram</string>
+    <string name="owner_instagram_hint">\@yourplace</string>
+    <string name="owner_phone">Phone</string>
+    <string name="owner_kind">Type</string>
+    <string name="owner_saving">Saving…</string>
+    <string name="owner_open_link">Open %1$s</string>
+
+    <!-- Place screen -->
+    <string name="cafe_verified">Verified place</string>
+    <string name="cafe_verified_by">Verified place · managed by @%1$s</string>
+    <string name="cafe_on_menu">On the menu</string>
+    <string name="cafe_distance_away">%1$s away</string>
+    <string name="cafe_rate_here">Rate here</string>
+    <string name="cafe_go">Go</string>
+    <string name="cafe_photos">Photos</string>
+    <string name="cafe_someone_lower">someone</string>
+    <string name="cafe_photo_description">photo by %1$s at %2$s</string>
+    <string name="cafe_drinks">Drinks</string>
+    <string name="cafe_show_less">Show less</string>
+    <plurals name="cafe_show_all_drinks">
+        <item quantity="one">See %1$d drink</item>
+        <item quantity="other">See all %1$d drinks</item>
+    </plurals>
+    <string name="cafe_reviews">What people say</string>
+    <string name="cafe_no_reviews">No one has rated it yet.</string>
+    <string name="cafe_admin_options">Admin options</string>
+    <string name="cafe_admin_edit">Edit (admin)</string>
+    <string name="cafe_admin_delete">Delete place (admin)</string>
+
+    <!-- Moderation: reports -->
+    <string name="mod_reason_spam">Spam</string>
+    <string name="mod_reason_offensive">Offensive</string>
+    <string name="mod_reason_inappropriate">Inappropriate</string>
+    <string name="mod_reason_other">Other</string>
+    <string name="mod_report">Report</string>
+    <string name="mod_admin_delete">Delete (admin)</string>
+    <string name="mod_checkin_options">Check-in options</string>
+    <string name="mod_report_checkin">Report check-in</string>
+    <string name="mod_delete_checkin_title">Delete this check-in?</string>
+    <string name="mod_delete_checkin_text">%1$s\'s rating at %2$s is deleted, along with its photo and likes. This can\'t be undone.</string>
+    <string name="mod_checkin_deleted">Check-in deleted.</string>
+    <string name="mod_delete_failed">Couldn\'t delete it.</string>
+    <string name="mod_report_prompt">What\'s going on? No one else sees your report.</string>
+    <string name="mod_report_details">Details (optional)</string>
+    <string name="mod_report_sending">Sending…</string>
+    <string name="mod_report_send">Send report</string>
+    <string name="mod_report_thanks">Thanks. We review reports within 24 hours.</string>
+</resources>

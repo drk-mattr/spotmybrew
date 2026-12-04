@@ -1,5 +1,9 @@
 package com.spotmybrew.app.data
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.spotmybrew.app.R
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -10,10 +14,13 @@ import kotlinx.serialization.json.put
 // Contrato v5: reclamar un lugar (dueños) y panel de admin.
 
 /** Rol de quien reclama el lugar (`role` de POST /v1/cafes/:id/claim). */
-enum class ClaimRole(val api: String, val label: String) {
-    Owner("dueño", "Dueño"),
-    Manager("gerente", "Gerente"),
-    Employee("empleado", "Empleado");
+enum class ClaimRole(val api: String, @StringRes val labelRes: Int) {
+    Owner("dueño", R.string.claim_role_owner),
+    Manager("gerente", R.string.claim_role_manager),
+    Employee("empleado", R.string.claim_role_employee);
+
+    /** "Dueño" / "Owner" en el idioma de la pantalla. */
+    val label: String @Composable get() = stringResource(labelRes)
 
     companion object {
         fun of(value: String?): ClaimRole? = entries.firstOrNull { it.api == value }
@@ -26,11 +33,11 @@ object ClaimStatus {
     const val APPROVED = "approved"
     const val REJECTED = "rejected"
 
-    fun label(status: String?): String = when (status) {
-        PENDING -> "En revisión"
-        APPROVED -> "Aprobada"
-        REJECTED -> "Rechazada"
-        else -> status.orEmpty()
+    fun label(status: String?): UiText = when (status) {
+        PENDING -> UiText.res(R.string.claim_status_pending)
+        APPROVED -> UiText.res(R.string.claim_status_approved)
+        REJECTED -> UiText.res(R.string.claim_status_rejected)
+        else -> UiText.Raw(status.orEmpty())
     }
 }
 
@@ -57,7 +64,7 @@ data class AdminUser(
     val checkinsCount: Int = 0,
     val cafesCount: Int = 0,
 ) {
-    val handle: String get() = username?.let { "@$it" } ?: (email ?: "Alguien")
+    val handle: String get() = username?.let { "@$it" } ?: (email ?: "—")
     val banned: Boolean get() = bannedAt != null
 }
 
@@ -75,7 +82,8 @@ data class Claim(
     /** Solo para admin. */
     val user: AdminUser? = null,
 ) {
-    val roleLabel: String get() = ClaimRole.of(role)?.label ?: role.orEmpty()
+    /** Rol traducible; null si no viene. Un rol desconocido se muestra tal cual. */
+    val roleLabel: UiText? get() = ClaimRole.of(role)?.let { UiText.res(it.labelRes) } ?: role?.takeIf { it.isNotBlank() }?.let { UiText.Raw(it) }
 }
 
 @Serializable
@@ -101,7 +109,8 @@ data class AdminReport(
     /** check-in o usuario (+email) según `target_type`; null si ya no existe. */
     val target: JsonElement? = null,
 ) {
-    val reasonLabel: String get() = ReportReason.of(reason)?.label ?: reason.orEmpty()
+    /** Motivo traducible; null si no viene. Un motivo desconocido se muestra tal cual. */
+    val reasonLabel: UiText? get() = ReportReason.of(reason)?.let { UiText.res(it.labelRes) } ?: reason?.takeIf { it.isNotBlank() }?.let { UiText.Raw(it) }
 
     /** El check-in reportado (null si el target es un usuario, ya no existe o no se pudo leer). */
     val checkin: Checkin? get() = decodeTarget(TARGET_CHECKIN) { apiJson.decodeFromJsonElement(Checkin.serializer(), it) }
@@ -125,10 +134,12 @@ data class AdminReport(
 }
 
 /** Acción al revisar un reporte. */
-enum class ReviewAction(val api: String, val label: String) {
-    Dismiss("dismiss", "Descartar"),
-    Remove("remove", "Borrar contenido"),
-    Ban("ban", "Banear"),
+enum class ReviewAction(val api: String, @StringRes val labelRes: Int) {
+    Dismiss("dismiss", R.string.admin_action_dismiss),
+    Remove("remove", R.string.admin_action_remove),
+    Ban("ban", R.string.admin_action_ban);
+
+    val label: String @Composable get() = stringResource(labelRes)
 }
 
 @Serializable
@@ -207,10 +218,10 @@ object Claims {
     )
 
     /** "Lugar verificado · administrado por @x". */
-    fun ownerLine(cafe: Cafe): String? {
+    fun ownerLine(cafe: Cafe): UiText? {
         if (!cafe.claimed && cafe.owner == null) return null
-        val who = cafe.owner?.username?.let { " · administrado por @$it" }.orEmpty()
-        return "Lugar verificado$who"
+        val who = cafe.owner?.username ?: return UiText.res(R.string.cafe_verified)
+        return UiText.res(R.string.cafe_verified_by, who)
     }
 
     /** ¿Este check-in es del dueño del lugar? (badge "Dueño"). */
