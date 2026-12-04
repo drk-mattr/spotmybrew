@@ -246,7 +246,12 @@ data class NotificationSubject(
     val name: String? = null,
     val kind: Kind? = null,
     val status: String? = null,
+    /** Aviso "comment" (contrato v6): el comentario. */
+    val comment: NotificationComment? = null,
 )
+
+@Serializable
+data class NotificationComment(val id: Int? = null, val body: String? = null)
 
 /** Aviso dentro de la app. `kind` queda como texto: los que no conocemos se ignoran. */
 @Serializable

@@ -26,10 +26,11 @@ import com.spotmybrew.app.data.ReportTarget
 import com.spotmybrew.app.data.deleteConfirmed
 import com.spotmybrew.app.ui.Inter
 import com.spotmybrew.app.ui.components.AppIcons
+import com.spotmybrew.app.ui.components.SocialIcons
+import com.spotmybrew.app.ui.components.CheckinActions
 import com.spotmybrew.app.ui.components.BellButton
 import com.spotmybrew.app.ui.components.RoundIconButton
 import com.spotmybrew.app.ui.components.CheckinMenu
-import com.spotmybrew.app.ui.components.LikeButton
 import com.spotmybrew.app.ui.components.ConfirmDialog
 import com.spotmybrew.app.ui.components.MenuAction
 import com.spotmybrew.app.ui.components.OverflowMenu
@@ -137,7 +138,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         val before = historyNext ?: return
         runCatching { session.client.call { session.client.api.userCheckins(name, before) } }
             .onSuccess { page ->
-                history = history + page.items.filter { new -> history.none { it.id == new.id } }
+                history = com.spotmybrew.app.data.Feed.append(history, page.items)
                 historyNext = page.nextBefore
             }
             .onFailure { error = it.message }
@@ -164,6 +165,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
                 RoundIconButton(AppIcons.People, stringResource(R.string.profile_search_people)) { nav.people() }
                 BellButton(session.unread) { nav.notifications() }
+                RoundIconButton(SocialIcons.Gear, stringResource(R.string.settings_title)) { nav.settings() }
             }
         }
         val u = user ?: return@ScreenList
@@ -238,8 +240,8 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         if (u.blocked == true) item { MutedText(stringResource(R.string.profile_blocked_notice, u.handle)) }
         else if (shown.isEmpty()) item { MutedText(stringResource(if (isMe) R.string.profile_empty_mine else R.string.profile_empty_other)) }
         // Sus calificaciones con las mismas tarjetas del feed (foto, bebida, nota, likes y ⋯).
-        items(shown, key = { "checkin-${it.id}" }) { c ->
-            CheckinCard(c, onUser = { name -> if (name != u.username) nav.user(name) }, onCafe = nav::cafe, likes = { LikeButton(session, c, nav::likes) }) {
+        items(shown, key = { "checkin-${it.rowKey}" }) { c ->
+            CheckinCard(c, onUser = { name -> if (name != u.username) nav.user(name) }, onCafe = nav::cafe, likes = { CheckinActions(session, c, nav::likes) }) {
                 CheckinMenu(session, c) { history = history - c }
             }
             if (c == shown.last()) LaunchedEffect(c.id) { u.username?.let { loadMore(it) } }
@@ -384,8 +386,6 @@ private fun EditProfileSheet(
     var username by remember { mutableStateOf(current) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var deleting by remember { mutableStateOf(false) }
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -423,17 +423,8 @@ private fun EditProfileSheet(
                     busy = false
                 }
             }
-            BiometricToggle(session)
-            TextButton(onClick = { scope.launch { session.logout() } }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(stringResource(R.string.profile_logout), color = Brand.Error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            }
-            AboutLinks()
-            DangerZone { deleting = true }
+            // Huella, cerrar sesión, legales y eliminar cuenta viven en Configuración (engrane del perfil).
         }
-    }
-
-    if (deleting) {
-        DeleteAccountDialog(session, onDismiss = { deleting = false })
     }
 }
 
@@ -446,11 +437,11 @@ val LegalLinks: List<Pair<Int, String>> = listOf(
 
 /** "Acerca de": Privacidad, Términos y Soporte abren la web. */
 @Composable
-private fun AboutLinks() {
+internal fun AboutLinks(background: androidx.compose.ui.graphics.Color = Brand.Bg, title: Boolean = true) {
     val uri = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(stringResource(R.string.profile_about))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.Bg)) {
+        if (title) SectionLabel(stringResource(R.string.profile_about))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(background)) {
             LegalLinks.forEachIndexed { i, (labelRes, url) ->
                 val label = stringResource(labelRes)
                 if (i > 0) HorizontalDivider(color = Brand.Line, thickness = 1.dp, modifier = Modifier.padding(horizontal = 16.dp))
@@ -472,7 +463,7 @@ private fun AboutLinks() {
 
 /** Zona de peligro: explica qué se borra y abre la confirmación. */
 @Composable
-private fun DangerZone(onDelete: () -> Unit) {
+internal fun DangerZone(onDelete: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape).border(1.dp, Brand.Error.copy(alpha = 0.45f), shape).padding(16.dp),
@@ -500,7 +491,7 @@ private fun DangerZone(onDelete: () -> Unit) {
 
 /** Confirmación: hay que escribir ELIMINAR; luego DELETE /v1/me y cierre de sesión local. */
 @Composable
-private fun DeleteAccountDialog(session: Session, onDismiss: () -> Unit) {
+internal fun DeleteAccountDialog(session: Session, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var typed by remember { mutableStateOf("") }
@@ -601,7 +592,7 @@ private fun FavoritesSection(session: Session, nav: Nav, favorites: Favorites?, 
 
 /** Perfil → Editar: "Entrar con huella o rostro" (solo si el teléfono tiene huella o rostro, o si ya estaba activo). */
 @Composable
-private fun BiometricToggle(session: Session) {
+internal fun BiometricToggle(session: Session, background: androidx.compose.ui.graphics.Color = Brand.Bg) {
     val context = LocalContext.current
     val available = remember { Biometric.available(context) }
     if (!available && !session.biometricEnabled) return
@@ -612,7 +603,7 @@ private fun BiometricToggle(session: Session) {
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(Brand.Bg)
+                .background(background)
                 .toggleable(value = on, role = Role.Switch) { want ->
                     error = null
                     if (want) {

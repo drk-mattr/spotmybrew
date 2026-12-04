@@ -30,7 +30,7 @@ object Push {
     )
 
     fun channelFor(kind: String?): String = when (kind) {
-        "friend_post" -> "friends"
+        Notifications.FRIEND_POST -> "friends"
         Notifications.CLAIM -> "places"
         else -> "social"
     }
@@ -79,7 +79,7 @@ object Push {
         val username = json.str("username") ?: data["target_username"]
         val cafeId = json.int("cafe_id") ?: data["cafe_id"]?.trim()?.toIntOrNull()
         return when (type) {
-            "checkin" -> id?.let { PushTarget.Checkin(it, openComments = kind == "comment", cafeId = cafeId) }
+            "checkin" -> id?.let { PushTarget.Checkin(it, openComments = kind == Notifications.COMMENT, cafeId = cafeId) }
             "user" -> username?.takeIf { it.isNotBlank() }?.let { PushTarget.User(it) }
             "cafe" -> id?.let { PushTarget.Cafe(it) }
             else -> null

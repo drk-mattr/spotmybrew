@@ -330,6 +330,8 @@ fun CheckinCard(
             .padding(start = 18.dp, end = 10.dp, top = 14.dp, bottom = if (likes != null || checkin.byOwner == true) 6.dp else 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // Llegó por un repost: "↻ @ana reposteó" arriba de todo (contrato v6).
+        checkin.repostedBy?.let { RepostBanner(it, onUser) }
         CheckinAuthor(checkin, onUser, menu)
         Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

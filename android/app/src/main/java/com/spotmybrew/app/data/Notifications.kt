@@ -15,7 +15,17 @@ object Notifications {
     const val LIKE = "like"
     /** Contrato v5: tu solicitud para un lugar fue aprobada o rechazada (sin actor). */
     const val CLAIM = "claim"
-    private val KNOWN = setOf(FOLLOW, LIKE, CLAIM)
+    /** Contrato v6: comentaron / repostearon tu calificación; un amigo (follow mutuo) publicó. */
+    const val COMMENT = "comment"
+    const val REPOST = "repost"
+    const val FRIEND_POST = "friend_post"
+    private val KNOWN = setOf(FOLLOW, LIKE, CLAIM, COMMENT, REPOST, FRIEND_POST)
+
+    /** Kinds que apuntan a una calificación (necesitan el lugar para pintarse). */
+    private val ABOUT_CHECKIN = setOf(LIKE, COMMENT, REPOST, FRIEND_POST)
+
+    /** Largo máximo del extracto del comentario en el aviso. */
+    const val EXCERPT_MAX = 60
 
     /** Kinds sin actor: el texto va solo, sin "@usuario" adelante. */
     private val WITHOUT_ACTOR = setOf(CLAIM)
@@ -28,7 +38,7 @@ object Notifications {
         when (it.kind) {
             CLAIM -> it.subject?.id != null && !it.subject.name.isNullOrBlank() &&
                 (it.subject.status == "approved" || it.subject.status == "rejected")
-            in KNOWN -> it.actor?.username != null && (it.kind != LIKE || it.subject?.cafe != null)
+            in KNOWN -> it.actor?.username != null && (it.kind !in ABOUT_CHECKIN || it.subject?.cafe != null)
             else -> false
         }
     }
@@ -36,8 +46,14 @@ object Notifications {
     /** Lugar del aviso (like → el del check-in; claim → el reclamado). */
     fun cafeId(n: AppNotification): Int? = when (n.kind) {
         CLAIM -> n.subject?.id
-        LIKE -> n.subject?.cafe?.id
+        in ABOUT_CHECKIN -> n.subject?.cafe?.id
         else -> null
+    }
+
+    /** "texto…" recortado a [EXCERPT_MAX] (sin saltos de línea). */
+    fun excerpt(body: String?): String? {
+        val flat = body?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return if (flat.length <= EXCERPT_MAX) flat else flat.take(EXCERPT_MAX - 1).trimEnd() + "…"
     }
 
     /**
@@ -50,6 +66,22 @@ object Notifications {
             val cafe = n.subject?.cafe?.name.orEmpty()
             val drink = n.subject?.drink?.takeIf { it.isNotBlank() }
             if (drink != null) UiText.res(R.string.notif_like_drink, drink, cafe) else UiText.res(R.string.notif_like, cafe)
+        }
+        COMMENT -> {
+            val cafe = n.subject?.cafe?.name.orEmpty()
+            val excerpt = excerpt(n.subject?.comment?.body)
+            if (excerpt != null) UiText.res(R.string.notif_comment_excerpt, cafe, excerpt) else UiText.res(R.string.notif_comment, cafe)
+        }
+        REPOST -> UiText.res(R.string.notif_repost, n.subject?.cafe?.name.orEmpty())
+        FRIEND_POST -> {
+            val cafe = n.subject?.cafe?.name.orEmpty()
+            val drink = n.subject?.drink?.takeIf { it.isNotBlank() }
+            val rating = n.subject?.rating?.let { String.format(java.util.Locale.US, "%.1f", it) }
+            when {
+                drink != null && rating != null -> UiText.res(R.string.notif_friend_post_drink, drink, cafe, rating)
+                rating != null -> UiText.res(R.string.notif_friend_post, cafe, rating)
+                else -> UiText.res(R.string.notif_friend_post_plain, cafe)
+            }
         }
         CLAIM -> {
             val name = n.subject?.name.orEmpty()

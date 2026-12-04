@@ -35,4 +35,39 @@
     <string name="comments_delete_title">Delete this comment?</string>
     <string name="comments_delete_text">It will be removed for everyone. This can\'t be undone.</string>
     <string name="comments_deleted">Comment deleted.</string>
+
+    <string name="notif_comment_excerpt">" commented on your rating at %1$s: “%2$s”"</string>
+    <string name="notif_comment">" commented on your rating at %1$s"</string>
+    <string name="notif_repost">" reposted your rating at %1$s"</string>
+    <string name="notif_friend_post_drink">" rated %1$s at %2$s ★ %3$s"</string>
+    <string name="notif_friend_post">" rated %1$s ★ %2$s"</string>
+    <string name="notif_friend_post_plain">" rated %1$s"</string>
+    <string name="profile_load_failed">Couldn\'t load your profile.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_push_allow">Allow notifications</string>
+    <string name="settings_push_allow_hint">Android has them turned off for SpotMyBrew.</string>
+    <string name="settings_push_unavailable">Choose which alerts you want; push notifications on Android turn on in an upcoming version.</string>
+    <string name="settings_privacy">Privacy · Comments</string>
+    <string name="settings_comments_enable">Allow comments on my posts</string>
+    <string name="settings_comments_hint">Anyone with an account will be able to comment on your ratings.</string>
+    <string name="settings_security">Security</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_version">SpotMyBrew %1$s (%2$d)</string>
+
+    <string name="push_prompt_title">Want a heads-up?</string>
+    <string name="push_prompt_text">We\'ll let you know when someone follows you, likes or comments on your ratings, and when your friends post. You can choose which ones in Settings.</string>
+    <string name="push_prompt_allow">Turn on notifications</string>
+    <string name="push_prompt_later">Not now</string>
+
+    <string name="lang_kicker">WELCOME · BIENVENIDO</string>
+    <string name="lang_title">Choose your language</string>
+    <string name="lang_subtitle">You can change it anytime in Settings.</string>
+    <string name="lang_continue">Continue</string>
+
+    <string name="feed_for_you">For you</string>
+    <string name="feed_for_you_in">For you · %1$s</string>
+    <string name="feed_empty_for_you">Here you\'ll see what your friends, the people you follow and places near you are rating. Be the first!</string>
 </resources>

@@ -140,6 +140,10 @@ class Session(
     /** Mostrar la pantalla previa al permiso de notificaciones (una vez, ya dentro de la app). */
     var offerPush by mutableStateOf(false)
 
+    /** Primer arranque: falta elegir idioma (se pide antes del correo). */
+    var needsLanguage by mutableStateOf(language?.chosen == false)
+        private set
+
     /** Push tocado (o aviso) que falta abrir cuando la navegación esté lista. */
     var pendingTarget by mutableStateOf<PushTarget?>(null)
 
@@ -234,7 +238,7 @@ class Session(
                     afterProfile(it)
                 }
             }
-            .onFailure { if (signedIn && !hasProfile) profileError = it.message ?: "No se pudo cargar tu perfil." }
+            .onFailure { if (signedIn && !hasProfile) profileError = it.message ?: language?.resources()?.getString(R.string.profile_load_failed).orEmpty() }
     }
 
     /** GET /v1/notifications/unread_count (barato: se llama cada minuto con la app al frente). */
@@ -293,6 +297,12 @@ class Session(
         if (me.locale != languageCode) runCatching { client.call { client.api.updateSettings(settingsBody(locale = languageCode)) } }
         if (push?.shouldOffer == true) offerPush = true
         registerPush()
+    }
+
+    /** Primer arranque: ya eligió idioma (sigue al correo). */
+    fun languageChosen() {
+        language?.let { if (!it.chosen) it.set(it.code) }
+        needsLanguage = false
     }
 
     /** Cambia el idioma al instante y lo guarda en el API (si hay sesión). */

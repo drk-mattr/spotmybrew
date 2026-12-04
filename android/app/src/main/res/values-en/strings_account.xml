@@ -48,10 +48,6 @@
     <string name="feed_search">Search a place or drink</string>
     <string name="feed_your_profile">Your profile</string>
     <string name="feed_title">What are we drinking today?</string>
-    <string name="feed_tab_friends">Friends</string>
-    <string name="feed_tab_nearby">Nearby</string>
-    <string name="feed_empty_friends">No check-ins from people you follow yet.</string>
-    <string name="feed_empty_nearby">Nobody has rated nearby yet. Be the first!</string>
     <string name="feed_rate_place">Rate a place</string>
 
     <!-- Likes -->

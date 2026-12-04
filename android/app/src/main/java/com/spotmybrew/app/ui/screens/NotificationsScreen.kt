@@ -41,6 +41,7 @@ import coil.compose.AsyncImage
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.AppNotification
 import com.spotmybrew.app.data.Notifications
+import com.spotmybrew.app.data.Push
 import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.components.AppIcons
@@ -119,7 +120,7 @@ fun NotificationsScreen(session: Session, nav: Nav) {
                 n = n,
                 following = following[username] ?: (n.actor.following == true),
                 onActor = { nav.user(username) },
-                onOpen = { if (n.kind == Notifications.LIKE) n.subject?.cafe?.id?.let(nav::cafe) else nav.user(username) },
+                onOpen = { Push.target(n)?.let(nav::open) ?: nav.user(username) },
                 onFollow = {
                     val now = following[username] ?: (n.actor.following == true)
                     following[username] = !now
@@ -208,7 +209,7 @@ private fun NotificationRow(n: AppNotification, following: Boolean, onActor: () 
                 FollowPill(following, label = stringResource(if (following) R.string.people_following else R.string.notif_follow_back), onClick = onFollow)
                 if (!following) Text(stringResource(R.string.notif_to_be_friends), fontSize = 11.sp, color = Brand.Muted)
             }
-            Notifications.LIKE -> {
+            Notifications.LIKE, Notifications.COMMENT, Notifications.REPOST, Notifications.FRIEND_POST -> {
                 val subject = n.subject
                 if (subject?.photoUrl != null) {
                     AsyncImage(

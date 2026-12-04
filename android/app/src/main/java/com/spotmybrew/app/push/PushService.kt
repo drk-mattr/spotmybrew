@@ -49,8 +49,13 @@ class PushService : FirebaseMessagingService() {
             .setAutoCancel(true)
             .setContentIntent(pending)
             .build()
-        if (app.push.permissionGranted) {
-            runCatching { NotificationManagerCompat.from(this).notify(id, notification) }
+        val manager = NotificationManagerCompat.from(this)
+        if (manager.areNotificationsEnabled()) {
+            try {
+                manager.notify(id, notification)
+            } catch (_: SecurityException) {
+                // Sin POST_NOTIFICATIONS (Android 13+): no se muestra.
+            }
         }
     }
 }

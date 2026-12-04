@@ -70,6 +70,44 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
+/**
+ * 0 · Primer arranque: elegir idioma antes del correo. Viene preseleccionado el del sistema (si lo soportamos)
+ * y tocar uno cambia la app al instante para verla ya en ese idioma.
+ */
+@Composable
+fun LanguageScreen(session: Session) {
+    val scope = rememberCoroutineScope()
+    val current = session.languageCode
+    Box(Modifier.fillMaxSize().background(Brand.Bg)) {
+        LatteHero(Modifier.align(Alignment.TopEnd).offset(x = 150.dp, y = (-190).dp))
+        Column(
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                Modifier.padding(start = 28.dp, end = 28.dp, top = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(Modifier.size(12.dp).background(Brand.Accent, CircleShape))
+                Text("SpotMyBrew", style = Brand.display(20, tracking = -0.02, lineHeight = 1.0))
+            }
+            Column(
+                Modifier.padding(start = 28.dp, end = 28.dp, top = 48.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(stringResource(R.string.lang_kicker), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.14.em, color = Brand.Accent)
+                    Text(stringResource(R.string.lang_title), style = Brand.display(46, tracking = -0.035))
+                    Text(stringResource(R.string.lang_subtitle), fontSize = 16.sp, lineHeight = 1.5.em, color = Brand.Muted)
+                }
+                com.spotmybrew.app.ui.components.LanguageOptions(current) { code -> scope.launch { session.setLanguage(code) } }
+                PrimaryButton(stringResource(R.string.lang_continue)) { session.languageChosen() }
+            }
+        }
+    }
+}
+
 /** 1 · Entrar: email → código de 6 dígitos. */
 @Composable
 fun LoginScreen(session: Session) {

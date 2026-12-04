@@ -67,7 +67,7 @@ import com.spotmybrew.app.ui.components.CheckinMenu
 import com.spotmybrew.app.ui.components.BookmarkButton
 import com.spotmybrew.app.data.FavoriteKey
 import com.spotmybrew.app.data.FavoriteType
-import com.spotmybrew.app.ui.components.LikeButton
+import com.spotmybrew.app.ui.components.CheckinActions
 import com.spotmybrew.app.ui.components.RoundIconButton
 import com.spotmybrew.app.ui.components.SectionLabel
 import com.spotmybrew.app.ui.components.Stars
@@ -238,7 +238,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                 SectionLabel(stringResource(R.string.cafe_reviews), Modifier.padding(top = 4.dp))
                 if (checkins.isEmpty()) MutedText(stringResource(R.string.cafe_no_reviews))
                 checkins.forEach { ck ->
-                    ReviewRow(ck, onUser = nav::user, likes = { LikeButton(session, ck, nav::likes) }, owner = Claims.byOwner(ck, c)) {
+                    ReviewRow(ck, onUser = nav::user, likes = { CheckinActions(session, ck, nav::likes) }, owner = Claims.byOwner(ck, c)) {
                         CheckinMenu(session, ck) { checkins = checkins - ck }
                     }
                 }

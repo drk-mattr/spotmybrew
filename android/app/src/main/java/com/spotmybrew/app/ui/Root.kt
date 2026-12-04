@@ -93,6 +93,13 @@ import com.spotmybrew.app.ui.screens.RateScreen
 import com.spotmybrew.app.ui.screens.SearchScreen
 import com.spotmybrew.app.ui.screens.UsernameScreen
 import com.spotmybrew.app.ui.screens.WhereScreen
+import com.spotmybrew.app.ui.screens.SettingsScreen
+import com.spotmybrew.app.ui.screens.LanguageScreen
+import com.spotmybrew.app.ui.screens.PushPromptScreen
+import com.spotmybrew.app.ui.components.CommentsSheet
+import com.spotmybrew.app.ui.components.CommentsTarget
+import com.spotmybrew.app.ui.components.LocalComments
+import com.spotmybrew.app.data.PushTarget
 
 private data class TabItem(val route: String, @StringRes val label: Int, val icon: ImageVector)
 
@@ -105,8 +112,26 @@ private fun hidesNav(route: String?) =
     route == null || route == "calificar" || route == "buscar" || route == "agregar" || route.startsWith("rate") || route.startsWith("done")
 
 /** Navegación entre pantallas, con helpers para no repetir rutas. */
-class Nav(val controller: NavHostController) {
+class Nav(val controller: NavHostController, private val onComments: (CommentsTarget) -> Unit = {}) {
     fun cafe(id: Int) = controller.navigate("cafe/$id")
+    fun settings() = controller.navigate("ajustes") { launchSingleTop = true }
+    fun comments(target: CommentsTarget) = onComments(target)
+
+    /** Abre lo que señala un push o un aviso (check-in → sus comentarios o su lugar; persona; lugar). */
+    fun open(target: PushTarget) {
+        when (target) {
+            is PushTarget.User -> user(target.username)
+            is PushTarget.Cafe -> cafe(target.id)
+            is PushTarget.Checkin -> when {
+                target.openComments -> {
+                    target.cafeId?.let(::cafe)
+                    comments(CommentsTarget(target.id, enabled = null, count = 0))
+                }
+                target.cafeId != null -> cafe(target.cafeId)
+                else -> notifications()
+            }
+        }
+    }
 
     /** Al terminar de calificar: abre la cafetería y saca el flujo de calificar del back stack. */
     fun cafeAfterRating(id: Int) = controller.navigate("cafe/$id") { popUpTo("inicio") }
@@ -142,7 +167,8 @@ fun SpotMyBrewRoot(session: Session) {
         // Al abrir y al desbloquear con huella o rostro: GET /v1/me con el token ya en memoria.
         LaunchedEffect(session.signedIn, session.locked) { session.refresh() }
         when (session.route) {
-            SessionRoute.Login -> LoginScreen(session)
+            // Primer arranque: el idioma se elige antes del correo.
+            SessionRoute.Login -> if (session.needsLanguage) LanguageScreen(session) else LoginScreen(session)
             SessionRoute.Lock -> LockScreen(session)
             SessionRoute.Loading -> ProfileLoading(session)
             SessionRoute.Username -> UsernameScreen(session)
@@ -179,7 +205,8 @@ private fun ProfileLoading(session: Session) {
 @Composable
 private fun MainNav(session: Session) {
     val controller = rememberNavController()
-    val nav = Nav(controller)
+    var comments by remember { mutableStateOf<CommentsTarget?>(null) }
+    val nav = remember(controller) { Nav(controller) { comments = it } }
     val entry by controller.currentBackStackEntryAsState()
     val current = entry?.destination?.route
     // La pestaña activa se queda en la última visitada (p. ej. Explorar → cafetería).
@@ -187,6 +214,15 @@ private fun MainNav(session: Session) {
     LaunchedEffect(current) { if (current in tabRoutes) activeTab = current!! }
 
     var viewer by remember { mutableStateOf<Pair<List<PhotoItem>, Int>?>(null) }
+
+    // Push tocado: abre su pantalla en cuanto hay navegación (en frío o con la app abierta).
+    val pending = session.pendingTarget
+    LaunchedEffect(pending) {
+        if (pending != null) {
+            session.pendingTarget = null
+            nav.open(pending)
+        }
+    }
 
     // Badge de avisos: al volver a la app y cada minuto mientras está al frente.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -200,9 +236,13 @@ private fun MainNav(session: Session) {
     }
 
     Box(Modifier.fillMaxSize().background(Brand.Bg)) {
-        CompositionLocalProvider(LocalPhotoViewer provides { photos, index -> viewer = photos to index }) {
+        CompositionLocalProvider(
+            LocalPhotoViewer provides { photos, index -> viewer = photos to index },
+            LocalComments provides { comments = it },
+        ) {
         NavHost(controller, startDestination = "inicio", modifier = Modifier.fillMaxSize()) {
             composable("inicio") { FeedScreen(session, nav) }
+            composable("ajustes") { SettingsScreen(session, nav) }
             composable("explorar") { ExploreScreen(session, nav) }
             composable("mapa") { MapScreen(session, nav) }
             composable("avisos") { NotificationsScreen(session, nav) }
@@ -264,6 +304,9 @@ private fun MainNav(session: Session) {
             )
         }
         if (session.offerBiometric) BiometricOffer(session)
+        comments?.let { target -> CommentsSheet(session, target, onUser = { comments = null; nav.user(it) }) { comments = null } }
+        // Después de la huella (si se ofreció): la pantalla previa al permiso de notificaciones.
+        if (session.offerPush && !session.offerBiometric) PushPromptScreen(session)
         viewer?.let { (photos, index) ->
             PhotoViewer(photos, index, onClose = { viewer = null }) { photo ->
                 photo.checkin?.let { ck -> LikeButton(session, ck, onLikes = { id -> viewer = null; nav.likes(id) }, idle = Brand.Ink) }

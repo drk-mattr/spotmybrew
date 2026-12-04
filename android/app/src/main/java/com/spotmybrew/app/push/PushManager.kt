@@ -49,7 +49,6 @@ class PushManager(context: Context, private val language: AppLanguage) {
 
     /** Canales de notificación con nombres en el idioma de la app (se pueden recrear: Android solo cambia el nombre). */
     fun ensureChannels() {
-        if (Build.VERSION.SDK_INT < 26) return
         val manager = app.getSystemService(NotificationManager::class.java) ?: return
         val res = language.resources()
         Push.channels.forEach {
