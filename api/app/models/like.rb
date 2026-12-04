@@ -21,6 +21,6 @@ class Like < ApplicationRecord
     end
 
     def not_blocked
-      errors.add(:base, "No puedes dar like a esta calificación") if Block.between?(user, checkin&.user)
+      errors.add(:base, :cannot_like) if Block.between?(user, checkin&.user)
     end
 end

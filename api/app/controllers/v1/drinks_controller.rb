@@ -12,7 +12,7 @@ module V1
     public_rate_limit to: 300, only: :index
     rate_limit to: 30, within: 1.minute, only: :create,
       by: -> { Current.user&.id || request.remote_ip },
-      with: -> { render json: { error: "Vas muy rápido. Espera un minuto." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_fast") }, status: :too_many_requests }
 
     # GET /v1/drinks/search?q=&kind=coffee|beer&lat=&lng=&city=
     # Global: sin city busca en todas las ciudades. Con lat/lng van primero los lugares a menos de

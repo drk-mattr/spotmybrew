@@ -21,8 +21,8 @@ module V1
       # DELETE /v1/admin/users/:username — borra la cuenta igual que "Eliminar mi cuenta".
       def destroy
         user = find_user
-        raise AdminAction::NotAllowed, "No puedes borrar tu propia cuenta desde el panel" if user.id == current_user.id
-        raise AdminAction::NotAllowed, "No puedes borrar a otro administrador" if user.admin?
+        raise AdminAction::NotAllowed, I18n.t("api.cannot_delete_self") if user.id == current_user.id
+        raise AdminAction::NotAllowed, I18n.t("api.cannot_delete_admin") if user.admin?
 
         log!("delete_user", user, username: user.username, email: user.email)
         user.destroy_account!

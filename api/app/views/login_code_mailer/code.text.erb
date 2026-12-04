@@ -1,13 +1,13 @@
 SpotMyBrew · The Brew Social Network
 
-Tu código para entrar es:
+<%= t("login_code_mailer.code.text_intro") %>
 
     <%= @code %>
 
-Escríbelo en SpotMyBrew, o entra directo con este link:
+<%= t("login_code_mailer.code.text_link") %>
 <%= @login_url %>
 
-El código y el link vencen en 10 minutos.
-Si no lo pediste tú, ignora este correo: nadie puede entrar sin el código.
+<%= t("login_code_mailer.code.text_expires") %>
+<%= t("login_code_mailer.code.ignore") %>
 
 https://spotmybrew.com

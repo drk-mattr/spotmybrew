@@ -20,14 +20,14 @@ module Authentication
     # Límite generoso por IP para endpoints públicos (evita scraping masivo sin estorbar a la web).
     def public_rate_limit(to:, within: 1.minute, **options)
       rate_limit to: to, within: within, by: -> { request.remote_ip },
-        with: -> { render json: { error: "Demasiadas solicitudes. Intenta en un momento." }, status: :too_many_requests },
+        with: -> { render json: { error: I18n.t("api.too_many_requests") }, status: :too_many_requests },
         **options
     end
   end
 
   private
     def require_authentication
-      resume_session || render(json: { error: "No autorizado" }, status: :unauthorized)
+      resume_session || render(json: { error: I18n.t("api.unauthorized") }, status: :unauthorized)
     end
 
     def resume_session

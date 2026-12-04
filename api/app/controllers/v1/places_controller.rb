@@ -8,15 +8,15 @@ module V1
     allow_public_access only: :search
     rate_limit to: 20, within: 1.minute, only: :search, name: "search-anon", by: -> { request.remote_ip },
       if: -> { Current.user.nil? },
-      with: -> { render json: { error: "Demasiadas búsquedas. Intenta en un momento." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_many_searches") }, status: :too_many_requests }
     rate_limit to: 60, within: 1.minute, only: :search, name: "search-user", by: -> { Current.user.id },
       if: -> { Current.user },
-      with: -> { render json: { error: "Demasiadas búsquedas. Intenta en un momento." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_many_searches") }, status: :too_many_requests }
 
     # GET /v1/places/nearby?lat=&lng=&kind=coffee|beer
     def nearby
       lat, lng = coords
-      return render(json: { error: "lat y lng son obligatorios" }, status: :bad_request) unless lat
+      return render(json: { error: I18n.t("api.lat_lng_required") }, status: :bad_request) unless lat
 
       places = PlacesClient.new.nearby(lat: lat, lng: lng, kind: kind_param)
       render json: { items: merge_with_cafes(places, lat, lng), source: "google" }

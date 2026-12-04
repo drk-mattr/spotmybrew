@@ -23,7 +23,7 @@ class UploadsTest < ActionDispatch::IntegrationTest
   def assert_unavailable
     assert_response :service_unavailable
     assert_equal "uploads_unavailable", response.parsed_body["code"]
-    assert_equal PhotoStorage::ERROR_MESSAGE, response.parsed_body["error"]
+    assert_equal PhotoStorage.error_message, response.parsed_body["error"]
   end
 
   test "con el almacenamiento configurado regresa la subida directa" do

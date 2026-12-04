@@ -13,7 +13,7 @@ class CafeClaim < ApplicationRecord
   normalizes :contact_phone, :message, :reject_reason, with: ->(value) { value.strip.presence }
 
   validates :status, inclusion: { in: STATUSES }
-  validates :role, inclusion: { in: ROLES, message: "debe ser dueño, gerente o empleado" }
+  validates :role, inclusion: { in: ROLES, message: :claim_role }
   validates :contact_phone, length: { maximum: 30 }
   validates :message, length: { maximum: 500 }
   validates :reject_reason, length: { maximum: 500 }
@@ -31,7 +31,7 @@ class CafeClaim < ApplicationRecord
   def approve!(admin)
     transaction do
       cafe.lock!
-      raise ActiveRecord::RecordInvalid, error_record("Este lugar ya tiene dueño") if cafe.owner_id && cafe.owner_id != user_id
+      raise ActiveRecord::RecordInvalid, error_record(:already_owned) if cafe.owner_id && cafe.owner_id != user_id
 
       cafe.update!(owner: user)
       review!(admin, "approved")
@@ -47,7 +47,7 @@ class CafeClaim < ApplicationRecord
 
   private
     def review!(admin, status, **attrs)
-      raise ActiveRecord::RecordInvalid, error_record("Este reclamo ya fue revisado") unless pending?
+      raise ActiveRecord::RecordInvalid, error_record(:claim_already_reviewed) unless pending?
 
       update!(status: status, reviewed_by: admin, reviewed_at: Time.current, **attrs)
       Notification.create!(recipient: user, actor: admin, kind: "claim", subject: self)
@@ -61,8 +61,8 @@ class CafeClaim < ApplicationRecord
     def claimable
       return unless cafe && user
 
-      errors.add(:base, "Este lugar ya tiene dueño") if cafe.owner_id
-      errors.add(:base, "Ya tienes una solicitud en revisión para este lugar") if CafeClaim.pending.exists?(cafe: cafe, user: user)
+      errors.add(:base, :already_owned) if cafe.owner_id
+      errors.add(:base, :claim_pending) if CafeClaim.pending.exists?(cafe: cafe, user: user)
     end
 
     def notify_moderators

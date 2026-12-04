@@ -4,7 +4,7 @@ module V1
     PAGE_SIZE = 30
 
     rate_limit to: 60, within: 1.minute, only: %i[create destroy], by: -> { Current.user&.id || request.remote_ip },
-      with: -> { render json: { error: "Vas muy rápido. Espera un minuto." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_fast") }, status: :too_many_requests }
 
     # POST /v1/cafes/:cafe_id/favorite, /v1/drinks/:drink_id/favorite — idempotente.
     def create
@@ -39,7 +39,7 @@ module V1
       when nil
         render json: { cafes: cafe_items(page("Cafe", cursor: false), lat, lng), drinks: drink_items(page("Drink", cursor: false), lat, lng) }
       else
-        render json: { error: "type debe ser cafe o drink" }, status: :unprocessable_entity
+        render json: { error: I18n.t("api.favorite_type") }, status: :unprocessable_entity
       end
     end
 

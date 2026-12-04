@@ -14,9 +14,9 @@ module V1
     public_rate_limit to: 120, only: :map
     public_rate_limit to: 300, only: %i[show top checkins]
     rate_limit to: 30, within: 1.hour, only: :from_place, name: "from-place", by: -> { Current.user&.id || request.remote_ip },
-      with: -> { render json: { error: "Agregaste muchos lugares. Intenta más tarde." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_many_places") }, status: :too_many_requests }
     rate_limit to: 10, within: 1.hour, only: :claim, name: "claim", by: -> { Current.user&.id || request.remote_ip },
-      with: -> { render json: { error: "Demasiadas solicitudes. Intenta más tarde." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_many_requests_later") }, status: :too_many_requests }
 
     # GET /v1/cafes/:id?lat=&lng=
     def show
@@ -85,12 +85,12 @@ module V1
       user_lat = Float(params[:user_lat], exception: false)
       user_lng = Float(params[:user_lng], exception: false)
       unless user_lat&.between?(-90, 90) && user_lng&.between?(-180, 180)
-        return render json: { error: "Necesitamos tu ubicación para dar de alta un lugar" }, status: :unprocessable_entity
+        return render json: { error: I18n.t("api.location_required") }, status: :unprocessable_entity
       end
       lat = Float(attrs[:lat], exception: false)
       lng = Float(attrs[:lng], exception: false)
       if lat && lng && Geo.distance_m(user_lat, user_lng, lat, lng) > MAX_ADD_DISTANCE_M
-        return render json: { error: "El lugar tiene que estar a menos de #{MAX_ADD_DISTANCE_M} m de ti. Ve al lugar para darlo de alta." }, status: :unprocessable_entity
+        return render json: { error: I18n.t("api.place_too_far", meters: MAX_ADD_DISTANCE_M) }, status: :unprocessable_entity
       end
 
       # La ciudad sale del lugar de Google más cercano que ya tengamos (≤ 30 km); si no hay, "otra".
@@ -109,16 +109,16 @@ module V1
       cafe = Cafe.from_place!(place_id, creator: current_user, strict_kind: true)
       render json: ApiJson.cafe(cafe, rank: cafe.rank, photo: cafe.latest_photo), status: cafe.previously_new_record? ? :created : :ok
     rescue Cafe::NotABrewPlace
-      render json: { error: "Ese lugar no es cafetería ni cervecería" }, status: :unprocessable_entity
+      render json: { error: I18n.t("api.not_a_brew_place") }, status: :unprocessable_entity
     rescue PlacesClient::Error
-      render json: { error: "No pudimos encontrar ese lugar. Intenta de nuevo." }, status: :bad_gateway
+      render json: { error: I18n.t("api.place_not_found") }, status: :bad_gateway
     end
 
     # PATCH /v1/cafes/:id { name, address, description, website, instagram, phone } — dueño aprobado o admin.
     def update
       cafe = Cafe.find(params[:id])
       unless cafe.editable_by?(current_user)
-        return render json: { error: "Solo el dueño puede editar este lugar" }, status: :forbidden
+        return render json: { error: I18n.t("api.owner_only") }, status: :forbidden
       end
 
       attrs = params.permit(:name, :address, :description, :website, :instagram, :phone)
@@ -139,7 +139,7 @@ module V1
         contact_phone: params[:contact_phone].to_s, message: params[:message].to_s)
       render json: ApiJson.claim(claim), status: :created
     rescue ActiveRecord::RecordNotUnique
-      render json: { error: "Ya tienes una solicitud en revisión para este lugar" }, status: :unprocessable_entity
+      render json: { error: I18n.t("api.claim_pending") }, status: :unprocessable_entity
     end
 
     private
@@ -149,7 +149,7 @@ module V1
         radius = Float(params[:radius_m].to_s, exception: false)
         radius = nil unless radius&.finite?
         unless lat && radius
-          return render json: { error: "lat, lng y radius_m (metros) son obligatorios" }, status: :unprocessable_entity
+          return render json: { error: I18n.t("api.map_params_required") }, status: :unprocessable_entity
         end
         radius = radius.round.clamp(MAP_RADIUS_M)
 

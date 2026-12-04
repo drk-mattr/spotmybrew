@@ -4,11 +4,11 @@ module V1
 
     rate_limit to: 5, within: 15.minutes, only: :code,
       by: -> { "#{request.remote_ip}:#{params[:email].to_s.downcase}" },
-      with: -> { render json: { error: "Demasiados intentos. Espera unos minutos." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_many_attempts") }, status: :too_many_requests }
 
     rate_limit to: 10, within: 15.minutes, only: :verify,
       by: -> { request.remote_ip },
-      with: -> { render json: { error: "Demasiados intentos. Espera unos minutos." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_many_attempts") }, status: :too_many_requests }
 
     # POST /v1/auth/code { email }
     def code
@@ -26,11 +26,11 @@ module V1
       code = params.require(:code)
       valid = ReviewLogin.email?(email) ? ReviewLogin.valid_code?(code) : LoginCode.redeem(email, code)
       unless valid
-        return render json: { error: "Código incorrecto o vencido" }, status: :unauthorized
+        return render json: { error: I18n.t("api.invalid_code") }, status: :unauthorized
       end
 
       user = User.find_or_create_by!(email: email.to_s.strip.downcase)
-      return render json: { error: "Tu cuenta fue suspendida" }, status: :forbidden if user.banned?
+      return render json: { error: I18n.t("api.account_suspended") }, status: :forbidden if user.banned?
 
       user.promote_admin_from_env!
       _session, token = Session.start!(user, device_name: request.user_agent)

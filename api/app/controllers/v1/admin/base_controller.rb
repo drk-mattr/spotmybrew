@@ -10,7 +10,7 @@ module V1
 
       private
         def require_admin
-          render json: { error: "Solo administradores" }, status: :forbidden unless current_user&.admin?
+          render json: { error: I18n.t("api.admins_only") }, status: :forbidden unless current_user&.admin?
         end
 
         # Recientes primero, de 30 en 30 por id (`before`).

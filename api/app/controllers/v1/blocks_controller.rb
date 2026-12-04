@@ -1,7 +1,7 @@
 module V1
   class BlocksController < ApplicationController
     rate_limit to: 30, within: 1.minute, by: -> { Current.user&.id || request.remote_ip },
-      with: -> { render json: { error: "Vas muy rápido. Espera un minuto." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_fast") }, status: :too_many_requests }
 
     # POST /v1/users/:user_username/block — también deja de seguirse en los dos sentidos.
     def create

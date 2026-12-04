@@ -14,4 +14,5 @@ Rails.application.configure do
 
   config.active_support.deprecation = :stderr
   config.active_job.queue_adapter = :test
+  config.i18n.raise_on_missing_translations = true
 end

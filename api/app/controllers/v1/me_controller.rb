@@ -22,7 +22,7 @@ module V1
     # DELETE /v1/me { confirm: "ELIMINAR" } — borra la cuenta y todos sus datos para siempre.
     def destroy
       unless params[:confirm].to_s.strip == CONFIRMATION
-        return render json: { error: "Escribe #{CONFIRMATION} para confirmar" }, status: :unprocessable_entity
+        return render json: { error: I18n.t("api.confirm_delete", word: CONFIRMATION) }, status: :unprocessable_entity
       end
 
       current_user.destroy_account!

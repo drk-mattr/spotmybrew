@@ -5,7 +5,7 @@ module V1
     allow_public_access only: :index
     public_rate_limit to: 300, only: :index
     rate_limit to: 60, within: 1.minute, only: %i[create destroy], by: -> { Current.user&.id || request.remote_ip },
-      with: -> { render json: { error: "Vas muy rápido. Espera un minuto." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_fast") }, status: :too_many_requests }
 
     # POST /v1/checkins/:checkin_id/like — idempotente. 422 si hay un bloqueo entre tú y el autor.
     def create

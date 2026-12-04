@@ -2,10 +2,13 @@
 # termina buscando un instance profile y falla; mejor responder claro (503) y avisar en el log una vez.
 module PhotoStorage
   REQUIRED_ENV = %w[R2_ENDPOINT R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY].freeze
-  ERROR_MESSAGE = "Las fotos no están disponibles por ahora. Publica sin foto o intenta más tarde.".freeze
   ERROR_CODE = "uploads_unavailable".freeze
 
   mattr_accessor :warned, default: false
+
+  def self.error_message
+    I18n.t("api.uploads_unavailable")
+  end
 
   def self.available?
     return true unless r2?

@@ -4,22 +4,33 @@ class ApplicationController < ActionController::API
 
   PAGE_SIZE = 20
 
-  rescue_from ActiveRecord::RecordNotFound, with: -> { render json: { error: "No encontrado" }, status: :not_found }
+  rescue_from ActiveRecord::RecordNotFound, with: -> { render json: { error: I18n.t("api.not_found") }, status: :not_found }
   rescue_from ActiveRecord::RecordInvalid, with: ->(e) { render_errors(e.record) }
   rescue_from ActionController::ParameterMissing, with: ->(e) { render json: { error: e.message }, status: :bad_request }
 
   private
+    # Todo el request (también los errores de rescue_from y los rate limits) corre en el idioma del usuario:
+    # su configuración, si no el Accept-Language, si no el default (es).
+    def process_action(*)
+      I18n.with_locale(request_locale) { super }
+    end
+
+    def request_locale
+      Locales.normalize(resume_session&.user&.locale) ||
+        Locales.from_accept_language(request.headers["Accept-Language"]) || Locales.default
+    end
+
     def paginate(scope)
       scope = scope.where(scope.arel_table[:id].lt(params[:before].to_i)) if params[:before].present?
       scope.reorder(id: :desc).limit(PAGE_SIZE).to_a
     end
 
-    # Una página de check-ins. Con sesión, `liked` sale de una sola consulta para toda la página.
+    # Una página de check-ins. Con sesión, `liked` y `reposted` salen de una consulta cada uno para toda la página.
     # `extra` se agrega a la respuesta (ej. area_name).
     def render_checkins_page(scope, **extra)
       records = paginate(scope)
-      liked = Checkin.liked_ids(current_user, records) if current_user
-      render json: ApiJson.page(records) { ApiJson.checkin(_1, liked_ids: liked) }.merge(extra)
+      flags = Checkin.viewer_flags(current_user, records)
+      render json: ApiJson.page(records) { ApiJson.checkin(_1, **flags) }.merge(extra)
     end
 
     def render_errors(record)

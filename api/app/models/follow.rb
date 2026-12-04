@@ -14,10 +14,10 @@ class Follow < ApplicationRecord
     end
 
     def not_blocked
-      errors.add(:base, "No puedes seguir a este usuario") if Block.between?(follower, followed)
+      errors.add(:base, :cannot_follow) if Block.between?(follower, followed)
     end
 
     def not_self
-      errors.add(:followed, "no puedes seguirte a ti mismo") if follower_id.present? && follower_id == followed_id
+      errors.add(:followed, :cannot_follow_self) if follower_id.present? && follower_id == followed_id
     end
 end

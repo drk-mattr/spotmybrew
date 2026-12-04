@@ -10,7 +10,7 @@ module V1
       attrs = params.require(:blob).permit(:filename, :byte_size, :checksum, :content_type)
 
       unless attrs[:content_type].in?(Checkin::PHOTO_TYPES) && attrs[:byte_size].to_i.between?(1, Checkin::PHOTO_MAX_BYTES)
-        return render json: { error: "Solo fotos JPG, PNG, WEBP o HEIC de hasta 10 MB" }, status: :unprocessable_entity
+        return render json: { error: I18n.t("api.upload_types") }, status: :unprocessable_entity
       end
 
       blob = ActiveStorage::Blob.create_before_direct_upload!(
@@ -31,7 +31,7 @@ module V1
 
     private
       def uploads_unavailable
-        render json: { error: PhotoStorage::ERROR_MESSAGE, code: PhotoStorage::ERROR_CODE }, status: :service_unavailable
+        render json: { error: PhotoStorage.error_message, code: PhotoStorage::ERROR_CODE }, status: :service_unavailable
       end
   end
 end
