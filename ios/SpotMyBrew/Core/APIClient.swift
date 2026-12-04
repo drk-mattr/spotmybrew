@@ -4,7 +4,30 @@ import Foundation
 struct APIError: LocalizedError {
     let status: Int
     let message: String
+    /// 404 sin `{ error }` del API (la ruta no existe en este servidor, p. ej. un endpoint que aún no se despliega).
+    var routeMissing = false
     var errorDescription: String? { message }
+
+    /// El error de una respuesta fuera de 2xx: el mensaje es `error` del JSON del API (ya en tu idioma).
+    static func from(status: Int, data: Data) -> APIError {
+        let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
+        return APIError(status: status, message: message ?? L("Algo salió mal (\(status))"), routeMissing: status == 404 && message == nil)
+    }
+}
+
+/// `GET /v1/checkins/:id`: el check-in tal cual (como en los feeds) o envuelto en `{ checkin }`.
+struct CheckinEnvelope: Decodable {
+    let checkin: Checkin
+
+    private enum CodingKeys: String, CodingKey { case checkin }
+
+    init(from decoder: Decoder) throws {
+        if let c = try? decoder.container(keyedBy: CodingKeys.self), let wrapped = try? c.decode(Checkin.self, forKey: .checkin) {
+            checkin = wrapped
+        } else {
+            checkin = try Checkin(from: decoder)
+        }
+    }
 }
 
 /// Cliente del API /v1. Un solo lugar para auth, JSON y errores.
@@ -308,6 +331,16 @@ final class APIClient {
     /// Quién le dio like a una calificación, más recientes primero.
     func likes(_ checkinId: Int, before: Int? = nil) async throws -> Page<User> {
         try await request("GET", "/v1/checkins/\(checkinId)/likes", query: ["before": before.map(String.init)])
+    }
+
+    /// Una calificación (la misma forma que en los feeds). 404 si ya no existe, está bloqueada o su autor fue baneado.
+    func checkin(_ id: Int) async throws -> Checkin {
+        let envelope: CheckinEnvelope = try await request(Self.checkinCall(id))
+        return envelope.checkin
+    }
+
+    static func checkinCall(_ id: Int) -> Call {
+        Call(method: "GET", path: "/v1/checkins/\(id)")
     }
 
     // MARK: Comentarios y reposts
@@ -615,8 +648,7 @@ final class APIClient {
             await MainActor.run { handler?() }
         }
         guard (200..<300).contains(status) else {
-            let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-            throw APIError(status: status, message: message ?? L("Algo salió mal (\(status))"))
+            throw APIError.from(status: status, data: data)
         }
         return try decoder.decode(T.self, from: data.isEmpty ? Data("{}".utf8) : data)
     }

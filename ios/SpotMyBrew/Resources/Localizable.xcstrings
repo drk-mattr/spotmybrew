@@ -529,6 +529,86 @@
         }
       }
     },
+    "COMENTARIOS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "COMMENTS"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "COMENTARIOS"
+          }
+        }
+      }
+    },
+    "Esta calificación ya no está disponible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This rating is no longer available"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta calificación ya no está disponible"
+          }
+        }
+      }
+    },
+    "No pudimos cargar la calificación." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't load the rating."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pudimos cargar la calificación."
+          }
+        }
+      }
+    },
+    "Puede que la hayan borrado o que ya no puedas verla." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It may have been deleted, or you can no longer see it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede que la hayan borrado o que ya no puedas verla."
+          }
+        }
+      }
+    },
+    "Ver calificación" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View rating"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver calificación"
+          }
+        }
+      }
+    },
     "a %@ de ti" : {
       "localizations" : {
         "en" : {

@@ -99,11 +99,12 @@ struct AppNotification: Decodable, Identifiable, Hashable {
     /// "@ana te empezó a seguir". Los de reclamo van sin @usuario.
     var text: String { kind == .claim ? message : "\(actor?.handle ?? L("Alguien")) \(message)" }
 
-    /// Lo que abre al tocarlo: los comentarios en `comment`, el lugar en like/repost/friend_post, el perfil en follow.
+    /// Lo que abre al tocarlo: la calificación en like/repost/friend_post (en sus comentarios si es `comment`),
+    /// el perfil en follow y el lugar en claim.
     var target: PushTarget? {
         switch kind {
-        case .comment: return subject.map { .checkin($0.id) }
-        case .like, .repost, .friendPost: return subject?.cafe.map { .cafe($0.id) }
+        case .comment: return subject.map { .checkin($0.id, comments: true, cafe: $0.cafe?.id) }
+        case .like, .repost, .friendPost: return subject.map { .checkin($0.id, cafe: $0.cafe?.id) }
         case .follow: return actor?.username.map { .user($0) }
         case .claim: return subject.map { .cafe($0.id) }
         case nil: return nil

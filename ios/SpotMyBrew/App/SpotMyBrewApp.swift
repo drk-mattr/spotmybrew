@@ -141,7 +141,7 @@ final class AppState {
         await PushManager.shared.upload()
     }
 
-    /// Abre lo que señala un push: check-in (sus comentarios), perfil o lugar.
+    /// Abre lo que señala un push: la calificación (en sus comentarios si es un comentario), perfil o lugar.
     func open(_ target: PushTarget) {
         guard sessionReady, !needsUsername else {
             pendingTarget = target
@@ -151,8 +151,11 @@ final class AppState {
         rating = false
         reporting = nil
         switch target {
-        case .checkin(let id):
-            comments = CommentsTarget(checkinId: id)
+        case .checkin(let id, let toComments, let cafe):
+            comments = nil
+            tab = .inicio
+            inicioPath = NavigationPath()
+            inicioPath.append(Route.checkin(CheckinLink(id: id, comments: toComments, fallbackCafe: cafe)))
         case .user(let name):
             tab = .inicio
             inicioPath = NavigationPath()
@@ -319,6 +322,17 @@ final class AppState {
         await PushManager.shared.refreshRegistration()
         await PushManager.shared.upload()
         if let pendingTarget { open(pendingTarget) }
+        await offerPushInside()
+    }
+
+    /// Ya con el feed a la vista: la pantalla previa al permiso de push para quien venía con sesión
+    /// (1.2 solo la mostraba al entrar con el código). Una sola vez y solo si iOS no ha preguntado.
+    func offerPushInside() async {
+        guard sessionReady, !needsUsername, !pushPrompt else { return }
+        try? await Task.sleep(for: .milliseconds(900))
+        // Sin otra hoja encima (comentarios, reportar, calificar): solo una se puede mostrar a la vez.
+        guard sessionReady, !needsUsername, !pushPrompt, !rating, comments == nil, reporting == nil else { return }
+        if await PushManager.shared.offerPromptInside() { pushPrompt = true }
     }
 
     func logout() async {

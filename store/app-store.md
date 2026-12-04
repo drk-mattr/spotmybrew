@@ -155,7 +155,7 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 
 ## Build
 
-- Elige el build **1.3.0 (10)** que subiste desde Xcode (el más reciente).
+- Elige el build **1.3.0 (11)** que subiste desde Xcode (el más reciente).
 - **Export compliance:** "None of the algorithms mentioned above" (ya va declarado `ITSAppUsesNonExemptEncryption = NO`).
 
 ## General App Information del version

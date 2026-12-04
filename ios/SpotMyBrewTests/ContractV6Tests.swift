@@ -204,7 +204,7 @@ final class ContractV6Tests: XCTestCase {
 
     func testPushTargetFromPayload() {
         // APNs: target al nivel de aps.
-        XCTAssertEqual(PushTarget(userInfo: ["aps": ["badge": 2], "kind": "comment", "target": ["type": "checkin", "id": 42, "comment_id": 9]]), .checkin(42))
+        XCTAssertEqual(PushTarget(userInfo: ["aps": ["badge": 2], "kind": "comment", "target": ["type": "checkin", "id": 42, "comment_id": 9]]), .checkin(42, comments: true))
         XCTAssertEqual(PushTarget(userInfo: ["target": ["type": "user", "id": 3, "username": "ana"]]), .user("ana"))
         XCTAssertEqual(PushTarget(userInfo: ["target": ["type": "cafe", "id": "7"]]), .cafe(7))
         // También dentro de `data`.
@@ -288,10 +288,10 @@ final class ContractV6Tests: XCTestCase {
         XCTAssertEqual(comment.kind, .comment)
         XCTAssertTrue(comment.message.hasPrefix("comentó tu calificación en Café X: “Se ve buenísimo"))
         XCTAssertTrue(comment.message.hasSuffix("…”"))
-        XCTAssertEqual(comment.target, .checkin(42))
+        XCTAssertEqual(comment.target, .checkin(42, comments: true, cafe: 2))
         let repost = try note("repost")
         XCTAssertEqual(repost.text, "@ana reposteó tu calificación en Café X")
-        XCTAssertEqual(repost.target, .cafe(2))
+        XCTAssertEqual(repost.target, .checkin(42, cafe: 2))
         let friend = try note("friend_post")
         XCTAssertEqual(friend.kind, .friendPost)
         XCTAssertEqual(friend.message, "calificó Latte en Café X ★ 4.5")

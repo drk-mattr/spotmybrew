@@ -16,6 +16,108 @@ struct CommentsTarget: Identifiable, Hashable {
     init(_ checkin: Checkin) { self.init(checkinId: checkin.id, checkin: checkin) }
 }
 
+/// Comentarios de una calificación: lista, más viejos, publicar y borrar. Lo usan la hoja de comentarios y
+/// la pantalla de la calificación.
+@Observable
+@MainActor
+final class CommentThread {
+    let checkinId: Int
+    /// El check-in si se conoce (para el conteo de la tarjeta).
+    var checkin: Checkin?
+    var items: [Comment] = []
+    var olderBefore: Int?
+    var loaded = false
+    var loadingOlder = false
+    var error: String?
+    var draft = ""
+    var sending = false
+    var sendError: String?
+    /// nil = no sabemos (llegó de un push): se muestra la caja y el API decide.
+    var enabled: Bool?
+    /// Comentario por borrar (confirmación).
+    var deleting: Comment?
+    /// La ruta de este check-in no existe (404 del API): ya no está disponible.
+    var gone = false
+
+    static let limit = 500
+
+    init(checkinId: Int, checkin: Checkin? = nil) {
+        self.checkinId = checkinId
+        self.checkin = checkin
+        enabled = checkin?.commentsEnabled
+    }
+
+    var canSend: Bool { !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    func load(api: APIClient) async {
+        do {
+            let page = try await api.comments(checkinId)
+            items = page.items
+            olderBefore = page.nextBefore
+            error = nil
+        } catch {
+            if let api = error as? APIError, api.status == 404, !api.routeMissing { gone = true }
+            self.error = L("No pudimos cargar los comentarios.")
+        }
+        loaded = true
+    }
+
+    func loadOlder(_ app: AppState) async {
+        guard let before = olderBefore, !loadingOlder else { return }
+        loadingOlder = true
+        defer { loadingOlder = false }
+        do {
+            let page = try await app.api.comments(checkinId, before: before)
+            let seen = Set(items.map(\.id))
+            items = page.items.filter { !seen.contains($0.id) } + items
+            olderBefore = page.nextBefore
+        } catch {
+            app.notice = L("No pudimos cargar los comentarios.")
+        }
+    }
+
+    /// true si se publicó.
+    @discardableResult
+    func send(_ app: AppState) async -> Bool {
+        let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return false }
+        sending = true
+        sendError = nil
+        defer { sending = false }
+        do {
+            let comment = try await app.api.addComment(checkinId, body: body)
+            draft = ""
+            items.append(comment)
+            bumpCount(+1, app)
+            enabled = true
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            return true
+        } catch let error as APIError where error.status == 422 {
+            // El autor los apagó o hay bloqueo: el API dice por qué (en tu idioma).
+            sendError = error.message
+        } catch {
+            sendError = L("No se pudo publicar tu comentario.")
+        }
+        return false
+    }
+
+    func delete(_ comment: Comment, _ app: AppState) async {
+        deleting = nil
+        do {
+            try await app.api.deleteComment(comment.id)
+            withAnimation { items.removeAll { $0.id == comment.id } }
+            bumpCount(-1, app)
+        } catch {
+            app.notice = (error as? APIError)?.message ?? L("No se pudo borrar el comentario.")
+        }
+    }
+
+    private func bumpCount(_ delta: Int, _ app: AppState) {
+        let base = app.social.commentCounts[checkinId] ?? checkin?.commentsCount ?? items.count - max(delta, 0)
+        app.social.commentCounts[checkinId] = max(0, base + delta)
+    }
+}
+
 /// Hoja de comentarios de una calificación: lista (más viejos arriba), caja para escribir si están
 /// habilitados, borrar (si `can_delete`) y reportar.
 struct CommentsSheet: View {
@@ -23,21 +125,13 @@ struct CommentsSheet: View {
     @Environment(\.dismiss) private var dismiss
     let target: CommentsTarget
     @State private var path = NavigationPath()
-    @State private var items: [Comment] = []
-    @State private var olderBefore: Int?
-    @State private var loaded = false
-    @State private var loadingOlder = false
-    @State private var error: String?
-    @State private var draft = ""
-    @State private var sending = false
-    @State private var sendError: String?
-    /// nil = no sabemos (llegó de un push): se muestra la caja y el API decide.
-    @State private var enabled: Bool?
+    @State private var thread: CommentThread
     @State private var reporting: ReportTarget?
-    @State private var deleting: Comment?
-    @FocusState private var composerFocused: Bool
 
-    private static let limit = 500
+    init(target: CommentsTarget) {
+        self.target = target
+        _thread = State(initialValue: CommentThread(checkinId: target.checkinId, checkin: target.checkin))
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -47,41 +141,19 @@ struct CommentsSheet: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 14) {
                             if let checkin = target.checkin { summary(checkin) }
-                            if olderBefore != nil {
-                                Button { Task { await loadOlder() } } label: {
-                                    HStack(spacing: 8) {
-                                        if loadingOlder { ProgressView().controlSize(.small) }
-                                        Text("Ver comentarios anteriores").font(AppFont.text(14, .semibold))
-                                    }
-                                    .foregroundStyle(Theme.accent)
-                                    .frame(maxWidth: .infinity, minHeight: 40)
-                                }
-                                .buttonStyle(.plain)
-                                .disabled(loadingOlder)
-                            }
-                            if let error { Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger) }
-                            if !loaded && error == nil { ProgressView().frame(maxWidth: .infinity).padding(.top, 40) }
-                            if loaded && items.isEmpty && error == nil && enabled != false {
-                                Text("Todavía no hay comentarios. ¡Sé el primero!")
-                                    .font(AppFont.text(15)).foregroundStyle(Theme.muted)
-                                    .frame(maxWidth: .infinity).multilineTextAlignment(.center)
-                                    .padding(.top, 32)
-                            }
-                            ForEach(items) { comment in
-                                row(comment).id(comment.id)
-                            }
+                            CommentList(thread: thread) { reporting = .comment($0) }
                             Color.clear.frame(height: 1).id("bottom")
                         }
                         .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 16)
                     }
                     .scrollDismissesKeyboard(.interactively)
-                    .onChange(of: items.last?.id) { old, new in
+                    .onChange(of: thread.items.last?.id) { old, new in
                         // Al publicar (o al cargar la primera vez) se baja al más nuevo.
-                        guard new != nil, !loadingOlder else { return }
+                        guard new != nil, !thread.loadingOlder else { return }
                         withAnimation(old == nil ? nil : .easeOut) { proxy.scrollTo("bottom", anchor: .bottom) }
                     }
                 }
-                footer
+                CommentFooter(thread: thread, mine: target.checkin.map(app.isMine) ?? false)
             }
             .background(Theme.bg.ignoresSafeArea())
             .appDestinations()
@@ -89,10 +161,7 @@ struct CommentsSheet: View {
         .environment(\.openRoute) { path.append($0) }
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
-        .task {
-            if enabled == nil { enabled = target.checkin?.commentsEnabled }
-            if !loaded { await load() }
-        }
+        .task { if !thread.loaded { await thread.load(api: app.api) } }
         .sheet(item: $reporting) { target in
             ReportSheet(target: target)
                 .environment(app)
@@ -100,14 +169,7 @@ struct CommentsSheet: View {
                 .presentationBackground(Theme.bg)
                 .presentationCornerRadius(32)
         }
-        .confirmationDialog("¿Borrar este comentario?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
-            Button("Borrar", role: .destructive) {
-                if let comment = deleting { Task { await delete(comment) } }
-            }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("No se puede deshacer.")
-        }
+        .commentDeleteConfirmation(thread)
     }
 
     private var header: some View {
@@ -135,21 +197,84 @@ struct CommentsSheet: View {
         }
         .rowStyle()
     }
+}
 
-    private func row(_ comment: Comment) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Button { openUser(comment) } label: {
-                AvatarView(name: comment.user.displayName ?? comment.user.username, url: comment.user.avatarUrl, size: 34)
+extension View {
+    /// "¿Borrar este comentario?" para el comentario en `thread.deleting`.
+    func commentDeleteConfirmation(_ thread: CommentThread) -> some View {
+        modifier(CommentDeleteConfirmation(thread: thread))
+    }
+}
+
+private struct CommentDeleteConfirmation: ViewModifier {
+    @Environment(AppState.self) private var app
+    let thread: CommentThread
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog("¿Borrar este comentario?", isPresented: Binding(get: { thread.deleting != nil }, set: { if !$0 { thread.deleting = nil } }), titleVisibility: .visible) {
+            Button("Borrar", role: .destructive) {
+                if let comment = thread.deleting { Task { await thread.delete(comment, app) } }
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("No se puede deshacer.")
+        }
+    }
+}
+
+/// "Ver comentarios anteriores", estados (cargando, error, vacío) y los comentarios.
+struct CommentList: View {
+    @Environment(AppState.self) private var app
+    let thread: CommentThread
+    let report: (Comment) -> Void
+
+    var body: some View {
+        if thread.olderBefore != nil {
+            Button { Task { await thread.loadOlder(app) } } label: {
+                HStack(spacing: 8) {
+                    if thread.loadingOlder { ProgressView().controlSize(.small) }
+                    Text("Ver comentarios anteriores").font(AppFont.text(14, .semibold))
+                }
+                .foregroundStyle(Theme.accent)
+                .frame(maxWidth: .infinity, minHeight: 40)
             }
             .buttonStyle(.plain)
+            .disabled(thread.loadingOlder)
+        }
+        if let error = thread.error { Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger) }
+        if !thread.loaded && thread.error == nil { ProgressView().frame(maxWidth: .infinity).padding(.top, 40) }
+        if thread.loaded && thread.items.isEmpty && thread.error == nil && thread.enabled != false {
+            Text("Todavía no hay comentarios. ¡Sé el primero!")
+                .font(AppFont.text(15)).foregroundStyle(Theme.muted)
+                .frame(maxWidth: .infinity).multilineTextAlignment(.center)
+                .padding(.top, 32)
+        }
+        ForEach(thread.items) { comment in
+            CommentRow(comment: comment, report: { report(comment) }, delete: { thread.deleting = comment })
+                .id(comment.id)
+        }
+    }
+}
+
+/// Un comentario: foto y @usuario (abren su perfil), hace cuánto, texto y ⋯ (reportar / borrar).
+struct CommentRow: View {
+    @Environment(AppState.self) private var app
+    let comment: Comment
+    let report: () -> Void
+    let delete: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            userLink {
+                AvatarView(name: comment.user.displayName ?? comment.user.username, url: comment.user.avatarUrl, size: 34)
+            }
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Button { openUser(comment) } label: {
+                    userLink {
                         Text(comment.user.username.map { "@\($0)" } ?? L("Alguien"))
                             .font(AppFont.text(14, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
                     }
-                    .buttonStyle(.plain)
                     Text(Format.shortAgo(comment.createdAt)).font(AppFont.text(12)).foregroundStyle(Theme.muted)
                         .lineLimit(1).fixedSize()
                 }
@@ -159,22 +284,31 @@ struct CommentsSheet: View {
                     .textSelection(.enabled)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            menu(comment)
+            menu
         }
         .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
-    private func menu(_ comment: Comment) -> some View {
+    private func userLink<Label: View>(@ViewBuilder _ label: () -> Label) -> some View {
+        if let name = comment.user.username {
+            NavigationLink(value: Route.user(name)) { label() }.buttonStyle(.plain)
+        } else {
+            label()
+        }
+    }
+
+    @ViewBuilder
+    private var menu: some View {
         let mine = comment.user.id == app.userId || (comment.user.username != nil && comment.user.username == app.username)
         let canReport = app.signedIn && !mine
         if canReport || comment.canDelete == true {
             Menu {
                 if canReport {
-                    Button("Reportar", systemImage: "flag") { reporting = .comment(comment) }
+                    Button("Reportar", systemImage: "flag") { report() }
                 }
                 if comment.canDelete == true {
-                    Button("Borrar", systemImage: "trash", role: .destructive) { deleting = comment }
+                    Button("Borrar", systemImage: "trash", role: .destructive) { delete() }
                 }
             } label: {
                 Image(systemName: "ellipsis")
@@ -187,16 +321,25 @@ struct CommentsSheet: View {
             .accessibilityLabel("Más opciones")
         }
     }
+}
 
-    @ViewBuilder
-    private var footer: some View {
+/// Abajo: la caja para escribir o "Los comentarios están desactivados".
+struct CommentFooter: View {
+    @Environment(AppState.self) private var app
+    @Bindable var thread: CommentThread
+    /// El check-in es mío (para decir dónde se activan).
+    var mine = false
+    var focused: FocusState<Bool>.Binding? = nil
+    var onSent: () -> Void = {}
+
+    var body: some View {
         VStack(spacing: 0) {
             Rectangle().fill(Theme.line).frame(height: 1)
-            if enabled == false {
+            if thread.enabled == false {
                 VStack(spacing: 4) {
                     Text("Los comentarios están desactivados")
                         .font(AppFont.text(14, .semibold)).foregroundStyle(Theme.muted)
-                    if let checkin = target.checkin, app.isMine(checkin) {
+                    if mine {
                         Text("Actívalos en Perfil › Configuración › Privacidad.")
                             .font(AppFont.text(12)).foregroundStyle(Theme.faint)
                     }
@@ -213,124 +356,72 @@ struct CommentsSheet: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let sendError {
+            if let sendError = thread.sendError {
                 Text(sendError).font(AppFont.text(13)).foregroundStyle(Theme.danger)
             }
             HStack(alignment: .bottom, spacing: 10) {
-                TextField("", text: $draft, prompt: Text("Escribe un comentario…").foregroundStyle(Theme.faint), axis: .vertical)
-                    .lineLimit(1...5)
-                    .focused($composerFocused)
-                    .font(AppFont.text(16))
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Theme.line, lineWidth: 1))
-                    .onChange(of: draft) { _, new in if new.count > Self.limit { draft = String(new.prefix(Self.limit)) } }
-                    .accessibilityLabel("Escribe un comentario…")
-                Button { Task { await send() } } label: {
+                field
+                Button { Task { if await thread.send(app) { onSent() } } } label: {
                     Group {
-                        if sending { ProgressView().tint(Theme.onAccent) } else { Image(systemName: "arrow.up").font(.system(size: 17, weight: .bold)) }
+                        if thread.sending { ProgressView().tint(Theme.onAccent) } else { Image(systemName: "arrow.up").font(.system(size: 17, weight: .bold)) }
                     }
                     .foregroundStyle(Theme.onAccent)
                     .frame(width: 46, height: 46)
-                    .background(canSend ? Theme.accent : Theme.accent.opacity(0.35), in: Circle())
+                    .background(thread.canSend ? Theme.accent : Theme.accent.opacity(0.35), in: Circle())
                 }
                 .buttonStyle(.plain)
-                .disabled(!canSend)
+                .disabled(!thread.canSend)
                 .accessibilityLabel("Publicar comentario")
             }
-            if draft.count > Self.limit - 50 {
-                Text("\(draft.count)/\(Self.limit)").font(AppFont.text(12)).foregroundStyle(Theme.faint)
+            if thread.draft.count > CommentThread.limit - 50 {
+                Text("\(thread.draft.count)/\(CommentThread.limit)").font(AppFont.text(12)).foregroundStyle(Theme.faint)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 10)
     }
 
-    private var canSend: Bool { !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-
-    private func openUser(_ comment: Comment) {
-        guard let name = comment.user.username else { return }
-        path.append(Route.user(name))
-    }
-
-    // MARK: Datos
-
-    private func load() async {
-        do {
-            let page = try await app.api.comments(target.checkinId)
-            items = page.items
-            olderBefore = page.nextBefore
-            error = nil
-        } catch {
-            self.error = L("No pudimos cargar los comentarios.")
+    @ViewBuilder
+    private var field: some View {
+        let base = TextField("", text: $thread.draft, prompt: Text("Escribe un comentario…").foregroundStyle(Theme.faint), axis: .vertical)
+            .lineLimit(1...5)
+        Group {
+            if let focused { base.focused(focused) } else { base }
         }
-        loaded = true
-    }
-
-    private func loadOlder() async {
-        guard let before = olderBefore, !loadingOlder else { return }
-        loadingOlder = true
-        defer { loadingOlder = false }
-        do {
-            let page = try await app.api.comments(target.checkinId, before: before)
-            let seen = Set(items.map(\.id))
-            items = page.items.filter { !seen.contains($0.id) } + items
-            olderBefore = page.nextBefore
-        } catch {
-            app.notice = L("No pudimos cargar los comentarios.")
-        }
-    }
-
-    private func send() async {
-        let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty else { return }
-        sending = true
-        sendError = nil
-        defer { sending = false }
-        do {
-            let comment = try await app.api.addComment(target.checkinId, body: body)
-            draft = ""
-            items.append(comment)
-            bumpCount(+1)
-            enabled = true
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        } catch let error as APIError where error.status == 422 {
-            // El autor los apagó o hay bloqueo: el API dice por qué (en tu idioma).
-            sendError = error.message
-        } catch {
-            sendError = L("No se pudo publicar tu comentario.")
-        }
-    }
-
-    private func delete(_ comment: Comment) async {
-        deleting = nil
-        do {
-            try await app.api.deleteComment(comment.id)
-            withAnimation { items.removeAll { $0.id == comment.id } }
-            bumpCount(-1)
-        } catch {
-            app.notice = (error as? APIError)?.message ?? L("No se pudo borrar el comentario.")
-        }
-    }
-
-    private func bumpCount(_ delta: Int) {
-        let base = app.social.commentCounts[target.checkinId] ?? target.checkin?.commentsCount ?? items.count - max(delta, 0)
-        app.social.commentCounts[target.checkinId] = max(0, base + delta)
+        .font(AppFont.text(16))
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Theme.line, lineWidth: 1))
+        .onChange(of: thread.draft) { _, new in if new.count > CommentThread.limit { thread.draft = String(new.prefix(CommentThread.limit)) } }
+        .accessibilityLabel("Escribe un comentario…")
     }
 }
 
 // MARK: - Acciones de la tarjeta
 
+private struct ShowCommentsKey: EnvironmentKey {
+    static let defaultValue: ((Checkin) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// En la pantalla de la calificación la burbuja baja a los comentarios en vez de abrir la hoja.
+    var showComments: ((Checkin) -> Void)? {
+        get { self[ShowCommentsKey.self] }
+        set { self[ShowCommentsKey.self] = newValue }
+    }
+}
+
 /// Burbuja con el número de comentarios; abre la hoja.
 struct CommentButton: View {
     @Environment(AppState.self) private var app
+    @Environment(\.showComments) private var showComments
     let checkin: Checkin
     var size: CGFloat = 20
 
     var body: some View {
         let count = app.social.commentCount(checkin)
-        Button { app.comments = CommentsTarget(checkin) } label: {
+        Button { if let showComments { showComments(checkin) } else { app.comments = CommentsTarget(checkin) } } label: {
             HStack(spacing: 5) {
                 Image(systemName: "bubble.right")
                     .font(.system(size: size * 0.92, weight: .semibold))

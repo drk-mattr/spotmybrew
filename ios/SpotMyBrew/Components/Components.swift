@@ -486,8 +486,17 @@ struct OwnerBadge: View {
 
 // MARK: - Navegación
 
+/// Qué calificación abrir y cómo: `comments` baja a sus comentarios; `fallbackCafe` es el lugar que se abre
+/// si el API todavía no tiene `GET /v1/checkins/:id` (como antes de 1.3: el lugar del aviso).
+struct CheckinLink: Hashable {
+    let id: Int
+    var comments = false
+    var fallbackCafe: Int?
+}
+
 enum Route: Hashable {
     case cafe(Int)
+    case checkin(CheckinLink)
     case user(String)
     case rate(RateTarget)
     case done(DoneInfo)
@@ -509,6 +518,7 @@ extension View {
             Group {
                 switch route {
                 case .cafe(let id): CafeView(cafeId: id)
+                case .checkin(let link): CheckinDetailView(link: link)
                 case .user(let username): ProfileView(username: username)
                 case .rate(let target): RateView(target: target)
                 case .done(let info): DoneView(info: info)

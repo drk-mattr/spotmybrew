@@ -186,7 +186,7 @@ struct NotificationRow: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(notification.kind == .comment ? "Ver comentarios" : "Ver \(cafe.name)")
+                .accessibilityLabel(notification.kind == .comment ? "Ver comentarios" : "Ver calificación")
             }
         case .claim, nil:
             EmptyView()
@@ -201,10 +201,10 @@ struct NotificationRow: View {
         }
     }
 
-    /// comment → hoja de comentarios; like/repost/friend_post → el lugar.
+    /// like/repost/friend_post → la calificación; comment → la calificación en sus comentarios.
     private func openSubject() {
         switch notification.target {
-        case .checkin(let id): app.comments = CommentsTarget(checkinId: id)
+        case .checkin(let id, let comments, let cafe): app.append(.checkin(CheckinLink(id: id, comments: comments, fallbackCafe: cafe)))
         case .cafe(let id): app.append(.cafe(id))
         case .user(let name): app.append(.user(name))
         case nil: break

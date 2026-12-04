@@ -9,7 +9,7 @@ import UIKit
 ///
 ///     xcrun simctl launch booted com.spotmybrew.app -mock YES -screen cafe
 ///
-/// v6: settings, comments (`-checkin 1|2|5`, `-fromPush YES`), language (primer arranque), pushPrompt; `-appLanguage en` cambia el idioma.
+/// v6: settings, comments (`-checkin 1|2|5`, `-fromPush YES`), checkin (la calificación sola; `-checkin 404|405`, `-toComments YES`), language (primer arranque), pushPrompt; `-appLanguage en` cambia el idioma.
 /// Pantallas: login, feed, map, explore, profile, where, addplace, rate, done, cafe, search, notifications,
 /// people, followers, following, likes, user, report, lock, faceidOffer (ver ios/README.md para los argumentos).
 /// `-rating 4` preselecciona estrellas; `-kind beer` usa una cervecería en rate/cafe y filtra Explorar;
@@ -109,6 +109,10 @@ enum DebugLaunch {
             let id = UserDefaults.standard.integer(forKey: "checkin")
             let checkin = try? decoder.decode(Checkin.self, from: Data(MockData.checkin(id > 0 ? id : 1, user: id == 2 ? "beto" : id == 5 ? "rafa" : "ana", rating: 4.5, drink: "Latte", note: nil, cafe: 2, minutesAgo: 12, photo: true).utf8))
             app.comments = CommentsTarget(checkinId: id > 0 ? id : 1, checkin: UserDefaults.standard.bool(forKey: "fromPush") ? nil : checkin)
+        case "checkin":
+            // `-checkin 1|2|5` (404 = ya no está, 405 = API sin la ruta) y `-toComments YES`; `-cafeId` es el respaldo.
+            let id = UserDefaults.standard.integer(forKey: "checkin")
+            app.open(.checkin(id > 0 ? id : 1, comments: UserDefaults.standard.bool(forKey: "toComments"), cafe: presetCafe > 0 ? presetCafe : nil))
         case "admin":
             app.tab = .perfil
             app.perfilPath.append(Route.admin)
@@ -560,6 +564,11 @@ enum MockData {
         if p.count == 3, p[0] == "checkins", p[2] == "repost", let id = Int(p[1]) {
             if method == "POST" { reposted.insert(id) } else { reposted.remove(id) }
             return (200, "{\"reposted\":\(reposted.contains(id)),\"reposts_count\":\(repostCount(id))}")
+        }
+        if p.count == 2, p[0] == "checkins", method == "GET", let id = Int(p[1]) {
+            if id == 404 { return (404, #"{"error":"No encontrado"}"#) }
+            if id == 405 { return (404, "<html>Not Found</html>") }
+            return (200, checkin(id, user: id == 2 ? "beto" : id == 5 ? "rafa" : "ana", rating: 4.5, drink: "Latte", note: "Bien cremoso, con el punto justo de dulce.", cafe: 2, minutesAgo: 12, photo: true))
         }
         if p.count == 3, p[0] == "checkins", p[2] == "comments", let id = Int(p[1]) {
             if method == "POST" {

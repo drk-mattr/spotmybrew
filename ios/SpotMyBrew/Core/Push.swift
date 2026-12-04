@@ -31,7 +31,9 @@ struct DeviceRegistration: Equatable {
 
 /// A dónde lleva tocar un push o un aviso (`data.target` del payload).
 enum PushTarget: Equatable {
-    case checkin(Int)
+    /// Una calificación: `comments` la abre en sus comentarios (aviso de comentario); `cafe` es el lugar
+    /// al que se regresa si el API todavía no tiene `GET /v1/checkins/:id` (los avisos lo traen; el push no).
+    case checkin(Int, comments: Bool = false, cafe: Int? = nil)
     case user(String)
     case cafe(Int)
 
@@ -41,7 +43,9 @@ enum PushTarget: Equatable {
         guard let target = data["target"] as? [String: Any], let type = target["type"] as? String else { return nil }
         func int(_ value: Any?) -> Int? { (value as? Int) ?? (value as? NSNumber)?.intValue ?? (value as? String).flatMap(Int.init) }
         switch type {
-        case "checkin": guard let id = int(target["id"]) else { return nil }; self = .checkin(id)
+        case "checkin":
+            guard let id = int(target["id"]) else { return nil }
+            self = .checkin(id, comments: target["comment_id"] != nil || data["kind"] as? String == "comment")
         case "cafe": guard let id = int(target["id"]) else { return nil }; self = .cafe(id)
         case "user":
             guard let name = (target["username"] as? String) ?? (target["id"] as? String), !name.isEmpty else { return nil }
@@ -74,6 +78,18 @@ final class PushManager {
     }
 
     func markPromptShown() { defaults.set(true, forKey: Self.promptKey) }
+
+    /// Ya dentro (feed visible, después de Face ID): quien venía con sesión de 1.2 nunca vio la pantalla
+    /// previa (solo salía al entrar con el código). Se ofrece una vez si iOS no ha preguntado; si ya hay
+    /// permiso, el token se registra solo (`refreshRegistration`).
+    func offerPromptInside() async -> Bool {
+        #if DEBUG
+        if DebugLaunch.enabled { return false }
+        #endif
+        guard await shouldOfferPrompt() else { return false }
+        markPromptShown()
+        return true
+    }
 
     /// "Activar notificaciones": pide permiso a iOS y, si lo da, registra el dispositivo.
     @discardableResult
