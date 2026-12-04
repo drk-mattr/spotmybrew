@@ -15,4 +15,5 @@
     <string name="kind_coffee_noun">cafetería</string>
     <string name="kind_beer">Cerveza</string>
     <string name="kind_beer_noun">cervecería</string>
+    <string name="error_upload">No se pudo subir la foto (%1$d).</string>
 </resources>

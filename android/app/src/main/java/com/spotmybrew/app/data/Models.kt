@@ -61,6 +61,10 @@ data class Me(
     val avatarUrl: String? = null,
     /** Solo viene en GET /v1/me (contrato v5). Sin el campo, no eres admin. */
     val admin: Boolean = false,
+    /** Contrato v6: idioma guardado en el API ("es", "en") y si aceptas comentarios en tus posts. */
+    val locale: String? = null,
+    val commentsEnabled: Boolean = false,
+    val superadmin: Boolean = false,
 )
 
 @Serializable
@@ -142,7 +146,20 @@ data class Checkin(
     val liked: Boolean? = null,
     /** Contrato v5: el autor es el dueño del lugar (badge "Dueño"). */
     val byOwner: Boolean? = null,
-)
+    /** Contrato v6: comentarios (y si el autor los acepta) y reposts. */
+    val commentsCount: Int = 0,
+    val commentsEnabled: Boolean = false,
+    val repostsCount: Int = 0,
+    /** Si yo lo reposteé (solo con sesión). */
+    val reposted: Boolean? = null,
+    /** Feed "Para ti": id único del renglón, por qué sale y quién lo reposteó. */
+    val feedId: String? = null,
+    val feedReason: String? = null,
+    val repostedBy: CheckinUser? = null,
+) {
+    /** Llave estable para listas: el mismo check-in puede llegar como post y como repost en otras listas. */
+    val rowKey: String get() = feedId ?: repostedBy?.let { "r${it.id}-$id" } ?: "c$id"
+}
 
 @Serializable
 data class MapCenter(val lat: Double, val lng: Double)
@@ -154,9 +171,9 @@ data class MapResponse(val items: List<Cafe>, val center: MapCenter? = null, val
 @Serializable
 data class Page<T>(val items: List<T>, val nextBefore: Int? = null)
 
-/** Feed con el nombre de la zona (scope=nearby): "Phoenix". */
+/** Feed con el nombre de la zona (scope=nearby): "Phoenix". "Para ti" pagina con `next_cursor` (opaco). */
 @Serializable
-data class FeedPage(val items: List<Checkin>, val nextBefore: Int? = null, val areaName: String? = null)
+data class FeedPage(val items: List<Checkin>, val nextBefore: Int? = null, val areaName: String? = null, val nextCursor: String? = null)
 
 /** Ranking de la zona: lugares dentro de radius_km y el nombre de la zona más común. */
 @Serializable
@@ -259,3 +276,39 @@ data class FavoriteDrink(val drink: Drink, val cafe: Cafe, val favoritedAt: Stri
 /** GET /v1/me/favorites sin type: los primeros 30 de cada uno. */
 @Serializable
 data class Favorites(val cafes: List<Cafe> = emptyList(), val drinks: List<FavoriteDrink> = emptyList())
+
+/** Respuesta de POST/DELETE /v1/checkins/:id/repost. */
+@Serializable
+data class RepostResult(val reposted: Boolean, val repostsCount: Int)
+
+/** Comentario de un check-in. `can_delete` solo viene con sesión. */
+@Serializable
+data class Comment(
+    val id: Int,
+    val body: String,
+    val createdAt: String,
+    val user: CheckinUser? = null,
+    val canDelete: Boolean = false,
+)
+
+@Serializable
+data class CommentsPage(val items: List<Comment> = emptyList(), val nextBefore: Int? = null)
+
+/** Qué avisos push quiere recibir (todo prendido si el API no manda la llave). */
+@Serializable
+data class PushPrefs(
+    val follow: Boolean = true,
+    val like: Boolean = true,
+    val comment: Boolean = true,
+    val repost: Boolean = true,
+    val friendPost: Boolean = true,
+    val claim: Boolean = true,
+)
+
+/** GET/PATCH /v1/me/settings. */
+@Serializable
+data class UserSettings(
+    val locale: String? = null,
+    val commentsEnabled: Boolean = false,
+    val push: PushPrefs = PushPrefs(),
+)

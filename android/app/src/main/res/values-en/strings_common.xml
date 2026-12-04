@@ -14,4 +14,5 @@
     <string name="kind_coffee_noun">coffee shop</string>
     <string name="kind_beer">Beer</string>
     <string name="kind_beer_noun">brewery</string>
+    <string name="error_upload">Couldn\'t upload the photo (%1$d).</string>
 </resources>

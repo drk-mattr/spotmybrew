@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Contrato v6: push, Configuración, idioma, comentarios, repost y feed "Para ti". -->
+    <string name="push_channel_social">Seguidores, likes y comentarios</string>
+    <string name="push_channel_friends">Publicaciones de amigos</string>
+    <string name="push_channel_places">Tus lugares</string>
+
+    <string name="settings_push_follow">Nuevos seguidores</string>
+    <string name="settings_push_like">Likes</string>
+    <string name="settings_push_comment">Comentarios</string>
+    <string name="settings_push_repost">Reposts</string>
+    <string name="settings_push_friend_post">Publicaciones de amigos</string>
+    <string name="settings_push_claim">Reclamos de lugar</string>
+</resources>

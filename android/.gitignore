@@ -10,3 +10,6 @@
 .cxx
 *.keystore
 *.jks
+
+# Firebase (push): lo pone el dueño en app/google-services.json; fuera de git hasta que decida lo contrario.
+/app/google-services.json

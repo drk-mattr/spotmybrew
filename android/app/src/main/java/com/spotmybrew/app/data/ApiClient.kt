@@ -2,6 +2,7 @@ package com.spotmybrew.app.data
 
 import android.util.Base64
 import com.spotmybrew.app.BuildConfig
+import com.spotmybrew.app.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -37,12 +38,13 @@ interface SpotMyBrewApi {
     @DELETE("v1/auth/session") suspend fun logout(): retrofit2.Response<Unit>
     @GET("v1/me") suspend fun me(): Me
     @PATCH("v1/me") suspend fun updateMe(@Body body: JsonObject): Me
-    /** scope = friends | nearby (con lat/lng) | city (sin ubicación, como antes). */
+    /** scope = for_you (con `cursor`) | friends | nearby (con lat/lng) | city (sin ubicación, como antes). */
     @GET("v1/feed") suspend fun feed(
         @Query("scope") scope: String,
         @Query("before") before: Int?,
         @Query("lat") lat: Double? = null,
         @Query("lng") lng: Double? = null,
+        @Query("cursor") cursor: String? = null,
     ): FeedPage
     @GET("v1/places/nearby") suspend fun nearby(@Query("lat") lat: Double, @Query("lng") lng: Double, @Query("kind") kind: String? = null): Items<Place>
     @GET("v1/places/search") suspend fun search(@Query("q") q: String, @Query("lat") lat: Double?, @Query("lng") lng: Double?, @Query("kind") kind: String? = null): Items<Place>
@@ -103,6 +105,17 @@ interface SpotMyBrewApi {
     @POST("v1/uploads") suspend fun upload(@Body body: JsonObject): UploadResponse
     @POST("v1/checkins") suspend fun createCheckin(@Body body: JsonObject): CheckinResult
 
+    // Contrato v6: configuración, dispositivos para push, comentarios y reposts.
+    @GET("v1/me/settings") suspend fun settings(): UserSettings
+    @PATCH("v1/me/settings") suspend fun updateSettings(@Body body: JsonObject): UserSettings
+    @POST("v1/devices") suspend fun registerDevice(@Body body: JsonObject): retrofit2.Response<Unit>
+    @DELETE("v1/devices/{token}") suspend fun unregisterDevice(@Path("token") token: String): retrofit2.Response<Unit>
+    @GET("v1/checkins/{id}/comments") suspend fun comments(@Path("id") id: Int, @Query("before") before: Int?): CommentsPage
+    @POST("v1/checkins/{id}/comments") suspend fun addComment(@Path("id") id: Int, @Body body: JsonObject): Comment
+    @DELETE("v1/comments/{id}") suspend fun deleteComment(@Path("id") id: Int): retrofit2.Response<Unit>
+    @POST("v1/checkins/{id}/repost") suspend fun repost(@Path("id") id: Int): RepostResult
+    @DELETE("v1/checkins/{id}/repost") suspend fun unrepost(@Path("id") id: Int): RepostResult
+
     // Contrato v5: reclamar un lugar y editarlo (dueño).
     @POST("v1/cafes/{id}/claim") suspend fun claimCafe(@Path("id") id: Int, @Body body: JsonObject): Claim
     @PATCH("v1/cafes/{id}") suspend fun updateCafe(@Path("id") id: Int, @Body body: JsonObject): Cafe
@@ -132,11 +145,21 @@ val apiJson = Json {
     namingStrategy = JsonNamingStrategy.SnakeCase
 }
 
-/** Cliente del API /v1 con bearer token y manejo de errores en español. */
-class ApiClient(private val tokens: TokenStore, private val onUnauthorized: () -> Unit) {
+/**
+ * Cliente del API /v1 con bearer token y errores en el idioma de la app. `language` da el código para
+ * Accept-Language (el API responde errores en ese idioma) y `strings` los textos propios (sin conexión…).
+ */
+class ApiClient(
+    private val tokens: TokenStore,
+    private val language: () -> String = { Languages.DEFAULT },
+    private val strings: (Int, Array<Any>) -> String = { _, _ -> "" },
+    private val onUnauthorized: () -> Unit,
+) {
     private val http = OkHttpClient.Builder()
         .addInterceptor { chain ->
-            val request = chain.request().newBuilder().header("Accept", "application/json")
+            val request = chain.request().newBuilder()
+                .header("Accept", "application/json")
+                .header("Accept-Language", language())
             tokens.token?.let { request.header("Authorization", "Bearer $it") }
             val response = chain.proceed(request.build())
             if (response.code == 401 && tokens.token != null && !chain.request().url.encodedPath.contains("/auth/")) {
@@ -206,6 +229,12 @@ class ApiClient(private val tokens: TokenStore, private val onUnauthorized: () -
         if (!res.isSuccessful) throw HttpException(res)
     }
 
+    /** Igual que [expectOk] pero sin traducir el error (el llamador decide). */
+    suspend fun expectOkRaw(block: suspend SpotMyBrewApi.() -> retrofit2.Response<Unit>) {
+        val res = api.block()
+        if (!res.isSuccessful) throw HttpException(res)
+    }
+
     /** Sube la foto directo a R2 (POST /v1/uploads + PUT firmado) y regresa el signed_id. `onProgress` va de 0 a 1. */
     suspend fun uploadPhoto(jpeg: ByteArray, onProgress: (Float) -> Unit = {}): String = call {
         val checksum = Base64.encodeToString(MessageDigest.getInstance("MD5").digest(jpeg), Base64.NO_WRAP)
@@ -223,7 +252,7 @@ class ApiClient(private val tokens: TokenStore, private val onUnauthorized: () -
                 .put(body)
                 .apply { res.directUpload.headers.forEach { (k, v) -> header(k, v) } }
                 .build()
-            uploads.newCall(put).execute().use { if (!it.isSuccessful) throw ApiException("No se pudo subir la foto (${it.code}).") }
+            uploads.newCall(put).execute().use { if (!it.isSuccessful) throw ApiException(strings(R.string.error_upload, arrayOf(it.code))) }
         }
         onProgress(1f)
         res.signedId
@@ -241,9 +270,9 @@ class ApiClient(private val tokens: TokenStore, private val onUnauthorized: () -
     } catch (e: HttpException) {
         val body = e.response()?.errorBody()?.string()
         val message = body?.let { runCatching { apiJson.decodeFromString(ApiErrorBody.serializer(), it).error }.getOrNull() }
-        throw ApiException(message ?: "Algo salió mal (${e.code()})")
+        throw ApiException(message ?: strings(R.string.error_generic, arrayOf(e.code())))
     } catch (e: java.io.IOException) {
-        throw ApiException("Sin conexión. Intenta de nuevo.")
+        throw ApiException(strings(R.string.error_offline, emptyArray()))
     }
 }
 
@@ -281,3 +310,23 @@ private class ProgressBody(private val bytes: ByteArray, private val type: Media
         }
     }
 }
+
+/** PATCH /v1/me/settings parcial: solo las llaves que cambian. */
+fun settingsBody(locale: String? = null, commentsEnabled: Boolean? = null, push: Map<String, Boolean>? = null): JsonObject = buildJsonObject {
+    locale?.let { put("locale", it) }
+    commentsEnabled?.let { put("comments_enabled", it) }
+    push?.takeIf { it.isNotEmpty() }?.let { prefs -> put("push", buildJsonObject { prefs.forEach { (k, v) -> put(k, v) } }) }
+}
+
+/** POST /v1/devices para Android (sin `environment`, que es solo de iOS). */
+fun deviceBody(token: String, appVersion: String, locale: String): JsonObject = buildJsonObject {
+    put("token", token)
+    put("platform", "android")
+    put("app_version", appVersion)
+    put("locale", locale)
+}
+
+/** POST /v1/checkins/:id/comments (recortado a [COMMENT_MAX]). */
+fun commentBody(body: String): JsonObject = buildJsonObject { put("body", body.trim().take(COMMENT_MAX)) }
+
+const val COMMENT_MAX = 500

@@ -1,0 +1,101 @@
+package com.spotmybrew.app.data
+
+import androidx.annotation.StringRes
+import com.spotmybrew.app.R
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+
+/** A qué pantalla lleva un push (o un aviso): `target` del payload. */
+sealed interface PushTarget {
+    /** Check-in: si es un comentario, abre su hoja de comentarios; si no, el lugar (si viene) o Avisos. */
+    data class Checkin(val id: Int, val openComments: Boolean = false, val cafeId: Int? = null) : PushTarget
+    data class User(val username: String) : PushTarget
+    data class Cafe(val id: Int) : PushTarget
+}
+
+object Push {
+    /** Extras del intent al tocar la notificación (los mismos que manda FCM en `data`). */
+    const val EXTRA_PREFIX = "smb_"
+
+    /** Canales: uno por tipo para que el usuario los apague desde Android si quiere. */
+    data class Channel(val id: String, @StringRes val name: Int)
+
+    val channels = listOf(
+        Channel("social", R.string.push_channel_social),
+        Channel("friends", R.string.push_channel_friends),
+        Channel("places", R.string.push_channel_places),
+    )
+
+    fun channelFor(kind: String?): String = when (kind) {
+        "friend_post" -> "friends"
+        Notifications.CLAIM -> "places"
+        else -> "social"
+    }
+
+    /** Switches de Configuración → Notificaciones, en orden. `key` es la llave de `push` en /v1/me/settings. */
+    data class Pref(val key: String, @StringRes val label: Int)
+
+    val prefs = listOf(
+        Pref("follow", R.string.settings_push_follow),
+        Pref("like", R.string.settings_push_like),
+        Pref("comment", R.string.settings_push_comment),
+        Pref("repost", R.string.settings_push_repost),
+        Pref("friend_post", R.string.settings_push_friend_post),
+        Pref("claim", R.string.settings_push_claim),
+    )
+
+    fun isOn(prefs: PushPrefs, key: String): Boolean = when (key) {
+        "follow" -> prefs.follow
+        "like" -> prefs.like
+        "comment" -> prefs.comment
+        "repost" -> prefs.repost
+        "friend_post" -> prefs.friendPost
+        "claim" -> prefs.claim
+        else -> false
+    }
+
+    fun with(prefs: PushPrefs, key: String, on: Boolean): PushPrefs = when (key) {
+        "follow" -> prefs.copy(follow = on)
+        "like" -> prefs.copy(like = on)
+        "comment" -> prefs.copy(comment = on)
+        "repost" -> prefs.copy(repost = on)
+        "friend_post" -> prefs.copy(friendPost = on)
+        "claim" -> prefs.copy(claim = on)
+        else -> prefs
+    }
+
+    /**
+     * `data` del push → pantalla. Acepta `target` como JSON (`{"type":"checkin","id":5}`) o plano
+     * (`target_type`, `target_id`, `target_username`), porque FCM solo manda strings en `data`.
+     */
+    fun target(data: Map<String, String?>): PushTarget? {
+        val kind = data["kind"]
+        val json = data["target"]?.let { runCatching { apiJson.parseToJsonElement(it).jsonObject }.getOrNull() }
+        val type = json.str("type") ?: data["target_type"]
+        val id = json.int("id") ?: data["target_id"]?.trim()?.toIntOrNull()
+        val username = json.str("username") ?: data["target_username"]
+        val cafeId = json.int("cafe_id") ?: data["cafe_id"]?.trim()?.toIntOrNull()
+        return when (type) {
+            "checkin" -> id?.let { PushTarget.Checkin(it, openComments = kind == "comment", cafeId = cafeId) }
+            "user" -> username?.takeIf { it.isNotBlank() }?.let { PushTarget.User(it) }
+            "cafe" -> id?.let { PushTarget.Cafe(it) }
+            else -> null
+        }
+    }
+
+    /** Lo mismo desde un aviso in-app (tocar la fila). */
+    fun target(n: AppNotification): PushTarget? = when (n.kind) {
+        Notifications.FOLLOW -> n.actor?.username?.let { PushTarget.User(it) }
+        Notifications.CLAIM -> n.subject?.id?.let { PushTarget.Cafe(it) }
+        "comment" -> n.subject?.id?.let { PushTarget.Checkin(it, openComments = true, cafeId = n.subject.cafe?.id) }
+        Notifications.LIKE, "repost", "friend_post" ->
+            n.subject?.cafe?.id?.let { PushTarget.Cafe(it) } ?: n.subject?.id?.let { PushTarget.Checkin(it) }
+        else -> null
+    }
+
+    private fun JsonObject?.str(key: String): String? = (this?.get(key) as? JsonPrimitive)?.contentOrNull
+    private fun JsonObject?.int(key: String): Int? = (this?.get(key) as? JsonPrimitive)?.let { it.intOrNull ?: it.contentOrNull?.toIntOrNull() }
+}

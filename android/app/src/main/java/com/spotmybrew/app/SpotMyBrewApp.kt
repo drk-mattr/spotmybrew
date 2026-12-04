@@ -17,17 +17,28 @@ import com.spotmybrew.app.data.LikeState
 import com.spotmybrew.app.data.FavoriteKey
 import com.spotmybrew.app.data.FavoriteType
 import com.spotmybrew.app.data.apiJson
+import com.spotmybrew.app.data.AppLanguage
+import com.spotmybrew.app.data.Comment
+import com.spotmybrew.app.data.PushTarget
+import com.spotmybrew.app.data.RepostState
+import com.spotmybrew.app.data.UserSettings
+import com.spotmybrew.app.data.deviceBody
+import com.spotmybrew.app.data.settingsBody
+import com.spotmybrew.app.push.PushManager
 
 class SpotMyBrewApp : Application() {
     lateinit var session: Session
         private set
-    lateinit var language: com.spotmybrew.app.data.AppLanguage
+    lateinit var language: AppLanguage
+        private set
+    lateinit var push: PushManager
         private set
 
     override fun onCreate() {
         super.onCreate()
-        language = com.spotmybrew.app.data.AppLanguage(this).also { it.applyAtStart() }
-        session = Session(TokenStore(this))
+        language = AppLanguage(this).also { it.applyAtStart() }
+        push = PushManager(this, language)
+        session = Session(TokenStore(this), language, push)
     }
 }
 
@@ -57,7 +68,12 @@ object MeCache {
 }
 
 /** Estado de sesión compartido por toda la app. */
-class Session(private val tokens: TokenStore) {
+class Session(
+    private val tokens: TokenStore,
+    /** Null solo en pruebas. */
+    val language: AppLanguage? = null,
+    val push: PushManager? = null,
+) {
     var signedIn by mutableStateOf(tokens.hasSession)
         private set
 
@@ -104,7 +120,28 @@ class Session(private val tokens: TokenStore) {
 
     val route: SessionRoute get() = SessionRoute.of(signedIn, locked, hasProfile, needsUsername)
 
-    val client = ApiClient(tokens) { signedIn = false; biometricEnabled = false; locked = false }
+    val client = ApiClient(
+        tokens,
+        language = { language?.code ?: com.spotmybrew.app.data.Languages.DEFAULT },
+        strings = { id, args -> language?.resources()?.getString(id, *args).orEmpty() },
+    ) { signedIn = false; biometricEnabled = false; locked = false }
+
+    /** Idioma activo ("es", "en"). */
+    val languageCode: String get() = language?.code ?: com.spotmybrew.app.data.Languages.DEFAULT
+
+    /** Contrato v6: si acepto comentarios en mis posts (de /v1/me o de Configuración). */
+    var commentsEnabled by mutableStateOf(false)
+        private set
+
+    /** GET /v1/me/settings (se carga al abrir Configuración). */
+    var settings by mutableStateOf<UserSettings?>(null)
+        private set
+
+    /** Mostrar la pantalla previa al permiso de notificaciones (una vez, ya dentro de la app). */
+    var offerPush by mutableStateOf(false)
+
+    /** Push tocado (o aviso) que falta abrir cuando la navegación esté lista. */
+    var pendingTarget by mutableStateOf<PushTarget?>(null)
 
     init {
         // Abrir en frío (con o sin huella): el usuario ya está desde el primer cuadro y /v1/me lo actualiza.
@@ -119,6 +156,7 @@ class Session(private val tokens: TokenStore) {
         avatarUrl = me.avatarUrl
         admin = me.admin
         unread = me.unreadNotifications
+        commentsEnabled = me.commentsEnabled
     }
 
     fun signedIn(me: Me) {
@@ -190,7 +228,12 @@ class Session(private val tokens: TokenStore) {
         if (!signedIn || locked || tokens.token == null) return
         profileError = null
         runCatching { client.call { client.api.me() } }
-            .onSuccess { if (signedIn) signedIn(it) }
+            .onSuccess {
+                if (signedIn) {
+                    signedIn(it)
+                    afterProfile(it)
+                }
+            }
             .onFailure { if (signedIn && !hasProfile) profileError = it.message ?: "No se pudo cargar tu perfil." }
     }
 
@@ -245,7 +288,96 @@ class Session(private val tokens: TokenStore) {
         if (follow) client.api.follow(username) else client.api.unfollow(username)
     }
 
+    /** Ya dentro: el idioma del teléfono manda (se eligió antes del correo) y se registra el push. */
+    private suspend fun afterProfile(me: Me) {
+        if (me.locale != languageCode) runCatching { client.call { client.api.updateSettings(settingsBody(locale = languageCode)) } }
+        if (push?.shouldOffer == true) offerPush = true
+        registerPush()
+    }
+
+    /** Cambia el idioma al instante y lo guarda en el API (si hay sesión). */
+    suspend fun setLanguage(code: String) {
+        language?.set(code)
+        push?.ensureChannels()
+        if (!signedIn || locked) return
+        runCatching { client.call { client.api.updateSettings(settingsBody(locale = languageCode)) } }
+            .onSuccess { settings = it }
+        registerPush(force = true)
+    }
+
+    suspend fun loadSettings() {
+        val s = client.call { client.api.settings() }
+        settings = s
+        commentsEnabled = s.commentsEnabled
+    }
+
+    /** PATCH parcial; cambio optimista y regresa a como estaba si falla. */
+    suspend fun updateSettings(next: UserSettings, commentsEnabled: Boolean? = null, push: Map<String, Boolean>? = null) {
+        val before = settings
+        settings = next
+        commentsEnabled?.let { this.commentsEnabled = it }
+        runCatching { client.call { client.api.updateSettings(settingsBody(commentsEnabled = commentsEnabled, push = push)) } }
+            .onSuccess { settings = it; this.commentsEnabled = it.commentsEnabled }
+            .onFailure { settings = before; before?.let { b -> this.commentsEnabled = b.commentsEnabled }; throw it }
+    }
+
+    /** POST /v1/devices con el token de FCM (si hay push y permiso). `force`: aunque ya esté registrado. */
+    suspend fun registerPush(force: Boolean = false) {
+        val push = push ?: return
+        if (!signedIn || locked || !push.available || !push.permissionGranted) return
+        val token = push.token() ?: return
+        if (!force && token == push.registeredToken) return
+        runCatching { client.call { client.expectOkRaw { registerDevice(deviceBody(token, BuildConfig.VERSION_NAME, languageCode)) } } }
+            .onSuccess { push.registeredToken = token }
+    }
+
+    /** FCM rotó el token: se registra el nuevo. */
+    suspend fun onNewPushToken(token: String) {
+        if (token != push?.registeredToken) registerPush(force = true)
+    }
+
+    /** Después de la pantalla previa (aceptó o no): ya no se vuelve a mostrar. */
+    suspend fun pushPromptDone() {
+        push?.asked = true
+        offerPush = false
+        push?.ensureChannels()
+        registerPush(force = true)
+    }
+
+    /** Reposts que cambiaron en esta sesión, por id de check-in (como [likes]). */
+    val reposts = mutableStateMapOf<Int, RepostState>()
+
+    fun repostState(checkin: Checkin): RepostState = reposts[checkin.id] ?: RepostState.of(checkin)
+
+    suspend fun toggleRepost(checkin: Checkin) {
+        val before = repostState(checkin)
+        val next = before.toggled()
+        reposts[checkin.id] = next
+        runCatching { client.call { if (next.reposted) client.api.repost(checkin.id) else client.api.unrepost(checkin.id) } }
+            .onSuccess { reposts[checkin.id] = RepostState.of(it) }
+            .onFailure { reposts[checkin.id] = before; throw it }
+    }
+
+    /** Número de comentarios que cambió en esta sesión (al comentar o borrar desde la hoja). */
+    val commentCounts = mutableStateMapOf<Int, Int>()
+
+    fun commentCount(checkin: Checkin): Int = commentCounts[checkin.id] ?: checkin.commentsCount
+
+    suspend fun addComment(checkinId: Int, body: String, countBefore: Int): Comment {
+        val comment = client.call { client.api.addComment(checkinId, com.spotmybrew.app.data.commentBody(body)) }
+        commentCounts[checkinId] = (commentCounts[checkinId] ?: countBefore) + 1
+        return comment
+    }
+
+    suspend fun deleteComment(checkinId: Int, commentId: Int, countBefore: Int) {
+        client.expectOk { deleteComment(commentId) }
+        commentCounts[checkinId] = ((commentCounts[checkinId] ?: countBefore) - 1).coerceAtLeast(0)
+    }
+
     suspend fun logout() {
+        // Primero el device (necesita la sesión), luego la sesión.
+        push?.registeredToken?.let { token -> runCatching { client.api.unregisterDevice(token) } }
+        push?.registeredToken = null
         client.logout()
         clear()
     }
@@ -253,6 +385,7 @@ class Session(private val tokens: TokenStore) {
     /** Elimina la cuenta en el API y cierra la sesión local igual que [logout]. */
     suspend fun deleteAccount() {
         client.deleteAccount()
+        push?.registeredToken = null
         clear()
     }
 
@@ -272,5 +405,11 @@ class Session(private val tokens: TokenStore) {
         unread = 0
         likes.clear()
         favorites.clear()
+        reposts.clear()
+        commentCounts.clear()
+        commentsEnabled = false
+        settings = null
+        offerPush = false
+        pendingTarget = null
     }
 }

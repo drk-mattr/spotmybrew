@@ -1,6 +1,8 @@
 package com.spotmybrew.app
 
+import android.content.Intent
 import android.os.Bundle
+import com.spotmybrew.app.data.Push
 import android.os.SystemClock
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
@@ -17,7 +19,22 @@ class MainActivity : AppCompatActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
+        if (savedInstanceState == null) openPush(intent)
         setContent { SpotMyBrewRoot(session) }
+    }
+
+    /** Push tocado con la app abierta (singleTop). */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openPush(intent)
+    }
+
+    /** Extras del push (los pone FCM o [com.spotmybrew.app.push.PushService]) → pantalla a abrir. */
+    private fun openPush(intent: Intent?) {
+        val extras = intent?.extras ?: return
+        @Suppress("DEPRECATION")
+        val data = extras.keySet().associateWith { key -> extras.get(key)?.toString() }
+        Push.target(data)?.let { session.pendingTarget = it }
     }
 
     private val session get() = (application as SpotMyBrewApp).session

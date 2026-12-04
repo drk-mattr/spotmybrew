@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_channel_social">Followers, likes and comments</string>
+    <string name="push_channel_friends">Friends\' posts</string>
+    <string name="push_channel_places">Your places</string>
+
+    <string name="settings_push_follow">New followers</string>
+    <string name="settings_push_like">Likes</string>
+    <string name="settings_push_comment">Comments</string>
+    <string name="settings_push_repost">Reposts</string>
+    <string name="settings_push_friend_post">Friends\' posts</string>
+    <string name="settings_push_claim">Place claims</string>
+</resources>
