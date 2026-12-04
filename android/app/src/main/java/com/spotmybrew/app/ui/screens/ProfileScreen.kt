@@ -111,7 +111,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
     val isMe = resolved == session.username
     var user by remember { mutableStateOf<User?>(null) }
     var history by remember { mutableStateOf<List<Checkin>>(emptyList()) }
-    var historyNext by remember { mutableStateOf<Int?>(null) }
+    var historyNext by remember { mutableStateOf<com.spotmybrew.app.data.Feed.Next?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
@@ -126,7 +126,7 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                 user = session.client.api.user(name)
                 val page = session.client.api.userCheckins(name)
                 history = page.items
-                historyNext = page.nextBefore
+                historyNext = com.spotmybrew.app.data.Feed.next(page)
                 // Favoritos: privados, solo en mi perfil.
                 if (isMe) favorites = runCatching { session.client.api.favorites() }.getOrNull()
             }
@@ -135,11 +135,19 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
 
     /** Siguiente página de calificaciones (al llegar a la última tarjeta). */
     suspend fun loadMore(name: String) {
-        val before = historyNext ?: return
-        runCatching { session.client.call { session.client.api.userCheckins(name, before) } }
+        val next = historyNext ?: return
+        runCatching {
+            session.client.call {
+                session.client.api.userCheckins(
+                    name,
+                    before = (next as? com.spotmybrew.app.data.Feed.Next.Before)?.id,
+                    cursor = (next as? com.spotmybrew.app.data.Feed.Next.Cursor)?.value,
+                )
+            }
+        }
             .onSuccess { page ->
                 history = com.spotmybrew.app.data.Feed.append(history, page.items)
-                historyNext = page.nextBefore
+                historyNext = com.spotmybrew.app.data.Feed.next(page)
             }
             .onFailure { error = it.message }
     }

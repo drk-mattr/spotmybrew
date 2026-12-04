@@ -76,7 +76,12 @@ interface SpotMyBrewApi {
         @Query("lng") lng: Double? = null,
     ): Items<DrinkHit>
     @GET("v1/users/{username}") suspend fun user(@Path("username") username: String): User
-    @GET("v1/users/{username}/checkins") suspend fun userCheckins(@Path("username") username: String, @Query("before") before: Int? = null): Page<Checkin>
+    /** Contrato v6: sin `before` mezcla check-ins y reposts y pagina con `cursor`/`next_cursor` (también trae `next_before`). */
+    @GET("v1/users/{username}/checkins") suspend fun userCheckins(
+        @Path("username") username: String,
+        @Query("before") before: Int? = null,
+        @Query("cursor") cursor: String? = null,
+    ): FeedPage
     @POST("v1/users/{username}/follow") suspend fun follow(@Path("username") username: String): User
     @DELETE("v1/users/{username}/follow") suspend fun unfollow(@Path("username") username: String): User
     @POST("v1/users/{username}/block") suspend fun block(@Path("username") username: String): User
