@@ -44,6 +44,8 @@ android {
     // Idiomas: genera locales_config.xml (idioma por app en Android 13+) a partir de las carpetas values-xx;
     // el idioma de res/values está en res/resources.properties (es).
     androidResources { generateLocaleConfig = true }
+    // El idioma se cambia dentro de la app: el AAB debe traer todos los idiomas (sin split por idioma).
+    bundle { language { enableSplit = false } }
     buildFeatures {
         compose = true
         buildConfig = true
