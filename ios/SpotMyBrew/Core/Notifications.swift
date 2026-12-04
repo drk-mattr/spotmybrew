@@ -2,7 +2,7 @@ import Foundation
 
 /// Un aviso de /v1/notifications. Los `kind` que no conocemos se ignoran (no se muestran).
 struct AppNotification: Decodable, Identifiable, Hashable {
-    enum Kind: String { case follow, like, claim }
+    enum Kind: String { case follow, like, claim, comment, repost, friendPost = "friend_post" }
 
     /// Lo que originó el aviso. En `like`, la calificación; en `claim`, el lugar (`name`, `kind`, `status`).
     struct Subject: Decodable, Hashable {
@@ -15,6 +15,8 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         var name: String? = nil
         var kind: String? = nil
         var status: String? = nil
+        /// En `comment`: el texto del comentario (puede venir recortado).
+        var body: String? = nil
 
         var placeKind: PlaceKind? { kind.flatMap(PlaceKind.init(rawValue:)) }
     }
@@ -46,7 +48,7 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         guard let kind else { return false }
         switch kind {
         case .follow: return actor?.username != nil
-        case .like: return actor?.username != nil && subject?.cafe != nil
+        case .like, .comment, .repost, .friendPost: return actor?.username != nil && subject?.cafe != nil
         // El de reclamo no trae quién: es del equipo de SpotMyBrew.
         case .claim: return subject?.type == "cafe" && subject?.name != nil && claimApproved != nil
         }
@@ -63,23 +65,45 @@ struct AppNotification: Decodable, Identifiable, Hashable {
 
     /// El texto después del @usuario: "te empezó a seguir", "le dio like a tu calificación de Latte en Café La Mesa".
     var message: String {
+        let place = subject?.cafe?.name ?? L("un lugar")
+        let drink = subject?.drink.flatMap { $0.isEmpty ? nil : $0 }
         switch kind {
-        case .follow: return "te empezó a seguir"
+        case .follow: return L("te empezó a seguir")
         case .like:
-            let place = subject?.cafe?.name ?? "un lugar"
-            if let drink = subject?.drink, !drink.isEmpty {
-                return "le dio like a tu calificación de \(drink) en \(place)"
+            if let drink { return L("le dio like a tu calificación de \(drink) en \(place)") }
+            return L("le dio like a tu calificación en \(place)")
+        case .comment:
+            if let body = subject?.body?.trimmingCharacters(in: .whitespacesAndNewlines), !body.isEmpty {
+                let short = body.count > 60 ? String(body.prefix(60)) + "…" : body
+                return L("comentó tu calificación en \(place): “\(short)”")
             }
-            return "le dio like a tu calificación en \(place)"
+            return L("comentó tu calificación en \(place)")
+        case .repost:
+            return L("reposteó tu calificación en \(place)")
+        case .friendPost:
+            let stars = subject?.rating.map { " ★ \(Format.rating($0))" } ?? ""
+            if let drink { return L("calificó \(drink) en \(place)") + stars }
+            return L("calificó \(place)") + stars
         case .claim:
-            let place = subject?.name ?? "tu lugar"
-            return claimApproved == true ? "Ya eres dueño de \(place) en SpotMyBrew" : "No pudimos confirmar que \(place) es tuyo"
+            let place = subject?.name ?? L("tu lugar")
+            return claimApproved == true ? L("Ya eres dueño de \(place) en SpotMyBrew") : L("No pudimos confirmar que \(place) es tuyo")
         case nil: return ""
         }
     }
 
     /// "@ana te empezó a seguir". Los de reclamo van sin @usuario.
-    var text: String { kind == .claim ? message : "\(actor?.handle ?? "Alguien") \(message)" }
+    var text: String { kind == .claim ? message : "\(actor?.handle ?? L("Alguien")) \(message)" }
+
+    /// Lo que abre al tocarlo: los comentarios en `comment`, el lugar en like/repost/friend_post, el perfil en follow.
+    var target: PushTarget? {
+        switch kind {
+        case .comment: return subject.map { .checkin($0.id) }
+        case .like, .repost, .friendPost: return subject?.cafe.map { .cafe($0.id) }
+        case .follow: return actor?.username.map { .user($0) }
+        case .claim: return subject.map { .cafe($0.id) }
+        case nil: return nil
+        }
+    }
 }
 
 struct NotificationsPage: Decodable {

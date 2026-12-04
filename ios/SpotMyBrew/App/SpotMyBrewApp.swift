@@ -2,12 +2,16 @@ import SwiftUI
 
 @main
 struct SpotMyBrewApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var app = AppState()
+    private let language = LanguageStore.shared
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(app)
+                // Idioma elegido en la app (no el del sistema): cambia al instante sin reiniciar.
+                .environment(\.locale, language.locale)
                 .tint(Theme.accent)
                 .preferredColorScheme(.dark)
         }
@@ -42,8 +46,18 @@ final class AppState {
     var reporting: ReportTarget?
     /// Aviso flotante de un momento ("Gracias. Revisamos…").
     var notice: String?
-    /// Avisos sin leer (badge de la campana).
-    var unreadCount = 0
+    /// Avisos sin leer (badge de la campana y del ícono).
+    var unreadCount = 0 {
+        didSet { if unreadCount != oldValue { PushManager.shared.setBadge(unreadCount) } }
+    }
+    /// id propio (de /v1/me), para saber qué check-ins son tuyos.
+    var userId: Int?
+    /// Hoja de comentarios abierta (desde una tarjeta, un aviso o un push).
+    var comments: CommentsTarget?
+    /// Pantalla previa al permiso de push ("Te avisamos cuando…"), después de entrar.
+    var pushPrompt = false
+    /// Push tocado antes de tener sesión lista (Face ID, cargando): se abre al entrar.
+    var pendingTarget: PushTarget?
     let social = SocialStore()
 
     let api = APIClient.shared
@@ -62,6 +76,13 @@ final class AppState {
     init() {
         signedIn = api.token != nil
         api.onUnauthorized = { [weak self] in self?.signOutLocally() }
+        PushManager.shared.app = self
+        // Ya había sesión (actualización desde 1.2): se queda el idioma del sistema sin preguntar.
+        if signedIn, !LanguageStore.shared.chosen { LanguageStore.shared.set(LanguageStore.shared.current) }
+        LanguageStore.shared.onChange = { [weak self] lang in
+            guard let self else { return }
+            Task { await self.languageChanged(lang) }
+        }
         if biometricEnabled {
             api.persistsToken = false
             if SecureToken.exists {
@@ -81,6 +102,13 @@ final class AppState {
         apply(me)
         signedIn = true
         tab = .inicio
+        Task { await afterLogin() }
+    }
+
+    /// Recién entró con el código: sincroniza el idioma y ofrece push (pantalla previa, no el permiso en frío).
+    func afterLogin() async {
+        await syncLocale()
+        if await PushManager.shared.shouldOfferPrompt() { pushPrompt = true }
     }
 
     func apply(_ me: Me) {
@@ -89,7 +117,55 @@ final class AppState {
         needsUsername = me.needsUsername
         avatarUrl = me.avatarUrl
         isAdmin = me.admin == true
+        userId = me.id
+        serverLocale = me.locale
         if let unread = me.unreadNotifications { unreadCount = unread }
+    }
+
+    /// `locale` que tiene guardado el API (de /v1/me).
+    var serverLocale: String?
+
+    /// El idioma de la app manda: si el API tiene otro, se actualiza con PATCH /v1/me/settings.
+    func syncLocale() async {
+        let current = LanguageStore.shared.current
+        guard signedIn, !locked, AppLanguage(code: serverLocale) != current else { return }
+        if (try? await api.updateSettings(.locale(current))) != nil { serverLocale = current.rawValue }
+    }
+
+    /// Cambió el idioma en la app: API, dispositivo de push (para el idioma de los push) y aviso.
+    func languageChanged(_ lang: AppLanguage) async {
+        await syncLocale()
+        await PushManager.shared.upload()
+    }
+
+    /// Abre lo que señala un push: check-in (sus comentarios), perfil o lugar.
+    func open(_ target: PushTarget) {
+        guard sessionReady, !needsUsername else {
+            pendingTarget = target
+            return
+        }
+        pendingTarget = nil
+        rating = false
+        reporting = nil
+        switch target {
+        case .checkin(let id):
+            comments = CommentsTarget(checkinId: id)
+        case .user(let name):
+            tab = .inicio
+            inicioPath = NavigationPath()
+            inicioPath.append(Route.user(name))
+        case .cafe(let id):
+            tab = .inicio
+            inicioPath = NavigationPath()
+            inicioPath.append(Route.cafe(id))
+        }
+        Task { await refreshUnread() }
+    }
+
+    /// ¿Es mío este check-in?
+    func isMine(_ checkin: Checkin) -> Bool {
+        if let userId { return checkin.user.id == userId }
+        return checkin.user.username != nil && checkin.user.username == username
     }
 
     /// Abre el flujo de calificar; con `target` entra directo a las estrellas.
@@ -152,11 +228,11 @@ final class AppState {
             return true
         }
         #endif
-        guard await SecureToken.confirm(reason: "Activa \(biometry.name) para entrar a SpotMyBrew sin escribir el código.") else { return false }
+        guard await SecureToken.confirm(reason: L("Activa \(biometry.name) para entrar a SpotMyBrew sin escribir el código.")) else { return false }
         do {
             try SecureToken.save(token)
         } catch {
-            notice = "No pudimos activar \(biometry.name)."
+            notice = L("No pudimos activar \(biometry.name).")
             return false
         }
         Keychain.save(nil, for: "token")
@@ -189,7 +265,7 @@ final class AppState {
             return
         }
         #endif
-        switch await SecureToken.read(reason: "Entra a SpotMyBrew con \(biometry.name)") {
+        switch await SecureToken.read(reason: L("Entra a SpotMyBrew con \(biometry.name)")) {
         case .success(let token):
             await completeUnlock(token: token) { [api] in try await api.me() }
         case .failure(.canceled):
@@ -197,7 +273,7 @@ final class AppState {
         case .failure:
             disableBiometrics()
             signOutLocally()
-            notice = "Tu \(biometry.available ? biometry.name : "Face ID") cambió. Entra con tu correo y vuelve a activarlo en Perfil › Editar."
+            notice = L("Tu \(biometry.available ? biometry.name : "Face ID") cambió. Entra con tu correo y vuelve a activarlo en Perfil › Configuración.")
         }
     }
 
@@ -236,9 +312,15 @@ final class AppState {
     func refreshMe() async {
         guard signedIn, !locked, let me = try? await api.me() else { return }
         apply(me)
+        await syncLocale()
+        await PushManager.shared.refreshRegistration()
+        await PushManager.shared.upload()
+        if let pendingTarget { open(pendingTarget) }
     }
 
     func logout() async {
+        // Primero se da de baja el dispositivo (necesita la sesión), luego se cierra.
+        await PushManager.shared.unregister(api: api)
         await api.logout()
         signOutLocally()
     }
@@ -247,7 +329,7 @@ final class AppState {
     func deleteAccount() async throws {
         try await api.deleteAccount()
         signOutLocally()
-        notice = "Listo. Tu cuenta y tus datos se eliminaron."
+        notice = L("Listo. Tu cuenta y tus datos se eliminaron.")
     }
 
     func signOutLocally() {
@@ -267,6 +349,11 @@ final class AppState {
         isAdmin = false
         needsUsername = false
         unreadCount = 0
+        userId = nil
+        serverLocale = nil
+        comments = nil
+        pushPrompt = false
+        pendingTarget = nil
         social.reset()
         rating = false
         reporting = nil
@@ -281,11 +368,20 @@ final class AppState {
 struct RootView: View {
     @Environment(AppState.self) private var app
     @Environment(\.scenePhase) private var scenePhase
+    @State private var languageChosen: Bool = {
+        #if DEBUG
+        if DebugLaunch.forceLanguagePicker { return false }
+        #endif
+        return LanguageStore.shared.chosen
+    }()
 
     var body: some View {
         Group {
             if app.locked {
                 LockView()
+            } else if !app.signedIn && !languageChosen {
+                // Primer arranque: elegir idioma antes del correo.
+                LanguagePickerView { languageChosen = true }
             } else if !app.signedIn {
                 LoginView()
             } else if app.needsUsername {
@@ -343,6 +439,24 @@ struct MainTabs: View {
                 .presentationBackground(Theme.bg)
                 .presentationCornerRadius(32)
         }
+        .sheet(item: $app.comments) { target in
+            CommentsSheet(target: target)
+                .environment(app)
+                .presentationDetents([.medium, .large])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
+        // Después de la oferta de Face ID (si la hubo): la pantalla previa al permiso de push.
+        .sheet(isPresented: Binding(
+            get: { app.pushPrompt && !app.offerBiometrics },
+            set: { if !$0 { app.pushPrompt = false } }
+        )) {
+            PushPromptSheet()
+                .environment(app)
+                .presentationDetents([.height(500)])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
         .fullScreenCover(isPresented: $app.rating) {
             NavigationStack(path: $app.calificarPath) {
                 WhereView().appDestinations()
@@ -369,8 +483,8 @@ struct FloatingNav: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            item(.inicio, "Inicio", .home)
-            item(.mapa, "Mapa", .map)
+            item(.inicio, L("Inicio"), .home)
+            item(.mapa, L("Mapa"), .map)
             Button { app.startRating() } label: {
                 Icon(name: .plus, size: 26, lineWidth: 2.6)
                     .foregroundStyle(Theme.onAccent)
@@ -380,8 +494,8 @@ struct FloatingNav: View {
             .buttonStyle(.plain)
             .padding(.horizontal, 4)
             .accessibilityLabel("Calificar")
-            item(.explorar, "Explorar", .compass)
-            item(.perfil, "Perfil", .person)
+            item(.explorar, L("Explorar"), .compass)
+            item(.perfil, L("Perfil"), .person)
         }
         .padding(.horizontal, 8)
         .frame(height: 72)

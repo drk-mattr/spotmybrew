@@ -26,6 +26,8 @@ enum Theme {
     static let avatarInk = Color(hex: 0x5A2F17)
     /// Corazón de los likes.
     static let like = Color(hex: 0xFF4D6D)
+    /// Repost activo.
+    static let repost = Color(hex: 0x5FD39A)
     /// Acciones destructivas (eliminar cuenta, bloquear).
     static let danger = Color(hex: 0xFF5A4A)
 

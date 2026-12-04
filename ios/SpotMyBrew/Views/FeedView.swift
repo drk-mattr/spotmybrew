@@ -1,29 +1,29 @@
 import SwiftUI
 
-/// 2 · Inicio
+/// 2 · Inicio: un solo feed "Para ti" (tuyos, de quien sigues, sus reposts y lo de cerca).
 struct FeedView: View {
     @Environment(AppState.self) private var app
-    @State private var friends: Bool?
     @State private var items: [Checkin] = []
-    @State private var nextBefore: Int?
+    @State private var nextCursor: String?
+    @State private var loaded = false
+    @State private var loadingMore = false
     @State private var error: String?
     @State private var location = LocationProvider()
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                header
-                PillToggle(options: [(true, "Amigos"), (false, "Cerca")], selection: Binding(get: { friends ?? false }, set: { friends = $0 }))
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, Theme.top(60))
+            header
+                .padding(.horizontal, 20)
+                .padding(.top, Theme.top(60))
 
             LazyVStack(spacing: 16) {
-                if let error { Text(error).font(AppFont.text(14)).foregroundStyle(.red) }
+                if let error { Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger) }
 
-                if items.isEmpty && error == nil && friends != nil {
+                if !loaded && error == nil { ProgressView().frame(maxWidth: .infinity).padding(.top, 40) }
+
+                if loaded && items.isEmpty && error == nil {
                     VStack(spacing: 16) {
-                        Text(friends == true ? "Aún no hay check-ins de la gente que sigues." : "Nadie ha calificado cerca de ti todavía. ¡Sé el primero!")
+                        Text("Todavía no hay nada por aquí. Sigue a tus amigos o califica el primer lugar.")
                             .font(AppFont.text(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                         Button("Calificar un lugar") { app.startRating() }
                             .buttonStyle(PrimaryButtonStyle())
@@ -31,28 +31,21 @@ struct FeedView: View {
                     .padding(.vertical, 32)
                 }
 
-                ForEach(items) { checkin in
+                ForEach(items, id: \.listId) { checkin in
                     CheckinCard(checkin: checkin)
-                        .onAppear { if checkin == items.last { Task { await load(more: true) } } }
+                        .onAppear { if checkin.listId == items.last?.listId { Task { await load(more: true) } } }
                 }
+
+                if loadingMore { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 8) }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 18)
+            .padding(.top, 22)
             .padding(.bottom, Theme.navClearance)
         }
         .screenBackground()
         .refreshable { await load() }
-        .task {
-            if friends == nil {
-                // Si todavía no sigues a nadie, el feed abre en Cerca.
-                let me = try? await app.api.me()
-                friends = (me?.followingCount ?? 0) > 0
-            }
-        }
-        .task(id: LoadKey(friends: friends, publishes: app.publishes)) { if friends != nil { await load() } }
+        .task(id: app.publishes) { await load() }
     }
-
-    private struct LoadKey: Hashable { let friends: Bool?; let publishes: Int }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -80,17 +73,33 @@ struct FeedView: View {
     }
 
     private func load(more: Bool = false) async {
-        guard let friends else { return }
-        if more && nextBefore == nil { return }
+        if more {
+            guard let cursor = nextCursor, !loadingMore else { return }
+            loadingMore = true
+            defer { loadingMore = false }
+            do {
+                let page = try await app.api.forYou(near: await here(), cursor: cursor)
+                let seen = Set(items.map(\.listId))
+                items += page.items.filter { !seen.contains($0.listId) }
+                nextCursor = page.nextCursor
+            } catch {
+                // Se reintenta al volver a llegar al final.
+            }
+            return
+        }
         do {
-            // Cerca: con ubicación, lo de 50 km a la redonda; sin ella, el feed de siempre.
-            let here = friends ? nil : await location.currentIfAuthorized()
-            let page = try await app.api.feed(friends: friends, near: here.map { ($0.latitude, $0.longitude) }, before: more ? nextBefore : nil)
-            items = more ? items + page.items : page.items
-            nextBefore = page.nextBefore
+            let page = try await app.api.forYou(near: await here(), cursor: nil)
+            items = page.items
+            nextCursor = page.nextCursor
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            if items.isEmpty { self.error = error.localizedDescription }
         }
+        loaded = true
+    }
+
+    /// Con permiso de ubicación, lo de 50 km a tu alrededor; sin él, el API usa Tijuana.
+    private func here() async -> (lat: Double, lng: Double)? {
+        await location.currentIfAuthorized().map { ($0.latitude, $0.longitude) }
     }
 }

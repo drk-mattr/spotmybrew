@@ -35,6 +35,15 @@ struct ProfileView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Buscar personas")
                         BellButton()
+                        NavigationLink(value: Route.settings) {
+                            Image(systemName: "gearshape")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(Theme.ink)
+                                .frame(width: 44, height: 44)
+                                .background(Theme.card, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Configuración")
                     }
                 }
                 if let user, user.blocked == true {
@@ -53,9 +62,9 @@ struct ProfileView: View {
                                 .font(AppFont.text(15)).foregroundStyle(Theme.muted)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        ForEach(history) { checkin in
+                        ForEach(history, id: \.listId) { checkin in
                             CheckinCard(checkin: checkin)
-                                .onAppear { if checkin == history.last { Task { await loadMore() } } }
+                                .onAppear { if checkin.listId == history.last?.listId { Task { await loadMore() } } }
                         }
                     }
                 } else if let error {
@@ -285,8 +294,8 @@ struct ProfileView: View {
         nextBefore = nil
         do {
             let page = try await app.api.userCheckins(name, before: before)
-            let seen = Set(history.map(\.id))
-            history += page.items.filter { !seen.contains($0.id) }
+            let seen = Set(history.map(\.listId))
+            history += page.items.filter { !seen.contains($0.listId) }
             nextBefore = page.nextBefore
         } catch {
             nextBefore = before
@@ -342,7 +351,7 @@ struct ProfileView: View {
     }
 }
 
-/// "Editar": cambiar @usuario, cerrar sesión, ligas legales y eliminar la cuenta.
+/// "Editar": foto y @usuario. Lo demás (sesión, Face ID, legales, eliminar cuenta) vive en Configuración.
 struct EditProfileSheet: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -350,7 +359,6 @@ struct EditProfileSheet: View {
     @State private var username = ""
     @State private var busy = false
     @State private var error: String?
-    @State private var deleting = false
 
     var body: some View {
         ScrollView {
@@ -374,49 +382,15 @@ struct EditProfileSheet: View {
                 Button(busy ? "Guardando…" : "Guardar") { Task { await save() } }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(busy || username.count < 3 || username == app.username)
-                Button("Cerrar sesión") {
-                    dismiss()
-                    Task { await app.logout() }
-                }
-                .buttonStyle(SecondaryButtonStyle(height: 60))
-
-                if Biometry.current.available {
-                    SectionLabel(text: "SEGURIDAD").padding(.top, 10)
-                    BiometricToggleRow()
-                }
-
-                SectionLabel(text: "ACERCA DE").padding(.top, 10)
-                LegalLinks()
-
-                SectionLabel(text: "ZONA DE PELIGRO").padding(.top, 10)
-                DeleteAccountZone { deleting = true }
-
-                Text(appVersion).font(AppFont.text(12)).foregroundStyle(Theme.faint)
-                    .frame(maxWidth: .infinity).padding(.top, 4)
+                Text("Idioma, notificaciones, privacidad y la sesión están en Configuración (el engrane de tu perfil).")
+                    .font(AppFont.text(13)).foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity).multilineTextAlignment(.center)
+                    .padding(.top, 4)
             }
             .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 32)
         }
         .scrollDismissesKeyboard(.interactively)
-        .onAppear {
-            username = app.username ?? ""
-            #if DEBUG
-            if DebugLaunch.flag("deleteConfirm") { deleting = true }
-            #endif
-        }
-        .sheet(isPresented: $deleting) {
-            DeleteAccountSheet()
-                .environment(app)
-                .presentationDetents([.large])
-                .presentationBackground(Theme.bg)
-                .presentationCornerRadius(32)
-        }
-    }
-
-    private var appVersion: String {
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? ""
-        let build = info?["CFBundleVersion"] as? String ?? ""
-        return "SpotMyBrew \(version) (\(build))"
+        .onAppear { username = app.username ?? "" }
     }
 
     private func save() async {

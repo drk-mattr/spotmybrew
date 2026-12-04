@@ -9,6 +9,7 @@ import UIKit
 ///
 ///     xcrun simctl launch booted com.spotmybrew.app -mock YES -screen cafe
 ///
+/// v6: settings, comments (`-checkin 1|2|5`, `-fromPush YES`), language (primer arranque), pushPrompt; `-appLanguage en` cambia el idioma.
 /// Pantallas: login, feed, map, explore, profile, where, addplace, rate, done, cafe, search, notifications,
 /// people, followers, following, likes, user, report, lock, faceidOffer (ver ios/README.md para los argumentos).
 /// `-rating 4` preselecciona estrellas; `-kind beer` usa una cervecería en rate/cafe y filtra Explorar;
@@ -30,6 +31,8 @@ enum DebugLaunch {
         return enabled && value > 0 ? value : nil
     }
     static func flag(_ key: String) -> Bool { enabled && UserDefaults.standard.bool(forKey: key) }
+    /// `-screen language`: el selector de idioma del primer arranque aunque ya se haya elegido.
+    static var forceLanguagePicker: Bool { enabled && UserDefaults.standard.string(forKey: "screen") == "language" }
     static var presetReason: ReportReason? {
         guard enabled else { return nil }
         return UserDefaults.standard.string(forKey: "reason").flatMap(ReportReason.init(rawValue:))
@@ -74,6 +77,13 @@ enum DebugLaunch {
             app.locked = true
             return
         }
+        if screen == "language" {
+            app.api.token = nil
+            app.signedIn = false
+            return
+        }
+        if screen == "pushPrompt" { app.pushPrompt = true }
+        if UserDefaults.standard.bool(forKey: "commentsOn") { MockData.settingsComments = true }
         if screen == "faceidOffer" { app.offerBiometrics = true }
         switch screen {
         case "explore": app.tab = .explorar
@@ -91,6 +101,14 @@ enum DebugLaunch {
             app.tab = .inicio
             app.inicioPath.append(Route.notifications)
         case "profile": app.tab = .perfil
+        case "settings":
+            app.tab = .perfil
+            app.perfilPath.append(Route.settings)
+        case "comments":
+            app.tab = .inicio
+            let id = UserDefaults.standard.integer(forKey: "checkin")
+            let checkin = try? decoder.decode(Checkin.self, from: Data(MockData.checkin(id > 0 ? id : 1, user: id == 2 ? "beto" : id == 5 ? "rafa" : "ana", rating: 4.5, drink: "Latte", note: nil, cafe: 2, minutesAgo: 12, photo: true).utf8))
+            app.comments = CommentsTarget(checkinId: id > 0 ? id : 1, checkin: UserDefaults.standard.bool(forKey: "fromPush") ? nil : checkin)
         case "admin":
             app.tab = .perfil
             app.perfilPath.append(Route.admin)
@@ -133,6 +151,7 @@ enum DebugLaunch {
     private static let decoder: JSONDecoder = {
         let d = JSONDecoder()
         d.keyDecodingStrategy = .convertFromSnakeCase
+        d.dateDecodingStrategy = .iso8601
         return d
     }()
 }
@@ -307,7 +326,18 @@ enum MockData {
         func follow(_ id: Int, _ who: String, _ minutes: Double, read: Bool) -> String {
             "{\"id\":\(id),\"kind\":\"follow\",\"created_at\":\"\(at(minutes))\",\"read\":\(read),\"actor\":\(user(who)),\"subject\":null}"
         }
+        func v6(_ id: Int, _ kind: String, _ who: String, _ minutes: Double, checkin: Int, cafe: Int, drink: String?, body: String? = nil, read: Bool) -> String {
+            let c = find(cafe)
+            return """
+            {"id":\(id),"kind":"\(kind)","created_at":"\(at(minutes))","read":\(read),"actor":\(user(who)),
+             "subject":{"type":"checkin","id":\(checkin),"cafe":{"id":\(c.id),"name":"\(c.name)","kind":"\(c.kind.rawValue)"},
+             "drink":\(drink.map { "\"\($0)\"" } ?? "null"),"rating":4.5,"photo_url":"\(MockPhotos.url(checkin, beer: c.kind == .beer))"\(body.map { ",\"body\":\"\($0)\"" } ?? "")}}
+            """
+        }
         let items = [
+            v6(53, "comment", "caro", 1, checkin: 5, cafe: 2, drink: "Latte", body: "¡Se ve buenísimo! ¿Tenían leche de avena? Yo siempre la pido así y casi nunca tienen.", read: unread < 1),
+            v6(52, "repost", "luis", 3, checkin: 6, cafe: 12, drink: "Pale Ale", read: unread < 2),
+            v6(54, "friend_post", "beto", 8, checkin: 2, cafe: 11, drink: "IPA", read: unread < 3),
             like(50, "ana", 4, checkin: 5, cafe: 2, drink: "Latte", photo: true, read: unread < 1),
             follow(49, "dani", 22, read: unread < 2),
             "{\"id\":51,\"kind\":\"claim\",\"created_at\":\"\(at(2))\",\"read\":true,\"actor\":null,\"subject\":{\"type\":\"cafe\",\"id\":2,\"name\":\"\(find(2).name)\",\"kind\":\"coffee\",\"status\":\"approved\"}}",
@@ -446,16 +476,122 @@ enum MockData {
         """
     }
 
-    static func checkin(_ id: Int, user: String, rating: Double, drink: String, note: String?, cafe: Int, minutesAgo: Double, photo: Bool, owner: Bool = false) -> String {
+    static func checkin(_ id: Int, user: String, rating: Double, drink: String, note: String?, cafe: Int, minutesAgo: Double, photo: Bool, owner: Bool = false,
+                        repostedBy: String? = nil, reason: String? = nil) -> String {
         let c = find(cafe)
         let date = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-minutesAgo * 60))
+        let by = repostedBy.map { #","reposted_by":{"id":\#(300 + $0.count),"username":"\#($0)","display_name":null,"avatar_url":null}"# } ?? ""
+        let feed = reason.map { #","feed_id":"\#(repostedBy == nil ? "c" : "r")\#(id)","feed_reason":"\#($0)""# } ?? ""
         return """
         {"id":\(id),"rating":\(rating),"drink":"\(drink)","drink_id":null,"note":\(note.map { "\"\($0)\"" } ?? "null"),
          "photo_url":\(photo ? "\"\(MockPhotos.url(id, beer: c.kind == .beer))\"" : "null"),"created_at":"\(date)",
-         "user":{"id":\(id + 100),"username":"\(user)","display_name":null,"avatar_url":null},
+         "user":{"id":\(user == "rafa" ? 1 : id + 100),"username":"\(user)","display_name":null,"avatar_url":null},
          "cafe":{"id":\(c.id),"kind":"\(c.kind.rawValue)","name":"\(c.name)","rating_avg":\(c.avg)},
-         "likes_count":\(likeCount(id)),"liked":\(likedByMe(id)),"by_owner":\(owner)}
+         "likes_count":\(likeCount(id)),"liked":\(likedByMe(id)),"by_owner":\(owner),
+         "comments_count":\(commentCount(id)),"comments_enabled":\(commentsOn(id, user: user)),"reposts_count":\(repostCount(id)),"reposted":\(reposted.contains(id))\(by)\(feed)}
         """
+    }
+
+    // MARK: v6: comentarios, reposts, configuración
+
+    /// Check-ins con comentarios habilitados (el 2 de @beto los tiene apagados pero con 2 viejos que se leen).
+    static func commentsOn(_ id: Int, user: String) -> Bool { user == "rafa" ? settingsComments : id != 2 && id != 3 }
+    static var addedComments: [Int: [String]] = [:]
+    static var deletedComments: Set<Int> = []
+    static func commentCount(_ id: Int) -> Int {
+        let base = id == 1 ? 34 : id == 2 ? 2 : id == 4 ? 1 : id == 5 ? 3 : 0
+        return base + (addedComments[id]?.count ?? 0) - seedComments(id).filter { deletedComments.contains($0.id) }.count
+    }
+    static var reposted: Set<Int> = [10]
+    static func repostCount(_ id: Int) -> Int { [3, 1, 0, 2, 0, 5, 0, 1, 0, 0, 4][abs(id) % 11] + (reposted.contains(id) ? 1 : 0) }
+
+    static let commentTexts = [
+        "¡Se ve buenísimo! ¿Tenían leche de avena?", "Ese lugar nunca falla.", "Mañana voy a probarlo 🙌",
+        "La última vez estaba un poco frío, pero el pan es lo mejor.", "¿Cuánto cuesta?", "Brutal.",
+        "Coincido, el mejor de la zona.", "Hay que ir el sábado.",
+    ]
+
+    /// Comentarios de ejemplo: el 1 tiene 34 (dos páginas), del más viejo al más nuevo.
+    static func seedComments(_ checkin: Int) -> [(id: Int, user: String, text: String, minutes: Double)] {
+        let count = checkin == 1 ? 34 : checkin == 2 ? 2 : checkin == 4 ? 1 : checkin == 5 ? 3 : 0
+        let names = ["beto", "caro", "luis", "dani", "misa", "rafa", "sofi", "pau"]
+        return (0..<count).map { i in
+            (checkin * 1000 + i, names[(i + checkin) % names.count], commentTexts[(i + checkin) % commentTexts.count], Double((count - i) * 37))
+        }
+    }
+
+    static func commentJSON(_ c: (id: Int, user: String, text: String, minutes: Double), checkinOwner: String) -> String {
+        let at = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-c.minutes * 60))
+        let canDelete = c.user == "rafa" || checkinOwner == "rafa" || isAdmin
+        return #"{"id":\#(c.id),"body":"\#(c.text)","created_at":"\#(at)","user":{"id":\#(c.user == "rafa" ? 1 : 400 + c.user.count),"username":"\#(c.user)","display_name":null,"avatar_url":null},"can_delete":\#(canDelete)}"#
+    }
+
+    static func commentsPage(_ checkin: Int, before: Int?) -> String {
+        let owner = [1: "ana", 2: "beto", 3: "luis", 4: "rafaelcdelgado", 5: "rafa"][checkin] ?? "ana"
+        var all = seedComments(checkin).filter { !deletedComments.contains($0.id) }
+        for (i, text) in (addedComments[checkin] ?? []).enumerated() { all.append((checkin * 1000 + 900 + i, "rafa", text, 0)) }
+        let older = before.map { b in all.filter { $0.id < b } } ?? all
+        let page = Array(older.suffix(30))
+        let next = older.count > 30 ? page.first.map { String($0.id) } ?? "null" : "null"
+        return "{\"items\":[\(page.map { commentJSON($0, checkinOwner: owner) }.joined(separator: ","))],\"next_before\":\(next)}"
+    }
+
+    static var settingsComments = false
+    static var settingsLocale: String?
+    static var settingsPush: [String: Bool] = ["follow": true, "like": true, "comment": true, "repost": true, "friend_post": false, "claim": true]
+
+    static var settingsJSON: String {
+        let push = ["follow", "like", "comment", "repost", "friend_post", "claim"].map { "\"\($0)\":\(settingsPush[$0] ?? true)" }.joined(separator: ",")
+        return "{\"locale\":\(settingsLocale.map { "\"\($0)\"" } ?? "null"),\"comments_enabled\":\(settingsComments),\"push\":{\(push)}}"
+    }
+
+    static func v6Response(method: String, path p: [String], query: [String: String], body: [String: Any]) -> (Int, String)? {
+        if p == ["me", "settings"] {
+            if method == "PATCH" {
+                if let locale = body["locale"] as? String { settingsLocale = locale }
+                if let on = body["comments_enabled"] as? Bool { settingsComments = on }
+                if let push = body["push"] as? [String: Bool] { settingsPush.merge(push) { _, new in new } }
+                if UserDefaults.standard.bool(forKey: "settingsFail") { return (500, #"{"error":"No se pudo guardar"}"#) }
+            }
+            return (200, settingsJSON)
+        }
+        if p == ["devices"], method == "POST" { return (201, #"{"ok":true}"#) }
+        if p.count == 2, p[0] == "devices", method == "DELETE" { return (204, "") }
+        if p.count == 3, p[0] == "checkins", p[2] == "repost", let id = Int(p[1]) {
+            if method == "POST" { reposted.insert(id) } else { reposted.remove(id) }
+            return (200, "{\"reposted\":\(reposted.contains(id)),\"reposts_count\":\(repostCount(id))}")
+        }
+        if p.count == 3, p[0] == "checkins", p[2] == "comments", let id = Int(p[1]) {
+            if method == "POST" {
+                guard commentsOn(id, user: id == 5 ? "rafa" : "x") else { return (422, #"{"error":"Los comentarios están desactivados"}"#) }
+                let text = (body["body"] as? String ?? "").replacingOccurrences(of: "\"", with: "'")
+                addedComments[id, default: []].append(text)
+                let n = addedComments[id]!.count - 1
+                return (201, commentJSON((id * 1000 + 900 + n, "rafa", text, 0), checkinOwner: "x"))
+            }
+            return (200, commentsPage(id, before: query["before"].flatMap(Int.init)))
+        }
+        if p.count == 2, p[0] == "comments", method == "DELETE", let id = Int(p[1]) {
+            deletedComments.insert(id)
+            if id % 1000 >= 900 { let c = id / 1000; addedComments[c]?.removeLast() }
+            return (204, "")
+        }
+        if p == ["feed"], query["scope"] == "for_you" {
+            if UserDefaults.standard.bool(forKey: "emptyFeed") { return (200, #"{"items":[],"next_cursor":null}"#) }
+            if query["cursor"] == "p2" {
+                return (200, """
+                {"items":[\(checkin(5, user: "rafa", rating: 4.0, drink: "Latte", note: "Mi favorito de las mañanas.", cafe: 2, minutesAgo: 60 * 6, photo: true, reason: "own")),
+                \(checkin(6, user: "caro", rating: 4.5, drink: "Pale Ale", note: nil, cafe: 12, minutesAgo: 60 * 9, photo: false, reason: "nearby"))],"next_cursor":null,"area_name":"\(cityName)"}
+                """)
+            }
+            return (200, """
+            {"items":[\(checkin(1, user: "ana", rating: 4.5, drink: "Latte", note: "El arte latte bien bonito y la leche en su punto.", cafe: 2, minutesAgo: 12, photo: true, reason: "friend")),
+            \(checkin(10, user: "alejandra_hernandez_mtz", rating: 5.0, drink: "Honey Cinnamon Latte", note: "El mejor latte de la zona.", cafe: 1, minutesAgo: 60 * 30, photo: false, repostedBy: "beto", reason: "repost")),
+            \(checkin(2, user: "beto", rating: 5.0, drink: "IPA", note: "La Lupulosa recién salida. Brutal.", cafe: 11, minutesAgo: 25, photo: false, reason: "following")),
+            \(checkin(3, user: "luis", rating: 5.0, drink: "Cold brew", note: nil, cafe: 1, minutesAgo: 40, photo: false, reason: "nearby"))],"next_cursor":"p2","area_name":"\(cityName)"}
+            """)
+        }
+        return nil
     }
 
     static var feed: String {
@@ -504,6 +640,7 @@ enum MockData {
         {"items":[\(checkin(5, user: "rafa", rating: 4.0, drink: "Latte", note: nil, cafe: 2, minutesAgo: 1, photo: true)),
         \(checkin(6, user: "rafa", rating: 4.5, drink: "Pale Ale", note: nil, cafe: 12, minutesAgo: 60 * 5, photo: true)),
         \(checkin(7, user: "rafa", rating: 5.0, drink: "Cold brew", note: nil, cafe: 1, minutesAgo: 60 * 24, photo: true)),
+        \(checkin(10, user: "alejandra_hernandez_mtz", rating: 5.0, drink: "Honey Cinnamon Latte", note: "El mejor latte de la zona.", cafe: 1, minutesAgo: 60 * 30, photo: false, repostedBy: "rafa")),
         \(checkin(8, user: "rafa", rating: 4.5, drink: "Americano", note: nil, cafe: 3, minutesAgo: 60 * 24 * 3, photo: false))],"next_before":null}
         """
     }
@@ -557,6 +694,7 @@ enum MockData {
             """)
         }
         if let admin = adminResponse(method: method, path: p, query: query, body: body) { return admin }
+        if let v6 = v6Response(method: method, path: p, query: query, body: body) { return v6 }
         if method == "PATCH", p == ["me"] {
             let avatar = body["avatar"] is String ? "\"\(MockPhotos.url(3, beer: false))\"" : "null"
             return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24,"avatar_url":\#(avatar),"admin":\#(isAdmin)}"#)
@@ -574,13 +712,14 @@ enum MockData {
             return (200, json)
         }
         if p == ["me"] {
-            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24,"unread_notifications":\#(unread),"admin":\#(isAdmin),"avatar_url":\#(UserDefaults.standard.bool(forKey: "avatar") ? "\"\(MockPhotos.url(3, beer: false))\"" : "null")}"#)
+            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24,"unread_notifications":\#(unread),"admin":\#(isAdmin),"locale":\#(settingsLocale.map { "\"\($0)\"" } ?? "null"),"comments_enabled":\#(settingsComments),"avatar_url":\#(UserDefaults.standard.bool(forKey: "avatar") ? "\"\(MockPhotos.url(3, beer: false))\"" : "null")}"#)
         }
         if p == ["notifications"] { return (200, notifications) }
         if p == ["notifications", "unread_count"] { return (200, "{\"unread_count\":\(unread)}") }
         if method == "POST", p == ["notifications", "read"] {
             unread = (body["ids"] as? [Int]).map { ids in max(0, unread - ids.filter { [50, 49, 47].contains($0) }.count) } ?? 0
             if UserDefaults.standard.bool(forKey: "keepUnread") { return (200, "{\"unread_count\":3}") }
+            if body["ids"] is [Int] { unread = max(0, unread - (body["ids"] as? [Int] ?? []).filter { [53, 52, 54].contains($0) }.count) }
             return (200, "{\"unread_count\":\(unread)}")
         }
         if p == ["feed"] {

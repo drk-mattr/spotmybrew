@@ -37,10 +37,31 @@ final class SocialStore {
     func isFavorite(_ cafe: Cafe) -> Bool { favorites[.cafe(cafe.id)] ?? (cafe.favorited == true) }
     func isFavorite(_ drink: Drink) -> Bool { favorites[.drink(drink.id)] ?? (drink.favorited == true) }
 
+    /// Estado de repost de una calificación (como los likes).
+    struct Repost: Hashable {
+        var reposted: Bool
+        var count: Int
+
+        func toggled() -> Repost { Repost(reposted: !reposted, count: max(0, count + (reposted ? -1 : 1))) }
+    }
+
+    var reposts: [Int: Repost] = [:]
+
+    func repost(_ checkin: Checkin) -> Repost {
+        reposts[checkin.id] ?? Repost(reposted: checkin.reposted == true, count: checkin.repostsCount ?? 0)
+    }
+
+    /// Comentarios que agregaste o borraste en esta sesión (id del check-in → número).
+    var commentCounts: [Int: Int] = [:]
+
+    func commentCount(_ checkin: Checkin) -> Int { commentCounts[checkin.id] ?? checkin.commentsCount ?? 0 }
+
     func reset() {
         following = [:]
         likes = [:]
         favorites = [:]
+        reposts = [:]
+        commentCounts = [:]
     }
 }
 
@@ -58,7 +79,7 @@ extension AppState {
             return true
         } catch {
             social.following[name] = before
-            notice = on ? "No pudimos seguir a @\(name). Intenta de nuevo." : "No pudimos dejar de seguir a @\(name)."
+            notice = on ? L("No pudimos seguir a @\(name). Intenta de nuevo.") : L("No pudimos dejar de seguir a @\(name).")
             return false
         }
     }
@@ -74,7 +95,23 @@ extension AppState {
             social.likes[checkin.id] = SocialStore.Like(liked: res.liked, count: res.likesCount)
         } catch {
             social.likes[checkin.id] = before
-            notice = (error as? APIError)?.status == 422 ? (error as? APIError)?.message : "No se pudo guardar tu like."
+            notice = (error as? APIError)?.status == 422 ? (error as? APIError)?.message : L("No se pudo guardar tu like.")
+        }
+    }
+
+    /// Repostear / quitar repost con cambio inmediato; si el API falla, regresa a como estaba.
+    func toggleRepost(_ checkin: Checkin) async {
+        let before = social.repost(checkin)
+        let next = before.toggled()
+        social.reposts[checkin.id] = next
+        UIImpactFeedbackGenerator(style: next.reposted ? .medium : .light).impactOccurred()
+        do {
+            let res = try await api.repost(checkin.id, next.reposted)
+            social.reposts[checkin.id] = SocialStore.Repost(reposted: res.reposted, count: res.repostsCount)
+            if res.reposted { notice = L("Lo compartiste con tus seguidores.") }
+        } catch {
+            social.reposts[checkin.id] = before
+            notice = (error as? APIError)?.status == 422 ? (error as? APIError)?.message : L("No se pudo repostear.")
         }
     }
 
@@ -86,7 +123,7 @@ extension AppState {
             social.favorites[item] = try await api.favorite(item, on)
         } catch {
             social.favorites[item] = was
-            notice = on ? "No se pudo guardar en favoritos." : "No se pudo quitar de favoritos."
+            notice = on ? L("No se pudo guardar en favoritos.") : L("No se pudo quitar de favoritos.")
         }
         social.favoritesVersion += 1
     }

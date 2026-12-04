@@ -46,7 +46,7 @@ struct NotificationsView: View {
                 .foregroundStyle(Theme.accent)
                 .frame(width: 72, height: 72)
                 .background(Theme.photo, in: Circle())
-            Text("Aquí verás cuando alguien te siga o le dé like a tus calificaciones.")
+            Text("Aquí verás cuando alguien te siga, le dé like, comente o repostee tus calificaciones.")
                 .font(AppFont.text(15)).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
         }
@@ -69,7 +69,7 @@ struct NotificationsView: View {
             if !unread.isEmpty, let left = try? await app.api.markRead(unread) { app.unreadCount = left }
         } catch {
             loaded = true
-            if !more { self.error = "No pudimos cargar tus avisos." }
+            if !more { self.error = L("No pudimos cargar tus avisos.") }
         }
     }
 
@@ -107,7 +107,7 @@ struct NotificationRow: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(notification.text), \(Format.shortAgo(notification.createdAt))\(notification.read ? "" : ", nuevo")")
+                .accessibilityLabel("\(notification.text), \(Format.shortAgo(notification.createdAt))\(notification.read ? "" : L(", nuevo"))")
 
                 trailing(actor)
             }
@@ -152,17 +152,23 @@ struct NotificationRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(notification.text), \(Format.shortAgo(notification.createdAt))\(notification.read ? "" : ", nuevo")")
+        .accessibilityLabel("\(notification.text), \(Format.shortAgo(notification.createdAt))\(notification.read ? "" : L(", nuevo"))")
     }
 
     /// Mini ícono del tipo de aviso sobre el avatar.
     private var kindBadge: some View {
-        let like = notification.kind == .like
-        return Image(systemName: like ? "heart.fill" : "person.fill")
+        let (symbol, color): (String, Color) = switch notification.kind {
+        case .like: ("heart.fill", Theme.like)
+        case .comment: ("bubble.right.fill", Theme.accent)
+        case .repost: ("arrow.2.squarepath", Theme.repost)
+        case .friendPost: ("star.fill", Theme.star)
+        default: ("person.fill", Theme.accent)
+        }
+        return Image(systemName: symbol)
             .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(like ? Color.white : Theme.onAccent)
+            .foregroundStyle(notification.kind == .like ? Color.white : Theme.onAccent)
             .frame(width: 18, height: 18)
-            .background(like ? Theme.like : Theme.accent, in: Circle())
+            .background(color, in: Circle())
             .overlay(Circle().stroke(Theme.bg, lineWidth: 2))
             .offset(x: 4, y: 4)
     }
@@ -172,15 +178,15 @@ struct NotificationRow: View {
         switch notification.kind {
         case .follow:
             FollowButton(user: actor, followBack: true, compact: true)
-        case .like:
+        case .like, .comment, .repost, .friendPost:
             if let subject = notification.subject, let cafe = subject.cafe {
-                Button { app.append(.cafe(cafe.id)) } label: {
+                Button { openSubject() } label: {
                     PhotoBlock(url: subject.photoUrl, kind: cafe.kind, iconSize: 22)
                         .frame(width: 48, height: 48)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Ver \(cafe.name)")
+                .accessibilityLabel(notification.kind == .comment ? "Ver comentarios" : "Ver \(cafe.name)")
             }
         case .claim, nil:
             EmptyView()
@@ -188,10 +194,20 @@ struct NotificationRow: View {
     }
 
     private func open(_ username: String) {
-        if notification.kind == .like, let cafe = notification.subject?.cafe {
-            app.append(.cafe(cafe.id))
-        } else {
+        if notification.kind == .follow {
             app.append(.user(username))
+        } else {
+            openSubject()
+        }
+    }
+
+    /// comment → hoja de comentarios; like/repost/friend_post → el lugar.
+    private func openSubject() {
+        switch notification.target {
+        case .checkin(let id): app.comments = CommentsTarget(checkinId: id)
+        case .cafe(let id): app.append(.cafe(id))
+        case .user(let name): app.append(.user(name))
+        case nil: break
         }
     }
 }

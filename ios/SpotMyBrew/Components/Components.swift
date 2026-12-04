@@ -298,20 +298,32 @@ struct RankRow: View {
 /// quién y cuándo · lugar (hasta 2 líneas) con bebida y calificación · nota · foto · like.
 /// Toda la parte del lugar abre el lugar; el @usuario abre su perfil.
 struct CheckinCard: View {
+    @Environment(AppState.self) private var app
     let checkin: Checkin
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if let by = checkin.repostedBy { RepostBanner(user: by).padding(.bottom, -4) }
             header
             NavigationLink(value: Route.cafe(checkin.cafe.id)) { place }
                 .buttonStyle(.plain)
                 .accessibilityHint("Abre el lugar")
-            LikeButton(checkin: checkin, size: 20)
+            actions
                 .padding(.leading, -10).padding(.vertical, -6)
         }
         .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
+    }
+
+    /// like · comentar (si el autor los habilitó o ya hay) · repost (no en lo tuyo).
+    private var actions: some View {
+        HStack(spacing: 4) {
+            LikeButton(checkin: checkin, size: 20)
+            if checkin.showsComments || app.social.commentCount(checkin) > 0 { CommentButton(checkin: checkin) }
+            if app.signedIn && !app.isMine(checkin) && checkin.repostsCount != nil { RepostButton(checkin: checkin) }
+            Spacer(minLength: 0)
+        }
     }
 
     /// Foto/inicial + @usuario (una línea) + "· hace 4 h", y ⋯ a la derecha. Si no cabe todo en una línea
@@ -346,7 +358,7 @@ struct CheckinCard: View {
     @ViewBuilder private var author: some View {
         let label = HStack(spacing: 8) {
             AvatarView(name: checkin.user.displayName ?? checkin.user.username, url: checkin.user.avatarUrl, size: 30)
-            Text(checkin.user.username.map { "@\($0)" } ?? "Alguien")
+            Text(checkin.user.username.map { "@\($0)" } ?? L("Alguien"))
                 .font(AppFont.text(14, .bold))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
@@ -487,6 +499,7 @@ enum Route: Hashable {
     case likes(Int)
     case admin
     case adminSection(AdminSection)
+    case settings
 }
 
 extension View {
@@ -507,6 +520,7 @@ extension View {
                 case .likes(let id): LikesListView(checkinId: id)
                 case .admin: AdminView()
                 case .adminSection(let section): AdminSectionView(section: section)
+                case .settings: SettingsView()
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
