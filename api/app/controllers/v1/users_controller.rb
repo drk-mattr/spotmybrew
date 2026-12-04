@@ -8,16 +8,32 @@ module V1
     public_rate_limit to: 300, only: %i[show checkins]
     public_rate_limit to: 120, only: :search
     rate_limit to: 120, within: 1.minute, only: %i[followers following], by: -> { Current.user&.id || request.remote_ip },
-      with: -> { render json: { error: "Demasiadas solicitudes. Intenta en un momento." }, status: :too_many_requests }
+      with: -> { render json: { error: I18n.t("api.too_many_requests") }, status: :too_many_requests }
 
     # GET /v1/users/:username
     def show
       render json: ApiJson.user(find_user, viewer: current_user)
     end
 
-    # GET /v1/users/:username/checkins?before=<id>
+    # GET /v1/users/:username/checkins?cursor= — sus check-ins y sus reposts mezclados por fecha del evento
+    # (los reposts traen `reposted_by`), con `next_cursor`. Compatibilidad: con `before=<id>` (apps ≤ 1.2) es
+    # la lista anterior (solo sus check-ins, por id); `next_before` sale en las dos.
     def checkins
-      render_checkins_page(find_user.checkins.visible_to(current_user).with_includes)
+      user = find_user
+      return render_checkins_page(user.checkins.visible_to(current_user).with_includes) if params[:before].present?
+      return render(json: { items: [], next_cursor: nil, next_before: nil }) if current_user && Block.where(blocker: current_user, blocked: user).exists?
+
+      own = user.checkins.select(EventFeed.select_sql(checkin_id: "checkins.id", event_at: "checkins.created_at", reason: "own"))
+      reposts = user.reposts.joins(:checkin).where(checkins: { user_id: User.without_blocks_with(current_user).select(:id) })
+        .select(EventFeed.select_sql(checkin_id: "reposts.checkin_id", event_at: "reposts.created_at", reason: "repost",
+          reposter_id: "reposts.user_id", repost_id: "reposts.id"))
+      feed = EventFeed.new([ own, reposts ], cursor: params[:cursor], viewer: current_user)
+      last_own = feed.items.reverse.find { _1.reposted_by.nil? }
+      render json: {
+        items: feed.as_json_items.each { _1.delete(:feed_reason) },
+        next_cursor: feed.next_cursor,
+        next_before: feed.next_cursor && last_own&.checkin&.id
+      }
     end
 
     # GET /v1/users/search?q=&limit=20 — username o nombre que contenga q (sin acentos ni mayúsculas).
