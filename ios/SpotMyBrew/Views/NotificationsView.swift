@@ -207,6 +207,7 @@ struct NotificationRow: View {
         case .checkin(let id, let comments, let cafe): app.append(.checkin(CheckinLink(id: id, comments: comments, fallbackCafe: cafe)))
         case .cafe(let id): app.append(.cafe(id))
         case .user(let name): app.append(.user(name))
+        case .conversation(let id): app.append(.conversation(id))
         case nil: break
         }
     }

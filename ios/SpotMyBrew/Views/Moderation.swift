@@ -13,8 +13,13 @@ struct CheckinMenu: View {
     private var mine: Bool { checkin.user.username == app.username }
 
     var body: some View {
-        if app.signedIn, !mine || app.isAdmin {
+        if app.signedIn {
             Menu {
+                // v7: mandarla por chat o compartir el link público.
+                Button("Enviar a…", systemImage: "paperplane") { app.sharing = checkin }
+                ShareLink(item: PublicLinks.checkin(checkin), subject: Text(checkin.cafe.name)) {
+                    Label("Compartir fuera", systemImage: "square.and.arrow.up")
+                }
                 if !mine { Button("Reportar", systemImage: "flag") { app.reporting = .checkin(checkin) } }
                 if app.isAdmin {
                     Button("Borrar (admin)", systemImage: "trash", role: .destructive) { confirmingDelete = true }

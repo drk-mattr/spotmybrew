@@ -48,7 +48,7 @@ final class AppState {
     var notice: String?
     /// Avisos sin leer (badge de la campana y del ícono).
     var unreadCount = 0 {
-        didSet { if unreadCount != oldValue { PushManager.shared.setBadge(unreadCount) } }
+        didSet { if unreadCount != oldValue { syncBadge() } }
     }
     /// id propio (de /v1/me), para saber qué check-ins son tuyos.
     var userId: Int?
@@ -59,6 +59,29 @@ final class AppState {
     /// Push tocado antes de tener sesión lista (Face ID, cargando): se abre al entrar.
     var pendingTarget: PushTarget?
     let social = SocialStore()
+    /// v7: chat (no leídos, tiempo real).
+    let chat = ChatStore()
+    /// Hoja "Enviar a…" de una calificación.
+    var sharing: Checkin?
+    /// Visor de stories abierto (pantalla completa).
+    var storyViewer: StorySession?
+    /// Cámara/editor para publicar una story.
+    var composingStory = false
+    /// Sube al publicar o borrar una story, para que el rail se recargue.
+    var storiesVersion = 0
+    /// Stories que viste en esta sesión (el rail las pinta como vistas sin volver a pedirlas).
+    var viewedStories: Set<Int> = []
+    /// Stories que borraste en esta sesión (el archivo las quita sin recargar).
+    var deletedStories: Set<Int> = []
+
+    /// Archivo de stories (desde el visor de tu story): Perfil › Archivo.
+    func openStoryArchive() {
+        tab = .perfil
+        perfilPath = NavigationPath()
+        perfilPath.append(Route.storyArchive)
+    }
+    /// En el chat la barra flotante se esconde (la caja de texto va hasta abajo).
+    var navHidden = false
 
     let api = APIClient.shared
 
@@ -77,6 +100,7 @@ final class AppState {
         signedIn = api.token != nil
         api.onUnauthorized = { [weak self] in self?.signOutLocally() }
         PushManager.shared.app = self
+        chat.app = self
         // Ya había sesión (actualización desde 1.2, que solo estaba en español): se queda en español sin
         // preguntar; se cambia en Configuración › Idioma.
         if signedIn, !LanguageStore.shared.chosen { LanguageStore.shared.set(AppLanguage.source) }
@@ -123,6 +147,15 @@ final class AppState {
         userId = me.id
         serverLocale = me.locale
         if let unread = me.unreadNotifications { unreadCount = unread }
+        if let messages = me.unreadMessages, messages != chat.unread.inbox {
+            chat.unread.inbox = messages
+            syncBadge()
+        }
+    }
+
+    /// Badge del ícono = avisos sin leer + conversaciones de la bandeja con mensajes sin leer (como el API).
+    func syncBadge() {
+        PushManager.shared.setBadge(unreadCount + chat.unread.inbox)
     }
 
     /// `locale` que tiene guardado el API (de /v1/me).
@@ -150,6 +183,9 @@ final class AppState {
         pendingTarget = nil
         rating = false
         reporting = nil
+        sharing = nil
+        storyViewer = nil
+        composingStory = false
         switch target {
         case .checkin(let id, let toComments, let cafe):
             comments = nil
@@ -164,6 +200,12 @@ final class AppState {
             tab = .inicio
             inicioPath = NavigationPath()
             inicioPath.append(Route.cafe(id))
+        case .conversation(let id):
+            comments = nil
+            tab = .inicio
+            inicioPath = NavigationPath()
+            inicioPath.append(Route.inbox)
+            inicioPath.append(Route.conversation(id))
         }
         Task { await refreshUnread() }
     }
@@ -321,6 +363,7 @@ final class AppState {
         await syncLocale()
         await PushManager.shared.refreshRegistration()
         await PushManager.shared.upload()
+        chat.start(api: api)
         if let pendingTarget { open(pendingTarget) }
         await offerPushInside()
     }
@@ -372,6 +415,11 @@ final class AppState {
         pushPrompt = false
         pendingTarget = nil
         social.reset()
+        chat.reset()
+        navHidden = false
+        sharing = nil
+        storyViewer = nil
+        composingStory = false
         rating = false
         reporting = nil
         tab = .inicio
@@ -441,13 +489,34 @@ struct MainTabs: View {
             tabStack(.perfil, path: $app.perfilPath) { ProfileView(username: nil) }
         }
         .overlay(alignment: .bottom) {
-            FloatingNav()
+            if !app.navHidden { FloatingNav().transition(.opacity) }
         }
         .ignoresSafeArea(.keyboard)
         .task(id: scenePhase) {
             // Al volver a la app consulta de inmediato y luego cada 60 s; en segundo plano no.
             guard scenePhase == .active else { return }
             await app.pollUnread()
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            // El socket del chat solo vive con la app al frente.
+            if phase == .active { app.chat.start(api: app.api) } else if phase == .background { app.chat.stop() }
+        }
+        .sheet(item: $app.sharing) { checkin in
+            ShareToChatSheet(checkin: checkin)
+                .environment(app)
+                .presentationDetents([.large])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
+        .fullScreenCover(item: $app.storyViewer) { session in
+            StoryPlayerView(session: session)
+                .environment(app)
+                .environment(\.locale, LanguageStore.shared.locale)
+        }
+        .fullScreenCover(isPresented: $app.composingStory) {
+            StoryComposer()
+                .environment(app)
+                .environment(\.locale, LanguageStore.shared.locale)
         }
         .sheet(item: $app.reporting) { target in
             ReportSheet(target: target)

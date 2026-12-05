@@ -322,6 +322,7 @@ struct CheckinCard: View {
             LikeButton(checkin: checkin, size: 20)
             if checkin.showsComments || app.social.commentCount(checkin) > 0 { CommentButton(checkin: checkin) }
             if app.signedIn && !app.isMine(checkin) && checkin.repostsCount != nil { RepostButton(checkin: checkin) }
+            if app.signedIn { SendToChatButton(checkin: checkin) }
             Spacer(minLength: 0)
         }
     }
@@ -509,6 +510,13 @@ enum Route: Hashable {
     case admin
     case adminSection(AdminSection)
     case settings
+    /// v7: Mensajes (bandeja), una conversación, su info y "Nuevo mensaje".
+    case inbox
+    case conversation(Int)
+    case chatInfo(Int)
+    case newConversation
+    /// Tus stories pasadas (solo tú las ves).
+    case storyArchive
 }
 
 extension View {
@@ -531,6 +539,11 @@ extension View {
                 case .admin: AdminView()
                 case .adminSection(let section): AdminSectionView(section: section)
                 case .settings: SettingsView()
+                case .inbox: InboxView()
+                case .conversation(let id): ChatView(conversationId: id)
+                case .chatInfo(let id): ChatInfoView(conversationId: id)
+                case .newConversation: NewConversationView()
+                case .storyArchive: StoryArchiveView()
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
