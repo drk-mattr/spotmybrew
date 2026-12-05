@@ -16,6 +16,10 @@ struct FeedView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, Theme.top(60))
 
+            // v7: stories (tú primero, con "+").
+            StoryRailView()
+                .padding(.top, 16)
+
             LazyVStack(spacing: 16) {
                 SectionLabel(text: L("PARA TI"))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -63,6 +67,7 @@ struct FeedView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Buscar lugar o bebida")
+                MessagesButton()
                 BellButton()
                 Button { app.select(.perfil) } label: {
                     AvatarView(name: app.displayName ?? app.username, url: app.avatarUrl, size: 44, style: .me)

@@ -36,6 +36,16 @@ struct ProfileView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Buscar personas")
                         BellButton()
+                        // v7: tus stories pasadas (privado).
+                        NavigationLink(value: Route.storyArchive) {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(Theme.ink)
+                                .frame(width: 44, height: 44)
+                                .background(Theme.card, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Archivo de stories")
                         NavigationLink(value: Route.settings) {
                             Image(systemName: "gearshape")
                                 .font(.system(size: 18, weight: .semibold))
