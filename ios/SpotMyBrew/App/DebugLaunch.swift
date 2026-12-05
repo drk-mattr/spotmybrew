@@ -9,6 +9,8 @@ import UIKit
 ///
 ///     xcrun simctl launch booted com.spotmybrew.app -mock YES -screen cafe
 ///
+/// v7 chat y stories: ver App/DebugChat.swift (inbox, chat, chatInfo, newConversation, share, storyCamera, storyEditor,
+/// storyViewer, storyOwn, storyViewers; `-myStory YES` pone una story tuya en el rail).
 /// v7: filters (editor de filtros sobre una foto de ejemplo; `-filter espresso` lo preselecciona, `-adjust YES` abre Ajustes);
 /// rate con `-photo YES -filter roast` trae la foto ya filtrada.
 /// v6: settings, comments (`-checkin 1|2|5`, `-fromPush YES`), checkin (la calificación sola; `-checkin 404|405`, `-toComments YES`), language (primer arranque), pushPrompt; `-appLanguage en` cambia el idioma.
@@ -87,6 +89,10 @@ enum DebugLaunch {
         if screen == "pushPrompt" { app.pushPrompt = true }
         if UserDefaults.standard.bool(forKey: "commentsOn") { MockData.settingsComments = true }
         if screen == "faceidOffer" { app.offerBiometrics = true }
+        if MockChat.configure(screen, app: app) {
+            if let notice = UserDefaults.standard.string(forKey: "notice") { app.notice = notice }
+            return
+        }
         switch screen {
         case "explore": app.tab = .explorar
         case "map": app.tab = .mapa
@@ -157,7 +163,7 @@ enum DebugLaunch {
     private static let decoder: JSONDecoder = {
         let d = JSONDecoder()
         d.keyDecodingStrategy = .convertFromSnakeCase
-        d.dateDecodingStrategy = .iso8601
+        d.dateDecodingStrategy = APIDate.strategy
         return d
     }()
 }
@@ -544,10 +550,10 @@ enum MockData {
 
     static var settingsComments = false
     static var settingsLocale: String?
-    static var settingsPush: [String: Bool] = ["follow": true, "like": true, "comment": true, "repost": true, "friend_post": false, "claim": true]
+    static var settingsPush: [String: Bool] = ["follow": true, "like": true, "comment": true, "repost": true, "friend_post": false, "claim": true, "message": true]
 
     static var settingsJSON: String {
-        let push = ["follow", "like", "comment", "repost", "friend_post", "claim"].map { "\"\($0)\":\(settingsPush[$0] ?? true)" }.joined(separator: ",")
+        let push = ["follow", "like", "comment", "repost", "friend_post", "claim", "message"].map { "\"\($0)\":\(settingsPush[$0] ?? true)" }.joined(separator: ",")
         return "{\"locale\":\(settingsLocale.map { "\"\($0)\"" } ?? "null"),\"comments_enabled\":\(settingsComments),\"push\":{\(push)}}"
     }
 
@@ -705,6 +711,7 @@ enum MockData {
             """)
         }
         if let admin = adminResponse(method: method, path: p, query: query, body: body) { return admin }
+        if let chat = MockChat.response(method: method, path: p, query: query, body: body) { return chat }
         if let v6 = v6Response(method: method, path: p, query: query, body: body) { return v6 }
         if method == "PATCH", p == ["me"] {
             let avatar = body["avatar"] is String ? "\"\(MockPhotos.url(3, beer: false))\"" : "null"
@@ -723,7 +730,7 @@ enum MockData {
             return (200, json)
         }
         if p == ["me"] {
-            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24,"unread_notifications":\#(unread),"admin":\#(isAdmin),"locale":\#(settingsLocale.map { "\"\($0)\"" } ?? "null"),"comments_enabled":\#(settingsComments),"avatar_url":\#(UserDefaults.standard.bool(forKey: "avatar") ? "\"\(MockPhotos.url(3, beer: false))\"" : "null")}"#)
+            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24,"unread_notifications":\#(unread),"unread_messages":\#(MockChat.sent[2] == nil ? 1 : 0),"admin":\#(isAdmin),"locale":\#(settingsLocale.map { "\"\($0)\"" } ?? "null"),"comments_enabled":\#(settingsComments),"avatar_url":\#(UserDefaults.standard.bool(forKey: "avatar") ? "\"\(MockPhotos.url(3, beer: false))\"" : "null")}"#)
         }
         if p == ["notifications"] { return (200, notifications) }
         if p == ["notifications", "unread_count"] { return (200, "{\"unread_count\":\(unread)}") }

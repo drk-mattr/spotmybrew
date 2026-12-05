@@ -6,13 +6,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To take a photo of your drink and add it to your rating."
+            "value" : "To take photos and videos of your drink for your ratings, stories and messages."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para tomarle foto a tu bebida y agregarla a tu calificación."
+            "value" : "Para tomar fotos y videos de tu bebida para tus calificaciones, stories y mensajes."
           }
         }
       }
@@ -45,6 +45,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usamos tu ubicación para mostrarte los lugares que tienes cerca y para confirmar que estás en el lugar que das de alta."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To record sound for the videos in your stories and messages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para grabar el sonido de los videos de tus stories y mensajes."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To pick photos and videos from your library for your ratings, stories and messages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para elegir fotos y videos de tu galería para tus calificaciones, stories y mensajes."
           }
         }
       }

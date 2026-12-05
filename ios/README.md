@@ -53,6 +53,8 @@ Pantallas: `login`, `feed`, `map`, `explore`, `profile`, `where`, `addplace`, `r
 | `-emptyNotifications YES` | Avisos vacíos |
 | `-q calendula -autoAdd YES` | En `search` o `where`, muestra EN GOOGLE MAPS y agrega el primero |
 | `-scrollBottom YES` / `-scrollFavorites YES` / `-favDrinks YES` | Baja hasta las reseñas o el historial, o hasta FAVORITOS (en Bebidas) |
+| `-screen inbox` (`-folder strangers`) / `chat` (`-conversation 1\|2\|3`, `-typing YES`) / `chatInfo` / `newConversation` / `share` | v7: Mensajes, un chat (direct con "Visto", grupo o de Desconocidos), info del grupo, nuevo mensaje y la hoja "Enviar a…" |
+| `-screen storyViewer\|storyOwn\|storyViewers\|storyCamera\|storyEditor\|storyArchive` / `-myStory YES` | v7: visor de stories (de otra persona o la tuya con "Visto por"), lista de quién la vio, cámara, editor, archivo; tu story en el rail |
 | `-biometry faceID\|touchID\|none` / `-lockIdle YES` / `-lockFail YES` / `-faceIDOn YES` | Finge la biometría; `lock` sin pedir Face ID o fallando; interruptor encendido en Editar |
 
 ## A TestFlight
