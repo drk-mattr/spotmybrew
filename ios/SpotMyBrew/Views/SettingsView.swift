@@ -48,8 +48,11 @@ struct SettingsView: View {
                 DeleteAccountZone { deleting = true }
                     .padding(.top, 10)
 
-                Text(appVersion).font(AppFont.text(12)).foregroundStyle(Theme.faint)
-                    .frame(maxWidth: .infinity).padding(.top, 8)
+                VStack(spacing: 8) {
+                    BrandLogo(size: 36, decorative: true)
+                    Text(appVersion).font(AppFont.text(12)).foregroundStyle(Theme.faint)
+                }
+                .frame(maxWidth: .infinity).padding(.top, 8)
             }
             .padding(.horizontal, 20)
             .padding(.top, Theme.top(56))
@@ -258,10 +261,7 @@ struct LanguagePickerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Circle().fill(Theme.accent).frame(width: 12, height: 12)
-                Text(verbatim: "SpotMyBrew").display(20, tracking: -0.02)
-            }
+            BrandHeader()
             .padding(.top, Theme.top(64))
 
             Spacer(minLength: 32)

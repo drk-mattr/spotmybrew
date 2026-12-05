@@ -8,10 +8,7 @@ struct LockView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Circle().fill(Theme.accent).frame(width: 12, height: 12)
-                Text("SpotMyBrew").display(20, tracking: -0.02)
-            }
+            BrandHeader()
             .padding(.top, Theme.top(64))
 
             Spacer(minLength: 24)

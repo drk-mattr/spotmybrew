@@ -29,7 +29,6 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: SpotMyBrew
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Usamos tu ubicación para mostrarte los lugares que tienes cerca y para confirmar que estás en el lugar que das de alta."
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Para que entres a SpotMyBrew sin escribir el código."
@@ -66,6 +65,10 @@ targets:
           - Inter-ExtraBold.ttf
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # Pantalla de arranque: logo oficial al centro sobre el fondo Night Roast (Assets › BrandLogo, LaunchBackground).
+        UILaunchScreen:
+          UIImageName: BrandLogo
+          UIColorName: LaunchBackground
   SpotMyBrewTests:
     type: bundle.unit-test
     platform: iOS
