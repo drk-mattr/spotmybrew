@@ -43,6 +43,7 @@ Pantallas: `login`, `feed`, `map`, `explore`, `profile`, `where`, `addplace`, `r
 | `-kind beer` | `rate`, `cafe` y `done` usan una cervecería; Explorar abre en Cerveza |
 | `-rating 4` | Preselecciona estrellas en `rate` |
 | `-photo YES` / `-autopublish YES` / `-uploadFail YES` | Foto elegida, publicar solo y hacer fallar la subida (para ver Reintentar) |
+| `-screen filters` (`-filter espresso`, `-adjust YES`) | Editor de filtros sobre una foto de ejemplo; con `rate -photo YES -filter roast` la foto ya va filtrada |
 | `-q latte` | Llena la búsqueda |
 | `-location denied\|undetermined` | Finge el permiso de ubicación (`addplace`) |
 | `-placeName "Lejos"` | Llena el nombre en `addplace`; con "Lejos" el alta responde el 422 del API |

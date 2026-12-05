@@ -307,7 +307,11 @@ struct RateView: View {
         #if DEBUG
         .onAppear {
             if value == 0, let preset = DebugLaunch.presetRating { value = preset; drink = target.kind == .beer ? "IPA" : "Latte" }
-            if photo.image == nil, UserDefaults.standard.bool(forKey: "photo") { photo.set(MockPhotos.image(target.kind == .beer ? 4 : 1, beer: target.kind == .beer, size: CGSize(width: 1600, height: 1200))) }
+            if photo.image == nil, UserDefaults.standard.bool(forKey: "photo") {
+                let mock = MockPhotos.image(target.kind == .beer ? 4 : 1, beer: target.kind == .beer, size: CGSize(width: 1600, height: 1200))
+                let edit = PhotoEdit(filterId: UserDefaults.standard.string(forKey: "filter") ?? PhotoFilter.original.id)
+                photo.set(PhotoFilterRenderer.export(mock, edit: edit) ?? mock, original: mock, edit: edit)
+            }
             if DebugLaunch.enabled, UserDefaults.standard.bool(forKey: "autopublish"), !busy { Task { await publish(withPhoto: true) } }
         }
         #endif

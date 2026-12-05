@@ -61,7 +61,11 @@ enum PhotoPrep {
 @Observable
 @MainActor
 final class PhotoDraft {
+    /// La foto con el filtro ya aplicado (la que se ve y se sube).
     var image: UIImage?
+    /// La foto tal como se eligió y el filtro elegido, para volver a abrir el editor sin acumular filtros.
+    private(set) var original: UIImage?
+    private(set) var edit = PhotoEdit()
     var data: Data?
     var preparing = false
     var progress: Double?
@@ -69,7 +73,9 @@ final class PhotoDraft {
     /// Si ya se subió, el signed_id para no volver a subirla al reintentar.
     private(set) var signedId: String?
 
-    func set(_ picked: UIImage?) {
+    func set(_ picked: UIImage?, original: UIImage? = nil, edit: PhotoEdit = PhotoEdit()) {
+        self.original = original ?? picked
+        self.edit = edit
         signedId = nil
         error = nil
         image = picked
@@ -87,15 +93,17 @@ final class PhotoDraft {
         }
     }
 
-    func load(_ item: PhotosPickerItem?) async {
-        guard let item else { return }
+    /// Abre la foto de la galería (para pasarla por el editor de filtros). Nil y `error` si no se pudo.
+    func load(_ item: PhotosPickerItem?) async -> UIImage? {
+        guard let item else { return nil }
         preparing = true
+        defer { preparing = false }
         guard let raw = try? await item.loadTransferable(type: Data.self), let picked = UIImage(data: raw) else {
-            preparing = false
             error = L("No pudimos abrir esa foto. Prueba con otra.")
-            return
+            return nil
         }
-        set(picked)
+        error = nil
+        return picked
     }
 
     func clear() { set(nil) }
@@ -129,6 +137,9 @@ struct PhotoPickerSection: View {
 
     @State private var item: PhotosPickerItem?
     @State private var camera = false
+    /// Foto recién tomada: el editor se abre cuando la cámara termina de cerrarse.
+    @State private var captured: UIImage?
+    @State private var editing: FilterSession?
     private let hasCamera = UIImagePickerController.isSourceTypeAvailable(.camera)
 
     var body: some View {
@@ -144,12 +155,41 @@ struct PhotoPickerSection: View {
             }
         }
         .onChange(of: item) { _, picked in
-            Task { await draft.load(picked) }
+            guard picked != nil else { return }
+            Task {
+                if let image = await draft.load(picked) { editing = FilterSession(image: image) }
+                item = nil
+            }
         }
-        .fullScreenCover(isPresented: $camera) {
-            CameraPicker { draft.set($0) }
+        .fullScreenCover(isPresented: $camera, onDismiss: {
+            if let captured { editing = FilterSession(image: captured) }
+            captured = nil
+        }) {
+            CameraPicker { captured = $0 }
                 .ignoresSafeArea()
         }
+        .fullScreenCover(item: $editing) { session in
+            PhotoFilterEditor(image: session.image, edit: session.edit) {
+                editing = nil
+            } onDone: { rendered, edit in
+                draft.set(rendered, original: session.image, edit: edit)
+                editing = nil
+            }
+        }
+        #if DEBUG
+        .onAppear {
+            // `-screen filters`: el editor abierto sobre una foto de ejemplo.
+            if DebugLaunch.enabled, UserDefaults.standard.string(forKey: "screen") == "filters", editing == nil, draft.image == nil {
+                editing = FilterSession(image: MockPhotos.image(1, beer: UserDefaults.standard.string(forKey: "kind") == "beer", size: CGSize(width: 1200, height: 1600)))
+            }
+        }
+        #endif
+    }
+
+    struct FilterSession: Identifiable {
+        let id = UUID()
+        let image: UIImage
+        var edit = PhotoEdit()
     }
 
     private var empty: some View {
@@ -222,6 +262,23 @@ struct PhotoPickerSection: View {
                             .buttonStyle(.plain)
                     }
                     .padding(12)
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                if !busy, draft.progress == nil, let original = draft.original {
+                    Button { editing = FilterSession(image: original, edit: draft.edit) } label: {
+                        HStack(spacing: 6) {
+                            Icon(name: .sliders, size: 16)
+                            Text(draft.edit.isIdentity ? L("Filtros") : draft.edit.filter.isOriginal ? L("Ajustes") : draft.edit.filter.name)
+                        }
+                        .font(AppFont.text(13, .bold))
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 12).frame(height: 32)
+                        .background(Theme.bg.opacity(0.85), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(12)
+                    .accessibilityLabel("Filtros")
                 }
             }
             .overlay {

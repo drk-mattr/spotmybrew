@@ -1,4 +1,4 @@
-# SpotMyBrew — ficha de App Store (iOS 1.3.0)
+# SpotMyBrew — ficha de App Store (iOS 1.4.0)
 
 Todo lo que pide App Store Connect, campo por campo. Los límites de caracteres ya están revisados.
 Las imágenes viven en `store/ios/` (capturas, header) y el ícono va dentro del build.
@@ -129,7 +129,9 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 - **iPad:** no aplica (la app es solo iPhone).
 - **App Preview (video):** opcional, no lo subimos en 1.0.
 
-## What's New in This Version (1.3.0)
+## What's New in This Version (1.4.0)
+
+(1.3.0 no se publicó: todo sale en 1.4.0.)
 
 **Spanish (Mexico):**
 
@@ -140,6 +142,7 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 • Notificaciones push: te avisamos cuando te sigan, den like, comenten, reposteen o tus amigos califiquen algo. Elige cuáles en Configuración.
 • La app ya está en español e inglés: cámbialo en Configuración › Idioma.
 • Nueva pantalla de Configuración (el engrane en tu perfil).
+• Filtros de foto: al calificar, ponle a tu foto Espresso, Latte, Cold Brew, Lager, Stout, Hazy o Roast, o ajusta brillo, contraste, calidez y saturación.
 ```
 
 **English (U.S.):**
@@ -151,17 +154,18 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 • Push notifications: we'll let you know when someone follows you, likes, comments, reposts or a friend rates something. Choose which ones in Settings.
 • The app now speaks Spanish and English: switch in Settings › Language.
 • New Settings screen (the gear on your profile).
+• Photo filters: when you rate, give your photo Espresso, Latte, Cold Brew, Lager, Stout, Hazy or Roast, or adjust brightness, contrast, warmth and saturation.
 ```
 
 ## Build
 
-- Elige el build **1.3.0 (11)** que subiste desde Xcode (el más reciente).
+- Elige el build **1.4.0 (12)** que subiste desde Xcode (el más reciente).
 - **Export compliance:** "None of the algorithms mentioned above" (ya va declarado `ITSAppUsesNonExemptEncryption = NO`).
 
 ## General App Information del version
 
 - **Copyright:** `2026 SpotMyBrew`
-- **Version:** `1.3.0`
+- **Version:** `1.4.0`
 - **Routing App Coverage File:** no aplica.
 
 ## App Review Information
@@ -183,11 +187,18 @@ WHAT TO TRY
 - Search ("Buscar lugar o bebida"): try "latte".
 - A place page: photos, drinks menu with ratings.
 - Profile > Editar: change username, Privacy/Terms/Support links, and "Eliminar mi cuenta" (permanent account deletion).
+- Photo filters (new in 1.4.0): tap "+", pick a place, then "Cámara" or "Galería" (Camera / Gallery). The filter editor opens: swipe the strip (Original, Espresso, Latte, Cold Brew, Lager, Stout, Hazy, Roast), or tap "Ajustes" (Adjust) for brightness, contrast, warmth and saturation sliders. Press and hold the photo to compare with the original, then "Listo" (Done). The uploaded photo already has the filter. The "Filtros" chip on the photo reopens the editor.
+- Comments (on by default): open any rating in the feed and tap the comment bubble to comment. Turn off comments on your own ratings in Settings > Privacy.
+- Repost: tap the repost arrows on someone else's rating; it shows on your followers' "For you" feed.
+- Settings: the gear icon on your Profile (Notifications, Privacy, Language, account).
+- Language: Settings > Language switches the whole app between Español and English instantly (the first launch also asks).
+- Push notifications: after signing in, a screen explains what we notify (follows, likes, comments, reposts, friends' ratings) before the iOS permission prompt; "Ahora no" / "Not now" skips it. Choose which ones in Settings > Notifications.
 - Any check-in or profile "⋯" menu: Report content and Block user. Reports are reviewed within 24 hours; objectionable content is removed and the user banned (see Terms: https://spotmybrew.com/terminos).
 
 PERMISSIONS
 - Location (when in use): only to show nearby places and to verify you are at a place when adding a new one (must be within 300 m). Rating an existing place does not require location.
 - Camera / photos: only when you choose to attach a photo to a rating.
+- Notifications: only after the explanation screen; the app works fully without them.
 
 The app contains references to alcoholic beverages (craft beer); it is rated 18+ and the Terms require users to be of legal drinking age.
 ```

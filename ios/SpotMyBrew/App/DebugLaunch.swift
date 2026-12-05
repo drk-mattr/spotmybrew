@@ -9,6 +9,8 @@ import UIKit
 ///
 ///     xcrun simctl launch booted com.spotmybrew.app -mock YES -screen cafe
 ///
+/// v7: filters (editor de filtros sobre una foto de ejemplo; `-filter espresso` lo preselecciona, `-adjust YES` abre Ajustes);
+/// rate con `-photo YES -filter roast` trae la foto ya filtrada.
 /// v6: settings, comments (`-checkin 1|2|5`, `-fromPush YES`), checkin (la calificación sola; `-checkin 404|405`, `-toComments YES`), language (primer arranque), pushPrompt; `-appLanguage en` cambia el idioma.
 /// Pantallas: login, feed, map, explore, profile, where, addplace, rate, done, cafe, search, notifications,
 /// people, followers, following, likes, user, report, lock, faceidOffer (ver ios/README.md para los argumentos).
@@ -136,7 +138,7 @@ enum DebugLaunch {
         case "addplace":
             app.startRating()
             app.calificarPath.append(Route.addPlace)
-        case "rate":
+        case "rate", "filters":
             app.startRating(RateTarget(cafe: try! decoder.decode(Cafe.self, from: Data(MockData.cafe(cafeId).utf8))))
         case "done":
             app.rating = true
