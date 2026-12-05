@@ -18,6 +18,13 @@ type Status = "open" | "reviewed";
 const REASONS = ["spam", "ofensivo", "inapropiado", "otro"] as const;
 const reasonLabel = (t: T, r: string) => ((REASONS as readonly string[]).includes(r) ? t(`safety.reasons.${r as (typeof REASONS)[number]}.label`) : r);
 
+// Contrato v7: mensajes y stories reportados (solo lo reportado muestra su contenido a admins).
+type MessageTarget = { id: number; kind?: string; body?: string | null; photo_url?: string | null; video_url?: string | null; poster_url?: string | null; deleted?: boolean; user?: Checkin["user"] | null; created_at?: string };
+type StoryTarget = { id: number; media_type?: "photo" | "video"; media_url?: string | null; poster_url?: string | null; caption?: string | null; user?: Checkin["user"] | null; expires_at?: string | null };
+const CONTENT_TYPES = ["checkin", "comment", "message", "story"];
+const targetLabel = (type: string) =>
+  type === "checkin" ? "adminUi.targetCheckin" : type === "comment" ? "adminUi.targetComment" : type === "message" ? "adminUi.targetMessage" : type === "story" ? "adminUi.targetStory" : "adminUi.targetUser";
+
 type CommentTarget = { id: number; body?: string; user?: Checkin["user"] | null; checkin_id?: number; checkin?: { id: number; cafe?: { id: number; name: string } } | null };
 
 function Target({ report }: { report: AdminReport }) {
@@ -61,6 +68,27 @@ function Target({ report }: { report: AdminReport }) {
             )}
           </span>
           {c.body && <p className={styles.quote}>{c.body}</p>}
+        </div>
+      </div>
+    );
+  }
+  if ((report.target_type as string) === "message" || (report.target_type as string) === "story") {
+    const story = (report.target_type as string) === "story";
+    const m = report.target as MessageTarget & StoryTarget;
+    const thumb = story ? (m.media_type === "video" ? m.poster_url : m.media_url ?? m.poster_url) : m.photo_url ?? m.poster_url;
+    const media = story ? m.media_url : m.video_url ?? m.photo_url;
+    const text = story ? m.caption : m.body;
+    return (
+      <div className={styles.target}>
+        {thumb && (
+          <a href={media ?? thumb} target="_blank" rel="noreferrer" className={styles.thumb}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={thumb} alt={t(story ? "adminUi.storyMedia" : "adminUi.messagePhoto")} />
+          </a>
+        )}
+        <div className={styles.main}>
+          <span className={styles.line}>{m.user?.username ? <Link href={`/u/${m.user.username}`}>@{m.user.username}</Link> : <b>{t("common.someone")}</b>}</span>
+          {m.deleted ? <span className={styles.sub}>{t("chat.deleted")}</span> : text && <p className={styles.quote}>{text}</p>}
         </div>
       </div>
     );
@@ -111,7 +139,7 @@ export default function Reports() {
   }
 
   const author = (r: AdminReport) =>
-    r.target_type === "user" ? (r.target as AdminUser | null)?.username : (r.target as Checkin | CommentTarget | null)?.user?.username;
+    r.target_type === "user" ? (r.target as AdminUser | null)?.username : (r.target as Checkin | CommentTarget | MessageTarget | null)?.user?.username;
 
   return (
     <>
@@ -134,7 +162,7 @@ export default function Reports() {
               <div className={styles.main}>
                 <span className={styles.line}>
                   <span className={`${styles.tag} ${styles.red}`}>{reasonLabel(t, r.reason)}</span>
-                  <span className={styles.tag}>{t(r.target_type === "checkin" ? "adminUi.targetCheckin" : (r.target_type as string) === "comment" ? "adminUi.targetComment" : "adminUi.targetUser")}</span>
+                  <span className={styles.tag}>{t(targetLabel(r.target_type as string))}</span>
                   {r.reports_count > 1 && <span className={`${styles.tag} ${styles.amber}`}>{t("admin.reportsCount", { count: r.reports_count })}</span>}
                 </span>
                 <span className={styles.sub}>
@@ -153,13 +181,13 @@ export default function Reports() {
                   <button type="button" className={styles.btn} disabled={busy === r.id} onClick={() => dismiss(r)}>
                     {t("admin.dismiss")}
                   </button>
-                  {(r.target_type === "checkin" || (r.target_type as string) === "comment") && r.target && (
+                  {CONTENT_TYPES.includes(r.target_type as string) && r.target && (
                     <button
                       type="button"
                       className={`${styles.btn} ${styles.danger}`}
                       onClick={() =>
                         ask({
-                          title: r.target_type === "checkin" ? t("admin.removeTitle") : t("admin.removeCommentTitle"),
+                          title: r.target_type === "checkin" ? t("admin.removeTitle") : (r.target_type as string) === "comment" ? t("admin.removeCommentTitle") : t("adminUi.removeContentTitle"),
                           lead: r.target_type === "checkin" ? t("admin.removeLead") : undefined,
                           action: t("admin.removeContent"),
                           run: async () => {

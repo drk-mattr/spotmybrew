@@ -13,6 +13,14 @@ import { useConfirm } from "./useConfirm";
 import admin from "../admin/Admin.module.css";
 import styles from "./Super.module.css";
 
+// Contrato v7 (privacidad): de conversaciones solo metadatos. Si el API llegara a mandar contenido
+// (título, texto de mensajes, media), aquí no se pinta. (La media de stories solo llega si tiene reportes.)
+const privateTables = new Set<SuperTable>(["conversations"]);
+const CONTENT_KEY = /^(title|body|text|photo_url|video_url|poster_url|media_url|avatar_url|last_message|messages)$/;
+function stripContent(row: SuperRow): SuperRow {
+  return Object.fromEntries(Object.entries(row).filter(([k]) => !CONTENT_KEY.test(k))) as SuperRow;
+}
+
 // Cursor de la siguiente página: next_before (id/fecha) o next_cursor (opaco).
 const nextOf = (p: SuperPage): Record<string, string> | null => (p.next_cursor != null ? { cursor: String(p.next_cursor) } : p.next_before != null ? { before: String(p.next_before) } : null);
 
@@ -171,7 +179,7 @@ export default function TableView({ table }: { table: SuperTable }) {
       ) : rows.length === 0 ? (
         <p className={styles.empty}>{loading ? t("common.loading") : query ? t("superadmin.noMatch", { q: query }) : t("superadmin.empty")}</p>
       ) : (
-        <DataTable rows={rows} userTable={table === "users"} actions={actions} caption={tableName} />
+        <DataTable rows={privateTables.has(table) ? rows.map(stripContent) : rows} userTable={table === "users"} actions={actions} caption={tableName} />
       )}
 
       {next && rows.length > 0 && !error && (

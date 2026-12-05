@@ -5,6 +5,8 @@ import type { SuperTable } from "@/lib/types";
 export const TABLES: SuperTable[] = [
   "users", "checkins", "comments", "reposts", "likes", "follows", "cafes", "drinks",
   "claims", "reports", "admin_actions", "devices", "push_deliveries", "notifications", "sessions",
+  // Contrato v7: solo metadatos (nunca el contenido de mensajes ni la media de stories ajenas).
+  "conversations", "stories",
 ];
 export const isTable = (v: unknown): v is SuperTable => typeof v === "string" && (TABLES as string[]).includes(v);
 
@@ -36,7 +38,7 @@ export function label(t: T, group: "totals" | "series" | "tops" | "tables" | "co
   return (dict && typeof dict[k] === "string" && dict[k]) || (group === "columns" ? key : key.replace(/[._]/g, " "));
 }
 
-const SERIES_KEYS = ["signups", "checkins", "comments", "reposts", "likes", "places_added", "active_users"];
+const SERIES_KEYS = ["signups", "checkins", "comments", "reposts", "likes", "places_added", "active_users", "messages", "conversations", "groups", "stories", "story_views"];
 
 // Totales: números sueltos (en `totals` o en la raíz), aplanando objetos (devices.ios, push.sent_24h…).
 export function normalizeTotals(data: Record<string, unknown> | null): [string, number][] {
