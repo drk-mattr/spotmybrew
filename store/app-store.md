@@ -143,6 +143,9 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 • La app ya está en español e inglés: cámbialo en Configuración › Idioma.
 • Nueva pantalla de Configuración (el engrane en tu perfil).
 • Filtros de foto: al calificar, ponle a tu foto Espresso, Latte, Cold Brew, Lager, Stout, Hazy o Roast, o ajusta brillo, contraste, calidez y saturación.
+• Mensajes: chatea con cualquiera, uno a uno o en grupo, con fotos (con filtros), videos cortos y calificaciones. Lo de gente que no sigues llega a "Desconocidos".
+• Envía una calificación por chat a tus amigos (o compártela fuera con un link).
+• Stories: comparte una foto o un video corto que dura 24 h en Inicio y ve quién lo vio. Tus stories pasadas quedan en tu Archivo (solo tú lo ves).
 ```
 
 **English (U.S.):**
@@ -155,11 +158,14 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 • The app now speaks Spanish and English: switch in Settings › Language.
 • New Settings screen (the gear on your profile).
 • Photo filters: when you rate, give your photo Espresso, Latte, Cold Brew, Lager, Stout, Hazy or Roast, or adjust brightness, contrast, warmth and saturation.
+• Messages: chat with anyone, one-on-one or in groups, with photos (with filters), short videos and ratings. Messages from people you don't follow land in "Requests".
+• Send a rating to your friends by chat (or share it outside with a link).
+• Stories: share a photo or short video that stays on Home for 24 h and see who viewed it. Your past stories stay in your Archive (only you can see it).
 ```
 
 ## Build
 
-- Elige el build **1.4.0 (12)** que subiste desde Xcode (el más reciente).
+- Elige el build **1.4.0 (13)** que subiste desde Xcode (el más reciente).
 - **Export compliance:** "None of the algorithms mentioned above" (ya va declarado `ITSAppUsesNonExemptEncryption = NO`).
 
 ## General App Information del version
@@ -190,6 +196,9 @@ WHAT TO TRY
 - Photo filters (new in 1.4.0): tap "+", pick a place, then "Cámara" or "Galería" (Camera / Gallery). The filter editor opens: swipe the strip (Original, Espresso, Latte, Cold Brew, Lager, Stout, Hazy, Roast), or tap "Ajustes" (Adjust) for brightness, contrast, warmth and saturation sliders. Press and hold the photo to compare with the original, then "Listo" (Done). The uploaded photo already has the filter. The "Filtros" chip on the photo reopens the editor.
 - Comments (on by default): open any rating in the feed and tap the comment bubble to comment. Turn off comments on your own ratings in Settings > Privacy.
 - Repost: tap the repost arrows on someone else's rating; it shows on your followers' "For you" feed.
+- Messages / chat (new in 1.4.0): tap the paper-plane icon at the top of Home ("Inicio"). Tabs "Mensajes" (Messages) and "Desconocidos" (Requests: people you don't follow; replying moves the chat to Messages). Tap the compose icon, search any user (e.g. "rafa", the owner's account, or any name in the feed), pick one for a direct chat or several to create a group (optional name). In a chat: send text, "+" for camera or library photos (with filters) and short videos (up to 60 s); long-press a message to copy, delete your own, or report someone else's. Tap the chat header for info: members, rename and group photo (admins), add/remove members (admins), mute, leave; in a direct chat, block or report the person. "Visto" (Seen) appears under your last message when it was read; "escribiendo…" (typing) shows in real time.
+- Send a rating by chat: on any rating, tap the paper-plane icon (or "⋯" > "Enviar a…" / "Send to…"), choose recent chats or search people, add an optional note and send. The shared card opens the rating. "Compartir fuera" (Share outside) opens the iOS share sheet with the public link.
+- Stories (new in 1.4.0): at the top of Home, tap your circle ("Tu story", with "+"). Tap the shutter for a photo or press and hold to record a video (up to 30 s), or pick from the library; photos go through the filter editor; add text, a place tag and a drink, then "Compartir story". Stories stay on Home for 24 h, then move to your private archive (Profile > clock icon "Archivo de stories"). Tap a circle to view: tap right/left to move, hold to pause, swipe down to close, reply (sends a direct message), "⋯" to report. On your own story, "Visto por N" (Seen by N) lists who viewed it and when; "⋯" deletes it.
 - Settings: the gear icon on your Profile (Notifications, Privacy, Language, account).
 - Language: Settings > Language switches the whole app between Español and English instantly (the first launch also asks).
 - Push notifications: after signing in, a screen explains what we notify (follows, likes, comments, reposts, friends' ratings) before the iOS permission prompt; "Ahora no" / "Not now" skips it. Choose which ones in Settings > Notifications.
@@ -197,7 +206,8 @@ WHAT TO TRY
 
 PERMISSIONS
 - Location (when in use): only to show nearby places and to verify you are at a place when adding a new one (must be within 300 m). Rating an existing place does not require location.
-- Camera / photos: only when you choose to attach a photo to a rating.
+- Camera / photos: only when you choose to attach a photo to a rating, a message or a story.
+- Microphone: only to record sound in story and chat videos.
 - Notifications: only after the explanation screen; the app works fully without them.
 
 The app contains references to alcoholic beverages (craft beer); it is rated 18+ and the Terms require users to be of legal drinking age.
@@ -214,8 +224,8 @@ The app contains references to alcoholic beverages (craft beer); it is rated 18+
 | Gambling / Simulated Gambling | None |
 | Horror/Fear, Profanity, Mature/Suggestive, Violence, Sexual content, Nudity | None |
 | Medical/Treatment Information | None |
-| User-Generated Content | **Yes** (calificaciones, notas y fotos; hay reportar y bloquear) |
-| Messaging and Chat | No |
+| User-Generated Content | **Yes** (calificaciones, notas, fotos, mensajes y stories; hay reportar y bloquear) |
+| Messaging and Chat | **Yes** (chat 1 a 1 y en grupo desde 1.4.0; reportar mensajes y bloquear) |
 | Unrestricted Web Access | No |
 | Age assurance / parental controls | No |
 
@@ -232,11 +242,12 @@ Resultado esperado: **18+**.
 | --- | --- |
 | Contact Info | Email Address |
 | Contact Info | Name (nombre visible, opcional) |
-| User Content | Photos or Videos |
-| User Content | Other User Content (calificaciones, notas, bebidas) |
+| User Content | Photos or Videos (fotos de calificaciones, fotos y videos de mensajes y stories) |
+| User Content | Emails or Text Messages (mensajes del chat entre usuarios) |
+| User Content | Other User Content (calificaciones, notas, bebidas, comentarios, texto de stories) |
 | Identifiers | User ID |
 | Location | Precise Location (solo al buscar cercanos / dar de alta; las coordenadas del lugar que agregas se guardan) |
-| Usage Data | Product Interaction (seguir, calificar) |
+| Usage Data | Product Interaction (seguir, calificar, quién vio tus stories) |
 | Diagnostics | — no recolectamos crash logs propios (No) |
 
 ---
