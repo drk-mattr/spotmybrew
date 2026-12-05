@@ -7,6 +7,7 @@ require "active_record/railtie"
 require "active_storage/engine"
 require "action_controller/railtie"
 require "action_mailer/railtie"
+require "action_cable/engine"
 
 Bundler.require(*Rails.groups)
 
@@ -26,5 +27,14 @@ module Spotmybrew
 
     # Ciudad por defecto mientras solo operamos en Tijuana.
     config.x.default_city = ENV.fetch("DEFAULT_CITY", "tijuana")
+
+    # Chat en tiempo real (v7). La web y las apps nativas (que no mandan Origin) se conectan a /cable.
+    config.action_cable.mount_path = nil # se monta en config/routes.rb
+    config.action_cable.allowed_request_origins = [
+      nil, "https://spotmybrew.com", "https://www.spotmybrew.com", "https://api.spotmybrew.com",
+      *ENV.fetch("WEB_ORIGINS", "http://localhost:3001").split(",").map(&:strip),
+      %r{\Ahttps://[a-z0-9-]+\.spotmybrew\.com\z}
+    ]
+    config.action_cable.worker_pool_size = ENV.fetch("CABLE_WORKERS", 3).to_i
   end
 end

@@ -60,7 +60,7 @@ class I18nTest < ActionDispatch::IntegrationTest
     get "/v1/me/settings", headers: @headers
     assert_response :ok
     assert_equal({ "locale" => "es", "comments_enabled" => true,
-      "push" => { "follow" => true, "like" => true, "comment" => true, "repost" => true, "friend_post" => true, "claim" => true } },
+      "push" => { "follow" => true, "like" => true, "comment" => true, "repost" => true, "friend_post" => true, "claim" => true, "message" => true } },
       response.parsed_body)
 
     patch "/v1/me/settings", params: { push: { like: false, unknown: false } }, headers: @headers, as: :json
@@ -125,7 +125,7 @@ class I18nTest < ActionDispatch::IntegrationTest
     Spotmybrew::SUPPORTED_LOCALES.each do |code|
       data = YAML.load_file(Rails.root.join("config/locales/#{code}.yml"))[code]
       assert data["locale_name"].present?, code
-      %w[api push login_code_mailer].each { assert_equal flat.(es[_1]).sort, flat.(data[_1]).sort, "#{code}.#{_1}" }
+      %w[api push chat login_code_mailer].each { assert_equal flat.(es[_1]).sort, flat.(data[_1]).sort, "#{code}.#{_1}" }
       assert_equal flat.(es["errors"]["messages"]).grep_v(RAILS_MESSAGES).sort,
         flat.(data["errors"]["messages"]).grep_v(RAILS_MESSAGES).sort, "#{code}.errors.messages"
     end

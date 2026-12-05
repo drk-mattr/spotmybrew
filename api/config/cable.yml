@@ -1,0 +1,11 @@
+# Action Cable (chat en tiempo real, /cable). En producción, Solid Cable sobre el mismo Postgres (sin Redis).
+development:
+  adapter: async
+
+test:
+  adapter: test
+
+production:
+  adapter: solid_cable
+  polling_interval: 0.2.seconds
+  message_retention: 1.day

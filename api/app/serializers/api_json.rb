@@ -52,7 +52,8 @@ module ApiJson
   def me(user)
     self.user(user).merge(email: user.email, needs_username: user.username.nil?, admin: user.admin?,
       superadmin: user.superadmin?, locale: Locales.normalize(user.locale) || I18n.locale.to_s,
-      comments_enabled: user.comments_enabled, unread_notifications: user.notifications.visible_to(user).unread.count)
+      comments_enabled: user.comments_enabled, unread_notifications: user.notifications.visible_to(user).unread.count,
+      unread_messages: Chat.unread_folders(user)["inbox"])
   end
 
   # GET/PATCH /v1/me/settings
@@ -236,6 +237,104 @@ module ApiJson
       banned_at: user.banned_at&.iso8601, created_at: user.created_at.iso8601)
   end
 
+  # --- Chat (v7) ---
+
+  # Mensaje. `blocked_ids` (Set) = usuarios con bloqueo de por medio con quien lo ve: la calificación
+  # compartida de uno de ellos sale null. Los de sistema traen `body` ya traducido y `system: { event, target }`.
+  def message(message, viewer: nil, blocked_ids: nil)
+    blocked_ids ||= Chat.blocked_both_ways(viewer)
+    deleted = message.deleted?
+    {
+      id: message.id,
+      conversation_id: message.conversation_id,
+      kind: message.kind,
+      body: message.system? ? system_text(message) : message.body,
+      photo_url: deleted ? nil : attachment_url(message.photo, :display),
+      video_url: deleted ? nil : blob_url(message.video),
+      poster_url: deleted ? nil : attachment_url(message.poster, :display),
+      duration_ms: message.duration_ms,
+      checkin: shared_checkin(message.checkin, blocked_ids),
+      story: story_summary(message.story),
+      user: message.user && user_summary(message.user),
+      system: message.system? ? { event: message.system_event, target: message.target_user && user_summary(message.target_user) } : nil,
+      created_at: message.created_at.iso8601(3),
+      deleted: deleted
+    }
+  end
+
+  def messages(messages, viewer:)
+    blocked_ids = Chat.blocked_both_ways(viewer)
+    messages.map { message(_1, viewer: viewer, blocked_ids: blocked_ids) }
+  end
+
+  # Conversaciones vistas por `viewer` (sus filas de conversation_members, con :conversation). Todo por lote.
+  # `members` = hasta 5 miembros activos además de ti (o todos, contigo incluido, con `all_members: true`).
+  def conversations(members, viewer:, all_members: false)
+    ids = members.map(&:conversation_id)
+    return [] if ids.empty?
+
+    everyone = ConversationMember.where(conversation_id: ids).includes(user: { avatar_attachment: :blob })
+      .order(:joined_at, :id).group_by(&:conversation_id)
+    last = Chat.last_messages(viewer, members)
+    unread = Chat.unread_counts(viewer, ids)
+    blocked_ids = Chat.blocked_both_ways(viewer)
+    ActiveRecord::Associations::Preloader.new(records: members.map(&:conversation), associations: { avatar_attachment: :blob }).call
+
+    members.map do |member|
+      conversation = member.conversation
+      rows = everyone.fetch(conversation.id, [])
+      active = rows.reject(&:left?)
+      others = rows.reject { _1.user_id == viewer.id }
+      other = conversation.direct? ? others.first : nil
+      listed = all_members ? active : active.reject { _1.user_id == viewer.id }.first(5)
+      {
+        id: conversation.id,
+        kind: conversation.kind,
+        title: conversation.direct? ? direct_title(other) : conversation.title,
+        avatar_url: conversation.direct? ? (other && attachment_url(other.user.avatar, :thumb)) : attachment_url(conversation.avatar, :thumb),
+        other_user: other && user_summary(other.user),
+        members: listed.map { user_summary(_1.user).merge(role: _1.role) },
+        members_count: active.size,
+        last_message: last[conversation.id]&.then { message(_1, viewer: viewer, blocked_ids: blocked_ids) },
+        unread_count: unread.fetch(conversation.id, 0),
+        folder: member.folder,
+        muted: member.muted?,
+        role: member.role,
+        seen_message_id: other&.last_read_message_id,
+        created_at: conversation.created_at.iso8601(3),
+        last_message_at: conversation.last_message_at&.iso8601(3)
+      }
+    end
+  end
+
+  # --- Stories (v7) ---
+
+  # `viewed_ids` (Set) = las que ya vio quien pide. `views_count` solo para el autor (o `admin`).
+  def story(story, viewer:, viewed_ids: Set.new, admin: false)
+    {
+      id: story.id,
+      user: user_summary(story.user),
+      media_type: story.media_type,
+      media_url: story_media_url(story),
+      poster_url: attachment_url(story.poster, :display),
+      duration_ms: story.duration_ms,
+      caption: story.caption,
+      cafe: story.cafe && { id: story.cafe.id, name: story.cafe.name, kind: story.cafe.kind },
+      drink: story.drink,
+      created_at: story.created_at.iso8601(3),
+      expires_at: story.expires_at.iso8601(3),
+      viewed: viewed_ids.include?(story.id)
+    }.tap { _1[:views_count] = story.views_count if admin || viewer&.id == story.user_id }
+  end
+
+  # Resumen de una story dentro de un mensaje (respuesta). null si ya expiró, se borró o el autor está suspendido.
+  def story_summary(story)
+    return unless story&.live? && !story.user.banned?
+
+    { id: story.id, user_id: story.user_id, media_type: story.media_type, media_url: story_media_url(story),
+      poster_url: attachment_url(story.poster, :display), expires_at: story.expires_at.iso8601(3) }
+  end
+
   def page(records, &block)
     items = records.map(&block)
     { items: items, next_before: records.size == ApplicationController::PAGE_SIZE ? records.last.id : nil }
@@ -261,6 +360,37 @@ module ApiJson
     def with_favorited(hash, type, id)
       ids = Current.favorite_ids(type)
       hash[:favorited] = ids.include?(id) if ids
+    end
+
+    def direct_title(other)
+      return I18n.t("chat.deleted_user") unless other
+
+      other.user.display_name.presence || other.user.username
+    end
+
+    def system_text(message)
+      handle = ->(user) { user&.username ? "@#{user.username}" : I18n.t("chat.deleted_user") }
+      actor = handle.(message.user)
+      target = handle.(message.target_user)
+      I18n.t("chat.system.#{message.system_event}", actor: actor, target: target, title: message.body.to_s)
+    end
+
+    # La calificación compartida: null si ya no existe, su autor está suspendido o hay bloqueo con quien lo ve.
+    def shared_checkin(checkin, blocked_ids)
+      return if checkin.nil? || checkin.user.banned? || blocked_ids.include?(checkin.user_id)
+
+      checkin(checkin)
+    end
+
+    def story_media_url(story)
+      story.video? ? blob_url(story.media) : attachment_url(story.media, :display)
+    end
+
+    # Archivo original (videos): redirige a R2.
+    def blob_url(attachment)
+      return unless attachment.attached?
+
+      Rails.application.routes.url_helpers.rails_blob_url(attachment)
     end
 
     def attachment_url(attachment, variant)

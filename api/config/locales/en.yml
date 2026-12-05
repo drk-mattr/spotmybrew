@@ -22,14 +22,14 @@ en:
     map_params_required: "lat, lng and radius_m (meters) are required"
     lat_lng_required: "lat and lng are required"
     favorite_type: "type must be cafe or drink"
-    upload_types: "Only JPG, PNG, WEBP or HEIC photos up to 10 MB"
+    upload_types: "Only JPG, PNG, WEBP or HEIC photos up to 10 MB or MP4 or MOV videos up to 50 MB"
     uploads_unavailable: "Photos aren't available right now. Post without a photo or try again later."
     admins_only: "Admins only"
     invalid_code: "Wrong or expired code"
     account_suspended: "Your account was suspended"
     confirm_delete: "Type %{word} to confirm"
     review_action: "action must be dismiss, remove or ban"
-    report_target_type: "target_type must be checkin, comment or user"
+    report_target_type: "target_type must be checkin, comment, user, message or story"
     cannot_delete_self: "You can't delete your own account from the panel"
     cannot_delete_admin: "You can't delete another admin"
     cannot_ban_self: "You can't suspend yourself"
@@ -41,6 +41,22 @@ en:
     invalid_platform: "platform must be ios or android"
     invalid_environment: "environment must be sandbox or production"
     invalid_setting: "%{key} must be true or false"
+    cannot_message: "You can't message this person"
+    cannot_add_member: "You can't add @%{username}"
+    conversation_users_required: "Choose at least one person"
+    too_many_members: "A group can have up to %{count} people"
+    group_admin_only: "Only group admins can do that"
+    not_a_group: "That only works in groups"
+    invalid_folder: "folder must be inbox"
+    too_many_messages: "You sent a lot of messages in a row. Wait a moment."
+    cannot_delete_message: "You can't delete this message"
+    share_targets_required: "Choose who to send it to"
+    too_many_share_targets: "You can send it to up to %{count} people or chats at once"
+    story_media_type: "media_type must be photo or video"
+    too_many_stories: "You posted a lot of stories. Try again later."
+    cannot_delete_story: "You can't delete this story"
+    story_author_only: "Only the person who posted the story can see who viewed it"
+    cannot_reply_own_story: "You can't reply to your own story"
 
   push:
     title: "SpotMyBrew"
@@ -54,6 +70,23 @@ en:
     claim_approved: "You now manage %{cafe} on SpotMyBrew"
     claim_rejected: "We couldn't confirm that %{cafe} is yours"
     test: "SpotMyBrew test push ☕"
+    message_text: "@%{actor}: %{text}"
+    message_photo: "@%{actor}: 📷 Photo"
+    message_video: "@%{actor}: 🎬 Video"
+    message_checkin: "@%{actor}: Shared a rating"
+    message_story_reply: "@%{actor} replied to your story: %{text}"
+    message_stranger: "@%{actor} sent you a message"
+
+  chat:
+    group: "Group"
+    deleted_user: "Deleted user"
+    system:
+      created: "%{actor} created the group"
+      added: "%{actor} added %{target}"
+      removed: "%{actor} removed %{target}"
+      left: "%{actor} left the group"
+      renamed: "%{actor} renamed the group: “%{title}”"
+      avatar: "%{actor} changed the group photo"
 
   login_code_mailer:
     code:
@@ -92,6 +125,9 @@ en:
       comments_disabled: "Comments are turned off"
       cannot_repost: "You can't repost this rating"
       cannot_repost_own: "You can't repost your own rating"
+      message_empty: "Write a message or attach something"
+      video_type: "must be MP4 or MOV"
+      video_too_heavy: "is larger than 50 MB"
 
   activerecord:
     attributes:
@@ -101,3 +137,18 @@ en:
         avatar: "Profile photo"
       comment:
         body: "Comment"
+      conversation:
+        title: "Name"
+        avatar: "Group photo"
+      message:
+        body: "Message"
+        poster: "Cover"
+        duration_ms: "Duration"
+        checkin: "Rating"
+      story:
+        media: "Photo or video"
+        media_type: "Type"
+        poster: "Cover"
+        duration_ms: "Duration"
+        caption: "Text"
+        cafe: "Place"

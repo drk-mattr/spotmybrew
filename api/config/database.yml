@@ -1,7 +1,8 @@
 default: &default
   adapter: postgresql
   encoding: unicode
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # Hilos de Puma + Action Cable (workers y el listener de Solid Cable) + jobs :async.
+  max_connections: <%= ENV.fetch("DB_POOL") { ENV.fetch("RAILS_MAX_THREADS", 5).to_i + 6 } %>
 
 development:
   <<: *default

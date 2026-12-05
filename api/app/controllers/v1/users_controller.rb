@@ -15,6 +15,15 @@ module V1
       render json: ApiJson.user(find_user, viewer: current_user)
     end
 
+    # GET /v1/users/:username/stories (con sesión) → { items: [story] } sus stories vivas, de la más vieja a la
+    # más nueva. 404 si hay bloqueo en cualquier dirección o está suspendido.
+    def stories
+      user = User.without_blocks_with(current_user).find_by!(username: params[:username].to_s.downcase)
+      stories = Story.visible_to(current_user).where(user: user).with_includes.order(:created_at, :id).to_a
+      viewed = StoryView.where(user_id: current_user.id, story_id: stories.map(&:id)).pluck(:story_id).to_set
+      render json: { items: stories.map { ApiJson.story(_1, viewer: current_user, viewed_ids: viewed) } }
+    end
+
     # GET /v1/users/:username/checkins?cursor= — sus check-ins y sus reposts mezclados por fecha del evento
     # (los reposts traen `reposted_by`), con `next_cursor`. Compatibilidad: con `before=<id>` (apps ≤ 1.2) es
     # la lista anterior (solo sus check-ins, por id); `next_before` sale en las dos.

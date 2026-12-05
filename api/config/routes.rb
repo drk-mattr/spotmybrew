@@ -1,6 +1,9 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
+  # Chat en tiempo real (v7): wss://api.spotmybrew.com/cable?token=<token de sesión>.
+  mount ActionCable.server => "/cable"
+
   namespace :v1, defaults: { format: :json } do
     post "auth/code", to: "auth#code"
     post "auth/verify", to: "auth#verify"
@@ -38,10 +41,28 @@ Rails.application.routes.draw do
       get :likes, on: :member, to: "likes#index"
       resource :repost, only: %i[create destroy]
       resources :comments, only: %i[index create]
+      post :share, on: :member, to: "shares#create"
     end
     resources :comments, only: :destroy
     resources :uploads, only: :create
     resources :reports, only: :create
+
+    # Chat (v7)
+    resources :conversations, only: %i[index show create update] do
+      get :unread_count, on: :collection
+      post :read, on: :member
+      resources :members, only: %i[create destroy], param: :username, controller: "conversation_members",
+        constraints: { username: %r{[^/]+} }
+      resources :messages, only: %i[index create]
+    end
+    resources :messages, only: :destroy
+
+    # Stories (v7, solo con sesión)
+    resources :stories, only: %i[index create destroy] do
+      post :view, on: :member
+      get :viewers, on: :member
+      post :reply, on: :member
+    end
 
     get "notifications", to: "notifications#index"
     get "notifications/unread_count", to: "notifications#unread_count"
@@ -80,6 +101,7 @@ Rails.application.routes.draw do
 
     resources :users, only: :show, param: :username do
       get :checkins, on: :member
+      get :stories, on: :member
       get :followers, on: :member
       get :following, on: :member
       resource :follower, only: :destroy

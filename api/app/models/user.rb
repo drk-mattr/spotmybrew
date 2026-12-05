@@ -3,7 +3,7 @@ class User < ApplicationRecord
   # Chocan con rutas (/v1/users/search).
   RESERVED_USERNAMES = %w[search].freeze
   # Avisos push que se pueden apagar (uno por kind de notificación). Default: todos prendidos.
-  PUSH_KINDS = %w[follow like comment repost friend_post claim].freeze
+  PUSH_KINDS = %w[follow like comment repost friend_post claim message].freeze
 
   has_many :sessions, dependent: :destroy
   has_many :devices, dependent: :delete_all
@@ -24,6 +24,10 @@ class User < ApplicationRecord
   has_many :favorites, dependent: :delete_all
   has_many :sent_notifications, class_name: "Notification", foreign_key: :actor_id, dependent: :delete_all, inverse_of: :actor
   has_many :cafe_claims, dependent: :destroy
+  has_many :conversation_members, dependent: :delete_all
+  has_many :messages, dependent: nil # se quedan como "Usuario eliminado · Mensaje eliminado" (FK nullify)
+  has_many :stories, dependent: :destroy
+  has_many :story_views, dependent: :destroy
   has_many :owned_cafes, class_name: "Cafe", foreign_key: :owner_id, dependent: :nullify, inverse_of: :owner
 
   # Cuadrada 400×400 en JPEG (también convierte HEIC/WEBP).
@@ -107,6 +111,11 @@ class User < ApplicationRecord
     banned_at.present?
   end
 
+  # Badge del ícono (iOS): avisos sin leer + conversaciones de la bandeja con mensajes sin leer.
+  def badge_count
+    notifications.visible_to(self).unread.count + Chat.unread_folders(self)["inbox"]
+  end
+
   # Suspende la cuenta: se borran sus sesiones y su contenido deja de verse (como un bloqueo global);
   # los lugares y bebidas donde calificó se recalculan sin sus check-ins.
   def ban!
@@ -160,6 +169,7 @@ class User < ApplicationRecord
         checkin.destroy!
       end
       Cafe.where(created_by_id: id).update_all(created_by_id: nil)
+      leave_conversations!
       Drink.where(created_by_id: id).update_all(created_by_id: nil)
       LoginCode.where(email: email).delete_all
       destroy!
@@ -167,6 +177,18 @@ class User < ApplicationRecord
       Cafe.where(id: cafe_ids).find_each(&:recalculate_stats!)
       Drink.where(id: drink_ids).find_each(&:recalculate_stats!)
     end
+  end
+
+  # Al borrar la cuenta: sus mensajes quedan como "Usuario eliminado · Mensaje eliminado" (sin contenido, la
+  # fila se queda para el hilo) y los grupos donde era el único admin pasan a otro miembro.
+  def leave_conversations!
+    now = Time.current
+    ActiveStorage::Attachment.where(record_type: "Message", record_id: messages.select(:id)).find_each(&:purge_later)
+    messages.where(deleted_at: nil).where.not(kind: "system")
+      .update_all(body: nil, checkin_id: nil, story_id: nil, duration_ms: nil, deleted_at: now, updated_at: now)
+    group_ids = conversation_members.active.where(role: "admin").pluck(:conversation_id)
+    conversation_members.update_all(left_at: now)
+    Conversation.where(id: group_ids, kind: "group").find_each(&:ensure_admin!)
   end
 
   # Recalcula los lugares y bebidas donde calificó (al banear o desbanear).

@@ -13,7 +13,7 @@ module NotificationCopy
     Push::Message.new(
       title: I18n.t("push.title"),
       body: body,
-      badge: recipient.notifications.visible_to(recipient).unread.count,
+      badge: recipient.badge_count,
       data: { notification_id: notification.id, kind: notification.kind, target: target(notification) }
     )
   end

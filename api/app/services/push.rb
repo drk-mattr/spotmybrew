@@ -22,29 +22,30 @@ module Push
   end
 
   # Envía `message` a `device` y lo anota en push_deliveries. Regresa el PushDelivery.
-  def deliver(device, message, notification: nil)
+  # `kind` queda en la bitácora (el del aviso, o "message" para el chat).
+  def deliver(device, message, notification: nil, kind: notification&.kind)
     sender = sender_for(device.platform)
     unless sender.configured?
       warn_once(device.platform, "faltan #{sender.missing_env.join(', ')}")
-      return record(device, notification, "skipped", "not_configured")
+      return record(device, notification, "skipped", "not_configured", kind)
     end
 
     result = sender.new.deliver(device, message)
     if result.status == :invalid
-      delivery = record(device, notification, "failed", "invalid_token: #{result.error}")
+      delivery = record(device, notification, "failed", "invalid_token: #{result.error}", kind)
       device.destroy
       delivery
     else
-      record(device, notification, result.status.to_s, result.error)
+      record(device, notification, result.status.to_s, result.error, kind)
     end
   rescue StandardError => e
     Rails.logger.warn("[push] #{device.platform} falló: #{e.class}: #{e.message}")
-    record(device, notification, "failed", "#{e.class}: #{e.message}")
+    record(device, notification, "failed", "#{e.class}: #{e.message}", kind)
   end
 
-  def record(device, notification, status, error)
+  def record(device, notification, status, error, kind = notification&.kind)
     PushDelivery.create!(notification_id: notification&.id, device_id: device.id, user_id: device.user_id,
-      platform: device.platform, status: status, error: error&.truncate(500))
+      platform: device.platform, status: status, error: error&.truncate(500), kind: kind)
   end
 
   def warn_once(platform, reason)

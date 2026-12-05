@@ -23,14 +23,14 @@ es:
     map_params_required: "lat, lng y radius_m (metros) son obligatorios"
     lat_lng_required: "lat y lng son obligatorios"
     favorite_type: "type debe ser cafe o drink"
-    upload_types: "Solo fotos JPG, PNG, WEBP o HEIC de hasta 10 MB"
+    upload_types: "Solo fotos JPG, PNG, WEBP o HEIC de hasta 10 MB o videos MP4 o MOV de hasta 50 MB"
     uploads_unavailable: "Las fotos no están disponibles por ahora. Publica sin foto o intenta más tarde."
     admins_only: "Solo administradores"
     invalid_code: "Código incorrecto o vencido"
     account_suspended: "Tu cuenta fue suspendida"
     confirm_delete: "Escribe %{word} para confirmar"
     review_action: "action debe ser dismiss, remove o ban"
-    report_target_type: "target_type debe ser checkin, comment o user"
+    report_target_type: "target_type debe ser checkin, comment, user, message o story"
     cannot_delete_self: "No puedes borrar tu propia cuenta desde el panel"
     cannot_delete_admin: "No puedes borrar a otro administrador"
     cannot_ban_self: "No puedes suspenderte a ti mismo"
@@ -42,6 +42,22 @@ es:
     invalid_platform: "platform debe ser ios o android"
     invalid_environment: "environment debe ser sandbox o production"
     invalid_setting: "%{key} debe ser true o false"
+    cannot_message: "No puedes escribirle a esta persona"
+    cannot_add_member: "No puedes agregar a @%{username}"
+    conversation_users_required: "Elige al menos a una persona"
+    too_many_members: "Un grupo puede tener hasta %{count} personas"
+    group_admin_only: "Solo los admins del grupo pueden hacer eso"
+    not_a_group: "Eso solo se puede en grupos"
+    invalid_folder: "folder debe ser inbox"
+    too_many_messages: "Mandaste muchos mensajes seguidos. Espera un momento."
+    cannot_delete_message: "No puedes borrar este mensaje"
+    share_targets_required: "Elige a quién mandarlo"
+    too_many_share_targets: "Puedes mandarlo a hasta %{count} personas o chats a la vez"
+    story_media_type: "media_type debe ser photo o video"
+    too_many_stories: "Publicaste muchas stories. Intenta más tarde."
+    cannot_delete_story: "No puedes borrar esta story"
+    story_author_only: "Solo quien publicó la story puede ver quién la vio"
+    cannot_reply_own_story: "No puedes responder tu propia story"
 
   push:
     title: "SpotMyBrew"
@@ -55,6 +71,23 @@ es:
     claim_approved: "Ya eres dueño de %{cafe} en SpotMyBrew"
     claim_rejected: "No pudimos confirmar que %{cafe} es tuyo"
     test: "Push de prueba de SpotMyBrew ☕"
+    message_text: "@%{actor}: %{text}"
+    message_photo: "@%{actor}: 📷 Foto"
+    message_video: "@%{actor}: 🎬 Video"
+    message_checkin: "@%{actor}: Compartió una calificación"
+    message_story_reply: "@%{actor} respondió a tu story: %{text}"
+    message_stranger: "@%{actor} te mandó un mensaje"
+
+  chat:
+    group: "Grupo"
+    deleted_user: "Usuario eliminado"
+    system:
+      created: "%{actor} creó el grupo"
+      added: "%{actor} agregó a %{target}"
+      removed: "%{actor} sacó a %{target}"
+      left: "%{actor} salió del grupo"
+      renamed: "%{actor} le cambió el nombre al grupo: “%{title}”"
+      avatar: "%{actor} cambió la foto del grupo"
 
   login_code_mailer:
     code:
@@ -131,6 +164,9 @@ es:
       comments_disabled: "Los comentarios están desactivados"
       cannot_repost: "No puedes repostear esta calificación"
       cannot_repost_own: "No puedes repostear tu propia calificación"
+      message_empty: "Escribe un mensaje o adjunta algo"
+      video_type: "debe ser MP4 o MOV"
+      video_too_heavy: "pesa más de 50 MB"
 
   activerecord:
     errors:
@@ -196,6 +232,25 @@ es:
       favorite:
         favoritable_id: "Favorito"
         favoritable_type: "Tipo"
+      conversation:
+        title: "Nombre"
+        avatar: "Foto del grupo"
+      message:
+        body: "Mensaje"
+        photo: "Foto"
+        video: "Video"
+        poster: "Portada"
+        duration_ms: "Duración"
+        checkin: "Calificación"
+        story: "Story"
+      story:
+        media: "Foto o video"
+        media_type: "Tipo"
+        poster: "Portada"
+        duration_ms: "Duración"
+        caption: "Texto"
+        drink: "Bebida"
+        cafe: "Lugar"
       device:
         token: "Token"
         platform: "Plataforma"
