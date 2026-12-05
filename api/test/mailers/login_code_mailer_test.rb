@@ -13,6 +13,7 @@ class LoginCodeMailerTest < ActionMailer::TestCase
     assert_includes html, ">042719</td>"
     assert_includes html, "/entrar#e=ana%40example.com&amp;c=042719"
     assert_includes html, "The Brew Social Network"
+    assert_includes html, %(<img src="https://spotmybrew.com/brand/logo-circle.png" width="44" height="44" alt="SpotMyBrew")
     assert_includes text, "042719"
     assert_includes text, "/entrar#e=ana%40example.com&c=042719"
   end
