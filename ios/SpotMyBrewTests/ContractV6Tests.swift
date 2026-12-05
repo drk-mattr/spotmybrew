@@ -115,7 +115,7 @@ final class ContractV6Tests: XCTestCase {
     }
 
     func testPushKindsCoverContract() {
-        XCTAssertEqual(PushPrefs.Kind.allCases.map(\.rawValue), ["follow", "like", "comment", "repost", "friend_post", "claim"])
+        XCTAssertEqual(PushPrefs.Kind.allCases.map(\.rawValue), ["follow", "like", "comment", "repost", "friend_post", "claim", "message"]) // v7 agrega "message"
         var prefs = PushPrefs()
         prefs[keyPath: PushPrefs.Kind.repost.keyPath] = false
         XCTAssertFalse(prefs.repost)

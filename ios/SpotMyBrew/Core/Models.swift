@@ -30,7 +30,7 @@ enum FollowList: String, Hashable {
 
 /// Qué se reporta: un check-in (por id), una persona (por id o @usuario) o un comentario.
 struct ReportTarget: Identifiable, Hashable {
-    enum Kind: String { case checkin, user, comment }
+    enum Kind: String { case checkin, user, comment, message, story }
     let kind: Kind
     let targetId: String
     /// "este check-in de @ana" / "a @ana", para el encabezado de la hoja.
@@ -48,6 +48,16 @@ struct ReportTarget: Identifiable, Hashable {
 
     static func comment(_ comment: Comment) -> ReportTarget {
         ReportTarget(kind: .comment, targetId: String(comment.id), label: L("el comentario de \(comment.user.username.map { "@\($0)" } ?? L("alguien"))"))
+    }
+
+    /// v7: un mensaje del chat (solo si eres miembro de la conversación).
+    static func message(_ message: ChatMessage) -> ReportTarget {
+        ReportTarget(kind: .message, targetId: String(message.id), label: L("el mensaje de \(message.user?.username.map { "@\($0)" } ?? L("alguien"))"))
+    }
+
+    /// v7: una story.
+    static func story(_ story: Story) -> ReportTarget {
+        ReportTarget(kind: .story, targetId: String(story.id), label: L("la story de \(story.user.username.map { "@\($0)" } ?? L("alguien"))"))
     }
 }
 
@@ -90,6 +100,8 @@ struct Me: Codable {
     /// v6: idioma guardado en el API y si habilitó comentarios en sus posts.
     var locale: String? = nil
     var commentsEnabled: Bool? = nil
+    /// v7: conversaciones de la bandeja con mensajes sin leer (badge del avión de papel).
+    var unreadMessages: Int? = nil
 }
 
 /// Un lugar nuestro (cafetería o cervecería). El API lo sigue llamando "cafe".
@@ -316,6 +328,8 @@ struct PushPrefs: Codable, Equatable {
     var repost = true
     var friendPost = true
     var claim = true
+    /// v7: mensajes del chat.
+    var message = true
 
     init() {}
 
@@ -323,12 +337,12 @@ struct PushPrefs: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         func on(_ key: CodingKeys) -> Bool { (try? c.decodeIfPresent(Bool.self, forKey: key)) ?? true }
         follow = on(.follow); like = on(.like); comment = on(.comment)
-        repost = on(.repost); friendPost = on(.friendPost); claim = on(.claim)
+        repost = on(.repost); friendPost = on(.friendPost); claim = on(.claim); message = on(.message)
     }
 
     /// Los switches de Configuración › Notificaciones, en orden, con su llave del API.
     enum Kind: String, CaseIterable, Identifiable {
-        case follow, like, comment, repost, friendPost = "friend_post", claim
+        case follow, like, comment, repost, friendPost = "friend_post", claim, message
         var id: String { rawValue }
 
         var title: String {
@@ -339,6 +353,7 @@ struct PushPrefs: Codable, Equatable {
             case .repost: L("Reposts")
             case .friendPost: L("Publicaciones de amigos")
             case .claim: L("Reclamos de lugar")
+            case .message: L("Mensajes")
             }
         }
 
@@ -350,6 +365,7 @@ struct PushPrefs: Codable, Equatable {
             case .repost: \.repost
             case .friendPost: \.friendPost
             case .claim: \.claim
+            case .message: \.message
             }
         }
     }

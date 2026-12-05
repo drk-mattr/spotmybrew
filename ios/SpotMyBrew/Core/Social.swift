@@ -139,6 +139,7 @@ extension AppState {
     func pollUnread() async {
         while !Task.isCancelled {
             await refreshUnread()
+            await chat.refreshUnread()
             try? await Task.sleep(for: .seconds(60))
         }
     }

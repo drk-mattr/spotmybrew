@@ -42,13 +42,9 @@ final class APIClient {
     var persistsToken = true
     var onUnauthorized: (() -> Void)?
 
-    private let session = URLSession.shared
-    private let decoder: JSONDecoder = {
-        let d = JSONDecoder()
-        d.keyDecodingStrategy = .convertFromSnakeCase
-        d.dateDecodingStrategy = .iso8601
-        return d
-    }()
+    let session = URLSession.shared
+    /// Fechas con o sin milisegundos (el chat y las stories las mandan con milisegundos).
+    let decoder: JSONDecoder = APIDate.decoder()
     private let encoder: JSONEncoder = {
         let e = JSONEncoder()
         e.keyEncodingStrategy = .convertToSnakeCase
@@ -457,19 +453,40 @@ final class APIClient {
     /// Sube la foto directo a R2 (direct upload de Active Storage) y regresa el signed_id.
     /// `progress` va de 0 a 1 mientras se manda el archivo.
     func upload(jpeg: Data, progress: (@Sendable (Double) -> Void)? = nil) async throws -> String {
+        try await upload(UploadFile(jpeg: jpeg), progress: progress)
+    }
+
+    /// Lo que se sube a R2: foto JPEG o video MP4 (v7: solo stories y mensajes aceptan video).
+    struct UploadFile {
+        let data: Data
+        let filename: String
+        let contentType: String
+
+        init(jpeg: Data) { data = jpeg; filename = "foto.jpg"; contentType = "image/jpeg" }
+        init(mp4: Data) { data = mp4; filename = "video.mp4"; contentType = "video/mp4" }
+
+        /// `blob` de POST /v1/uploads (checksum = MD5 en base64).
+        var blob: [String: Any] {
+            ["filename": filename, "byte_size": data.count, "checksum": Data(Insecure.MD5.hash(data: data)).base64EncodedString(), "content_type": contentType]
+        }
+    }
+
+    static func uploadCall(_ file: UploadFile) -> Call {
+        Call(method: "POST", path: "/v1/uploads", json: ["blob": file.blob])
+    }
+
+    func upload(_ file: UploadFile, progress: (@Sendable (Double) -> Void)? = nil) async throws -> String {
         struct Direct: Decodable { let url: URL; let headers: [String: String] }
         struct Response: Decodable { let signedId: String; let directUpload: Direct }
 
-        let checksum = Data(Insecure.MD5.hash(data: jpeg)).base64EncodedString()
-        let blob: [String: Any] = ["filename": "foto.jpg", "byte_size": jpeg.count, "checksum": checksum, "content_type": "image/jpeg"]
-        let res: Response = try await request("POST", "/v1/uploads", json: ["blob": blob])
+        let res: Response = try await request(Self.uploadCall(file))
 
         var put = URLRequest(url: res.directUpload.url)
         put.httpMethod = "PUT"
         res.directUpload.headers.forEach { put.setValue($0.value, forHTTPHeaderField: $0.key) }
-        let (_, response) = try await session.upload(for: put, from: jpeg, delegate: UploadProgress(progress))
+        let (_, response) = try await session.upload(for: put, from: file.data, delegate: UploadProgress(progress))
         guard (response as? HTTPURLResponse)?.statusCode ?? 500 < 300 else {
-            throw APIError(status: 500, message: L("No se pudo subir la foto"))
+            throw APIError(status: 500, message: file.contentType.hasPrefix("video") ? L("No se pudo subir el video") : L("No se pudo subir la foto"))
         }
         progress?(1)
         return res.signedId
@@ -604,7 +621,7 @@ final class APIClient {
         try await perform(Call(method: method, path: path, json: json))
     }
 
-    private func perform(_ call: Call) async throws {
+    func perform(_ call: Call) async throws {
         let _: Empty = try await request(call)
     }
 
@@ -636,7 +653,7 @@ final class APIClient {
         return req
     }
 
-    private func request<T: Decodable>(_ call: Call) async throws -> T {
+    func request<T: Decodable>(_ call: Call) async throws -> T {
         let path = call.path
         let req = try makeRequest(call)
         let (data, response) = try await session.data(for: req)

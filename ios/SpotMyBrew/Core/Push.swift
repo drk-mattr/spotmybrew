@@ -36,6 +36,8 @@ enum PushTarget: Equatable {
     case checkin(Int, comments: Bool = false, cafe: Int? = nil)
     case user(String)
     case cafe(Int)
+    /// v7: un mensaje del chat abre la conversación.
+    case conversation(Int)
 
     /// APNs: `{ aps, notification_id, kind, target: { type, id, username?, comment_id? } }`. Acepta ids como número o texto.
     init?(userInfo: [AnyHashable: Any]) {
@@ -50,6 +52,9 @@ enum PushTarget: Equatable {
         case "user":
             guard let name = (target["username"] as? String) ?? (target["id"] as? String), !name.isEmpty else { return nil }
             self = .user(name)
+        case "conversation":
+            guard let id = int(target["id"]) ?? int(data["conversation_id"]) else { return nil }
+            self = .conversation(id)
         default: return nil
         }
     }
@@ -162,8 +167,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {}
 
     /// Con la app abierta también se ve el banner; se actualiza el número de la campana.
+    /// Un mensaje de la conversación que estás viendo no se muestra (ya lo ves en pantalla).
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        Task { @MainActor in await PushManager.shared.app?.refreshUnread() }
+        let target = PushTarget(userInfo: notification.request.content.userInfo)
+        let open = await MainActor.run { () -> Int? in
+            let app = PushManager.shared.app
+            Task { await app?.refreshUnread(); await app?.chat.refreshUnread() }
+            return app?.chat.openConversation
+        }
+        if case .conversation(let id) = target, id == open { return [] }
         return [.banner, .list, .sound, .badge]
     }
 
