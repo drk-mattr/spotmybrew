@@ -278,9 +278,9 @@
         ]
       },
       "comments": {
-        "q": "¿Cómo activo los comentarios en mis calificaciones?",
+        "q": "¿Cómo apago los comentarios en mis calificaciones?",
         "a": [
-          "Vienen apagados. Actívalos en **Configuración → Privacidad → Comentarios**. Puedes borrar cualquier comentario en tus calificaciones."
+          "Vienen prendidos. Si no quieres comentarios, apágalos en **Configuración → Privacidad → Comentarios**. Puedes borrar cualquier comentario en tus calificaciones."
         ]
       },
       "deleteCheckin": {

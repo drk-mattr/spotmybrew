@@ -59,7 +59,7 @@ class I18nTest < ActionDispatch::IntegrationTest
 
     get "/v1/me/settings", headers: @headers
     assert_response :ok
-    assert_equal({ "locale" => "es", "comments_enabled" => false,
+    assert_equal({ "locale" => "es", "comments_enabled" => true,
       "push" => { "follow" => true, "like" => true, "comment" => true, "repost" => true, "friend_post" => true, "claim" => true } },
       response.parsed_body)
 
@@ -67,12 +67,12 @@ class I18nTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal false, response.parsed_body["push"]["like"]
     assert_equal true, response.parsed_body["push"]["follow"]
-    assert_equal false, response.parsed_body["comments_enabled"]
+    assert_equal true, response.parsed_body["comments_enabled"], "vienen prendidos"
 
-    patch "/v1/me/settings", params: { locale: "en-US", comments_enabled: true }, headers: @headers, as: :json
+    patch "/v1/me/settings", params: { locale: "en-US", comments_enabled: false }, headers: @headers, as: :json
     assert_response :ok
     assert_equal "en", response.parsed_body["locale"]
-    assert_equal true, response.parsed_body["comments_enabled"]
+    assert_equal false, response.parsed_body["comments_enabled"]
     assert_equal false, response.parsed_body["push"]["like"], "lo que no mandas no cambia"
     @rafa.reload
     assert_equal "en", @rafa.locale
@@ -82,7 +82,7 @@ class I18nTest < ActionDispatch::IntegrationTest
     get "/v1/me", headers: @headers
     body = response.parsed_body
     assert_equal "en", body["locale"]
-    assert_equal true, body["comments_enabled"]
+    assert_equal false, body["comments_enabled"]
     assert_equal false, body["superadmin"]
   end
 
@@ -95,7 +95,7 @@ class I18nTest < ActionDispatch::IntegrationTest
     patch "/v1/me/settings", params: { comments_enabled: "maybe" }, headers: @headers, as: :json
     assert_response :unprocessable_entity
     assert_equal "comments_enabled must be true or false", response.parsed_body["error"]
-    assert_not @rafa.reload.comments_enabled
+    assert @rafa.reload.comments_enabled, "un valor inválido no cambia nada"
   end
 
   test "el correo del código sale en el idioma del request" do

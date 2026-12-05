@@ -278,9 +278,9 @@
         ]
       },
       "comments": {
-        "q": "How do I turn on comments on my ratings?",
+        "q": "How do I turn off comments on my ratings?",
         "a": [
-          "They're off by default. Turn them on in **Settings → Privacy → Comments**. You can delete any comment on your ratings."
+          "They're on by default. To turn them off, go to **Settings → Privacy → Comments**. You can delete any comment on your ratings."
         ]
       },
       "deleteCheckin": {
