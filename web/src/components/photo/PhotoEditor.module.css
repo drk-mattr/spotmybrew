@@ -1,0 +1,28 @@
+/* Editor de foto: vista previa con filtro, tira de filtros y ajustes (Night Roast). */
+.editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+.preview { position: relative; border-radius: 22px; overflow: hidden; background: var(--photo); display: flex; align-items: center; justify-content: center; min-height: 180px; }
+.canvas { display: block; width: 100%; height: auto; max-height: inherit; object-fit: contain; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 24px; color: var(--muted); font-size: 14px; text-align: center; }
+
+.strip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; scroll-snap-type: x proximity; }
+.filter { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; scroll-snap-align: start; }
+.filter:disabled { cursor: default; opacity: 0.6; }
+.thumb { width: 66px; height: 66px; border-radius: 16px; display: block; border: 2px solid transparent; outline: 1px solid var(--line); outline-offset: -1px; transition: border-color 0.12s, transform 0.12s; }
+.filter:hover:not(:disabled) .thumb { transform: translateY(-1px); }
+.filter[aria-checked="true"] { color: var(--ink); }
+.filter[aria-checked="true"] .thumb { border-color: var(--accent); outline-color: transparent; }
+.filter:focus-visible { outline: none; }
+.filter:focus-visible .thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+.adjustToggle { align-self: flex-start; height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.adjustToggle[aria-expanded="true"] { border-color: var(--accent); }
+.dot { width: 7px; height: 7px; border-radius: 4px; background: var(--accent); }
+
+.adjust { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 18px; padding: 14px 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.slider { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+.sliderHead { display: flex; justify-content: space-between; }
+.sliderHead output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.slider input { width: 100%; accent-color: var(--accent); }
+.reset { justify-self: start; height: 32px; padding: 0 12px; border-radius: 16px; border: 0; background: transparent; color: var(--accent-ink); font-size: 13px; font-weight: 700; cursor: pointer; }
+.reset:disabled { color: var(--muted); opacity: 0.6; cursor: default; }

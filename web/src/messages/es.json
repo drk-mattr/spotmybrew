@@ -127,7 +127,19 @@
     "view": "Ver foto: {alt}",
     "viewLarge": "Ver foto en grande: {alt}",
     "prev": "Foto anterior",
-    "next": "Foto siguiente"
+    "next": "Foto siguiente",
+    "filters": "Filtros",
+    "adjust": "Ajustes",
+    "adjusted": "Con ajustes",
+    "adjustments": {
+      "brightness": "Brillo",
+      "contrast": "Contraste",
+      "warmth": "Calidez",
+      "saturation": "Saturación"
+    },
+    "reset": "Restablecer",
+    "opening": "Abriendo foto…",
+    "noFilters": "Tu navegador no puede mostrar este formato. La foto se sube tal cual, sin filtros."
   },
   "place": {
     "photoOf": "Foto de {name}",

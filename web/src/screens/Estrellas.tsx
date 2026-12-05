@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { clientApi, uploadPhoto } from "@/lib/client";
 import { ratingWord } from "@/lib/format";
 import type { Checkin } from "@/lib/types";
@@ -10,6 +10,7 @@ import { Back, Camera, Pencil } from "@/components/Icons";
 import { kindOf } from "@/lib/kinds";
 import { useT } from "@/i18n/client";
 import DrinkPicker from "@/components/DrinkPicker";
+import PhotoEditor, { useEditablePhoto } from "@/components/photo/PhotoEditor";
 import { FlowClose, FlowLink, useFlowGo } from "@/components/Flow";
 
 export type RateTarget = { name?: string; cafe_id?: string; place_id?: string; address?: string; kind?: string };
@@ -25,37 +26,29 @@ export default function Estrellas({ target, initial, menu = [] }: { target: Rate
   const [drink, setDrink] = useState<string | null>(initial?.drink ?? null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState("");
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  // La foto con su filtro y ajustes (contrato v7 §1): se sube ya con el filtro aplicado.
+  const photoEdit = useEditablePhoto();
+  const photo = photoEdit.file;
+  // Si ya se exportó con filtro, no se vuelve a exportar al reintentar.
+  const exported = useRef<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Vista previa local; se libera al cambiar de foto o salir de la pantalla.
-  const previewRef = useRef<string | null>(null);
-  useEffect(() => () => {
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-  }, []);
-  function showPreview(file: File | null) {
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-    previewRef.current = file ? URL.createObjectURL(file) : null;
-    setPreview(previewRef.current);
-  }
-
   function pick(file: File | null | undefined) {
     setPhotoError(null);
     if (!file) return;
     if (!file.type.startsWith("image/") && !/\.(heic|heif)$/i.test(file.name)) return setPhotoError(t("photos.badType"));
     if (file.size > 25_000_000) return setPhotoError(t("photos.tooBig"));
-    setPhoto(file);
-    showPreview(file);
+    exported.current = null;
+    photoEdit.set(file);
   }
 
   function removePhoto() {
-    setPhoto(null);
-    showPreview(null);
+    exported.current = null;
+    photoEdit.set(null);
     setPhotoError(null);
     if (fileRef.current) fileRef.current.value = "";
   }
@@ -69,7 +62,10 @@ export default function Estrellas({ target, initial, menu = [] }: { target: Rate
       if (photo && withPhoto) {
         setProgress(0);
         try {
-          photoId = await uploadPhoto(photo, setProgress, undefined, t);
+          // Con filtro: JPEG ya listo (no se vuelve a procesar). Sin filtro: el original pasa por preparePhoto.
+          const out = exported.current ? { file: exported.current, ready: true } : await photoEdit.result();
+          if (out?.ready) exported.current = out.file;
+          photoId = await uploadPhoto(out?.file ?? photo, setProgress, out?.ready ? async (f) => f : undefined, t);
         } catch (e) {
           setPhotoError(e instanceof Error ? e.message : t("photos.uploadFailed"));
           setProgress(null);
@@ -167,10 +163,17 @@ export default function Estrellas({ target, initial, menu = [] }: { target: Rate
       </section>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {photo && preview ? (
-          <div className="photo-preview">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={preview} alt={t("photos.yours")} />
+        {photo ? (
+          <PhotoEditor
+            source={photoEdit.source}
+            loading={photoEdit.loading}
+            edit={photoEdit.edit}
+            onChange={(e) => {
+              exported.current = null;
+              photoEdit.setEdit(e);
+            }}
+            disabled={busy}
+          >
             {progress != null && (
               <div className="upload-bar" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
                 <span style={{ width: `${Math.max(4, progress * 100)}%` }} />
@@ -186,7 +189,7 @@ export default function Estrellas({ target, initial, menu = [] }: { target: Rate
                 </button>
               </div>
             )}
-          </div>
+          </PhotoEditor>
         ) : (
           <button type="button" className="dropzone" onClick={() => fileRef.current?.click()}>
             <Camera />
