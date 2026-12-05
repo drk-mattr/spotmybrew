@@ -30,6 +30,22 @@ class AdminAction < ApplicationRecord
     end
   end
 
+  # Borra el contenido de un mensaje reportado (queda "Mensaje eliminado") y lo anota (sin el texto).
+  def self.delete_message!(admin, message)
+    transaction do
+      message.soft_delete!
+      log!(admin, "delete_message", message, user_id: message.user_id, conversation_id: message.conversation_id)
+    end
+  end
+
+  # Borra una story (con su media) y lo anota.
+  def self.destroy_story!(admin, story)
+    transaction do
+      story.destroy!
+      log!(admin, "delete_story", story, user_id: story.user_id, media_type: story.media_type)
+    end
+  end
+
   # Suspende a `user` y lo anota. No se puede suspender a uno mismo ni a otro admin.
   def self.ban!(admin, user, **details)
     raise NotAllowed, I18n.t("api.cannot_ban_self") if user.id == admin.id

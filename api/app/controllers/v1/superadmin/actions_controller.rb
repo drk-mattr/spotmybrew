@@ -44,7 +44,7 @@ module V1
             Push::Message.new(title: I18n.t("push.title"), body: I18n.t("push.test"), badge: nil,
               data: { kind: "test", target: { type: "user", id: user.id, username: user.username } })
           end
-          delivery = Push.deliver(device, message)
+          delivery = Push.deliver(device, message, kind: "test")
           { device_id: device.id, platform: device.platform, status: delivery.status, error: delivery.error }
         end
         log!("push_test", user, devices: results.size)

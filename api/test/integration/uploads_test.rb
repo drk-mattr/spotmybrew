@@ -32,6 +32,26 @@ class UploadsTest < ActionDispatch::IntegrationTest
     assert response.parsed_body["signed_id"].present?
   end
 
+  test "videos MP4/MOV hasta 50 MB (para stories y mensajes); fotos hasta 10 MB" do
+    video = ->(type, size) { { blob: PARAMS[:blob].merge(filename: "v.mp4", content_type: type, byte_size: size) } }
+    post "/v1/uploads", params: video.("video/mp4", 50.megabytes), headers: @headers, as: :json
+    assert_response :created
+    post "/v1/uploads", params: video.("video/quicktime", 1000), headers: @headers, as: :json
+    assert_response :created
+    post "/v1/uploads", params: video.("video/mp4", 50.megabytes + 1), headers: @headers, as: :json
+    assert_response :unprocessable_entity
+    post "/v1/uploads", params: video.("image/jpeg", 11.megabytes), headers: @headers, as: :json
+    assert_response :unprocessable_entity
+    post "/v1/uploads", params: video.("video/webm", 1000), headers: @headers, as: :json
+    assert_response :unprocessable_entity
+  end
+
+  test "un video no sirve como foto de calificación ni de perfil" do
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("v"), filename: "v.mp4", content_type: "video/mp4")
+    patch "/v1/me", params: { avatar: blob.signed_id }, headers: @headers, as: :json
+    assert_response :unprocessable_entity
+  end
+
   test "503 claro si faltan las credenciales de R2, y avisa en el log una sola vez" do
     log = StringIO.new
     old_logger = Rails.logger

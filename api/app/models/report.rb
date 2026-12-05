@@ -1,8 +1,8 @@
-# Reporte de contenido objetable (un check-in, un comentario o un usuario). Se revisan a mano en menos de 24 h;
+# Reporte de contenido objetable (un check-in, un comentario, un usuario, un mensaje o una story). Se revisan a mano en menos de 24 h;
 # cada reporte nuevo avisa por correo a REPORTS_EMAIL si está configurado.
 class Report < ApplicationRecord
   REASONS = %w[spam ofensivo inapropiado otro].freeze
-  TARGET_TYPES = { "checkin" => "Checkin", "comment" => "Comment", "user" => "User" }.freeze
+  TARGET_TYPES = { "checkin" => "Checkin", "comment" => "Comment", "user" => "User", "message" => "Message", "story" => "Story" }.freeze
 
   belongs_to :reporter, class_name: "User"
   belongs_to :target, polymorphic: true
@@ -14,11 +14,14 @@ class Report < ApplicationRecord
 
   after_create_commit :notify_moderators
 
-  # Busca lo reportado a partir de "checkin" | "comment" | "user" y su id (o username para usuarios).
-  def self.find_target(type, id)
+  # Busca lo reportado a partir de "checkin" | "comment" | "user" | "message" | "story" y su id (o username para
+  # usuarios). Un mensaje solo lo reporta un miembro de su conversación; una story, quien la puede ver.
+  def self.find_target(type, id, viewer: nil)
     case type.to_s
     when "checkin" then Checkin.find(id)
     when "comment" then Comment.find(id)
+    when "message" then Message.where(conversation_id: ConversationMember.active.where(user_id: viewer&.id).select(:conversation_id)).find(id)
+    when "story" then Story.visible_to(viewer).find(id)
     when "user" then User.find_by(id: id.to_s[/\A\d+\z/]) || User.find_by!(username: id.to_s.downcase.delete_prefix("@"))
     else raise ArgumentError, "target_type no válido"
     end

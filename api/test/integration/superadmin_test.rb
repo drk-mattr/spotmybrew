@@ -68,7 +68,7 @@ class SuperadminTest < ActionDispatch::IntegrationTest
     series = body["series"]
     assert_equal 7, series.size
     assert_equal Time.current.to_date.iso8601, series.last["date"]
-    assert_equal %w[active_users checkins comments date likes places_added reposts signups], series.last.keys.sort
+    assert_equal %w[active_users checkins comments conversations date likes messages places_added reposts signups stories story_views], series.last.keys.sort
     assert_equal 1, series.last["checkins"]
     assert_equal 4, series.last["signups"]
     assert_equal 1, series[-4]["signups"]

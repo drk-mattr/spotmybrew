@@ -127,6 +127,19 @@ module V1
             records.map { _1.attributes.except("recipient_id", "actor_id").merge("recipient" => mini_user(_1.recipient), "actor" => mini_user(_1.actor)) }
           }
         },
+        # Chat: solo metadatos y conteos, nunca títulos ni contenido de mensajes.
+        "conversations" => {
+          scope: -> { Conversation.includes(:created_by) },
+          search: ->(s, q) { s.where("conversations.kind ILIKE ?", q).or(s.where(id: ConversationMember.where(user_id: users_matching(q)).select(:conversation_id))) },
+          json: ->(records) { conversations_json(records) }
+        },
+        # Stories: metadatos; la media solo si está reportada.
+        "stories" => {
+          scope: -> { Story.includes(:user, :cafe) },
+          search: ->(s, q) { s.where("stories.media_type ILIKE :q OR stories.caption ILIKE :q OR stories.drink ILIKE :q", q: q).or(s.where(user_id: users_matching(q))) },
+          sorts: { "views" => "stories.views_count" },
+          json: ->(records) { stories_json(records) }
+        },
         "sessions" => {
           scope: -> { Session.includes(:user) },
           search: ->(s, q) { s.where("sessions.device_name ILIKE ?", q).or(s.where(user_id: users_matching(q))) },
@@ -176,6 +189,31 @@ module V1
           end
         end
 
+        def conversations_json(conversations)
+          ids = conversations.map(&:id)
+          members = ConversationMember.active.where(conversation_id: ids).group(:conversation_id).count
+          messages = Message.where(conversation_id: ids).where.not(kind: "system").group(:conversation_id).count
+          conversations.map do |conversation|
+            { id: conversation.id, kind: conversation.kind, members_count: members.fetch(conversation.id, 0),
+              messages_count: messages.fetch(conversation.id, 0), created_by: mini_user(conversation.created_by),
+              created_at: conversation.created_at.iso8601, last_message_at: conversation.last_message_at&.iso8601 }
+          end
+        end
+
+        def stories_json(stories)
+          reported = Report.where(target_type: "Story", target_id: stories.map(&:id)).group(:target_id).count
+          ActiveRecord::Associations::Preloader.new(records: stories.select { reported.key?(_1.id) },
+            associations: [ { media_attachment: :blob }, { poster_attachment: :blob } ]).call
+          stories.map do |story|
+            json = { id: story.id, user: mini_user(story.user), media_type: story.media_type, duration_ms: story.duration_ms,
+                     caption: story.caption, drink: story.drink, cafe: story.cafe && { id: story.cafe.id, name: story.cafe.name },
+                     views_count: story.views_count, reports_count: reported.fetch(story.id, 0), live: story.live?,
+                     created_at: story.created_at.iso8601, expires_at: story.expires_at.iso8601 }
+            json.merge!(ApiJson.story(story, viewer: nil, admin: true).slice(:media_url, :poster_url)) if reported.key?(story.id)
+            json
+          end
+        end
+
         def checkins_json(checkins)
           checkins.map { ApiJson.checkin(_1).merge(user_id: _1.user_id, cafe_id: _1.cafe_id, user_banned: _1.user.banned?, updated_at: _1.updated_at.iso8601) }
         end
@@ -205,6 +243,8 @@ module V1
           Report.where(target: user)
             .or(Report.where(target_type: "Checkin", target_id: user.checkins.select(:id)))
             .or(Report.where(target_type: "Comment", target_id: user.comments.select(:id)))
+            .or(Report.where(target_type: "Message", target_id: user.messages.select(:id)))
+            .or(Report.where(target_type: "Story", target_id: user.stories.select(:id)))
             .includes(:reporter).order(id: :desc).limit(DETAIL_LIMIT)
         end
     end

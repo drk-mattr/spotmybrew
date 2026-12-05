@@ -50,6 +50,10 @@ module V1
           in [ "ban", Comment ] then AdminAction.ban!(current_user, target.user, report_id: report.id)
           in [ "remove" | "ban", User ] then AdminAction.ban!(current_user, target, report_id: report.id)
           in [ "ban", Checkin ] then AdminAction.ban!(current_user, target.user, report_id: report.id)
+          in [ "remove", Message ] then AdminAction.delete_message!(current_user, target)
+          in [ "ban", Message ] then target.user && AdminAction.ban!(current_user, target.user, report_id: report.id)
+          in [ "remove", Story ] then AdminAction.destroy_story!(current_user, target)
+          in [ "ban", Story ] then AdminAction.ban!(current_user, target.user, report_id: report.id)
           else nil # dismiss, o el contenido ya no existe
           end
         end
@@ -65,6 +69,9 @@ module V1
           ActiveRecord::Associations::Preloader.new(records: checkins,
             associations: [ :cafe, { user: { avatar_attachment: :blob } }, { photo_attachment: :blob } ]).call
           ActiveRecord::Associations::Preloader.new(records: users, associations: { avatar_attachment: :blob }).call
+          Chat.preload_messages(reports.filter_map { _1.target if _1.target.is_a?(Message) })
+          ActiveRecord::Associations::Preloader.new(records: reports.filter_map { _1.target if _1.target.is_a?(Story) },
+            associations: Story.with_includes.includes_values).call
         end
 
         def target_json(report)
@@ -72,6 +79,9 @@ module V1
           when Checkin then ApiJson.checkin(report.target)
           when User then ApiJson.admin_user(report.target)
           when Comment then ApiJson.comment(report.target).merge(checkin_id: report.target.checkin_id)
+          # Solo los mensajes y stories reportados muestran su contenido a los admins.
+          when Message then ApiJson.message(report.target)
+          when Story then ApiJson.story(report.target, viewer: nil, admin: true)
           end
         end
     end

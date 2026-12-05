@@ -45,7 +45,14 @@ module V1
             devices: { ios: devices.fetch("ios", 0), android: devices.fetch("android", 0) },
             push_24h: PushDelivery::STATUSES.index_with { push.fetch(_1, 0) },
             open_reports: Report.where(reviewed_at: nil).count,
-            pending_claims: CafeClaim.pending.count
+            pending_claims: CafeClaim.pending.count,
+            # Chat y stories (v7): solo conteos, nunca contenido.
+            conversations: Conversation.count,
+            groups: Conversation.where(kind: "group").count,
+            messages: Message.where.not(kind: "system").count,
+            stories_live: Story.live.count,
+            stories: StoryDailyStat.sum(:stories),
+            story_views: StoryDailyStat.sum(:views)
           }
         end
 
@@ -58,7 +65,11 @@ module V1
             reposts: daily(Repost, from),
             likes: daily(Like, from),
             places_added: daily(Cafe, from),
-            active_users: active_users(from)
+            active_users: active_users(from),
+            messages: daily(Message.where.not(kind: "system"), from),
+            conversations: daily(Conversation, from),
+            stories: story_stats(from, :stories),
+            story_views: story_stats(from, :views)
           }
           (from.to_date..Time.current.to_date).map do |date|
             { date: date.iso8601 }.merge(counts.transform_values { _1.fetch(date, 0) })
@@ -71,15 +82,20 @@ module V1
           "((#{column} AT TIME ZONE 'UTC') AT TIME ZONE #{zone})::date"
         end
 
+        def story_stats(from, column)
+          StoryDailyStat.where(day: from.to_date..).pluck(:day, column).to_h
+        end
+
         def daily(model, from)
           column = "#{model.table_name}.created_at"
           model.where(created_at: from..).group(Arel.sql(day_sql(column))).count.transform_keys(&:to_date)
         end
 
-        # Usuarios distintos por día que hicieron algo: entrar, calificar, dar like, comentar, repostear o seguir.
+        # Usuarios distintos por día que hicieron algo: entrar, calificar, dar like, comentar, repostear, seguir,
+        # escribir en el chat o publicar una story.
         def active_users(from)
           sources = { "checkins" => "user_id", "likes" => "user_id", "comments" => "user_id", "reposts" => "user_id",
-                      "follows" => "follower_id", "sessions" => "user_id" }
+                      "follows" => "follower_id", "sessions" => "user_id", "messages" => "user_id", "stories" => "user_id" }
           union = sources.map { |table, user_column|
             ActiveRecord::Base.sanitize_sql_array([ "SELECT #{user_column} AS user_id, created_at FROM #{table} WHERE created_at >= ?", from ])
           }.join(" UNION ALL ")

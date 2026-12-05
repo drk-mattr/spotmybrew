@@ -9,11 +9,14 @@ class ReportMailer < ApplicationMailer
       when Checkin then "https://#{host}/cafeterias/#{@target.cafe_id}"
       when Comment then "https://#{host}/cafeterias/#{@target.checkin.cafe_id}"
       when User then "https://#{host}/u/#{@target.username}"
+      else "https://#{host}/admin"
       end
     label =
       case @target
       when Checkin then "check-in ##{@target.id}"
       when Comment then "comentario ##{@target.id}"
+      when Message then "mensaje ##{@target.id}"
+      when Story then "story ##{@target.id}"
       else "usuario @#{@target.username}"
       end
     mail(to: ENV.fetch("REPORTS_EMAIL"), subject: "Reporte ##{report.id}: #{label} (#{report.reason})")
