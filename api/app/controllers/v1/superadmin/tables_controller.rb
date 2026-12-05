@@ -133,7 +133,7 @@ module V1
           search: ->(s, q) { s.where("conversations.kind ILIKE ?", q).or(s.where(id: ConversationMember.where(user_id: users_matching(q)).select(:conversation_id))) },
           json: ->(records) { conversations_json(records) }
         },
-        # Stories: metadatos; la media solo si está reportada.
+        # Stories (vivas y archivadas): metadatos; la media solo si está reportada.
         "stories" => {
           scope: -> { Story.includes(:user, :cafe) },
           search: ->(s, q) { s.where("stories.media_type ILIKE :q OR stories.caption ILIKE :q OR stories.drink ILIKE :q", q: q).or(s.where(user_id: users_matching(q))) },
@@ -207,7 +207,7 @@ module V1
           stories.map do |story|
             json = { id: story.id, user: mini_user(story.user), media_type: story.media_type, duration_ms: story.duration_ms,
                      caption: story.caption, drink: story.drink, cafe: story.cafe && { id: story.cafe.id, name: story.cafe.name },
-                     views_count: story.views_count, reports_count: reported.fetch(story.id, 0), live: story.live?,
+                     views_count: story.views_count, reports_count: reported.fetch(story.id, 0), live: story.live?, expired: !story.live?,
                      created_at: story.created_at.iso8601, expires_at: story.expires_at.iso8601 }
             json.merge!(ApiJson.story(story, viewer: nil, admin: true).slice(:media_url, :poster_url)) if reported.key?(story.id)
             json

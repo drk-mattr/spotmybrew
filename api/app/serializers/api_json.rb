@@ -323,6 +323,7 @@ module ApiJson
       drink: story.drink,
       created_at: story.created_at.iso8601(3),
       expires_at: story.expires_at.iso8601(3),
+      expired: !story.live?,
       viewed: viewed_ids.include?(story.id)
     }.tap { _1[:views_count] = story.views_count if admin || viewer&.id == story.user_id }
   end

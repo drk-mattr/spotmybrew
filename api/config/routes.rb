@@ -58,7 +58,8 @@ Rails.application.routes.draw do
     resources :messages, only: :destroy
 
     # Stories (v7, solo con sesión)
-    resources :stories, only: %i[index create destroy] do
+    get "me/stories/archive", to: "stories#archive"
+    resources :stories, only: %i[index show create destroy] do
       post :view, on: :member
       get :viewers, on: :member
       post :reply, on: :member

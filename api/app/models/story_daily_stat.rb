@@ -1,5 +1,5 @@
-# Totales por día (zona de la app) de stories publicadas y vistas, para las métricas del superadmin: las
-# stories y sus vistas se borran al expirar, estos números se quedan.
+# Totales por día (zona de la app) de stories publicadas y vistas, para las métricas del superadmin: aunque
+# las stories ya no se borran al expirar, su autor o un admin las pueden borrar; estos números se quedan.
 class StoryDailyStat < ApplicationRecord
   COLUMNS = %w[stories views].freeze
 

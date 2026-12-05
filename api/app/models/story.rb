@@ -1,11 +1,9 @@
 # Story: foto o video corto (≤ 30 s) que dura 24 h. Solo la ven usuarios con sesión, sin bloqueos de por medio
-# y si el autor no está suspendido. Nada expirado se regresa nunca; la purga (media en R2 y filas) corre en
-# segundo plano: StoryPurgeJob, encolado de forma perezosa al publicar y al pedir el rail.
+# y si el autor no está suspendido. Al expirar sale del rail y de todo lo público, pero no se borra: queda en el
+# Archivo de su autor (solo él la ve) hasta que él o un admin la borren (con su media en R2).
 class Story < ApplicationRecord
   MEDIA_TYPES = %w[photo video].freeze
   LIFETIME = 24.hours
-  # Las expiradas se borran (con su media y sus vistas) pasado este margen, salvo que tengan reportes abiertos.
-  PURGE_AFTER = 24.hours
   VIDEO_MAX_MS = 30_000
   CAPTION_MAX = 200
 
@@ -34,29 +32,13 @@ class Story < ApplicationRecord
   after_create -> { StoryDailyStat.bump!(:stories) }
 
   scope :live, -> { where(expires_at: Time.current..) }
+  scope :expired, -> { where(expires_at: ...Time.current) }
   # Vivas, de autores no suspendidos y sin bloqueo en ninguna dirección con `viewer`.
   scope :visible_to, ->(viewer) { live.where(user_id: User.without_blocks_with(viewer).select(:id)) }
   scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, media_attachment: :blob, poster_attachment: :blob) }
 
   def live? = expires_at.future?
   def video? = media_type == "video"
-
-  # Borra (media incluida) las stories expiradas hace más de PURGE_AFTER que no tengan reportes abiertos.
-  def self.purge_expired!
-    reported = Report.where(target_type: "Story", reviewed_at: nil).select(:target_id)
-    where(expires_at: ...PURGE_AFTER.ago).where.not(id: reported).find_each(&:destroy!)
-  end
-
-  # Encola la purga a lo más una vez cada PURGE_EVERY por proceso (es idempotente).
-  PURGE_EVERY = 1.hour
-  mattr_accessor :purge_enqueued_at
-
-  def self.purge_later
-    return if purge_enqueued_at && purge_enqueued_at > PURGE_EVERY.ago
-
-    self.purge_enqueued_at = Time.current
-    StoryPurgeJob.perform_later
-  end
 
   def deletable_by?(viewer)
     viewer && (viewer.id == user_id || viewer.admin?)

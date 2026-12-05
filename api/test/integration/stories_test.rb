@@ -106,7 +106,7 @@ class StoriesTest < ActionDispatch::IntegrationTest
     assert_equal %w[rafa], response.parsed_body["items"].map { _1["user"]["username"] }
   end
 
-  test "nada expirado se regresa nunca" do
+  test "nada expirado se regresa a los demás" do
     expired = story_of(@ana)
     expired.update_columns(expires_at: 1.minute.ago)
     live = story_of(@ana)
@@ -119,34 +119,110 @@ class StoriesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     post "/v1/stories/#{expired.id}/reply", params: { body: "x" }, headers: @rafa_h, as: :json
     assert_response :not_found
-    get "/v1/stories/#{expired.id}/viewers", headers: @ana_h
+    get "/v1/stories/#{expired.id}/viewers", headers: @rafa_h
+    assert_response :not_found
+    get "/v1/stories/#{expired.id}", headers: @rafa_h
     assert_response :not_found
   end
 
-  test "purga: borra stories expiradas hace más de 24 h (con su media), salvo reportadas sin revisar" do
-    old = story_of(@ana)
-    old.update_columns(expires_at: 25.hours.ago)
-    reported = story_of(@beto)
-    Report.create!(reporter: @rafa, target: reported, reason: "spam")
-    reported.update_columns(expires_at: 25.hours.ago)
-    recent = story_of(@ana)
-    recent.update_columns(expires_at: 1.hour.ago)
+  test "expiradas no se borran: quedan en el Archivo del autor (privado y paginado)" do
+    old = story_of(@ana, caption: "vieja")
+    old.update_columns(expires_at: 30.days.ago)
     StoryView.create!(story: old, user: @rafa, viewed_at: Time.current)
+    live = story_of(@ana)
+    beto_old = story_of(@beto)
+    beto_old.update_columns(expires_at: 2.days.ago)
+
+    # Publicar y pedir el rail ya no purgan nada.
+    assert_no_enqueued_jobs only: ActiveStorage::PurgeJob do
+      get "/v1/stories", headers: @rafa_h
+      post "/v1/stories", params: { media_type: "photo", media: blob.signed_id }, headers: @ana_h, as: :json
+    end
+    assert Story.exists?(old.id)
+    assert_equal 1, old.views.count
+
+    get "/v1/me/stories/archive"
+    assert_response :unauthorized
+    get "/v1/me/stories/archive", headers: @ana_h
+    assert_response :ok
+    body = response.parsed_body
+    assert_equal [ old.id ], body["items"].map { _1["id"] }
+    assert_nil body["next_before"]
+    item = body["items"].sole
+    assert_equal true, item["expired"]
+    assert_equal 1, item["views_count"]
+    assert item["media_url"].present?
+    assert_not_includes body["items"].map { _1["id"] }, live.id
+
+    get "/v1/me/stories/archive", headers: @rafa_h
+    assert_equal [], response.parsed_body["items"]
+
+    # Paginado: 30 por página, de la más nueva a la más vieja.
+    extra = 31.times.map { story_of(@ana).tap { _1.update_columns(expires_at: 1.hour.ago) } }
+    get "/v1/me/stories/archive", headers: @ana_h
+    page = response.parsed_body
+    assert_equal extra.map(&:id).reverse.first(30), page["items"].map { _1["id"] }
+    assert_equal extra.second.id, page["next_before"]
+    get "/v1/me/stories/archive", params: { before: page["next_before"] }, headers: @ana_h
+    assert_equal [ extra.first.id, old.id ], response.parsed_body["items"].map { _1["id"] }
+    assert_nil response.parsed_body["next_before"]
+  end
+
+  test "una story archivada: el autor la ve, ve quién la vio y la borra (con media); los demás 404" do
+    story = story_of(@ana)
+    post "/v1/stories/#{story.id}/view", headers: @rafa_h
+    get "/v1/stories/#{story.id}", headers: @rafa_h
+    assert_response :ok
+    assert_equal false, response.parsed_body["expired"]
+    assert_equal true, response.parsed_body["viewed"]
+    assert_nil response.parsed_body["views_count"]
+
+    story.update_columns(expires_at: 1.minute.ago)
+    get "/v1/stories/#{story.id}", headers: @ana_h
+    assert_response :ok
+    assert_equal true, response.parsed_body["expired"]
+    assert_equal 1, response.parsed_body["views_count"]
+    get "/v1/stories/#{story.id}/viewers", headers: @ana_h
+    assert_response :ok
+    assert_equal %w[rafa], response.parsed_body["items"].map { _1["user"]["username"] }
+
+    get "/v1/stories/#{story.id}", headers: @rafa_h
+    assert_response :not_found
+    get "/v1/stories/#{story.id}/viewers", headers: @rafa_h
+    assert_response :not_found
+    post "/v1/stories/#{story.id}/view", headers: @beto_h
+    assert_response :not_found
+    post "/v1/stories/#{story.id}/reply", params: { body: "x" }, headers: @rafa_h, as: :json
+    assert_response :not_found
+    delete "/v1/stories/#{story.id}", headers: @rafa_h
+    assert_response :forbidden
 
     assert_enqueued_jobs 1, only: ActiveStorage::PurgeJob do
-      Story.purge_expired!
+      delete "/v1/stories/#{story.id}", headers: @ana_h
     end
-    assert_not Story.exists?(old.id)
-    assert Story.exists?(reported.id)
-    assert Story.exists?(recent.id)
+    assert_response :no_content
+    assert_not Story.exists?(story.id)
     assert_equal 0, StoryView.count
-    assert_equal 1, StoryDailyStat.sole.views
+    get "/v1/stories/#{story.id}", headers: @ana_h
+    assert_response :not_found
+  end
 
-    Story.purge_enqueued_at = nil
-    assert_enqueued_jobs 1, only: StoryPurgeJob do
-      get "/v1/stories", headers: @rafa_h
-      get "/v1/stories", headers: @rafa_h
-    end
+  test "reportes de una story archivada siguen llegando al admin, que la puede borrar" do
+    admin = create_user(email: "admin@example.com", username: "admin")
+    admin.update!(admin: true)
+    story = story_of(@ana)
+    post "/v1/reports", params: { target_type: "story", target_id: story.id, reason: "spam" }, headers: @rafa_h, as: :json
+    assert_response :created
+    story.update_columns(expires_at: 3.days.ago)
+
+    admin_h = sign_in(admin)
+    get "/v1/admin/reports", headers: admin_h
+    target = response.parsed_body["items"].sole["target"]
+    assert_equal true, target["expired"]
+    assert target["media_url"].present?
+    delete "/v1/stories/#{story.id}", headers: admin_h
+    assert_response :no_content
+    assert_not Story.exists?(story.id)
   end
 
   test "ver (idempotente) y quién la vio (solo el autor)" do

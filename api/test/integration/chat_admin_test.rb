@@ -47,6 +47,16 @@ class ChatAdminTest < ActionDispatch::IntegrationTest
       assert_nil rows[story.id]["media_url"]
       assert rows[reported.id]["media_url"].present?
       assert_equal 1, rows[reported.id]["reports_count"]
+      assert_equal false, rows[story.id]["expired"]
+
+      # Las archivadas (expiradas) siguen en la tabla, con `expired: true` y sin media si no están reportadas.
+      story.update_columns(expires_at: 1.day.ago)
+      reported.update_columns(expires_at: 1.day.ago)
+      get "/v1/superadmin/stories", headers: @headers
+      rows = response.parsed_body["items"].index_by { _1["id"] }
+      assert_equal [ true, true ], rows.values_at(story.id, reported.id).map { _1["expired"] }
+      assert_nil rows[story.id]["media_url"]
+      assert rows[reported.id]["media_url"].present?
     end
   end
 end
