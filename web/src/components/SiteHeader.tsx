@@ -6,6 +6,7 @@ import { Plus } from "./Icons";
 import SiteSearch from "./search/SiteSearch";
 import NotificationBell from "./NotificationBell";
 import SiteNav from "./SiteNav";
+import BrandLogo from "./BrandLogo";
 import UserMenu from "./UserMenu";
 
 // Barra superior del sitio: marca, navegación, búsqueda y sesión. En móvil queda solo marca y sesión
@@ -18,7 +19,7 @@ export default async function SiteHeader({ onMap = false, query = "" }: { onMap?
     <header className={onMap ? "site-header on-map" : "site-header"}>
       <div className="site-header-in">
         <Link href="/" className="brand" aria-label={t("nav.brandHome", { brand: BRAND })}>
-          <span className="brand-dot" aria-hidden="true" />
+          <BrandLogo size={40} className="brand-logo" decorative eager />
           <span className="brand-text">
             <span className="brand-name">{BRAND}</span>
             <span className="brand-tag">{TAGLINE}</span>

@@ -927,5 +927,10 @@
     "account": "Cuenta",
     "editProfile": "Editar perfil",
     "logout": "Cerrar sesión"
+  },
+  "notFound": {
+    "title": "Aquí no hay nada",
+    "lead": "La página que buscas no existe o ya se movió.",
+    "cta": "Ir al mapa"
   }
 }

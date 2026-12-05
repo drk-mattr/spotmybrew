@@ -927,5 +927,10 @@
     "account": "Account",
     "editProfile": "Edit profile",
     "logout": "Sign out"
+  },
+  "notFound": {
+    "title": "Nothing here",
+    "lead": "The page you are looking for does not exist or has moved.",
+    "cta": "Go to the map"
   }
 }

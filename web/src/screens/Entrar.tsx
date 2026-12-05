@@ -7,6 +7,7 @@ import type { Me } from "@/lib/types";
 import Link from "next/link";
 import { Arrow, LatteArt } from "@/components/Icons";
 import KindIcon from "@/components/KindIcon";
+import BrandLogo from "@/components/BrandLogo";
 import LanguagePicker from "@/components/LanguagePicker";
 import { useT } from "@/i18n/client";
 
@@ -115,6 +116,7 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
         <LatteArt size={440} />
       </div>
       <div className="entrar-art-copy">
+        <BrandLogo variant="wordmark" size={92} decorative />
         <span className="entrar-art-tag">THE BREW SOCIAL NETWORK</span>
         <span className="entrar-art-title">{t("auth.artTitle")}</span>
         <span className="entrar-art-cards">
@@ -136,7 +138,7 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
         aria-label={t("auth.brandLink")}
         style={{ padding: "max(64px, calc(env(safe-area-inset-top) + 20px)) 28px 0", display: "flex", alignItems: "center", gap: 10, position: "relative", alignSelf: "flex-start", textDecoration: "none", color: "var(--ink)" }}
       >
-        <span style={{ width: 12, height: 12, borderRadius: 6, background: "var(--accent)" }} />
+        <BrandLogo size={44} decorative eager />
         <span className="d" style={{ fontSize: 20, letterSpacing: "-0.02em" }}>
           SpotMyBrew
         </span>

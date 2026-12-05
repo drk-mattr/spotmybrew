@@ -13,6 +13,7 @@ import { clientApi, getPosition, knownPosition } from "@/lib/client";
 import Avatar from "@/components/Avatar";
 import NotificationBell from "@/components/NotificationBell";
 import KindIcon from "@/components/KindIcon";
+import BrandLogo from "@/components/BrandLogo";
 import Stars from "@/components/Stars";
 import { Bookmark, Close, Search } from "@/components/Icons";
 import FavButton from "@/components/FavButton";
@@ -616,7 +617,7 @@ export default function Mapa({
         <header className="panel-head">
           <div className="brand-row">
             <Link href="/" className="brand" aria-label={t("nav.brandHome", { brand: BRAND })}>
-              <span className="brand-dot" aria-hidden="true" />
+              <BrandLogo size={40} className="brand-logo" decorative eager />
               <span className="brand-text">
                 <span className="brand-name">{BRAND}</span>
                 <span className="brand-tag">{TAGLINE}</span>

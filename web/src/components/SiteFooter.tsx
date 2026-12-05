@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BRAND, CONTACT_EMAIL } from "@/lib/copy";
 import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/viewer";
+import BrandLogo from "./BrandLogo";
 import LanguagePicker from "./LanguagePicker";
 import styles from "./SiteFooter.module.css";
 
@@ -12,7 +13,10 @@ export default async function SiteFooter() {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <span className={styles.brand}>
-          © 2026 {BRAND} · {t("legal.madeIn")}
+          <BrandLogo size={28} decorative />
+          <span>
+            © 2026 {BRAND} · {t("legal.madeIn")}
+          </span>
         </span>
         <div className={styles.right}>
           <nav className={styles.nav} aria-label={t("legal.navLabel")}>
