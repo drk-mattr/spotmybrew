@@ -7,6 +7,7 @@ import { loginHref } from "@/lib/links";
 import { useT } from "@/i18n/client";
 import { clientApi } from "@/lib/client";
 import { useAsk } from "../admin/useAsk";
+import SendToSheet, { copyLink } from "../chat/SendToSheet";
 import { toast } from "./Toaster";
 import ReportDialog, { type ReportDialogHandle } from "./ReportDialog";
 import { useDismiss } from "./useDismiss";
@@ -22,9 +23,9 @@ export function Dots() {
   );
 }
 
-// "⋯" de cada check-in: Reportar. Sin sesión lleva a entrar; en los check-ins propios no se muestra.
-// `viewerId` undefined = sin sesión. `admin`: agrega "Borrar (admin)" (también en los propios), con confirmación.
-export default function CheckinMenu({ checkinId, authorId, viewerId, admin = false }: { checkinId: number; authorId: number; viewerId?: number | null; admin?: boolean }) {
+// "⋯" de cada check-in: Enviar a… (chat, con sesión) · Copiar enlace · Reportar (no en los propios; sin sesión
+// lleva a entrar). `viewerId` undefined = sin sesión. `admin`: agrega "Borrar (admin)" (también en los propios).
+export default function CheckinMenu({ checkinId, cafeId, authorId, viewerId, admin = false }: { checkinId: number; cafeId?: number; authorId: number; viewerId?: number | null; admin?: boolean }) {
   const t = useT();
   const router = useRouter();
   const [ask, confirmDialog] = useAsk();
@@ -33,6 +34,7 @@ export default function CheckinMenu({ checkinId, authorId, viewerId, admin = fal
   const pathname = usePathname();
   // Las tarjetas recortan su contenido (overflow: hidden): el menú va fijo en pantalla, junto al botón.
   const [pos, setPos] = useState<CSSProperties | undefined>();
+  const [sending, setSending] = useState(false);
   useDismiss(ref);
 
   useEffect(() => {
@@ -62,7 +64,8 @@ export default function CheckinMenu({ checkinId, authorId, viewerId, admin = fal
   }
 
   const own = viewerId != null && viewerId === authorId;
-  if (own && !admin) return null;
+  const link = cafeId != null ? `/cafeterias/${cafeId}?checkin=${checkinId}` : null;
+  if (own && !admin && !link) return null;
 
   function remove() {
     ask({
@@ -84,6 +87,16 @@ export default function CheckinMenu({ checkinId, authorId, viewerId, admin = fal
           <Dots />
         </summary>
         <div className={styles.pop} style={pos} onClick={() => ref.current && (ref.current.open = false)}>
+          {link && viewerId != null && (
+            <button type="button" onClick={() => setSending(true)}>
+              {t("chat.sendTo")}
+            </button>
+          )}
+          {link && (
+            <button type="button" onClick={() => copyLink(link, t)}>
+              {t("share.copyLink")}
+            </button>
+          )}
           {viewerId == null ? (
             <Link href={loginHref(pathname)}>{t("safety.reportCheckin")}</Link>
           ) : (
@@ -102,6 +115,11 @@ export default function CheckinMenu({ checkinId, authorId, viewerId, admin = fal
       </details>
       {viewerId != null && !own && <ReportDialog ref={report} target={{ type: "checkin", id: checkinId }} />}
       {admin && confirmDialog}
+      {sending && link && viewerId != null && (
+        <div style={{ display: "contents" }} onClick={(e) => e.stopPropagation()}>
+          <SendToSheet checkinId={checkinId} path={link} meId={viewerId} onClose={() => setSending(false)} />
+        </div>
+      )}
     </>
   );
 }

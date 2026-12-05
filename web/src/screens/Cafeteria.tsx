@@ -161,7 +161,7 @@ export default async function Cafeteria({
                 <ReviewActions checkin={c} place={cafe.name} viewerId={loggedIn ? (viewerId ?? null) : null} open={openComments && c.id === focus} />
               </div>
               <LikeButton checkinId={c.id} count={c.likes_count} liked={c.liked} viewer={viewer} />
-              <CheckinMenu checkinId={c.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} admin={admin} />
+              <CheckinMenu checkinId={c.id} cafeId={cafe.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} admin={admin} />
             </div>
           ))
         )}

@@ -67,7 +67,7 @@ export default function FeedCard({ checkin, viewerId, admin = false }: { checkin
   const t = useT();
   const loggedIn = viewerId != null;
   const own = loggedIn && checkin.user.id === viewerId;
-  const menu = <CheckinMenu checkinId={checkin.id} authorId={checkin.user.id} viewerId={viewerId} admin={admin} />;
+  const menu = <CheckinMenu checkinId={checkin.id} cafeId={checkin.cafe.id} authorId={checkin.user.id} viewerId={viewerId} admin={admin} />;
   const viewer = loggedIn ? { id: viewerId, username: null } : null;
   const commentsCount = checkin.comments_count ?? 0;
   const showComments = Boolean(checkin.comments_enabled) || commentsCount > 0;
