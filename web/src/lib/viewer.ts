@@ -16,6 +16,8 @@ export type Viewer = {
   display_name: string | null;
   avatar_url?: string;
   unread: number;
+  // Conversaciones con mensajes sin leer en la bandeja (contrato v7).
+  unreadMessages: number;
   admin?: boolean;
   superadmin?: boolean;
 };
@@ -27,6 +29,7 @@ export const toViewer = (me: Me | null): Viewer | null =>
         display_name: me.display_name,
         avatar_url: me.avatar_url,
         unread: me.unread_notifications ?? 0,
+        unreadMessages: me.unread_messages ?? 0,
         admin: Boolean(me.admin),
         superadmin: Boolean(me.superadmin),
       }

@@ -155,7 +155,10 @@
   },
   "share": {
     "share": "Compartir",
-    "copied": "Link copiado"
+    "copied": "Link copiado",
+    "copyLink": "Copiar enlace",
+    "linkCopied": "Enlace copiado",
+    "copyPrompt": "Copia el enlace:"
   },
   "auth": {
     "failed": "Algo salió mal",
@@ -222,7 +225,12 @@
     "targetCheckin": "Check-in",
     "targetUser": "Usuario",
     "targetComment": "Comentario",
-    "reviewedAt": "Revisado {date}"
+    "reviewedAt": "Revisado {date}",
+    "targetMessage": "Mensaje",
+    "targetStory": "Story",
+    "storyMedia": "Story reportada",
+    "messagePhoto": "Foto del mensaje",
+    "removeContentTitle": "¿Borrar este contenido?"
   },
   "legalPage": {
     "updated": "Última actualización: {date}",
@@ -589,7 +597,8 @@
     "deleteType": "Escribe {word} para confirmar",
     "deleteForever": "Eliminar",
     "deleting": "Eliminando…",
-    "deletedToast": "Tu cuenta y tus datos se eliminaron. Gracias por haber sido parte."
+    "deletedToast": "Tu cuenta y tus datos se eliminaron. Gracias por haber sido parte.",
+    "reportMessageTitle": "Reportar este mensaje"
   },
   "legal": {
     "navLabel": "Legal y ayuda",
@@ -804,7 +813,9 @@
       "notifications": "Notificaciones",
       "sessions": "Sesiones",
       "reports_made": "Reportes hechos",
-      "reports_received": "Reportes recibidos"
+      "reports_received": "Reportes recibidos",
+      "conversations": "Conversaciones",
+      "stories": "Stories"
     },
     "totals": {
       "users": "Usuarios",
@@ -825,7 +836,17 @@
       "push_sent": "Push enviados 24 h",
       "push_failed": "Push fallidos 24 h",
       "open_reports": "Reportes abiertos",
-      "pending_claims": "Reclamos pendientes"
+      "pending_claims": "Reclamos pendientes",
+      "conversations": "Conversaciones",
+      "conversations_direct": "Chats 1 a 1",
+      "conversations_group": "Grupos",
+      "groups": "Grupos",
+      "messages": "Mensajes",
+      "messages_24h": "Mensajes 24 h",
+      "stories": "Stories",
+      "stories_live": "Stories vivas",
+      "story_views": "Vistas de stories",
+      "chat_users": "Usuarios con chat"
     },
     "series": {
       "signups": "Registros",
@@ -834,7 +855,12 @@
       "reposts": "Reposts",
       "likes": "Likes",
       "places_added": "Lugares agregados",
-      "active_users": "Usuarios activos"
+      "active_users": "Usuarios activos",
+      "messages": "Mensajes",
+      "conversations": "Conversaciones nuevas",
+      "groups": "Grupos nuevos",
+      "stories": "Stories",
+      "story_views": "Vistas de stories"
     },
     "tops": {
       "cities": "Ciudades por check-ins",
@@ -927,6 +953,134 @@
     "account": "Cuenta",
     "editProfile": "Editar perfil",
     "logout": "Cerrar sesión"
+  },
+  "chat": {
+    "title": "Mensajes",
+    "button": {
+      "one": "Mensajes, 1 conversación sin leer",
+      "other": "Mensajes, {count} conversaciones sin leer"
+    },
+    "folders": "Carpetas",
+    "inbox": "Mensajes",
+    "strangers": "Desconocidos",
+    "strangersNote": "Mensajes de gente que no sigues. Si contestas, la conversación pasa a Mensajes.",
+    "new": "Nueva conversación",
+    "emptyInbox": "Aún no tienes conversaciones. Escríbele a alguien o comparte una calificación.",
+    "emptyStrangers": "Nadie desconocido te ha escrito.",
+    "loadFailed": "No se pudieron cargar los mensajes.",
+    "noMessages": "Sin mensajes todavía",
+    "typingShort": "escribiendo…",
+    "typing": "{name} está escribiendo…",
+    "unreadCount": {
+      "one": "1 sin leer",
+      "other": "{count} sin leer"
+    },
+    "group": "Grupo",
+    "groupNamesMore": "{names} y {count} más",
+    "deletedUser": "Usuario eliminado",
+    "deleted": "Mensaje eliminado",
+    "deletedByUser": "Usuario eliminado · Mensaje eliminado",
+    "preview": {
+      "photo": "📷 Foto",
+      "video": "🎬 Video",
+      "checkin": "Compartió una calificación",
+      "story": "Respondió a una story",
+      "you": "Tú: {text}"
+    },
+    "pickTitle": "Tus mensajes",
+    "pickLead": "Elige una conversación o empieza una nueva con el lápiz.",
+    "backToList": "Volver a mensajes",
+    "unavailable": "Esta conversación no está disponible.",
+    "info": "Información del chat",
+    "groupInfo": "Información del grupo",
+    "infoFor": "Información de {name}",
+    "membersCount": {
+      "one": "1 miembro",
+      "other": "{count} miembros"
+    },
+    "strangerDirect": "{name} no está entre la gente que sigues. Si contestas o aceptas, pasa a tu bandeja.",
+    "strangerGroup": "Te agregaron a este grupo. Si contestas o aceptas, pasa a tu bandeja.",
+    "accept": "Aceptar",
+    "accepted": "Movida a Mensajes",
+    "blockOrReport": "Bloquear o reportar",
+    "older": "Ver mensajes anteriores",
+    "sayHi": "Todavía no hay mensajes. ¡Saluda!",
+    "seen": "Visto",
+    "placeholder": "Escribe un mensaje…",
+    "send": "Enviar",
+    "sendPhoto": "Mandar foto",
+    "sendFailed": "No se pudo enviar. Intenta de nuevo.",
+    "notSent": "No se envió · Reintentar",
+    "sending": "Enviando…",
+    "you": "Tú",
+    "deleteTitle": "¿Borrar este mensaje?",
+    "deleteLead": "Se borra para todos. En su lugar queda “Mensaje eliminado”.",
+    "delete": "Borrar",
+    "report": "Reportar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "messageMenu": "Opciones del mensaje",
+    "openPhoto": "Ver foto en grande",
+    "photoFrom": "Foto de {name}",
+    "checkinGone": "Esta calificación ya no existe.",
+    "seePost": "Ver calificación",
+    "repliedStory": "Respondió a tu story",
+    "youRepliedStory": "Respondiste a su story",
+    "searchPeople": "Buscar personas",
+    "searchHint": "Escribe al menos 2 letras para buscar.",
+    "noPeople": "Nadie coincide con esa búsqueda.",
+    "selected": "Personas elegidas",
+    "unselect": "Quitar a {name}",
+    "groupName": "Nombre del grupo",
+    "groupNamePlaceholder": "Ej. Cafeteo del sábado",
+    "creating": "Creando…",
+    "startChat": "Escribir",
+    "createGroup": "Crear grupo de {count}",
+    "mute": "Silenciar notificaciones",
+    "members": "Miembros",
+    "moreMembers": {
+      "one": "y 1 más",
+      "other": "y {count} más"
+    },
+    "addPeople": "Agregar personas",
+    "adding": "Agregando…",
+    "addCount": {
+      "one": "Agregar a 1",
+      "other": "Agregar a {count}"
+    },
+    "membersAdded": {
+      "one": "Agregaste a 1 persona",
+      "other": "Agregaste a {count} personas"
+    },
+    "remove": "Quitar",
+    "removeTitle": "¿Quitar a {name} del grupo?",
+    "leave": "Salir del grupo",
+    "leaveTitle": "¿Salir del grupo?",
+    "leaveLead": "Dejas de recibir sus mensajes. Alguien admin te puede volver a agregar.",
+    "blockUser": "Bloquear a @{user}",
+    "reportUser": "Reportar a @{user}",
+    "blockLead": "Ya no podrá escribirte ni ver tus check-ins. No le avisamos.",
+    "save": "Guardar",
+    "renamed": "Nombre actualizado",
+    "changePhoto": "Cambiar foto del grupo",
+    "uploadingPhoto": "Subiendo foto…",
+    "photoChanged": "Foto del grupo actualizada",
+    "seeProfile": "Ver perfil",
+    "sendTo": "Enviar a…",
+    "recent": "Recientes",
+    "addMessage": "Agrega un mensaje (opcional)",
+    "sendCount": {
+      "one": "Enviar a 1",
+      "other": "Enviar a {count}"
+    },
+    "sent": {
+      "one": "Enviado",
+      "other": "Enviado a {count}"
+    },
+    "admin": "Admin",
+    "hide": "Borrar conversación",
+    "hideTitle": "¿Borrar esta conversación?",
+    "hideLead": "Se quita de tu lista. Si te vuelve a escribir, aparece de nuevo sin los mensajes anteriores."
   },
   "notFound": {
     "title": "Aquí no hay nada",

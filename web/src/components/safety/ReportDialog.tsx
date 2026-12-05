@@ -6,12 +6,12 @@ import { useT } from "@/i18n/client";
 import { toast } from "./Toaster";
 import styles from "./Safety.module.css";
 
-export type ReportTarget = { type: "checkin" | "user" | "comment"; id: number | string };
+export type ReportTarget = { type: "checkin" | "user" | "comment" | "message"; id: number | string };
 export type ReportDialogHandle = { open: () => void };
 
 const REASONS = ["spam", "ofensivo", "inapropiado", "otro"] as const;
 
-// Hoja para reportar un check-in, un usuario o un comentario: motivo + detalles opcionales.
+// Hoja para reportar un check-in, un usuario, un comentario o un mensaje del chat: motivo + detalles opcionales.
 const ReportDialog = forwardRef<ReportDialogHandle, { target: ReportTarget }>(function ReportDialog({ target }, ref) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -47,7 +47,9 @@ const ReportDialog = forwardRef<ReportDialogHandle, { target: ReportTarget }>(fu
     }
   }
 
-  const title = t(target.type === "checkin" ? "safety.reportCheckinTitle" : target.type === "comment" ? "safety.reportCommentTitle" : "safety.reportUserTitle");
+  const title = t(
+    target.type === "checkin" ? "safety.reportCheckinTitle" : target.type === "comment" ? "safety.reportCommentTitle" : target.type === "message" ? "safety.reportMessageTitle" : "safety.reportUserTitle",
+  );
 
   return (
     <dialog

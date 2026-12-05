@@ -24,6 +24,8 @@ export type Me = User & {
   email: string;
   needs_username: boolean;
   unread_notifications?: number;
+  // Contrato v7: conversaciones con no leídos en la bandeja (inbox).
+  unread_messages?: number;
   admin?: boolean;
   superadmin?: boolean;
   locale?: string | null;
@@ -198,7 +200,8 @@ export type Claim = {
 // Formas tolerantes: el API puede agregar o cambiar llaves; la web pinta lo que llegue.
 export type SuperTable =
   | "users" | "checkins" | "comments" | "reposts" | "likes" | "follows" | "cafes" | "drinks"
-  | "claims" | "reports" | "admin_actions" | "devices" | "push_deliveries" | "notifications" | "sessions";
+  | "claims" | "reports" | "admin_actions" | "devices" | "push_deliveries" | "notifications" | "sessions"
+  | "conversations" | "stories";
 export type SuperRow = { id?: number | string } & Record<string, unknown>;
 // `sorts`: los órdenes que acepta esa tabla (el API los manda; si no, se usan los locales).
 export type SuperPage = { items: SuperRow[]; next_before?: number | string | null; next_cursor?: string | null; sorts?: string[] };

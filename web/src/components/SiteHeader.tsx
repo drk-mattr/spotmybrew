@@ -5,6 +5,7 @@ import { getT } from "@/i18n/server";
 import { Plus } from "./Icons";
 import SiteSearch from "./search/SiteSearch";
 import NotificationBell from "./NotificationBell";
+import MessagesButton from "./chat/MessagesButton";
 import SiteNav from "./SiteNav";
 import BrandLogo from "./BrandLogo";
 import UserMenu from "./UserMenu";
@@ -34,6 +35,7 @@ export default async function SiteHeader({ onMap = false, query = "" }: { onMap?
                 <Plus size={16} width={2.6} />
                 <span>{t("nav.rate")}</span>
               </Link>
+              <MessagesButton initial={viewer.unreadMessages} />
               <NotificationBell initial={viewer.unread} />
               <UserMenu viewer={viewer} />
             </>

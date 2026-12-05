@@ -12,6 +12,7 @@ import { loginHref, rateHref } from "@/lib/links";
 import { clientApi, getPosition, knownPosition } from "@/lib/client";
 import Avatar from "@/components/Avatar";
 import NotificationBell from "@/components/NotificationBell";
+import MessagesButton from "@/components/chat/MessagesButton";
 import KindIcon from "@/components/KindIcon";
 import BrandLogo from "@/components/BrandLogo";
 import Stars from "@/components/Stars";
@@ -32,7 +33,7 @@ type Filter = "all" | Kind | "fav";
 const TJ = { lat: TIJUANA[1], lng: TIJUANA[0] };
 // Favorito según lo último que hiciste en esta página (o lo que trajo el API).
 const isFav = (c: MapCafe) => getToggle(`cafe:${c.id}`)?.on ?? Boolean(c.favorited);
-type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string; unread?: number } | null;
+type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string; unread?: number; unreadMessages?: number } | null;
 type Pos = { lat: number; lng: number };
 // pos: lugar en la lista del filtro; null si llegó de la búsqueda global (otra ciudad).
 type Ranked = MapCafe & { pos: number | null };
@@ -625,6 +626,7 @@ export default function Mapa({
             </Link>
             {viewer ? (
               <div className="brand-actions">
+                <MessagesButton initial={viewer.unreadMessages ?? 0} />
                 <NotificationBell initial={viewer.unread ?? 0} panel={false} />
                 <Link href="/inicio" className="head-btn ghost" aria-label={t("home.myFeed")}>
                   <Avatar user={viewer} size={28} accent />

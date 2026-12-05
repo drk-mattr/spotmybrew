@@ -1,6 +1,6 @@
 import { initial, initials } from "@/lib/format";
 
-type User = { id?: number; username: string | null; display_name: string | null; avatar_url?: string };
+type User = { id?: number; username: string | null; display_name: string | null; avatar_url?: string | null };
 
 // Paletas suaves de los mockups (AN = durazno, MI = verde).
 const SOFT = [
