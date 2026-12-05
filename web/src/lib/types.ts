@@ -31,7 +31,7 @@ export type Me = User & {
 };
 
 // GET/PATCH /v1/me/settings (contrato v6).
-export type PushKind = "follow" | "like" | "comment" | "repost" | "friend_post" | "claim";
+export type PushKind = "message" | "follow" | "like" | "comment" | "repost" | "friend_post" | "claim";
 export type Settings = { locale: string; comments_enabled: boolean; push: Partial<Record<PushKind, boolean>> };
 
 // GET /v1/notifications. actor.following = si yo ya sigo a esa persona. Kinds desconocidos se ignoran.

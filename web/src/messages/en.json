@@ -911,6 +911,7 @@
     "languageHint": "Also changes the emails and notifications we send you.",
     "notifications": "Notifications",
     "push": {
+      "message": "Messages",
       "follow": "New followers",
       "like": "Likes",
       "comment": "Comments",

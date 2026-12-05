@@ -911,6 +911,7 @@
     "languageHint": "También cambia los correos y avisos que te mandamos.",
     "notifications": "Notificaciones",
     "push": {
+      "message": "Mensajes",
       "follow": "Nuevos seguidores",
       "like": "Likes",
       "comment": "Comentarios",
