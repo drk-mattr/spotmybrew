@@ -10177,18 +10177,18 @@
         }
       }
     },
-    "Se borra sola en 24 h. Ves quién la vio." : {
+    "Sale 24 h en Inicio y luego queda en tu archivo. Ves quién la vio." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It disappears after 24 h. You'll see who viewed it."
+            "value" : "Shows on Home for 24 h, then stays in your archive. You'll see who viewed it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se borra sola en 24 h. Ves quién la vio."
+            "value" : "Sale 24 h en Inicio y luego queda en tu archivo. Ves quién la vio."
           }
         }
       }

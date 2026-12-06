@@ -399,7 +399,7 @@ struct StoryComposeView: View {
                 .buttonStyle(PrimaryButtonStyle(height: 54))
                 .disabled(busy)
                 .padding(.horizontal, 16)
-                Text("Se borra sola en 24 h. Ves quién la vio.")
+                Text("Sale 24 h en Inicio y luego queda en tu archivo. Ves quién la vio.")
                     .font(AppFont.text(12)).foregroundStyle(.white.opacity(0.7))
                     .padding(.bottom, 10)
             }
