@@ -19,6 +19,7 @@ const TOC = [
   { id: "cuenta", label: "Tu cuenta" },
   { id: "contenido", label: "Tu contenido" },
   { id: "reglas", label: "Reglas de la comunidad" },
+  { id: "mensajes", label: "Mensajes y stories" },
   { id: "moderacion", label: "Reportes y moderación" },
   { id: "alcohol", label: "Consumo responsable" },
   { id: "servicio", label: "El servicio" },
@@ -60,9 +61,12 @@ export default async function TerminosPage() {
 
       <Section id="contenido" title="Tu contenido">
         <p>
-          Lo que publicas (calificaciones, notas, fotos, lugares y bebidas) sigue siendo tuyo. Para poder mostrarlo nos das un permiso gratuito, mundial y no exclusivo para guardarlo, mostrarlo, adaptarlo (por ejemplo, reducir el tamaño de una foto) y usarlo para calcular rankings y promedios, mientras esté publicado. Los promedios de los lugares que se calcularon con tus calificaciones se recalculan sin ellas cuando las borras.
+          Lo que publicas (calificaciones, notas, fotos, comentarios, stories, mensajes, lugares y bebidas) sigue siendo tuyo. Para poder mostrarlo nos das un permiso gratuito, mundial y no exclusivo para guardarlo, mostrarlo, adaptarlo (por ejemplo, reducir el tamaño de una foto) y usarlo para calcular rankings y promedios, mientras esté publicado. Los promedios de los lugares que se calcularon con tus calificaciones se recalculan sin ellas cuando las borras.
         </p>
-        <p>Solo sube fotos y textos que sean tuyos o que tengas derecho a publicar, y que reflejen tu experiencia real.</p>
+        <p>Solo sube fotos, videos y textos que sean tuyos o que tengas derecho a publicar, y que reflejen tu experiencia real.</p>
+        <p>
+          Cuando reposteas o mandas por chat la calificación de otra persona, sigue siendo suya: se muestra con su nombre y, si la borra, deja de verse también donde la compartiste. No la copies ni la presentes como tuya, ni la compartas para acosar o exhibir a alguien. Los comentarios que dejas en el post de alguien se muestran con ese post, y su autor puede borrarlos o apagar los comentarios.
+        </p>
       </Section>
 
       <Section id="reglas" title="Reglas de la comunidad: cero tolerancia">
@@ -78,6 +82,7 @@ export default async function TerminosPage() {
           <li>Contenido sexual o desnudos, violencia explícita, o cualquier contenido que involucre a menores de forma inapropiada.</li>
           <li>Promoción de drogas, del consumo excesivo de alcohol, del consumo por menores o de manejar después de tomar.</li>
           <li>Spam, publicidad, enlaces engañosos, calificaciones falsas o pagadas, o calificar un lugar al que no fuiste.</li>
+          <li>Mensajes masivos o no deseados, cadenas, o seguir escribiéndole a alguien que ya te pidió que pararas.</li>
           <li>Datos personales de otras personas (teléfonos, direcciones, fotos de alguien sin su permiso).</li>
           <li>Contenido ilegal o que infrinja derechos de autor, marcas o la privacidad de alguien.</li>
           <li>Suplantar a otras personas, lugares o marcas.</li>
@@ -87,9 +92,24 @@ export default async function TerminosPage() {
         </p>
       </Section>
 
+      <Section id="mensajes" title="Mensajes y stories">
+        <p>
+          Las mismas reglas aplican a todo lo que mandas por chat (directo o en grupo) y a tus stories, aunque no sea público:
+        </p>
+        <ul>
+          <li>No uses los mensajes para acosar, amenazar, intimidar, mandar spam o contenido sexual a nadie, ni para vender o promover cosas ilegales.</li>
+          <li>No mandes ni publiques contenido ilegal, fotos o videos de otras personas sin su permiso, ni nada que involucre a menores de forma inapropiada.</li>
+          <li>En las stories aplican las mismas reglas que en las calificaciones, incluido no promover el consumo excesivo de alcohol ni manejar después de tomar.</li>
+          <li>Si agregas a alguien a un grupo, respeta su decisión si se sale.</li>
+        </ul>
+        <p>
+          Puedes reportar un mensaje o una story y bloquear a quien te escriba. Quien bloqueas ya no puede escribirte en un chat directo. Podemos borrar mensajes y stories que rompan estas reglas y suspender o eliminar las cuentas que los manden. Nuestro equipo no lee los mensajes, salvo los que alguien nos reporta.
+        </p>
+      </Section>
+
       <Section id="moderacion" title="Reportes y moderación">
         <p>
-          Cualquier persona con cuenta puede <strong>reportar</strong> un check-in o un usuario desde el menú “⋯”, y <strong>bloquear</strong> a un usuario desde su perfil. Al bloquear a alguien dejas de ver su contenido y sus avisos, y dejan de seguirse.
+          Cualquier persona con cuenta puede <strong>reportar</strong> un check-in, un comentario, un mensaje, una story o un usuario desde el menú “⋯” (o manteniendo presionado un mensaje), y <strong>bloquear</strong> a un usuario desde su perfil o desde el chat. Al bloquear a alguien dejas de ver su contenido, sus mensajes y sus avisos, y dejan de seguirse.
         </p>
         <p>
           <strong>Revisamos todos los reportes en menos de 24 horas.</strong> Si el contenido rompe estas reglas, lo quitamos y tomamos acción contra la cuenta que lo publicó, incluida su eliminación. También puedes reportar algo escribiendo a {mail}.
@@ -114,7 +134,7 @@ export default async function TerminosPage() {
 
       <Section id="terminar" title="Cerrar tu cuenta">
         <p>
-          Puedes borrar tu cuenta cuando quieras en <strong>Perfil → Editar → Eliminar mi cuenta</strong>. Se borran tus datos como explica el <Link href="/privacidad#derechos">Aviso de privacidad</Link>. Nosotros podemos suspender o borrar cuentas que rompan estos términos.
+          Puedes borrar tu cuenta cuando quieras en <strong>Configuración → Cuenta → Eliminar mi cuenta</strong> (o <strong>Perfil → Editar</strong>). Se borran tus datos como explica el <Link href="/privacidad#derechos">Aviso de privacidad</Link>. Nosotros podemos suspender o borrar cuentas que rompan estos términos.
         </p>
       </Section>
 

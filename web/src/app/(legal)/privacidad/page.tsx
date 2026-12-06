@@ -18,6 +18,9 @@ const TOC = [
   { id: "datos", label: "Qué datos usamos" },
   { id: "ubicacion", label: "Tu ubicación" },
   { id: "publico", label: "Qué es público" },
+  { id: "mensajes", label: "Mensajes y stories" },
+  { id: "notificaciones", label: "Notificaciones" },
+  { id: "cookies", label: "Cookies en la web" },
   { id: "para-que", label: "Para qué los usamos" },
   { id: "proveedores", label: "Con quién los compartimos" },
   { id: "conservacion", label: "Cuánto tiempo" },
@@ -43,8 +46,10 @@ export default async function PrivacidadPage() {
         <div className={`${legal.callout} ${legal.hot}`}>
           <ul>
             <li>Solo pedimos tu correo para que entres con un código. No usamos contraseñas.</li>
-            <li>Tus calificaciones, notas, fotos, @usuario y nombre son públicos: esa es la idea de la app.</li>
-            <li>Usamos tu ubicación solo si nos das permiso, para mostrarte lugares cerca y para verificar que estás en un lugar que das de alta. No guardamos un historial de dónde has estado.</li>
+            <li>Tus calificaciones, notas, fotos, comentarios, reposts, @usuario y nombre son públicos: esa es la idea de la app.</li>
+            <li>Tus mensajes solo los ven las personas de esa conversación. Nuestro equipo no los lee, salvo un mensaje que alguien nos reporte.</li>
+            <li>Tus stories las ven las personas con cuenta durante 24 horas; después pasan a tu Archivo, que solo ves tú.</li>
+            <li>Usamos tu ubicación solo si nos das permiso, para mostrarte lugares y contenido cerca y para verificar que estás en un lugar que das de alta. No guardamos un historial de dónde has estado.</li>
             <li>No mostramos anuncios, no vendemos tus datos y no te rastreamos en otras apps o sitios.</li>
             <li>Puedes borrar tu cuenta y todo lo tuyo desde la app en cualquier momento.</li>
           </ul>
@@ -73,16 +78,40 @@ export default async function PrivacidadPage() {
                 <td>Los eliges tú. Opcionalmente, una foto de perfil.</td>
               </tr>
               <tr>
+                <td>Idioma y configuración</td>
+                <td>El idioma que eliges (se guarda en tu cuenta para mostrarte la app, los correos y las notificaciones en ese idioma), qué notificaciones quieres recibir y si aceptas comentarios en tus posts.</td>
+              </tr>
+              <tr>
                 <td>Calificaciones</td>
                 <td>Cada check-in: el lugar, las estrellas, la bebida, tu nota y la foto que decidas subir, con su fecha.</td>
+              </tr>
+              <tr>
+                <td>Comentarios, reposts y likes</td>
+                <td>Los comentarios que escribes en calificaciones, las calificaciones que reposteas y a las que das like, con su fecha.</td>
               </tr>
               <tr>
                 <td>Lugares y bebidas</td>
                 <td>Los lugares que das de alta a mano (nombre, dirección y coordenadas del lugar) y las bebidas que agregas al menú.</td>
               </tr>
               <tr>
+                <td>Reclamos de lugar</td>
+                <td>Si reclamas un lugar como dueño o encargado: tu rol y, si quieres, un teléfono de contacto y un mensaje. Nuestro equipo los revisa para aprobar o rechazar el reclamo.</td>
+              </tr>
+              <tr>
+                <td>Mensajes</td>
+                <td>Lo que mandas por chat (texto, fotos, videos y calificaciones que compartes), en qué conversaciones estás y hasta qué mensaje has leído. Ver «Mensajes y stories».</td>
+              </tr>
+              <tr>
+                <td>Stories</td>
+                <td>Las fotos y videos cortos que publicas como story, con su texto y el lugar o bebida que etiquetes, y quién vio cada una y cuándo.</td>
+              </tr>
+              <tr>
                 <td>Red social</td>
-                <td>A quién sigues, quién te sigue, los avisos que recibes, a quién bloqueaste y los reportes que envías.</td>
+                <td>A quién sigues, quién te sigue, los lugares y bebidas que guardas en favoritos (solo tú los ves), los avisos que recibes, a quién bloqueaste y los reportes que envías.</td>
+              </tr>
+              <tr>
+                <td>Notificaciones push</td>
+                <td>Solo si las permites en tu teléfono: el identificador de notificaciones (token) de tu dispositivo, la plataforma, la versión de la app y el idioma. Ver «Notificaciones».</td>
               </tr>
               <tr>
                 <td>Ubicación</td>
@@ -90,13 +119,13 @@ export default async function PrivacidadPage() {
               </tr>
               <tr>
                 <td>Datos técnicos</td>
-                <td>Registros del servidor (dirección IP, fecha, tipo de dispositivo o navegador, la petición y errores) para que el servicio funcione, evitar abusos y corregir fallas. Tus sesiones guardan el nombre del dispositivo y la última vez que se usaron.</td>
+                <td>Registros del servidor (dirección IP, fecha, tipo de dispositivo o navegador, la petición y errores) para que el servicio funcione, evitar abusos y corregir fallas. Tus sesiones guardan el nombre del dispositivo y la última vez que se usaron. También llevamos una bitácora de envío de notificaciones push (cuándo, a qué dispositivo y si falló), sin el texto del aviso.</td>
               </tr>
             </tbody>
           </table>
         </div>
         <p>
-          No pedimos tu teléfono, tus contactos, tu fecha de nacimiento ni datos de pago. En la web usamos una sola cookie, necesaria para mantener tu sesión; no usamos cookies de publicidad ni de analítica.
+          No pedimos tus contactos, tu fecha de nacimiento ni datos de pago, y tu teléfono solo si decides darlo al reclamar un lugar. La app usa la cámara, el micrófono y tus fotos solo cuando tú eliges tomar o subir una foto o un video. En la web usamos solo cookies propias y necesarias (ver «Cookies en la web»); no usamos cookies de publicidad ni de analítica.
         </p>
       </Section>
 
@@ -109,11 +138,14 @@ export default async function PrivacidadPage() {
             <strong>Lugares cerca de ti:</strong> mandamos tus coordenadas en ese momento a nuestro servidor y a Google Places para encontrar cafés y cervecerías cercanos y calcular a qué distancia están.
           </li>
           <li>
+            <strong>Contenido cerca de ti:</strong> usamos tu ubicación del momento para incluir en Inicio las calificaciones y stories de lugares cercanos.
+          </li>
+          <li>
             <strong>Dar de alta un lugar:</strong> verificamos que estés a menos de 300 metros del lugar que agregas, para evitar lugares falsos.
           </li>
         </ul>
         <p>
-          No guardamos tu ubicación ni un historial de dónde has estado. Lo único que se guarda son las coordenadas de los lugares que das de alta, que son públicas en el mapa. No usamos tu ubicación en segundo plano.
+          No guardamos tu ubicación ni un historial de dónde has estado. Lo único que se guarda son las coordenadas de los lugares que das de alta, que son públicas en el mapa. En la web, tu ubicación aproximada (redondeada a ~1 km) se queda en una cookie de tu navegador para mostrarte lo cercano, no en nuestra base de datos. No usamos tu ubicación en segundo plano.
         </p>
       </Section>
 
@@ -121,14 +153,74 @@ export default async function PrivacidadPage() {
         <p>
           SpotMyBrew es una red social abierta: cualquiera, incluso sin cuenta, puede ver tu @usuario, nombre, foto de perfil, tus calificaciones con su nota y foto, cuántos lugares has descubierto y a cuántas personas sigues y te siguen. Piénsalo antes de publicar algo. Tu correo nunca es público.
         </p>
+        <ul>
+          <li>
+            <strong>Comentarios:</strong> son públicos junto con la calificación donde los escribes. Los comentarios en tus posts están activados de inicio; puedes apagarlos en <strong>Configuración → Privacidad</strong> y borrar los comentarios que dejen en tus posts.
+          </li>
+          <li>
+            <strong>Reposts y likes:</strong> tus reposts aparecen en tu perfil y en el feed de quien te sigue, y cualquiera puede ver quién dio like a una calificación.
+          </li>
+          <li>
+            <strong>No son públicos:</strong> tus mensajes, tus favoritos, tu Archivo de stories, a quién bloqueaste y los reportes que envías.
+          </li>
+        </ul>
+      </Section>
+
+      <Section id="mensajes" title="Mensajes y stories">
+        <h3>Mensajes</h3>
+        <ul>
+          <li>Guardamos el contenido de tus chats (texto, fotos, videos y calificaciones que compartes), directos y de grupo, para poder entregarlo y que veas tu historial. Solo lo ven las personas de esa conversación; en un grupo, quien entra ve los mensajes desde que entró.</li>
+          <li>
+            <strong>Nuestro equipo no lee tus mensajes.</strong> La única excepción es un mensaje que alguien nos reporta: el equipo de moderación ve ese mensaje para revisarlo. Los mensajes van cifrados en el camino (HTTPS) y se guardan en nuestros servidores; no tienen cifrado de extremo a extremo.
+          </li>
+          <li>En los chats directos la otra persona ve hasta qué mensaje leíste («Visto»), y mientras escribes los demás ven «escribiendo…» (eso último no se guarda).</li>
+          <li>Los mensajes de gente que no sigues llegan a la pestaña <strong>Desconocidos</strong>; si contestas, la conversación pasa a tu bandeja. Puedes bloquear o reportar a quien te escriba.</li>
+          <li>Si borras un mensaje, se borra su contenido (texto, foto o video) y en el chat queda «Mensaje eliminado».</li>
+          <li>Si borras tu cuenta, se borra el contenido de tus mensajes, pero en los chats de los demás queda el lugar como «Usuario eliminado · Mensaje eliminado».</li>
+        </ul>
+        <h3>Stories</h3>
+        <ul>
+          <li>Tus stories (fotos y videos cortos) las puede ver cualquier persona con cuenta en SpotMyBrew durante 24 horas, por ejemplo quien te sigue o quien está cerca del lugar que etiquetaste. Sin cuenta no se ven.</li>
+          <li>Después de 24 horas dejan de verse y pasan a tu <strong>Archivo</strong>, que solo ves tú, hasta que las borres. Puedes borrar una story en cualquier momento.</li>
+          <li>Registramos quién vio cada story y a qué hora, y eso solo se lo mostramos a ti, su autor. Si tú ves la story de alguien, esa persona puede ver que la viste.</li>
+          <li>Si respondes a una story, tu respuesta le llega a su autor como mensaje.</li>
+        </ul>
+      </Section>
+
+      <Section id="notificaciones" title="Notificaciones">
+        <p>
+          Si permites las notificaciones en tu teléfono, guardamos el identificador (token) que Apple le da a tu dispositivo (en Android, el de Google, cuando esté disponible), la plataforma, la versión de la app y tu idioma, para mandarte los avisos que tengas activados. Puedes elegir cada tipo (seguidores, likes, comentarios, reposts, publicaciones de amigos, mensajes y reclamos de lugar) en <strong>Configuración → Notificaciones</strong>, o apagarlas todas desde los ajustes de tu teléfono.
+        </p>
+        <p>
+          El token se borra al cerrar sesión en ese dispositivo, al borrar tu cuenta o cuando Apple o Google nos dicen que ya no es válido. Guardamos una bitácora de envíos (cuándo, a qué dispositivo y si falló, sin el texto del aviso) para encontrar y corregir fallas.
+        </p>
+      </Section>
+
+      <Section id="cookies" title="Cookies en la web">
+        <p>En spotmybrew.com usamos solo estas cookies propias, necesarias para que el sitio funcione:</p>
+        <ul>
+          <li>
+            <strong>smb_token</strong>: mantiene tu sesión abierta. Solo existe si entras a tu cuenta y el código de la página no puede leerla (httpOnly).
+          </li>
+          <li>
+            <strong>smb_loc</strong>: tu ubicación aproximada, redondeada a ~1 km, solo si das permiso de ubicación, para mostrarte lo que está cerca desde el servidor. Se queda en tu navegador y no la guardamos en nuestra base de datos.
+          </li>
+          <li>
+            <strong>smb_locale</strong>: el idioma que elegiste.
+          </li>
+        </ul>
+        <p>No usamos cookies de publicidad, de analítica ni de terceros. Puedes borrarlas desde tu navegador; si borras smb_token se cierra tu sesión.</p>
       </Section>
 
       <Section id="para-que" title="Para qué los usamos">
         <ul>
           <li>Darte acceso a tu cuenta con un código por correo.</li>
-          <li>Mostrar tus calificaciones y fotos, armar el ranking de cada lugar y el feed de tus amigos.</li>
-          <li>Mostrarte lugares cerca y verificar los lugares que se agregan.</li>
-          <li>Avisarte cuando alguien te sigue.</li>
+          <li>Mostrar tus calificaciones, fotos, comentarios y reposts, armar el ranking de cada lugar y tu feed de Inicio.</li>
+          <li>Entregar tus mensajes y mostrar tus stories, y decirte quién vio tus stories.</li>
+          <li>Mostrarte lugares y contenido cerca, y verificar los lugares que se agregan.</li>
+          <li>Revisar los reclamos de lugares.</li>
+          <li>Avisarte, en la app y con notificaciones push si las permites, cuando te siguen, dan like, comentan o repostean lo tuyo, publica un amigo, te escriben o hay novedades de tu reclamo.</li>
+          <li>Mostrarte la app, los correos y las notificaciones en tu idioma.</li>
           <li>Moderar contenido: revisar reportes, quitar lo que rompa los <Link href="/terminos">Términos</Link> y prevenir spam y abusos.</li>
           <li>Mantener el servicio seguro y funcionando, y cumplir con la ley.</li>
         </ul>
@@ -154,7 +246,11 @@ export default async function PrivacidadPage() {
               </tr>
               <tr>
                 <td>Cloudflare</td>
-                <td>Sirve el sitio web y guarda las fotos (Cloudflare R2).</td>
+                <td>Sirve el sitio web y guarda las fotos y videos de calificaciones, mensajes y stories (Cloudflare R2).</td>
+              </tr>
+              <tr>
+                <td>Apple (APNs)</td>
+                <td>Entrega las notificaciones push en iPhone (recibe el token del dispositivo y el texto del aviso). En Android, cuando las activemos, lo hará Google (Firebase Cloud Messaging).</td>
               </tr>
               <tr>
                 <td>Google Places</td>
@@ -178,7 +274,11 @@ export default async function PrivacidadPage() {
 
       <Section id="conservacion" title="Cuánto tiempo los guardamos">
         <ul>
-          <li>Tu cuenta y lo que publicas: mientras tengas cuenta. Si borras un check-in, se borra con su foto.</li>
+          <li>Tu cuenta y lo que publicas: mientras tengas cuenta. Si borras un check-in, se borra con su foto, sus comentarios, likes y reposts.</li>
+          <li>Mensajes: mientras exista la conversación, hasta que los borres o borres tu cuenta.</li>
+          <li>Stories: se ven 24 horas y después se quedan en tu Archivo hasta que las borres o borres tu cuenta; la lista de quién las vio se borra con cada story.</li>
+          <li>El token de notificaciones: hasta que cierres sesión en ese dispositivo, borres tu cuenta o deje de ser válido.</li>
+          <li>Los reclamos de lugares: mientras tengas cuenta, como registro de quién administra cada lugar.</li>
           <li>Los códigos de acceso vencen a los 10 minutos.</li>
           <li>Los registros técnicos del servidor se guardan por poco tiempo (normalmente menos de 30 días).</li>
           <li>Los reportes se guardan mientras sirvan para moderar y prevenir abusos.</li>
@@ -188,12 +288,12 @@ export default async function PrivacidadPage() {
 
       <Section id="derechos" title="Tus derechos y cómo borrar tu cuenta">
         <p>
-          Puedes acceder a tus datos, corregirlos, cancelarlos u oponerte a su uso (derechos ARCO), así como retirar tu consentimiento. Casi todo lo puedes hacer tú mismo en la app: editar tu @usuario, borrar check-ins y borrar tu cuenta.
+          Puedes acceder a tus datos, corregirlos, cancelarlos u oponerte a su uso (derechos ARCO), así como retirar tu consentimiento. Casi todo lo puedes hacer tú mismo en la app: editar tu @usuario, borrar check-ins, comentarios, mensajes y stories, cambiar tu configuración y borrar tu cuenta.
         </p>
         <div className={legal.callout}>
           <h3 style={{ marginTop: 0 }}>Borrar tu cuenta</h3>
           <p>
-            En la app o en la web: <strong>Perfil → Editar → Eliminar mi cuenta</strong>, y escribe ELIMINAR para confirmar. Se borran de inmediato tu perfil, correo, calificaciones, notas, fotos, follows, avisos, reportes, bloqueos y sesiones. Los lugares y bebidas que diste de alta se quedan en el mapa sin tu nombre.
+            En la app o en la web: <strong>Configuración → Cuenta → Eliminar mi cuenta</strong> (o <strong>Perfil → Editar</strong>), y escribe ELIMINAR para confirmar. Se borran de inmediato tu perfil, correo, calificaciones, notas, fotos, comentarios, reposts, likes, follows, favoritos, stories (con quién las vio), reclamos, avisos, reportes, bloqueos, dispositivos para notificaciones y sesiones. Sales de todas tus conversaciones y se borra el contenido de tus mensajes; en los chats de los demás queda «Usuario eliminado · Mensaje eliminado». Los lugares y bebidas que diste de alta se quedan en el mapa sin tu nombre.
           </p>
           <p>
             Si ya no tienes acceso a la app, escríbenos desde el correo de tu cuenta a {mail} con el asunto “Eliminar mi cuenta” y la borramos en un máximo de 30 días.
