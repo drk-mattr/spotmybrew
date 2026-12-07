@@ -443,6 +443,7 @@
       "other": "Notifications, {count} unread"
     },
     "followed": "started following you",
+    "inviteJoined": "joined SpotMyBrew with your invite",
     "likedDrink": "liked your rating of {drink} at {place}",
     "liked": "liked your rating at {place}",
     "commented": "commented on your rating at {place}:",
@@ -606,7 +607,7 @@
     "terms": "Terms",
     "support": "Support",
     "madeIn": "Made in Tijuana",
-    "updated": "December 5, 2026",
+    "updated": "December 7, 2026",
     "spanishOnly": "This document is available in Spanish only. The Spanish version is the one that applies."
   },
   "avatar": {
@@ -939,6 +940,7 @@
     "push": {
       "message": "Messages",
       "follow": "New followers",
+      "invite_joined": "Friends you invited",
       "like": "Likes",
       "comment": "Comments",
       "repost": "Reposts",
@@ -1086,5 +1088,42 @@
     "title": "Nothing here",
     "lead": "The page you are looking for does not exist or has moved.",
     "cta": "Go to the map"
+  },
+  "suggest": {
+    "title": "Suggested for you",
+    "titleCaps": "SUGGESTED FOR YOU",
+    "seeAll": "See all",
+    "dismiss": "Remove @{user} from suggestions",
+    "reasonFriendsOne": "Followed by @{user}",
+    "reasonFriendsMore": {
+      "one": "Followed by @{user} and 1 other",
+      "other": "Followed by @{user} and {count} others"
+    },
+    "reasonFriendsGeneric": "Followed by people you follow",
+    "reasonSamePlaces": "Rated places you've been to",
+    "reasonNearby": "Near you",
+    "reasonPopular": "Popular on SpotMyBrew",
+    "empty": "No suggestions right now. Search for your friends by name or @username.",
+    "findPeople": "Find people to follow"
+  },
+  "invite": {
+    "menu": "Invite friends",
+    "joined": {
+      "one": "1 joined with your link",
+      "other": "{count} joined with your link"
+    },
+    "shareText": "Join me on SpotMyBrew, where I rate my coffee and beer:",
+    "copied": "Invite link copied",
+    "copyPrompt": "Copy your invite link",
+    "title": "@{user} invites you to SpotMyBrew",
+    "metaTitle": "@{user} invites you to SpotMyBrew",
+    "lead": "Rate your coffee and beer, discover the best places near you and follow your friends.",
+    "ogLead": "Rate your coffee and beer and discover the best places.",
+    "places": "Places",
+    "appStore": "Download on the App Store",
+    "useWeb": "Use on the web",
+    "seeProfile": "See @{user}'s profile",
+    "note": "If you create your account with this link, you'll follow @{user} from the start.",
+    "invitedBy": "Invited by @{user}"
   }
 }

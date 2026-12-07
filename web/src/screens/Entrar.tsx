@@ -16,7 +16,8 @@ const EMPTY = ["", "", "", "", "", ""];
 
 // Email → código de 6 dígitos → @usuario la primera vez. `initial` solo lo usa la ruta de desarrollo.
 // `next`: ruta interna a la que regresar al terminar (ya validada en el servidor).
-export default function Entrar({ initial, next = "/inicio" }: { initial?: { step: Step; email?: string; code?: string }; next?: string }) {
+// `invitedBy`: @usuario del link de invitación (cookie smb_ref) para mostrar "Te invitó @x".
+export default function Entrar({ initial, next = "/inicio", invitedBy }: { initial?: { step: Step; email?: string; code?: string }; next?: string; invitedBy?: string }) {
   const router = useRouter();
   const t = useT();
   const [step, setStep] = useState<Step>(initial?.step ?? "email");
@@ -150,6 +151,11 @@ export default function Entrar({ initial, next = "/inicio" }: { initial?: { step
             {t("auth.title")}
           </h1>
           <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "var(--muted)" }}>{t("auth.lead")}</p>
+          {invitedBy && step !== "username" && (
+            <p className="entrar-invited" role="status">
+              {t("invite.invitedBy", { user: invitedBy })}
+            </p>
+          )}
         </div>
 
         {step === "email" && (

@@ -30,14 +30,17 @@ export type Me = User & {
   superadmin?: boolean;
   locale?: string | null;
   comments_enabled?: boolean;
+  // Contrato v8: link para invitar (https://spotmybrew.com/i/<username>) y cuántos se unieron con él.
+  invite_url?: string | null;
+  invited_count?: number;
 };
 
-// GET/PATCH /v1/me/settings (contrato v6).
-export type PushKind = "message" | "follow" | "like" | "comment" | "repost" | "friend_post" | "claim";
+// GET/PATCH /v1/me/settings (contrato v6; v8 agrega invite_joined).
+export type PushKind = "message" | "follow" | "invite_joined" | "like" | "comment" | "repost" | "friend_post" | "claim";
 export type Settings = { locale: string; comments_enabled: boolean; push: Partial<Record<PushKind, boolean>> };
 
 // GET /v1/notifications. actor.following = si yo ya sigo a esa persona. Kinds desconocidos se ignoran.
-export type NotificationKind = "follow" | "like" | "claim" | "comment" | "repost" | "friend_post";
+export type NotificationKind = "follow" | "invite_joined" | "like" | "claim" | "comment" | "repost" | "friend_post";
 // subject de una notificación "like": la calificación que le gustó a alguien.
 export type LikeSubject = { type: "checkin"; id: number; cafe: { id: number; name: string; kind?: Kind }; drink: string | null; rating: number; photo_url: string | null };
 // subject de comment / repost / friend_post (v6): el check-in. comment trae además el texto (body o comment.body).
@@ -53,6 +56,10 @@ export type AppNotification = {
   subject: null | Record<string, unknown>;
 };
 export type NotificationsPage = { items: AppNotification[]; next_before: number | null; unread_count: number };
+
+// GET /v1/suggestions (contrato v8): gente a seguir y por qué. mutuals: hasta 2 personas que tú sigues y la siguen.
+export type SuggestionReason = "friends_of_friends" | "same_places" | "nearby" | "popular";
+export type Suggestion = { user: User; reason: SuggestionReason | (string & {}); mutuals_count?: number; mutuals?: User[] };
 
 export type Cafe = {
   id: number;

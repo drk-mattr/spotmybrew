@@ -83,6 +83,12 @@ export default async function Perfil({
           </div>
           <FollowStats username={user.username ?? ""} followers={user.followers_count} following={user.following_count} viewer={viewer} />
         </div>
+        {/* Contrato v8: si todavía no sigues a nadie, a la lista de sugerencias. */}
+        {isMe && user.following_count === 0 && (
+          <Link href="/buscar?tab=personas" className="pill on" style={{ alignSelf: "flex-start" }}>
+            {t("suggest.findPeople")}
+          </Link>
+        )}
       </div>
 
       </div>

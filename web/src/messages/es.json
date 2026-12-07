@@ -443,6 +443,7 @@
       "other": "Notificaciones, {count} sin leer"
     },
     "followed": "te empezó a seguir",
+    "inviteJoined": "se unió a SpotMyBrew con tu invitación",
     "likedDrink": "le dio like a tu calificación de {drink} en {place}",
     "liked": "le dio like a tu calificación en {place}",
     "commented": "comentó tu calificación en {place}:",
@@ -606,7 +607,7 @@
     "terms": "Términos",
     "support": "Soporte",
     "madeIn": "Hecho en Tijuana",
-    "updated": "5 de diciembre de 2026",
+    "updated": "7 de diciembre de 2026",
     "spanishOnly": ""
   },
   "avatar": {
@@ -939,6 +940,7 @@
     "push": {
       "message": "Mensajes",
       "follow": "Nuevos seguidores",
+      "invite_joined": "Amigos que invitaste",
       "like": "Likes",
       "comment": "Comentarios",
       "repost": "Reposts",
@@ -1086,5 +1088,42 @@
     "title": "Aquí no hay nada",
     "lead": "La página que buscas no existe o ya se movió.",
     "cta": "Ir al mapa"
+  },
+  "suggest": {
+    "title": "Sugerencias para ti",
+    "titleCaps": "SUGERENCIAS PARA TI",
+    "seeAll": "Ver todas",
+    "dismiss": "Quitar a @{user} de las sugerencias",
+    "reasonFriendsOne": "Lo sigue @{user}",
+    "reasonFriendsMore": {
+      "one": "Lo siguen @{user} y 1 más",
+      "other": "Lo siguen @{user} y {count} más"
+    },
+    "reasonFriendsGeneric": "Lo siguen personas que tú sigues",
+    "reasonSamePlaces": "Calificó en lugares donde tú has estado",
+    "reasonNearby": "Cerca de ti",
+    "reasonPopular": "Popular en SpotMyBrew",
+    "empty": "Por ahora no tenemos sugerencias. Busca a tus amigos por nombre o @usuario.",
+    "findPeople": "Encuentra gente para seguir"
+  },
+  "invite": {
+    "menu": "Invitar amigos",
+    "joined": {
+      "one": "1 se unió con tu link",
+      "other": "{count} se unieron con tu link"
+    },
+    "shareText": "Únete a SpotMyBrew, yo ahí califico mi café y mi cerveza:",
+    "copied": "Link de invitación copiado",
+    "copyPrompt": "Copia tu link de invitación",
+    "title": "@{user} te invita a SpotMyBrew",
+    "metaTitle": "@{user} te invita a SpotMyBrew",
+    "lead": "Califica tu café y tu cerveza, descubre los mejores lugares cerca de ti y sigue a tus amigos.",
+    "ogLead": "Califica tu café y tu cerveza y descubre los mejores lugares.",
+    "places": "Lugares",
+    "appStore": "Descargar en el App Store",
+    "useWeb": "Usar en la web",
+    "seeProfile": "Ver el perfil de @{user}",
+    "note": "Si creas tu cuenta con este link, seguirás a @{user} desde el principio.",
+    "invitedBy": "Te invitó @{user}"
   }
 }

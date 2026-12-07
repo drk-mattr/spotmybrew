@@ -8,6 +8,7 @@ import { getViewer } from "@/lib/viewer";
 import { getLoc, locQuery } from "@/lib/location";
 import PeopleResults, { GoogleResults } from "@/components/people/PeopleResults";
 import type { Person } from "@/components/people/PersonRow";
+import { SuggestionsList } from "@/components/people/Suggestions";
 import { PeopleGroup } from "@/components/search/Groups";
 import { isGoogle, mergeById, ourPlaces, type PlaceHit } from "@/lib/places";
 import { calificaciones, rating } from "@/lib/format";
@@ -88,6 +89,9 @@ export default async function BuscarPage({ searchParams }: Props) {
           </nav>
           )}
         </div>
+
+        {/* Caja vacía con sesión: gente que te podría interesar (contrato v8). */}
+        {!q && tab === "personas" && viewer && <SuggestionsList />}
 
         {q && tab === "personas" && (
           <div className="list" style={{ gap: 12 }}>

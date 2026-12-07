@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useT } from "@/i18n/client";
 import { clientApi } from "@/lib/client";
 import type { FeedItem, FeedPage } from "@/lib/types";
 import FeedCard from "./FeedCard";
+import { SuggestionsCarousel } from "./people/Suggestions";
 
 const keyOf = (c: FeedItem) => String(c.feed_id ?? `${c.id}:${c.reposted_by?.id ?? ""}`);
 
 // Lista del feed "Para ti" con "Ver más" por `cursor` (opaco). Con el API anterior (next_before) también pagina.
-export default function FeedList({ initial, query, viewerId, admin }: { initial: FeedPage; query: string; viewerId: number; admin: boolean }) {
+// `suggestAt`: después de cuántas tarjetas va el carrusel "Sugerencias para ti" (0 = hasta arriba; contrato v8).
+export default function FeedList({ initial, query, viewerId, admin, suggestAt = 3 }: { initial: FeedPage; query: string; viewerId: number; admin: boolean; suggestAt?: number }) {
   const t = useT();
   const [items, setItems] = useState(initial.items);
   const [cursor, setCursor] = useState<string | null>(initial.next_cursor ?? null);
@@ -36,11 +38,17 @@ export default function FeedList({ initial, query, viewerId, admin }: { initial:
     }
   }
 
+  const suggestPos = Math.min(suggestAt, items.length);
+
   return (
     <div className="feed">
-      {items.map((c) => (
-        <FeedCard key={keyOf(c)} checkin={c} viewerId={viewerId} admin={admin} />
+      {items.map((c, i) => (
+        <Fragment key={keyOf(c)}>
+          {i === suggestPos && <SuggestionsCarousel />}
+          <FeedCard checkin={c} viewerId={viewerId} admin={admin} />
+        </Fragment>
       ))}
+      {suggestPos === items.length && <SuggestionsCarousel />}
       {error && (
         <p className="error" role="alert" style={{ textAlign: "center" }}>
           {error}

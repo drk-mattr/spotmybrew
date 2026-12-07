@@ -13,7 +13,7 @@ import { Check, Close, Comment, Heart, Repost, Star } from "./Icons";
 import Avatar from "./Avatar";
 
 // Kinds que sabemos pintar; los demás se ignoran (contrato: el API puede agregar más).
-export const KNOWN_KINDS = new Set(["follow", "like", "claim", "comment", "repost", "friend_post"]);
+export const KNOWN_KINDS = new Set(["follow", "invite_joined", "like", "claim", "comment", "repost", "friend_post"]);
 
 const COMMENT_PREVIEW = 60;
 const preview = (text: string) => (text.length > COMMENT_PREVIEW ? `${text.slice(0, COMMENT_PREVIEW).trimEnd()}…` : text);
@@ -85,7 +85,8 @@ function CheckinRow({ item, fresh, onNavigate }: { item: AppNotification; fresh:
 export default function NotificationRow(props: { item: AppNotification; fresh: boolean; onNavigate?: () => void }) {
   if (props.item.kind === "claim") return <ClaimRow {...props} />;
   if (!props.item.actor) return null;
-  if (props.item.kind === "follow") return <FollowRow {...props} />;
+  // invite_joined (contrato v8): "@beto se unió a SpotMyBrew con tu invitación", con el mismo botón de seguir.
+  if (props.item.kind === "follow" || props.item.kind === "invite_joined") return <FollowRow {...props} />;
   if (KNOWN_KINDS.has(props.item.kind)) return <CheckinRow {...props} />;
   return null;
 }
@@ -114,7 +115,7 @@ function FollowRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: 
       <Avatar user={actor} size={40} />
       <span className="notif-text">
         <span>
-          <b>{handle}</b> {t("notif.followed")}
+          <b>{handle}</b> {item.kind === "invite_joined" ? t("notif.inviteJoined") : t("notif.followed")}
         </span>
         <span className="notif-meta">
           <time dateTime={item.created_at}>{timeAgo(item.created_at, t)}</time>

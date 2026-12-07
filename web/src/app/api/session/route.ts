@@ -2,19 +2,23 @@ import { cookies } from "next/headers";
 import { acceptLanguage, API_URL, TOKEN_COOKIE } from "@/lib/api";
 import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
 import { getT } from "@/i18n/server";
+import { REF_COOKIE, validRef } from "@/lib/invite";
 
 // POST /api/session { email, code } → verifica con el API y guarda el token en una cookie httpOnly.
+// Contrato v8: si llegó por un link de invitación (cookie smb_ref) manda `ref`; el API solo lo usa si la cuenta es nueva.
 export async function POST(request: Request) {
   const { email, code } = await request.json();
+  const store = await cookies();
+  const ref = store.get(REF_COOKIE)?.value;
   const res = await fetch(`${API_URL}/v1/auth/verify`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "spotmybrew-web", ...(await acceptLanguage()) },
-    body: JSON.stringify({ email, code }),
+    body: JSON.stringify({ email, code, ...(validRef(ref) ? { ref } : {}) }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) return Response.json({ error: body.error ?? (await getT())("auth.wrongCode") }, { status: res.status });
+  if (ref) store.delete(REF_COOKIE);
 
-  const store = await cookies();
   // Idioma (contrato v6): el que eligió en /entrar (cookie) se guarda en su cuenta; sin cookie, se usa el de su cuenta.
   const chosen = store.get(LOCALE_COOKIE)?.value;
   if (isLocale(chosen)) {

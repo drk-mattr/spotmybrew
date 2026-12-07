@@ -3,6 +3,7 @@ import { getT } from "@/i18n/server";
 import type { FeedPage, MapCafe, Me } from "@/lib/types";
 import FeedList from "@/components/FeedList";
 import TopPlaces from "@/components/TopPlaces";
+import { SuggestionsCarousel } from "@/components/people/Suggestions";
 
 // Feed "Para ti": columna central y, en escritorio, barra lateral con lo mejor de la ciudad y un mapa chico.
 // `query`: parámetros del feed (scope=for_you, lat, lng) para pedir las páginas siguientes.
@@ -25,6 +26,7 @@ export default async function Inicio({ me, feed, query = "scope=for_you", top = 
 
         {feed.items.length === 0 ? (
           <div className="feed">
+            <SuggestionsCarousel />
             <div className="empty">
               <p className="friends-empty-title">{t("feed.empty")}</p>
               <p>{me.following_count > 0 ? t("feed.emptyHint") : t("feed.emptyHintNoFollows")}</p>
@@ -39,7 +41,7 @@ export default async function Inicio({ me, feed, query = "scope=for_you", top = 
             </div>
           </div>
         ) : (
-          <FeedList initial={feed} query={query} viewerId={me.id} admin={Boolean(me.admin)} />
+          <FeedList initial={feed} query={query} viewerId={me.id} admin={Boolean(me.admin)} suggestAt={me.following_count < 3 ? 0 : 3} />
         )}
       </main>
       <aside className="col-side">
