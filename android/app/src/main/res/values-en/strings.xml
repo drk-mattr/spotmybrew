@@ -1,0 +1,14 @@
+<resources>
+    <!-- Contract v7 §1: filter editor (filter names are not translated). -->
+    <string name="filter_title">Edit your photo</string>
+    <string name="filter_tab_filters">Filters</string>
+    <string name="filter_tab_adjust">Adjust</string>
+    <string name="filter_brightness">Brightness</string>
+    <string name="filter_contrast">Contrast</string>
+    <string name="filter_warmth">Warmth</string>
+    <string name="filter_saturation">Saturation</string>
+    <string name="filter_reset">Reset</string>
+    <string name="filter_original">Original</string>
+    <string name="filter_hold_original">Press and hold to see the original</string>
+    <string name="filter_photo_a11y">Your photo with the %1$s filter</string>
+</resources>

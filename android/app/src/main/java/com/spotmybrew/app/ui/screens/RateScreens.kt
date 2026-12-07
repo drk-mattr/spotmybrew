@@ -89,6 +89,8 @@ import com.spotmybrew.app.data.Drink
 import com.spotmybrew.app.data.DrinkSuggestion
 import com.spotmybrew.app.data.Kind
 import com.spotmybrew.app.data.Photos
+import com.spotmybrew.app.ui.components.FilterSession
+import com.spotmybrew.app.ui.components.PhotoFilterEditor
 import com.spotmybrew.app.data.normalizeDrink
 import com.spotmybrew.app.data.LatLng
 import com.spotmybrew.app.data.LocationState
@@ -370,6 +372,9 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
     var showNote by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var photo by remember { mutableStateOf<ByteArray?>(null) }
+    // Contrato v7: el original y el filtro elegido (para volver a abrir el editor) y la sesión abierta.
+    var original by remember { mutableStateOf<FilterSession?>(null) }
+    var editing by remember { mutableStateOf<FilterSession?>(null) }
     var preparing by remember { mutableStateOf(false) }
     // signed_id de la foto ya subida: si falla el check-in no se vuelve a subir.
     var uploaded by remember { mutableStateOf<String?>(null) }
@@ -411,13 +416,16 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
             .onSuccess { found -> suggestions = found.filter { normalizeDrink(it.name) != normalizeDrink(q) }.take(5) }
     }
 
+    // La foto elegida se abre en el editor de filtros; lo que se sube ya lleva el filtro.
     fun usePhoto(uri: Uri) = scope.launch {
         preparing = true
         photoError = null
-        val jpeg = Photos.prepare(context, uri)
-        if (jpeg == null) photoError = context.getString(R.string.rate_photo_unreadable) else { photo = jpeg; uploaded = null }
+        val bitmap = Photos.decode(context, uri)
+        if (bitmap == null) photoError = context.getString(R.string.rate_photo_unreadable) else editing = FilterSession(bitmap)
         preparing = false
     }
+    // Solo en el modo de ejemplo (debug): el editor abierto sobre una foto de ejemplo.
+    LaunchedEffect(Unit) { session.debugPhoto?.let { session.debugPhoto = null; editing = FilterSession(it.first, it.second) } }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) usePhoto(uri) }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> cameraUri?.takeIf { ok }?.let { usePhoto(it) } }
@@ -535,8 +543,13 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
             if (jpeg != null) {
                 PhotoPreview(
                     jpeg, progress, busy,
+                    filterLabel = original?.edit?.let { e ->
+                        if (e.isIdentity) stringResource(R.string.filter_tab_filters)
+                        else if (e.filter.isOriginal) stringResource(R.string.filter_tab_adjust) else e.filter.name
+                    },
+                    onFilters = { editing = original },
                     onChange = ::openGallery,
-                    onRemove = { photo = null; uploaded = null; photoError = null },
+                    onRemove = { photo = null; original = null; uploaded = null; photoError = null },
                 )
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -598,6 +611,15 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
         ) { publish(withPhoto = true) }
     }
+
+    editing?.let { open ->
+        PhotoFilterEditor(open, onCancel = { editing = null }) { jpeg, edit ->
+            editing = null
+            original = open.copy(edit = edit)
+            photo = jpeg
+            uploaded = null
+        }
+    }
 }
 
 @Composable
@@ -636,13 +658,25 @@ private fun ExtraButton(text: String, icon: androidx.compose.ui.graphics.vector.
 
 /** Vista previa de la foto con barra de progreso mientras sube y "Cambiar" / "Quitar". */
 @Composable
-private fun PhotoPreview(jpeg: ByteArray, progress: Float?, busy: Boolean, onChange: () -> Unit, onRemove: () -> Unit) {
+private fun PhotoPreview(
+    jpeg: ByteArray,
+    progress: Float?,
+    busy: Boolean,
+    filterLabel: String?,
+    onFilters: () -> Unit,
+    onChange: () -> Unit,
+    onRemove: () -> Unit,
+) {
     Box(Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(24.dp)).background(Brand.Tint)) {
         AsyncImage(model = jpeg, contentDescription = stringResource(R.string.rate_your_photo), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         if (!busy) {
             Row(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OverlayPill(stringResource(R.string.rate_change), onChange)
                 OverlayPill(stringResource(R.string.rate_remove), onRemove)
+            }
+            // Volver a abrir el editor con el filtro que ya tenía.
+            if (filterLabel != null && progress == null) {
+                Box(Modifier.align(Alignment.BottomStart).padding(12.dp)) { OverlayPill(filterLabel, onFilters) }
             }
         }
         if (progress != null) {

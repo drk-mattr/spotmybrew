@@ -147,6 +147,9 @@ class Session(
     /** Push tocado (o aviso) que falta abrir cuando la navegación esté lista. */
     var pendingTarget by mutableStateOf<PushTarget?>(null)
 
+    /** Solo en el modo de ejemplo (debug): foto de ejemplo para abrir el editor de filtros en Calificar. */
+    var debugPhoto: Pair<android.graphics.Bitmap, com.spotmybrew.app.data.PhotoEdit>? = null
+
     init {
         // Abrir en frío (con o sin huella): el usuario ya está desde el primer cuadro y /v1/me lo actualiza.
         if (signedIn) MeCache.decode(tokens.cachedMe)?.let { show(it) }

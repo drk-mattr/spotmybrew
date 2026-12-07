@@ -7,6 +7,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
@@ -51,30 +54,59 @@ object Photos {
      * Con `square` recorta al centro y deja [AVATAR_SIDE] por lado (foto de perfil).
      */
     suspend fun prepare(context: Context, uri: Uri, square: Boolean = false): ByteArray? = withContext(Dispatchers.Default) {
+        val upright = decode(context, uri) ?: return@withContext null
+        val bitmap = if (!square) upright else {
+            val (x, y, side) = centerSquare(upright.width, upright.height)
+            val cropped = Bitmap.createBitmap(upright, x, y, side, side)
+            if (side > AVATAR_SIDE) Bitmap.createScaledBitmap(cropped, AVATAR_SIDE, AVATAR_SIDE, true) else cropped
+        }
+        jpeg(bitmap)
+    }
+
+    /** La foto ya derecha (EXIF) y reducida a `maxSide` por lado. Null si no es una imagen legible. */
+    suspend fun decode(context: Context, uri: Uri, maxSide: Int = MAX_SIDE): Bitmap? = withContext(Dispatchers.Default) {
         runCatching {
             val resolver = context.contentResolver
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
-            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight) }
+            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxSide) }
             val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: return@runCatching null
             val rotation = resolver.openInputStream(uri)?.use { exifRotation(ExifInterface(it)) } ?: 0
-            val (w, h) = targetSize(decoded.width, decoded.height)
+            val (w, h) = targetSize(decoded.width, decoded.height, maxSide)
             val matrix = Matrix().apply {
                 postScale(w.toFloat() / decoded.width, h.toFloat() / decoded.height)
                 if (rotation != 0) postRotate(rotation.toFloat())
             }
-            val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
-            val bitmap = if (!square) upright else {
-                val (x, y, side) = centerSquare(upright.width, upright.height)
-                val cropped = Bitmap.createBitmap(upright, x, y, side, side)
-                if (side > AVATAR_SIDE) Bitmap.createScaledBitmap(cropped, AVATAR_SIDE, AVATAR_SIDE, true) else cropped
-            }
-            ByteArrayOutputStream().use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
-                out.toByteArray()
-            }
+            Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
         }.getOrNull()
+    }
+
+    /** JPEG calidad [JPEG_QUALITY]. */
+    fun jpeg(bitmap: Bitmap, quality: Int = JPEG_QUALITY): ByteArray = ByteArrayOutputStream().use { out ->
+        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+        out.toByteArray()
+    }
+
+    /** Copia reducida a `maxSide` por lado (vista previa y miniaturas del editor de filtros). */
+    fun scaled(bitmap: Bitmap, maxSide: Int): Bitmap {
+        val (w, h) = targetSize(bitmap.width, bitmap.height, maxSide)
+        return if (w == bitmap.width && h == bitmap.height) bitmap else Bitmap.createScaledBitmap(bitmap, w, h, true)
+    }
+
+    /** Cuadrado centrado de `side` px (miniaturas de la tira de filtros). */
+    fun squareThumb(bitmap: Bitmap, side: Int): Bitmap {
+        val (x, y, s) = centerSquare(bitmap.width, bitmap.height)
+        return Bitmap.createScaledBitmap(Bitmap.createBitmap(bitmap, x, y, s, s), side, side, true)
+    }
+
+    /** La foto con el filtro y los ajustes aplicados (misma matriz que la vista previa). Sin edición regresa la misma. */
+    fun render(bitmap: Bitmap, edit: PhotoEdit): Bitmap {
+        if (edit.isIdentity) return bitmap
+        val out = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(PhotoFilters.matrix(edit)) }
+        Canvas(out).drawBitmap(bitmap, 0f, 0f, paint)
+        return out
     }
 
     private fun exifRotation(exif: ExifInterface): Int = when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {

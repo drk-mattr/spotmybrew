@@ -1,3 +1,16 @@
 <resources>
     <string name="app_name" translatable="false">SpotMyBrew</string>
+
+    <!-- Contrato v7 §1: editor de filtros (los nombres de los filtros no se traducen). -->
+    <string name="filter_title">Edita tu foto</string>
+    <string name="filter_tab_filters">Filtros</string>
+    <string name="filter_tab_adjust">Ajustes</string>
+    <string name="filter_brightness">Brillo</string>
+    <string name="filter_contrast">Contraste</string>
+    <string name="filter_warmth">Calidez</string>
+    <string name="filter_saturation">Saturación</string>
+    <string name="filter_reset">Restablecer</string>
+    <string name="filter_original">Original</string>
+    <string name="filter_hold_original">Mantén presionado para ver el original</string>
+    <string name="filter_photo_a11y">Tu foto con el filtro %1$s</string>
 </resources>
