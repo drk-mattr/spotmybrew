@@ -57,7 +57,8 @@ enum MockChat {
                 message(26, 2, "caro", 29, body: "Así quedó el latte de hoy"),
             ]
         case 3:
-            items = [message(30, 3, "pau", 90, body: "¡Hola! Vi tu calificación de Café La Mesa, ¿qué me recomiendas pedir?")]
+            items = [message(30, 3, "pau", 90, body: "¡Hola! Vi tu calificación de Café La Mesa, ¿qué me recomiendas pedir?"),
+                     MockV10.unavailableMessage]
         default:
             items = [
                 message(10, 1, "ana", 60 * 28, body: "¿Ya fuiste al nuevo de Zona Río?"),

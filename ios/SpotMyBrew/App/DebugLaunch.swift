@@ -91,6 +91,7 @@ enum DebugLaunch {
         if UserDefaults.standard.bool(forKey: "commentsOn") { MockData.settingsComments = true }
         if screen == "faceidOffer" { app.offerBiometrics = true }
         MockV9.configure(app)
+        if MockV10.configure(screen, app: app) { return }
         if MockV8.configure(screen, app: app) { return }
         if MockChat.configure(screen, app: app) {
             if let notice = UserDefaults.standard.string(forKey: "notice") { app.notice = notice }
@@ -303,7 +304,7 @@ enum MockData {
         let n = 200 + (people.firstIndex { $0.name == name } ?? name.count * 7) * 13
         return """
         {"id":\(n),"username":"\(name)","display_name":"\(p.1)","avatar_url":null,"checkins_count":\(n % 40 + 3),"cafes_count":\(n % 17 + 2),
-         "following_count":\(n % 30 + 4),"followers_count":\(n % 50 + 6)\(me ? "" : ",\"following\":\(p.2),\"follows_you\":\(p.3),\"blocked\":false")\(followId.map { ",\"follow_id\":\($0)" } ?? "")}
+         "following_count":\(n % 30 + 4),"followers_count":\(n % 50 + 6)\(me ? "" : ",\"following\":\(p.2),\"follows_you\":\(p.3),\"blocked\":false")\(followId.map { ",\"follow_id\":\($0)" } ?? "")\(MockV10.userExtras(name))}
         """
     }
 
@@ -349,7 +350,7 @@ enum MockData {
              "drink":\(drink.map { "\"\($0)\"" } ?? "null"),"rating":4.5,"photo_url":"\(MockPhotos.url(checkin, beer: c.kind == .beer))"\(body.map { ",\"comment\":{\"id\":\(id * 10),\"body\":\"\($0)\"}" } ?? "")}}
             """
         }
-        let items = [
+        let items = MockV10.notifications(at: at) + [
             v6(53, "comment", "caro", 1, checkin: 5, cafe: 2, drink: "Latte", body: "¡Se ve buenísimo! ¿Tenían leche de avena? Yo siempre la pido así y casi nunca tienen.", read: unread < 1),
             v6(52, "repost", "luis", 3, checkin: 6, cafe: 12, drink: "Pale Ale", read: unread < 2),
             v6(54, "friend_post", "beto", 8, checkin: 2, cafe: 11, drink: "IPA", read: unread < 3),
@@ -555,10 +556,10 @@ enum MockData {
 
     static var settingsComments = false
     static var settingsLocale: String?
-    static var settingsPush: [String: Bool] = ["follow": true, "like": true, "comment": true, "repost": true, "friend_post": false, "claim": true, "message": true]
+    static var settingsPush: [String: Bool] = ["follow": true, "follow_request": true, "like": true, "comment": true, "repost": true, "friend_post": false, "claim": true, "message": true]
 
     static var settingsJSON: String {
-        let push = ["follow", "like", "comment", "repost", "friend_post", "claim", "message"].map { "\"\($0)\":\(settingsPush[$0] ?? true)" }.joined(separator: ",")
+        let push = ["follow", "follow_request", "like", "comment", "repost", "friend_post", "claim", "message"].map { "\"\($0)\":\(settingsPush[$0] ?? true)" }.joined(separator: ",")
             + ",\"nearby\":\(settingsPush["nearby"] ?? false)"
         return "{\"locale\":\(settingsLocale.map { "\"\($0)\"" } ?? "null"),\"comments_enabled\":\(settingsComments),\"push\":{\(push)}}"
     }
@@ -709,6 +710,7 @@ enum MockData {
         if method == "POST", p == ["reports"] {
             return (201, "{\"id\":1,\"reason\":\"\(body["reason"] as? String ?? "otro")\",\"created_at\":\"2026-12-01T12:00:00Z\"}")
         }
+        if let v10 = MockV10.response(method: method, path: p, query: query, body: body) { return v10 }
         if p.count == 3, p[0] == "users", p[2] == "block" {
             let on = method == "POST"
             return (on ? 201 : 200, """
@@ -738,7 +740,7 @@ enum MockData {
             return (200, json)
         }
         if p == ["me"] {
-            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false\#(MockV8.meExtras),"unread_notifications":\#(unread),"unread_messages":\#(MockChat.sent[2] == nil ? 1 : 0),"admin":\#(isAdmin),"locale":\#(settingsLocale.map { "\"\($0)\"" } ?? "null"),"comments_enabled":\#(settingsComments),"avatar_url":\#(UserDefaults.standard.bool(forKey: "avatar") ? "\"\(MockPhotos.url(3, beer: false))\"" : "null")}"#)
+            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false\#(MockV8.meExtras)\#(MockV10.meExtras),"unread_notifications":\#(unread),"unread_messages":\#(MockChat.sent[2] == nil ? 1 : 0),"admin":\#(isAdmin),"locale":\#(settingsLocale.map { "\"\($0)\"" } ?? "null"),"comments_enabled":\#(settingsComments),"avatar_url":\#(UserDefaults.standard.bool(forKey: "avatar") ? "\"\(MockPhotos.url(3, beer: false))\"" : "null")}"#)
         }
         if p == ["notifications"] { return (200, notifications) }
         if p == ["notifications", "unread_count"] { return (200, "{\"unread_count\":\(unread)}") }
@@ -863,7 +865,7 @@ enum MockData {
         if p.count >= 2, p[0] == "users" {
             let name = p[1]
             if name == "rafa" {
-                return (200, #"{"id":1,"username":"rafa","display_name":"Rafael","avatar_url":null,"checkins_count":12,"cafes_count":9,"following_count":24,"followers_count":31}"#)
+                return (200, #"{"id":1,"username":"rafa","display_name":"Rafael","avatar_url":null,"checkins_count":12,"cafes_count":9,"following_count":24,"followers_count":31,"private":\#(MockV10.isPrivate)}"#)
             }
             return (200, user(name))
         }
