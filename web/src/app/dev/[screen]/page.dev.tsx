@@ -34,8 +34,9 @@ const feed = [
 const place = (c: Cafe): Place => ({ id: c.id, kind: c.kind, place_id: null, name: c.name, address: c.address, lat: c.lat, lng: c.lng, rating_avg: c.rating_avg, checkins_count: c.checkins_count, distance_m: c.distance_m });
 const places = [place(top[1]), place(top[0]), place(top[2]), { ...place(top[3]), id: null, place_id: "x", rating_avg: null, checkins_count: 0 }];
 
-export default async function DevScreen({ params }: { params: Promise<{ screen: string }> }) {
+export default async function DevScreen({ params, searchParams }: { params: Promise<{ screen: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { screen } = await params;
+  const { tab: tabParam } = await searchParams;
   switch (screen) {
     case "entrar":
       return <Entrar />;
@@ -76,12 +77,30 @@ export default async function DevScreen({ params }: { params: Promise<{ screen: 
         </>
       );
     case "perfil":
+    case "perfil-vacio":
       return (
         <>
           <Perfil
-            user={me}
+            user={screen === "perfil" ? me : { ...me, checkins_count: 0, cafes_count: 0, following_count: 0 }}
             isMe
-            history={{ items: [ck(7, me, top[1], 4, "Latte", null, 30), ck(8, me, top[0], 5, "Cold brew", null, 60 * 24), ck(9, me, top[2], 4.5, "Americano", null, 60 * 24 * 3)], next_before: null }}
+            viewerId={me.id}
+            viewerUsername={me.username}
+            inviteUrl="https://spotmybrew.com/i/rafa"
+            favorites={{ cafes: { items: screen === "perfil" ? [top[0], top[2]] : [], next_before: null }, drinks: { items: [], next_before: null } }}
+            history={{
+              items:
+                screen === "perfil"
+                  ? [
+                      ck(7, me, top[1], 4, "Latte", "Muy buen balance, nada amargo.", 30, PHOTO),
+                      { ...ck(1, ana, top[1], 4.5, "Latte", "El arte latte bien bonito y la leche en su punto.", 12, PHOTO), reposted_by: { id: me.id, username: me.username, display_name: me.display_name }, feed_id: "r1" },
+                      ck(8, me, top[0], 5, "Cold brew", null, 60 * 24),
+                      ck(9, me, top[2], 4.5, "Americano", null, 60 * 24 * 3, PHOTO),
+                      ck(10, me, top[3], 4, "Flat white", null, 60 * 24 * 4, PHOTO),
+                    ]
+                  : [],
+              next_cursor: null,
+            }}
+            tab={(["posts", "fotos", "favoritos"] as const).find((k) => k === tabParam)}
           />
           <TabBar active="perfil" />
         </>

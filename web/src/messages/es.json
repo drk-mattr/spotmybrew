@@ -180,29 +180,33 @@
     "noPasswords": "Sin contraseñas. Te mandamos un código al correo."
   },
   "profile": {
-    "placesLine1": {
-      "one": "lugar",
-      "other": "lugares"
-    },
-    "placesLine2": {
-      "one": "descubierto",
-      "other": "descubiertos"
-    },
     "checkins": "Check-ins",
-    "yourPhotos": "TUS FOTOS",
-    "photos": "FOTOS",
     "photoAt": "Foto en {place}",
-    "yourRatings": "TUS CALIFICACIONES",
-    "ratings": "CALIFICACIONES",
-    "emptyMine": "Aún no calificas ningún lugar.",
-    "empty": "Aún no tiene check-ins.",
     "metaDescription": "{places} lugares descubiertos y {checkins} check-ins en SpotMyBrew.",
     "followersOf": "Seguidores de @{user}",
     "followingOf": "A quién sigue @{user}",
-    "followTabs": "Seguidores y siguiendo"
+    "followTabs": "Seguidores y siguiendo",
+    "statRatings": {
+      "one": "Calificación",
+      "other": "Calificaciones"
+    },
+    "statPlaces": {
+      "one": "Lugar",
+      "other": "Lugares"
+    },
+    "message": "Mensaje",
+    "invite": "Invitar",
+    "tabsLabel": "Secciones del perfil",
+    "tabPosts": "Posts",
+    "tabPhotos": "Fotos",
+    "tabFavorites": "Favoritos",
+    "emptyPostsMine": "Aún no calificas ningún lugar. Tus calificaciones y reposts salen aquí.",
+    "emptyPosts": "Todavía no tiene calificaciones ni reposts.",
+    "emptyPhotosMine": "Las fotos de tus calificaciones salen aquí.",
+    "emptyPhotos": "Todavía no tiene fotos."
   },
   "editProfile": {
-    "open": "Editar",
+    "open": "Editar perfil",
     "title": "Editar perfil",
     "username": "Tu @usuario",
     "logout": "Cerrar sesión"

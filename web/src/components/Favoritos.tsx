@@ -14,7 +14,7 @@ type CafePage = { items: Cafe[]; next_before: number | null };
 type DrinkPage = { items: DrinkResult[]; next_before: number | null };
 type Tab = "lugares" | "bebidas";
 
-// "FAVORITOS" en mi perfil (son privados): pestañas Lugares · Bebidas. Quitar uno deja la fila con el marcador
+// Pestaña "Favoritos" de mi perfil (son privados): Lugares · Bebidas arriba de la lista. Quitar uno deja la fila con el marcador
 // vacío para poder deshacerlo; desaparece al recargar.
 export default function Favoritos({ cafes: firstCafes, drinks: firstDrinks }: { cafes: CafePage; drinks: DrinkPage }) {
   const t = useT();
@@ -42,16 +42,13 @@ export default function Favoritos({ cafes: firstCafes, drinks: firstDrinks }: { 
 
   return (
     <section className="favs" aria-label={t("favs.title")}>
-      <div className="favs-head">
-        <span className="eyebrow">{t("favs.title")}</span>
-        <div className="favs-tabs" role="tablist">
-          {(["lugares", "bebidas"] as Tab[]).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-              {k === "lugares" ? t("favs.places") : t("favs.drinks")}
-              <span>{k === "lugares" ? cafes.items.length : drinks.items.length}</span>
-            </button>
-          ))}
-        </div>
+      <div className="favs-tabs" role="tablist" aria-label={t("favs.title")}>
+        {(["lugares", "bebidas"] as Tab[]).map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+            {k === "lugares" ? t("favs.places") : t("favs.drinks")}
+            <span>{k === "lugares" ? cafes.items.length : drinks.items.length}</span>
+          </button>
+        ))}
       </div>
       {tab === "lugares" ? (
         cafes.items.length === 0 ? (

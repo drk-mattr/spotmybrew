@@ -20,11 +20,14 @@ export default function FollowStats({
   followers,
   following,
   viewer,
+  className,
 }: {
   username: string;
   followers: number;
   following: number;
   viewer: Viewer;
+  // Clase de cada número (el perfil usa la suya); por defecto la de People.module.css.
+  className?: string;
 }) {
   const router = useRouter();
   const t = useT();
@@ -53,8 +56,8 @@ export default function FollowStats({
 
   return (
     <>
-      {(["siguiendo", "seguidores"] as List[]).map((l) => (
-        <Link key={l} href={href(l)} className={styles.stat} onClick={(e) => open(e, l)}>
+      {(["seguidores", "siguiendo"] as List[]).map((l) => (
+        <Link key={l} href={href(l)} className={className ?? styles.stat} onClick={(e) => open(e, l)}>
           <b>{t.n(count[l])}</b>
           <span>{label[l]}</span>
         </Link>

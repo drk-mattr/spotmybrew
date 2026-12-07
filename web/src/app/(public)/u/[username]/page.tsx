@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { api, ApiError, getToken, publicApi } from "@/lib/api";
-import type { Cafe, Checkin, DrinkResult, Me, Page, User } from "@/lib/types";
+import type { Cafe, DrinkResult, FeedPage, Me, User } from "@/lib/types";
 
 type FavPage<T> = { items: T[]; next_before: number | null };
 import Perfil from "@/screens/Perfil";
+import { PROFILE_TABS, type ProfileTab } from "@/components/profile/tabs";
 import { getT } from "@/i18n/server";
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
@@ -17,17 +18,17 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
   return { title, description, openGraph: { title, description, ...(user.avatar_url ? { images: [user.avatar_url] } : {}) } };
 }
 
-export default async function UserPage({ params, searchParams }: { params: Promise<{ username: string }>; searchParams: Promise<{ before?: string }> }) {
+export default async function UserPage({ params, searchParams }: { params: Promise<{ username: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { username } = await params;
-  const { before } = await searchParams;
-  const page = typeof before === "string" && /^\d+$/.test(before) ? `?before=${before}` : "";
+  const { tab } = await searchParams;
   const name = encodeURIComponent(username);
   const token = await getToken();
   // Usuario que no existe (o baneado): 404 en vez de error.
   const [me, user, history] = await Promise.all([
     token ? publicApi<Me>("/v1/me") : null,
     api<User>(`/v1/users/${name}`),
-    api<Page<Checkin>>(`/v1/users/${name}/checkins${page}`),
+    // Sus check-ins y reposts mezclados por fecha; las siguientes páginas las pide ProfileTabs con `next_cursor`.
+    api<FeedPage>(`/v1/users/${name}/checkins`),
   ]).catch((e) => {
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
@@ -40,5 +41,18 @@ export default async function UserPage({ params, searchParams }: { params: Promi
     : [null, null];
   const favorites = favCafes && favDrinks ? { cafes: favCafes, drinks: favDrinks } : null;
 
-  return <Perfil user={user} history={history} isMe={isMe} loggedIn={Boolean(me)} viewerId={me?.id} viewerUsername={me?.username} favorites={favorites} admin={Boolean(me?.admin)} />;
+  return (
+    <Perfil
+      user={user}
+      history={history}
+      isMe={isMe}
+      loggedIn={Boolean(me)}
+      viewerId={me?.id}
+      viewerUsername={me?.username}
+      favorites={favorites}
+      admin={Boolean(me?.admin)}
+      inviteUrl={isMe ? me?.invite_url : null}
+      tab={PROFILE_TABS.includes(tab as ProfileTab) ? (tab as ProfileTab) : undefined}
+    />
+  );
 }

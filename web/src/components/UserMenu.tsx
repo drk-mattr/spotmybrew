@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import Avatar from "./Avatar";
 import { useT } from "@/i18n/client";
-import { toast } from "./safety/Toaster";
+import { shareInvite } from "./profile/InviteButton";
 
 type Viewer = { id: number; username: string | null; display_name: string | null; avatar_url?: string; admin?: boolean; superadmin?: boolean; inviteUrl?: string | null; invitedCount?: number };
 
@@ -24,24 +24,8 @@ export default function UserMenu({ viewer }: { viewer: Viewer }) {
   }, []);
 
   // "Invitar amigos" (contrato v8): hoja de compartir del sistema si existe; si no, copia el link.
-  async function invite() {
-    const url = viewer.inviteUrl;
-    if (!url) return;
-    const text = t("invite.shareText");
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "SpotMyBrew", text, url });
-        return;
-      } catch (e) {
-        if (e instanceof DOMException && e.name === "AbortError") return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      toast(t("invite.copied"));
-    } catch {
-      window.prompt(t("invite.copyPrompt"), url);
-    }
+  function invite() {
+    if (viewer.inviteUrl) shareInvite(viewer.inviteUrl, t);
   }
 
   async function logout() {

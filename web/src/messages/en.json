@@ -180,29 +180,33 @@
     "noPasswords": "No passwords. We'll email you a code."
   },
   "profile": {
-    "placesLine1": {
-      "one": "place",
-      "other": "places"
-    },
-    "placesLine2": {
-      "one": "discovered",
-      "other": "discovered"
-    },
     "checkins": "Check-ins",
-    "yourPhotos": "YOUR PHOTOS",
-    "photos": "PHOTOS",
     "photoAt": "Photo at {place}",
-    "yourRatings": "YOUR RATINGS",
-    "ratings": "RATINGS",
-    "emptyMine": "You haven't rated any place yet.",
-    "empty": "No check-ins yet.",
     "metaDescription": "{places} places discovered and {checkins} check-ins on SpotMyBrew.",
     "followersOf": "@{user}'s followers",
     "followingOf": "People @{user} follows",
-    "followTabs": "Followers and following"
+    "followTabs": "Followers and following",
+    "statRatings": {
+      "one": "Rating",
+      "other": "Ratings"
+    },
+    "statPlaces": {
+      "one": "Place",
+      "other": "Places"
+    },
+    "message": "Message",
+    "invite": "Invite",
+    "tabsLabel": "Profile sections",
+    "tabPosts": "Posts",
+    "tabPhotos": "Photos",
+    "tabFavorites": "Favorites",
+    "emptyPostsMine": "You haven't rated any place yet. Your ratings and reposts show up here.",
+    "emptyPosts": "No ratings or reposts yet.",
+    "emptyPhotosMine": "Photos from your ratings show up here.",
+    "emptyPhotos": "No photos yet."
   },
   "editProfile": {
-    "open": "Edit",
+    "open": "Edit profile",
     "title": "Edit profile",
     "username": "Your @username",
     "logout": "Sign out"
