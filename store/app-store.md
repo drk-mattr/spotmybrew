@@ -139,6 +139,7 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 • Invita a tus amigos: comparte tu link desde tu perfil. Cuando se unen te siguen y te avisamos.
 • Los links de perfiles e invitaciones ahora abren directo en la app.
 • Perfil renovado: más limpio y ordenado, con pestañas Posts, Fotos y Favoritos, y tus reposts claramente marcados.
+• Lugares cerca de ti (opcional): te avisamos cuando pases cerca de tus favoritos, de donde calificaron tus amigos o de lo mejor de la zona, y te recordamos calificar si te quedas. Máximo 1 aviso al día. Actívalo en Configuración › Notificaciones.
 ```
 
 **English (U.S.):**
@@ -149,6 +150,7 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 • Invite your friends: share your link from your profile. When they join, they follow you and we let you know.
 • Profile and invite links now open right in the app.
 • Redesigned profile: cleaner and better organized, with Posts, Photos and Favorites tabs, and your reposts clearly marked.
+• Places near you (optional): we'll let you know when you pass near your favorites, places your friends rated or the best spots around, and remind you to rate if you stay. At most 1 alert a day. Turn it on in Settings › Notifications.
 ```
 
 ## What's New — 1.4.0 (historial)
@@ -187,7 +189,7 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 
 ## Build
 
-- Elige el build **1.5.0 (15)** que subiste desde Xcode (el más reciente).
+- Elige el build **1.5.0 (16)** que subiste desde Xcode (el más reciente).
 - **Export compliance:** "None of the algorithms mentioned above" (ya va declarado `ITSAppUsesNonExemptEncryption = NO`).
 
 ## General App Information del version
@@ -224,6 +226,7 @@ WHAT TO TRY
 - Highlights (new in 1.5.0): your stories can stay on your Profile after 24 h. First post a story (see Stories above). Then go to Profile: under your profile header, "DESTACADAS" (Highlights) shows a "+ Nueva" (+ New) circle. Tap it, select one or more of your stories (live or archived), tap "Siguiente" (Next), type a name, tap "Siguiente", choose the cover and tap "Crear destacada" (Create highlight). The new circle appears on your profile; tap it to watch it in the story viewer (other people can watch it too, but can't reply). Long-press a highlight circle > "Editar destacada" (Edit highlight) to rename it, change the cover, remove stories or delete it (the stories themselves are not deleted). You can also add a story from the story viewer ("⋯" > "Destacar" / Highlight) or from the Archive (long-press a story > "Destacar").
 - Suggested people (new in 1.5.0): on Home, the "SUGERENCIAS PARA TI" (Suggested for you) carousel appears after the third card (at the top if the account follows fewer than 3 people); each card shows why it's suggested, a "Seguir" (Follow) button and an "x" to dismiss it. The same list appears in Profile > person icon (Search people) when the search box is empty, and "Ver todas" (See all) opens the full list. If the account follows nobody, Profile shows "Encuentra gente para seguir" (Find people to follow).
 - Invite friends (new in 1.5.0): Profile > "Invitar" (Invite, next to "Editar perfil") opens the iOS share sheet with a link like https://spotmybrew.com/i/<username>. Opening that link on an iPhone with the app installed opens the inviter's profile; someone who signs up after opening it automatically follows the inviter, who gets a notification. Links to profiles (https://spotmybrew.com/u/<username>) also open in the app.
+- Places near you (new in 1.5.0, OPTIONAL and OFF by default): Profile > gear icon > Notifications > "Lugares cerca de ti" (Places near you). Turning it on asks for location "While Using" and then "Always", plus notification permission; if "Always" is not granted the switch stays off and the app explains how to allow it in iOS Settings. Why "Always": the app uses iOS region monitoring (no continuous GPS tracking, no background location mode) so it can send a local notification when you walk within ~150 m of one of your favorite places, a place a friend rated recently, or a top-rated place you haven't rated yet (at most 1 alert per day, never the same place twice in 7 days). If you stay 15 minutes it can remind you once a day to rate it ("¿Sigues en…?" / "Still at…?"); tapping the alert opens the place, tapping the reminder opens the rating screen with the place filled in. The server only receives an approximate location (rounded to ~1 km) to download the list of up to 19 places, and does not store it. Everything else is decided on the device. Turning the switch off (or signing out) stops all region monitoring. To try it: turn it on, allow "Always", then walk (or simulate a location) near a place you marked as favorite (heart on a place page). Everything else in the app works the same with this feature off.
 - Settings: the gear icon on your Profile (Notifications, Privacy, Language, account).
 - Language: Settings > Language switches the whole app between Español and English instantly (the first launch also asks).
 - Push notifications: after signing in, a screen explains what we notify (follows, likes, comments, reposts, friends' ratings) before the iOS permission prompt; "Ahora no" / "Not now" skips it. Choose which ones in Settings > Notifications.
@@ -231,6 +234,7 @@ WHAT TO TRY
 
 PERMISSIONS
 - Location (when in use): only to show nearby places and to verify you are at a place when adding a new one (must be within 300 m). Rating an existing place does not require location.
+- Location (Always): only if the user turns on the optional "Places near you" switch (off by default), for iOS region monitoring of up to 19 nearby places. No continuous tracking; location is not stored.
 - Camera / photos: only when you choose to attach a photo to a rating, a message or a story.
 - Microphone: only to record sound in story and chat videos.
 - Notifications: only after the explanation screen; the app works fully without them.
@@ -271,7 +275,7 @@ Resultado esperado: **18+**.
 | User Content | Emails or Text Messages (mensajes del chat entre usuarios) |
 | User Content | Other User Content (calificaciones, notas, bebidas, comentarios, texto de stories) |
 | Identifiers | User ID |
-| Location | Precise Location (solo al buscar cercanos / dar de alta / sugerirte gente de cerca desde 1.5.0; las coordenadas del lugar que agregas se guardan, la de las sugerencias no) |
+| Location | Precise Location (solo al buscar cercanos / dar de alta / sugerirte gente de cerca desde 1.5.0; las coordenadas del lugar que agregas se guardan, la de las sugerencias no). 1.5.0 "Lugares cerca de ti": manda una ubicación aproximada (~1 km) para bajar la lista y no se guarda; no cambia las etiquetas |
 | Usage Data | Product Interaction (seguir, calificar, quién vio tus stories) |
 | Diagnostics | — no recolectamos crash logs propios (No) |
 
@@ -297,4 +301,5 @@ Pon esos mismos dos valores en App Review Information → User name / Password. 
 - [ ] Hay lugares y calificaciones reales en Tijuana (un revisor que ve la app vacía puede rechazar por "funcionalidad mínima", guideline 4.2).
 - [ ] El build subido incluye eliminar cuenta, reportar/bloquear y los links legales (build 1.0 (2) o posterior; el (1) que ya subiste no los tiene).
 - [ ] `/privacidad`, `/terminos` y `/soporte` publicados.
+- [ ] 1.5.0 "Lugares cerca de ti": `GET /v1/nearby/watchlist` desplegado en producción (si no, al prenderlo no vigila nada) y la cuenta de revisión tiene al menos un favorito en Tijuana para que el revisor lo pueda probar.
 - [ ] 1.5.0: `https://spotmybrew.com/.well-known/apple-app-site-association` responde JSON (sin redirect) y el App ID `com.spotmybrew.app` tiene la capability **Associated Domains** (la firma automática la agrega; si el archive falla por eso, actívala en developer.apple.com › Identifiers).
