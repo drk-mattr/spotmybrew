@@ -138,6 +138,7 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 • Sugerencias para ti: descubre gente a quien seguir (amigos de tus amigos, gente que califica donde tú y de cerca) en Inicio y en Buscar personas.
 • Invita a tus amigos: comparte tu link desde tu perfil. Cuando se unen te siguen y te avisamos.
 • Los links de perfiles e invitaciones ahora abren directo en la app.
+• Perfil renovado: más limpio y ordenado, con pestañas Posts, Fotos y Favoritos, y tus reposts claramente marcados.
 ```
 
 **English (U.S.):**
@@ -147,6 +148,7 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 • Suggested for you: find people to follow (friends of friends, people who rate where you do and nearby) on Home and in Search people.
 • Invite your friends: share your link from your profile. When they join, they follow you and we let you know.
 • Profile and invite links now open right in the app.
+• Redesigned profile: cleaner and better organized, with Posts, Photos and Favorites tabs, and your reposts clearly marked.
 ```
 
 ## What's New — 1.4.0 (historial)
@@ -185,7 +187,7 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 
 ## Build
 
-- Elige el build **1.5.0 (14)** que subiste desde Xcode (el más reciente).
+- Elige el build **1.5.0 (15)** que subiste desde Xcode (el más reciente).
 - **Export compliance:** "None of the algorithms mentioned above" (ya va declarado `ITSAppUsesNonExemptEncryption = NO`).
 
 ## General App Information del version
@@ -219,9 +221,9 @@ WHAT TO TRY
 - Messages / chat (new in 1.4.0): tap the paper-plane icon at the top of Home ("Inicio"). Tabs "Mensajes" (Messages) and "Desconocidos" (Requests: people you don't follow; replying moves the chat to Messages). Tap the compose icon, search any user (e.g. "rafa", the owner's account, or any name in the feed), pick one for a direct chat or several to create a group (optional name). In a chat: send text, "+" for camera or library photos (with filters) and short videos (up to 60 s); long-press a message to copy, delete your own, or report someone else's. Tap the chat header for info: members, rename and group photo (admins), add/remove members (admins), mute, leave; in a direct chat, block or report the person. "Visto" (Seen) appears under your last message when it was read; "escribiendo…" (typing) shows in real time.
 - Send a rating by chat: on any rating, tap the paper-plane icon (or "⋯" > "Enviar a…" / "Send to…"), choose recent chats or search people, add an optional note and send. The shared card opens the rating. "Compartir fuera" (Share outside) opens the iOS share sheet with the public link.
 - Stories (new in 1.4.0): at the top of Home, tap your circle ("Tu story", with "+"). Tap the shutter for a photo or press and hold to record a video (up to 30 s), or pick from the library; photos go through the filter editor; add text, a place tag and a drink, then "Compartir story". Stories stay on Home for 24 h, then move to your private archive (Profile > clock icon "Archivo de stories"). Tap a circle to view: tap right/left to move, hold to pause, swipe down to close, reply (sends a direct message), "⋯" to report. On your own story, "Visto por N" (Seen by N) lists who viewed it and when; "⋯" deletes it.
-- Highlights (new in 1.5.0): your stories can stay on your Profile after 24 h. First post a story (see Stories above). Then go to Profile: under your stats, "DESTACADAS" (Highlights) shows a "+ Nueva" (+ New) circle. Tap it, select one or more of your stories (live or archived), tap "Siguiente" (Next), type a name, tap "Siguiente", choose the cover and tap "Crear destacada" (Create highlight). The new circle appears on your profile; tap it to watch it in the story viewer (other people can watch it too, but can't reply). Long-press a highlight circle > "Editar destacada" (Edit highlight) to rename it, change the cover, remove stories or delete it (the stories themselves are not deleted). You can also add a story from the story viewer ("⋯" > "Destacar" / Highlight) or from the Archive (long-press a story > "Destacar").
+- Highlights (new in 1.5.0): your stories can stay on your Profile after 24 h. First post a story (see Stories above). Then go to Profile: under your profile header, "DESTACADAS" (Highlights) shows a "+ Nueva" (+ New) circle. Tap it, select one or more of your stories (live or archived), tap "Siguiente" (Next), type a name, tap "Siguiente", choose the cover and tap "Crear destacada" (Create highlight). The new circle appears on your profile; tap it to watch it in the story viewer (other people can watch it too, but can't reply). Long-press a highlight circle > "Editar destacada" (Edit highlight) to rename it, change the cover, remove stories or delete it (the stories themselves are not deleted). You can also add a story from the story viewer ("⋯" > "Destacar" / Highlight) or from the Archive (long-press a story > "Destacar").
 - Suggested people (new in 1.5.0): on Home, the "SUGERENCIAS PARA TI" (Suggested for you) carousel appears after the third card (at the top if the account follows fewer than 3 people); each card shows why it's suggested, a "Seguir" (Follow) button and an "x" to dismiss it. The same list appears in Profile > person icon (Search people) when the search box is empty, and "Ver todas" (See all) opens the full list. If the account follows nobody, Profile shows "Encuentra gente para seguir" (Find people to follow).
-- Invite friends (new in 1.5.0): Profile > "Invitar amigos" (Invite friends) opens the iOS share sheet with a link like https://spotmybrew.com/i/<username>. Opening that link on an iPhone with the app installed opens the inviter's profile; someone who signs up after opening it automatically follows the inviter, who gets a notification. Links to profiles (https://spotmybrew.com/u/<username>) also open in the app.
+- Invite friends (new in 1.5.0): Profile > "Invitar" (Invite, next to "Editar perfil") opens the iOS share sheet with a link like https://spotmybrew.com/i/<username>. Opening that link on an iPhone with the app installed opens the inviter's profile; someone who signs up after opening it automatically follows the inviter, who gets a notification. Links to profiles (https://spotmybrew.com/u/<username>) also open in the app.
 - Settings: the gear icon on your Profile (Notifications, Privacy, Language, account).
 - Language: Settings > Language switches the whole app between Español and English instantly (the first launch also asks).
 - Push notifications: after signing in, a screen explains what we notify (follows, likes, comments, reposts, friends' ratings) before the iOS permission prompt; "Ahora no" / "Not now" skips it. Choose which ones in Settings > Notifications.
