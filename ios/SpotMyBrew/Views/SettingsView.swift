@@ -102,6 +102,8 @@ struct SettingsView: View {
                         self.settings?.push[keyPath: kind.keyPath] = was
                     }
                 }
+                // v9: solo en el teléfono (monitoreo de regiones); se guarda en `push.nearby`.
+                NearbyToggleRow()
             }
         } else {
             placeholder

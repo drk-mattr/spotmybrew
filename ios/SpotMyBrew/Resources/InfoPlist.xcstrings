@@ -33,6 +33,22 @@
         }
       }
     },
+    "NSLocationAlwaysAndWhenInUseUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SpotMyBrew uses your location, even when the app is closed, only to let you know when you're near places you might like. Your location isn't stored."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SpotMyBrew usa tu ubicación, aunque la app esté cerrada, solo para avisarte cuando pases cerca de lugares que te pueden gustar. Tu ubicación no se guarda."
+          }
+        }
+      }
+    },
     "NSLocationWhenInUseUsageDescription" : {
       "localizations" : {
         "en" : {

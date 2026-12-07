@@ -31,6 +31,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: SpotMyBrew
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Usamos tu ubicación para mostrarte los lugares que tienes cerca y para confirmar que estás en el lugar que das de alta."
+        # v9: "Lugares cerca de ti" (opcional, apagado por defecto): regiones con permiso "Siempre". Sin UIBackgroundModes.
+        INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "SpotMyBrew usa tu ubicación, aunque la app esté cerrada, solo para avisarte cuando pases cerca de lugares que te pueden gustar. Tu ubicación no se guarda."
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Para que entres a SpotMyBrew sin escribir el código."
         INFOPLIST_KEY_NSCameraUsageDescription: "Para tomar fotos y videos de tu bebida para tus calificaciones, stories y mensajes."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Para grabar el sonido de los videos de tus stories y mensajes."

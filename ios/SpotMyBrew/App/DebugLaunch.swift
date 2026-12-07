@@ -90,6 +90,7 @@ enum DebugLaunch {
         if screen == "pushPrompt" { app.pushPrompt = true }
         if UserDefaults.standard.bool(forKey: "commentsOn") { MockData.settingsComments = true }
         if screen == "faceidOffer" { app.offerBiometrics = true }
+        MockV9.configure(app)
         if MockV8.configure(screen, app: app) { return }
         if MockChat.configure(screen, app: app) {
             if let notice = UserDefaults.standard.string(forKey: "notice") { app.notice = notice }
@@ -558,6 +559,7 @@ enum MockData {
 
     static var settingsJSON: String {
         let push = ["follow", "like", "comment", "repost", "friend_post", "claim", "message"].map { "\"\($0)\":\(settingsPush[$0] ?? true)" }.joined(separator: ",")
+            + ",\"nearby\":\(settingsPush["nearby"] ?? false)"
         return "{\"locale\":\(settingsLocale.map { "\"\($0)\"" } ?? "null"),\"comments_enabled\":\(settingsComments),\"push\":{\(push)}}"
     }
 
@@ -716,6 +718,7 @@ enum MockData {
         }
         if let admin = adminResponse(method: method, path: p, query: query, body: body) { return admin }
         if let v8 = MockV8.response(method: method, path: p, query: query, body: body) { return v8 }
+        if let v9 = MockV9.response(method: method, path: p, query: query) { return v9 }
         if let chat = MockChat.response(method: method, path: p, query: query, body: body) { return chat }
         if let v6 = v6Response(method: method, path: p, query: query, body: body) { return v6 }
         if method == "PATCH", p == ["me"] {
