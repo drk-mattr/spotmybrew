@@ -529,6 +529,22 @@
         }
       }
     },
+    "Abriendo…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abriendo…"
+          }
+        }
+      }
+    },
     "Ajustes" : {
       "localizations" : {
         "en" : {
@@ -545,6 +561,22 @@
         }
       }
     },
+    "Aún no calificas ningún lugar. Tus calificaciones y reposts salen aquí." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven't rated any place yet. Your ratings and reposts show up here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no calificas ningún lugar. Tus calificaciones y reposts salen aquí."
+          }
+        }
+      }
+    },
     "Brillo" : {
       "localizations" : {
         "en" : {
@@ -557,6 +589,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brillo"
+          }
+        }
+      }
+    },
+    "Calificaciones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ratings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calificaciones"
+          }
+        }
+      }
+    },
+    "Cargando…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargando…"
           }
         }
       }
@@ -641,6 +705,22 @@
         }
       }
     },
+    "Favoritos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorites"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoritos"
+          }
+        }
+      }
+    },
     "Filtros" : {
       "localizations" : {
         "en" : {
@@ -657,6 +737,38 @@
         }
       }
     },
+    "Fotos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos"
+          }
+        }
+      }
+    },
+    "Las fotos de tus calificaciones salen aquí." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos from your ratings show up here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las fotos de tus calificaciones salen aquí."
+          }
+        }
+      }
+    },
     "Mantén presionado para ver el original" : {
       "localizations" : {
         "en" : {
@@ -669,6 +781,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mantén presionado para ver el original"
+          }
+        }
+      }
+    },
+    "Mensaje" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensaje"
           }
         }
       }
@@ -705,6 +833,22 @@
         }
       }
     },
+    "Posts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posts"
+          }
+        }
+      }
+    },
     "Puede que la hayan borrado o que ya no puedas verla." : {
       "localizations" : {
         "en" : {
@@ -717,6 +861,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Puede que la hayan borrado o que ya no puedas verla."
+          }
+        }
+      }
+    },
+    "Reposteaste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You reposted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reposteaste"
           }
         }
       }
@@ -749,6 +909,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saturación"
+          }
+        }
+      }
+    },
+    "Todavía no tiene calificaciones ni reposts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ratings or reposts yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no tiene calificaciones ni reposts."
+          }
+        }
+      }
+    },
+    "Todavía no tiene fotos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No photos yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no tiene fotos."
           }
         }
       }

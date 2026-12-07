@@ -1,6 +1,28 @@
 import SwiftUI
 
-/// 8 · Perfil (propio si `username` es nil)
+/// Pestañas del perfil: Posts (check-ins y reposts) · Fotos · Favoritos (solo el tuyo: son privados).
+enum ProfileTab: Hashable, CaseIterable {
+    case posts, photos, favorites
+
+    var title: String {
+        switch self {
+        case .posts: L("Posts")
+        case .photos: L("Fotos")
+        case .favorites: L("Favoritos")
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .posts: "rectangle.grid.1x2"
+        case .photos: "square.grid.3x3"
+        case .favorites: "bookmark"
+        }
+    }
+}
+
+/// 8 · Perfil (propio si `username` es nil). Una columna como en la web: foto, nombre, @usuario, números
+/// (Calificaciones · Lugares · Seguidores · Siguiendo) y acciones; Destacadas; y las pestañas.
 struct ProfileView: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -13,92 +35,39 @@ struct ProfileView: View {
     @State private var error: String?
     @State private var editing = false
     @State private var confirmingBlock = false
+    @State private var tab: ProfileTab = .posts
+    @State private var openingChat = false
 
     private var resolved: String? { username ?? app.username }
     private var isMe: Bool { resolved == app.username }
+    private var tabs: [ProfileTab] { isMe ? ProfileTab.allCases : [.posts, .photos] }
 
     var body: some View {
-        ScrollViewReader { proxy in
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if username != nil {
-                    CircleIconButton(icon: .back, label: L("Regresar")) { dismiss() }
-                } else {
-                    HStack(spacing: 10) {
-                        Spacer()
-                        NavigationLink(value: Route.people("")) {
-                            Image(systemName: "person.badge.plus")
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(Theme.ink)
-                                .frame(width: 44, height: 44)
-                                .background(Theme.card, in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Buscar personas")
-                        BellButton()
-                        // v7: tus stories pasadas (privado).
-                        NavigationLink(value: Route.storyArchive) {
-                            Image(systemName: "clock.arrow.circlepath")
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(Theme.ink)
-                                .frame(width: 44, height: 44)
-                                .background(Theme.card, in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Archivo de stories")
-                        NavigationLink(value: Route.settings) {
-                            Image(systemName: "gearshape")
-                                .font(.system(size: 18, weight: .semibold))
-                                .foregroundStyle(Theme.ink)
-                                .frame(width: 44, height: 44)
-                                .background(Theme.card, in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Configuración")
-                    }
-                }
+            LazyVStack(alignment: .leading, spacing: 20, pinnedViews: .sectionHeaders) {
+                topBar
                 if let user, user.blocked == true {
                     header(user)
                     blockedNotice(user)
                 } else if let user {
                     header(user)
-                    stats(user)
-                    // v8: Destacadas (tu perfil: "+ Nueva").
+                    // v8: Destacadas (tu perfil: "+ Nueva"), abajo del encabezado.
                     if let name = user.username { HighlightsRow(username: name, isMe: isMe) }
-                    if isMe && user.followingCount == 0 { findPeople }
-                    PhotoGrid(title: isMe ? L("TUS FOTOS") : L("FOTOS"), photos: PhotoItem.from(history, place: true))
-                    if isMe { InviteCard() }
-                    if isMe { FavoritesSection().id("favoritos") }
                     if isMe && app.isAdmin { adminRow }
-                    SectionLabel(text: isMe ? L("TUS CALIFICACIONES") : L("CALIFICACIONES"))
-                    LazyVStack(spacing: 16) {
-                        if history.isEmpty {
-                            Text(isMe ? L("Aún no calificas ningún lugar.") : L("Aún no tiene check-ins."))
-                                .font(AppFont.text(15)).foregroundStyle(Theme.muted)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        ForEach(history, id: \.listId) { checkin in
-                            CheckinCard(checkin: checkin)
-                                .onAppear { if checkin.listId == history.last?.listId { Task { await loadMore() } } }
-                        }
+                    Section {
+                        tabContent
+                    } header: {
+                        tabBar
                     }
                 } else if let error {
                     Text(error).font(AppFont.text(14)).foregroundStyle(.red)
                 } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
+                    ProfileSkeleton()
                 }
             }
             .padding(.horizontal, 20)
             .padding(.top, Theme.top(60))
             .padding(.bottom, Theme.navClearance)
-        }
-        #if DEBUG
-        .task(id: user?.id) {
-            guard DebugLaunch.flag("scrollFavorites"), user != nil else { return }
-            try? await Task.sleep(for: .seconds(1))
-            proxy.scrollTo("favoritos", anchor: .top)
-        }
-        #endif
         }
         .screenBackground()
         #if DEBUG
@@ -124,6 +93,8 @@ struct ProfileView: View {
             if DebugLaunch.flag("confirmBlock"), !isMe, user == nil {
                 Task { try? await Task.sleep(for: .seconds(0.8)); confirmingBlock = true }
             }
+            if DebugLaunch.flag("scrollFavorites") || DebugLaunch.flag("favDrinks"), isMe { tab = .favorites }
+            if DebugLaunch.flag("photosTab") { tab = .photos }
         }
         #endif
         .sheet(isPresented: $editing) {
@@ -136,66 +107,142 @@ struct ProfileView: View {
 
     private struct LoadKey: Hashable { let name: String?; let publishes: Int }
 
-    private func header(_ user: User) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 16) {
-                if isMe {
-                    // Tu foto: tocarla abre "Editar perfil", donde se cambia (Tomar foto / Fototeca / Quitar).
-                    Button { editing = true } label: {
-                        AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl ?? app.avatarUrl, size: 76, style: .me)
-                            .overlay(alignment: .bottomTrailing) {
-                                Image(systemName: "camera.fill")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(Theme.onAccent)
-                                    .frame(width: 26, height: 26)
-                                    .background(Theme.accent, in: Circle())
-                                    .overlay(Circle().stroke(Theme.bg, lineWidth: 2.5))
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Cambiar foto de perfil")
-                } else {
-                    AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 76, style: .me)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(user.displayName ?? user.username ?? "")
-                        .display(30, tracking: -0.03, lineHeight: 1)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .accessibilityAddTraits(.isHeader)
-                    HStack(spacing: 6) {
-                        Text(user.handle).font(AppFont.text(15)).foregroundStyle(Theme.muted).lineLimit(1)
-                        if !isMe && user.followsYou == true && user.blocked != true { FollowsYouBadge().fixedSize() }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if isMe {
-                    pill(L("Editar"), filled: false) { editing = true }
-                }
-            }
-            if !isMe {
-                // Acciones en su propia fila para que el nombre no se corte.
-                HStack(spacing: 10) {
-                    if user.blocked == true {
-                        pill(L("Desbloquear"), filled: false) { Task { await setBlocked(false) } }
-                    } else {
-                        FollowButton(user: user)
-                    }
-                    Spacer(minLength: 0)
-                    moreMenu(user)
-                }
+    @ViewBuilder private var topBar: some View {
+        if username != nil {
+            CircleIconButton(icon: .back, label: L("Regresar")) { dismiss() }
+        } else {
+            HStack(spacing: 10) {
+                Spacer()
+                topLink(.people(""), icon: "person.badge.plus", label: L("Buscar personas"))
+                BellButton()
+                // v7: tus stories pasadas (privado).
+                topLink(.storyArchive, icon: "clock.arrow.circlepath", label: L("Archivo de stories"))
+                topLink(.settings, icon: "gearshape", label: L("Configuración"))
             }
         }
+    }
+
+    private func topLink(_ route: Route, icon: String, label: String) -> some View {
+        NavigationLink(value: route) {
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 44, height: 44)
+                .background(Theme.card, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    // MARK: Encabezado
+
+    private func header(_ user: User) -> some View {
+        VStack(spacing: 14) {
+            avatar(user)
+            VStack(spacing: 4) {
+                Text(user.displayName ?? user.username ?? "")
+                    .display(28, tracking: -0.03, lineHeight: 1)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: 6) {
+                    Text(user.handle).font(AppFont.text(15)).foregroundStyle(Theme.muted).lineLimit(1)
+                    if !isMe && user.followsYou == true && user.blocked != true { FollowsYouBadge().fixedSize() }
+                }
+            }
+            if user.blocked != true { stats(user) }
+            actions(user)
+            if isMe && user.followingCount == 0 { findPeople }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private func avatar(_ user: User) -> some View {
+        if isMe {
+            // Tu foto: tocarla abre "Editar perfil", donde se cambia (Tomar foto / Fototeca / Quitar).
+            Button { editing = true } label: {
+                AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl ?? app.avatarUrl, size: 92, style: .me)
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "camera.fill")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(Theme.onAccent)
+                            .frame(width: 28, height: 28)
+                            .background(Theme.accent, in: Circle())
+                            .overlay(Circle().stroke(Theme.bg, lineWidth: 2.5))
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cambiar foto de perfil")
+        } else {
+            AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 92, style: .me)
+        }
+    }
+
+    /// Calificaciones · Lugares · Seguidores · Siguiendo (los dos últimos abren la lista).
+    private func stats(_ user: User) -> some View {
+        HStack(alignment: .top, spacing: 4) {
+            stat(user.checkinsCount, user.checkinsCount == 1 ? L("Calificación") : L("Calificaciones"))
+            stat(user.cafesCount, user.cafesCount == 1 ? L("Lugar") : L("Lugares"))
+            followStat(user, .followers, user.followersCount + followDelta(user, .followers))
+            followStat(user, .following, user.followingCount + followDelta(user, .following))
+        }
+        .frame(maxWidth: 420)
+    }
+
+    private func stat(_ n: Int, _ label: String) -> some View {
+        VStack(spacing: 2) {
+            Text("\(n)").font(AppFont.display(22))
+            Text(label).font(AppFont.text(12)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func followStat(_ user: User, _ list: FollowList, _ n: Int) -> some View {
+        NavigationLink(value: Route.follows(user.username ?? "", list)) {
+            stat(n, list.title).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(user.username == nil)
+        .accessibilityHint("Ver la lista")
+    }
+
+    /// Tuyo: Editar perfil + Invitar. De alguien más: Seguir + Mensaje + ⋯ (o Desbloquear si lo bloqueaste).
+    @ViewBuilder private func actions(_ user: User) -> some View {
+        HStack(spacing: 8) {
+            if isMe {
+                Button(L("Editar perfil")) { editing = true }
+                    .buttonStyle(SecondaryButtonStyle(height: 40, size: 14))
+                if let url = Invite.url(app.inviteUrl, username: app.username) {
+                    ShareLink(item: Invite.text(url), preview: SharePreview(Text(verbatim: "SpotMyBrew"), image: Image("BrandLogo"))) {
+                        Text("Invitar")
+                    }
+                    .buttonStyle(SecondaryButtonStyle(height: 40, size: 14))
+                }
+            } else if user.blocked == true {
+                Button(L("Desbloquear")) { Task { await setBlocked(false) } }
+                    .buttonStyle(SecondaryButtonStyle(height: 40, size: 14))
+                moreMenu(user)
+            } else {
+                FollowButton(user: user, fill: true)
+                Button(openingChat ? L("Abriendo…") : L("Mensaje")) { Task { await message(user) } }
+                    .buttonStyle(SecondaryButtonStyle(height: 40, size: 14))
+                    .disabled(openingChat)
+                moreMenu(user)
+            }
+        }
+        .frame(maxWidth: 420)
     }
 
     /// v8: "Siguiendo" en 0 → la lista de sugerencias.
     private var findPeople: some View {
         NavigationLink(value: Route.suggestions) {
-            HStack(spacing: 10) {
-                Image(systemName: "person.2.fill").font(.system(size: 15, weight: .semibold))
-                Text("Encuentra gente para seguir")
-            }
+            Label("Encuentra gente para seguir", systemImage: "person.2.fill")
+                .font(AppFont.text(14, .bold))
+                .foregroundStyle(Theme.accent)
         }
-        .buttonStyle(PrimaryButtonStyle(height: 52, size: 16))
+        .buttonStyle(.plain)
     }
 
     private var blockTitle: String { L("¿Bloquear a \(user?.handle ?? "esta persona")?") }
@@ -237,59 +284,104 @@ struct ProfileView: View {
         .cardStyle()
     }
 
-    private func pill(_ title: String, filled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(AppFont.text(14, .semibold))
-                .foregroundStyle(filled ? Theme.onAccent : Theme.ink)
-                .padding(.horizontal, 16).frame(minHeight: 40)
-                .background(filled ? Theme.accent : Theme.card, in: Capsule())
-        }
-        .buttonStyle(.plain)
-    }
+    // MARK: Pestañas
 
-    private func stats(_ user: User) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("\(user.cafesCount)")
-                    .display(72, tracking: -0.05, lineHeight: 0.85)
-                    .foregroundStyle(Theme.accent)
-                Text(user.cafesCount == 1 ? "lugar\ndescubierto" : "lugares\ndescubiertos")
-                    .font(AppFont.display(20))
-                    .lineSpacing(20 * (1.1 - 1.2))
+    private var tabBar: some View {
+        HStack(spacing: 0) {
+            ForEach(tabs, id: \.self) { t in
+                let on = t == tab
+                Button { withAnimation(.snappy(duration: 0.2)) { tab = t } } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: t.icon).font(.system(size: 14, weight: .semibold))
+                        Text(t.title).font(AppFont.text(14, .bold))
+                    }
+                    .foregroundStyle(on ? Theme.ink : Theme.muted)
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(on ? Theme.accent : .clear).frame(height: 2)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
             }
-            .accessibilityElement(children: .combine)
-            HStack(alignment: .top, spacing: 8) {
-                stat(user.checkinsCount, L("Check-ins"))
-                followStat(user, .following, user.followingCount + followDelta(user, .following))
-                followStat(user, .followers, user.followersCount + followDelta(user, .followers))
+        }
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+        .padding(.horizontal, -20)
+        .background(Theme.bg.padding(.horizontal, -20))
+    }
+
+    @ViewBuilder private var tabContent: some View {
+        switch tab {
+        case .posts: posts
+        case .photos: photos
+        case .favorites: FavoritesSection()
+        }
+    }
+
+    /// Sus check-ins y reposts (ya mezclados por fecha); cada repost con "↻ @x reposteó" arriba de la tarjeta.
+    @ViewBuilder private var posts: some View {
+        if history.isEmpty {
+            empty(icon: ProfileTab.posts.icon,
+                  text: isMe ? L("Aún no calificas ningún lugar. Tus calificaciones y reposts salen aquí.") : L("Todavía no tiene calificaciones ni reposts."),
+                  rate: isMe)
+        }
+        ForEach(history, id: \.listId) { checkin in
+            CheckinCard(checkin: checkin)
+                .onAppear { if checkin.listId == history.last?.listId { Task { await loadMore() } } }
+        }
+    }
+
+    /// Fotos de SUS check-ins (no las de reposts): cuadrícula de 3 cuadradas, 2 pt entre ellas; tocar abre la calificación.
+    @ViewBuilder private var photos: some View {
+        let shots = history.filter { $0.repostedBy == nil && $0.photoUrl != nil }
+        if shots.isEmpty {
+            empty(icon: ProfileTab.photos.icon,
+                  text: isMe ? L("Las fotos de tus calificaciones salen aquí.") : L("Todavía no tiene fotos."),
+                  rate: isMe)
+                .onAppear { Task { await loadMore() } }
+        } else {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 3), spacing: 2) {
+                ForEach(shots, id: \.listId) { c in
+                    NavigationLink(value: Route.checkin(CheckinLink(id: c.id, fallbackCafe: c.cafe.id))) {
+                        Color.clear
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay { PhotoBlock(url: c.photoUrl) }
+                            .clipped()
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("Ver foto: \(Format.dot(c.cafe.name, "★ \(Format.rating(c.rating))", c.drink))"))
+                    .onAppear { if c.listId == shots.last?.listId { Task { await loadMore() } } }
+                }
             }
-            .padding(.top, 14)
-            .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
+            .padding(.horizontal, -20)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardStyle()
     }
 
-    private func stat(_ n: Int, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(n)").font(AppFont.display(24))
-            Text(label).font(AppFont.text(12)).foregroundStyle(Theme.muted)
+    private func empty(icon: String, text: String, rate: Bool) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 52, height: 52)
+                .background(Theme.card, in: Circle())
+            Text(text)
+                .font(AppFont.text(15)).foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if rate {
+                Button(L("Calificar un lugar")) { app.startRating() }
+                    .buttonStyle(PrimaryButtonStyle(height: 44, size: 15))
+                    .frame(maxWidth: 220)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        .padding(.vertical, 32).padding(.horizontal, 20)
+        .frame(maxWidth: .infinity)
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
     }
 
-    /// Siguiendo / Seguidores abren la lista.
-    private func followStat(_ user: User, _ list: FollowList, _ n: Int) -> some View {
-        NavigationLink(value: Route.follows(user.username ?? "", list)) {
-            stat(n, list.title).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(user.username == nil)
-        .accessibilityHint("Ver la lista")
-    }
+    // MARK: Datos
 
     /// Si sigues o dejas de seguir aquí, el número de seguidores se ajusta sin recargar.
     private func followDelta(_ user: User, _ list: FollowList) -> Int {
@@ -328,6 +420,18 @@ struct ProfileView: View {
             nextBefore = page.nextCursor == nil && cursor == nil ? page.nextBefore : nil
         } catch {
             nextCursor = cursor; nextBefore = before
+        }
+    }
+
+    /// "Mensaje": abre la conversación directa (si ya existe, el API regresa esa).
+    private func message(_ user: User) async {
+        openingChat = true
+        defer { openingChat = false }
+        do {
+            let conversation = try await app.api.createConversation(userIds: [user.id], title: nil)
+            app.append(.conversation(conversation.id))
+        } catch {
+            app.notice = error.localizedDescription
         }
     }
 
@@ -377,6 +481,39 @@ struct ProfileView: View {
         } catch {
             app.notice = error.localizedDescription
         }
+    }
+}
+
+/// Mientras carga el perfil: los mismos bloques (foto, nombre, números, acciones y una tarjeta) en el tono de las tarjetas.
+struct ProfileSkeleton: View {
+    @State private var dim = false
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Circle().fill(Theme.card).frame(width: 92, height: 92)
+            RoundedRectangle(cornerRadius: 8).fill(Theme.card).frame(width: 170, height: 24)
+            RoundedRectangle(cornerRadius: 6).fill(Theme.card).frame(width: 100, height: 14)
+            HStack(spacing: 4) {
+                ForEach(0..<4, id: \.self) { _ in
+                    VStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 6).fill(Theme.card).frame(width: 30, height: 20)
+                        RoundedRectangle(cornerRadius: 5).fill(Theme.card).frame(width: 60, height: 10)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            HStack(spacing: 8) {
+                Capsule().fill(Theme.card).frame(height: 40)
+                Capsule().fill(Theme.card).frame(height: 40)
+            }
+            RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.card).frame(height: 260).padding(.top, 20)
+        }
+        .frame(maxWidth: .infinity)
+        .opacity(dim ? 0.55 : 1)
+        .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: dim)
+        .onAppear { dim = true }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Cargando…")
     }
 }
 

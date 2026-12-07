@@ -35,7 +35,7 @@ struct BookmarkButton: View {
     }
 }
 
-/// "FAVORITOS" en mi perfil: Lugares · Bebidas.
+/// Pestaña "Favoritos" de mi perfil: Lugares · Bebidas arriba de la lista.
 struct FavoritesSection: View {
     @Environment(AppState.self) private var app
     @State private var drinksTab = false
@@ -44,7 +44,6 @@ struct FavoritesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: L("FAVORITOS"))
             PillToggle(options: [(false, L("Lugares")), (true, L("Bebidas"))], selection: $drinksTab)
             if let favorites {
                 if drinksTab { drinks(favorites.drinks) } else { places(favorites.cafes) }

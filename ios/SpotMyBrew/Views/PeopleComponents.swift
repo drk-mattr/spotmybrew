@@ -36,6 +36,8 @@ struct FollowButton: View {
     let user: User
     var followBack = false
     var compact = false
+    /// Ocupa todo el ancho disponible (acciones del perfil).
+    var fill = false
     @State private var confirming = false
 
     var body: some View {
@@ -48,7 +50,8 @@ struct FollowButton: View {
                 .foregroundStyle(on ? Theme.ink : Theme.onAccent)
                 .lineLimit(1)
                 .fixedSize()
-                .padding(.horizontal, compact ? 12 : 16).frame(minHeight: compact ? 34 : 40)
+                .padding(.horizontal, compact ? 12 : 16)
+                .frame(maxWidth: fill ? .infinity : nil, minHeight: compact ? 34 : 40)
                 .background(on ? Color.clear : Theme.accent, in: Capsule())
                 .overlay(Capsule().stroke(on ? Theme.line : .clear, lineWidth: 1.5))
                 .contentShape(Capsule())
