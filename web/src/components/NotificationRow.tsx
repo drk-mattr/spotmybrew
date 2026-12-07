@@ -1,19 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { clientApi } from "@/lib/client";
 import { useT } from "@/i18n/client";
 import type { T } from "@/i18n/translate";
 import { rating, timeAgo } from "@/lib/format";
-import type { AppNotification, CheckinSubject, ClaimSubject, User } from "@/lib/types";
+import { followStatusOf, type AppNotification, type CheckinSubject, type ClaimSubject, type User } from "@/lib/types";
 import { KIND, kindOf } from "@/lib/kinds";
 import KindIcon from "./KindIcon";
 import { Check, Close, Comment, Heart, Repost, Star } from "./Icons";
 import Avatar from "./Avatar";
+import RequestActions from "./RequestActions";
+import { useFollow } from "./people/useFollow";
+import { toast } from "./safety/Toaster";
 
 // Kinds que sabemos pintar; los demás se ignoran (contrato: el API puede agregar más).
-export const KNOWN_KINDS = new Set(["follow", "invite_joined", "like", "claim", "comment", "repost", "friend_post"]);
+export const KNOWN_KINDS = new Set(["follow", "follow_request", "follow_accepted", "invite_joined", "like", "claim", "comment", "repost", "friend_post"]);
 
 const COMMENT_PREVIEW = 60;
 const preview = (text: string) => (text.length > COMMENT_PREVIEW ? `${text.slice(0, COMMENT_PREVIEW).trimEnd()}…` : text);
@@ -86,7 +87,9 @@ export default function NotificationRow(props: { item: AppNotification; fresh: b
   if (props.item.kind === "claim") return <ClaimRow {...props} />;
   if (!props.item.actor) return null;
   // invite_joined (contrato v8): "@beto se unió a SpotMyBrew con tu invitación", con el mismo botón de seguir.
-  if (props.item.kind === "follow" || props.item.kind === "invite_joined") return <FollowRow {...props} />;
+  // follow_accepted (v10): "@ana aceptó tu solicitud". follow_request (v10): "@ana quiere seguirte" con Aceptar / Rechazar.
+  if (props.item.kind === "follow" || props.item.kind === "invite_joined" || props.item.kind === "follow_accepted") return <FollowRow {...props} />;
+  if (props.item.kind === "follow_request") return <RequestRow {...props} />;
   if (KNOWN_KINDS.has(props.item.kind)) return <CheckinRow {...props} />;
   return null;
 }
@@ -94,19 +97,17 @@ export default function NotificationRow(props: { item: AppNotification; fresh: b
 function FollowRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: boolean; onNavigate?: () => void }) {
   const t = useT();
   const actor = item.actor as User;
-  const [following, setFollowing] = useState(Boolean(actor.following));
-  const [busy, setBusy] = useState(false);
+  const { status, busy, set } = useFollow(actor.username ?? "", followStatusOf(actor), Boolean(actor.private));
   const handle = actor.username ? `@${actor.username}` : actor.display_name || t("common.someone");
   const href = actor.username ? `/u/${actor.username}` : null;
+  const text = item.kind === "invite_joined" ? t("notif.inviteJoined") : item.kind === "follow_accepted" ? t("notif.followAccepted") : t("notif.followed");
 
   async function toggle() {
     if (!actor.username) return;
-    setBusy(true);
     try {
-      await clientApi(`/users/${encodeURIComponent(actor.username)}/follow`, { method: following ? "DELETE" : "POST" });
-      setFollowing(!following);
-    } finally {
-      setBusy(false);
+      await set(status === "none");
+    } catch (e) {
+      toast(e instanceof Error && e.message ? e.message : t("common.tryAgain"));
     }
   }
 
@@ -115,11 +116,11 @@ function FollowRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: 
       <Avatar user={actor} size={40} />
       <span className="notif-text">
         <span>
-          <b>{handle}</b> {item.kind === "invite_joined" ? t("notif.inviteJoined") : t("notif.followed")}
+          <b>{handle}</b> {text}
         </span>
         <span className="notif-meta">
           <time dateTime={item.created_at}>{timeAgo(item.created_at, t)}</time>
-          {!following && actor.username && <span className="notif-hint"> · {t("notif.followBackHint")}</span>}
+          {status === "none" && actor.username && <span className="notif-hint"> · {t("notif.followBackHint")}</span>}
         </span>
       </span>
     </>
@@ -136,10 +137,43 @@ function FollowRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: 
       )}
       {fresh && <span className="notif-dot" role="img" aria-label={t("common.new")} />}
       {actor.username && (
-        <button type="button" className={following ? "notif-follow" : "notif-follow on"} disabled={busy} onClick={toggle} aria-pressed={following}>
-          {following ? t("notif.following") : t("notif.followBack")}
+        <button type="button" className={status === "none" ? "notif-follow on" : "notif-follow"} disabled={busy} onClick={toggle} aria-pressed={status !== "none"}>
+          {status === "following" ? t("notif.following") : status === "requested" ? t("people.requested") : t("notif.followBack")}
         </button>
       )}
+    </li>
+  );
+}
+
+// "@ana quiere seguirte" con Aceptar / Rechazar (si la solicitud sigue pendiente: `follow_request_id`).
+function RequestRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: boolean; onNavigate?: () => void }) {
+  const t = useT();
+  const actor = item.actor as User;
+  const handle = actor.username ? `@${actor.username}` : actor.display_name || t("common.someone");
+  const body = (
+    <>
+      <Avatar user={actor} size={40} />
+      <span className="notif-text">
+        <span>
+          <b>{handle}</b> {t("notif.followRequest")}
+        </span>
+        <span className="notif-meta">
+          <time dateTime={item.created_at}>{timeAgo(item.created_at, t)}</time>
+        </span>
+      </span>
+    </>
+  );
+  return (
+    <li className={fresh ? "notif fresh" : "notif"}>
+      {actor.username ? (
+        <Link href={`/u/${actor.username}`} className="notif-main" onClick={onNavigate}>
+          {body}
+        </Link>
+      ) : (
+        <div className="notif-main">{body}</div>
+      )}
+      {fresh && <span className="notif-dot" role="img" aria-label={t("common.new")} />}
+      {item.follow_request_id != null && <RequestActions requestId={item.follow_request_id} />}
     </li>
   );
 }
