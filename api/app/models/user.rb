@@ -4,7 +4,10 @@ class User < ApplicationRecord
   RESERVED_USERNAMES = %w[search].freeze
   INVITE_BASE_URL = "https://spotmybrew.com/i"
   # Avisos push que se pueden apagar (uno por kind de notificación). Default: todos prendidos.
-  PUSH_KINDS = %w[follow like comment repost friend_post claim message invite_joined].freeze
+  PUSH_KINDS = %w[follow like comment repost friend_post claim message invite_joined nearby].freeze
+  # Los que vienen apagados si el usuario no los ha tocado. `nearby` (v9) no es un push del servidor: es la
+  # preferencia de los avisos locales de lugares cerca de iOS, guardada aquí para sincronizarla entre dispositivos.
+  PUSH_OFF_BY_DEFAULT = %w[nearby].freeze
 
   has_many :sessions, dependent: :destroy
   has_many :devices, dependent: :delete_all
@@ -106,9 +109,9 @@ class User < ApplicationRecord
     self[:admin] || superadmin?
   end
 
-  # { "follow" => true, … } con todos los kinds (los que no ha tocado salen prendidos).
+  # { "follow" => true, … } con todos los kinds (los que no ha tocado salen prendidos, salvo PUSH_OFF_BY_DEFAULT).
   def push_preferences
-    PUSH_KINDS.index_with { push_settings.fetch(_1, true) != false }
+    PUSH_KINDS.index_with { push_settings.fetch(_1, !_1.in?(PUSH_OFF_BY_DEFAULT)) != false }
   end
 
   def push_enabled?(kind)

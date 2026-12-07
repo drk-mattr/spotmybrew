@@ -73,6 +73,9 @@ Rails.application.routes.draw do
     get "suggestions", to: "suggestions#index"
     post "suggestions/:username/dismiss", to: "suggestions#dismiss", constraints: { username: %r{[^/]+} }
 
+    # Avisos de lugares cerca (v9, solo con sesión)
+    get "nearby/watchlist", to: "nearby#watchlist"
+
     get "notifications", to: "notifications#index"
     get "notifications/unread_count", to: "notifications#unread_count"
     post "notifications/read", to: "notifications#mark_read"
