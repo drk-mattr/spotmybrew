@@ -335,6 +335,8 @@ struct PushPrefs: Codable, Equatable {
     var message = true
     /// v8: alguien se unió con tu invitación (grupo de push de "follow").
     var inviteJoined = true
+    /// v9: "Lugares cerca de ti" (solo iOS). Apagado por defecto: si no viene, cuenta como apagado.
+    var nearby = false
 
     init() {}
 
@@ -344,6 +346,7 @@ struct PushPrefs: Codable, Equatable {
         follow = on(.follow); like = on(.like); comment = on(.comment)
         repost = on(.repost); friendPost = on(.friendPost); claim = on(.claim); message = on(.message)
         inviteJoined = on(.inviteJoined)
+        nearby = (try? c.decodeIfPresent(Bool.self, forKey: .nearby)) ?? false
     }
 
     /// Los switches de Configuración › Notificaciones, en orden, con su llave del API.

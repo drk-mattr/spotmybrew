@@ -220,6 +220,9 @@ final class AppState {
             inicioPath = NavigationPath()
             inicioPath.append(Route.inbox)
             inicioPath.append(Route.conversation(id))
+        case .rate(let cafe, let name, let kind):
+            comments = nil
+            startRating(RateTarget(cafeId: cafe, name: name, kind: kind))
         }
         Task { await refreshUnread() }
     }
@@ -393,6 +396,7 @@ final class AppState {
         await PushManager.shared.upload()
         chat.start(api: api)
         if let pendingTarget { open(pendingTarget) }
+        await NearbyMonitor.shared.appBecameActive(signedIn: sessionReady)
         await offerPushInside()
     }
 
@@ -421,6 +425,8 @@ final class AppState {
     }
 
     func signOutLocally() {
+        // v9: sin sesión no se vigila ningún lugar (la preferencia se queda en la cuenta).
+        if NearbyMonitor.shared.enabled { Task { await NearbyMonitor.shared.disable() } }
         // Sin sesión no hay nada que proteger: Face ID queda apagado hasta volver a entrar con el código.
         if biometricEnabled || SecureToken.exists {
             SecureToken.delete()
@@ -495,7 +501,11 @@ struct RootView: View {
         .task(id: app.sessionReady) { await app.refreshMe() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { app.sceneChanged(active: false) }
-            if phase == .active { app.sceneChanged(active: true) }
+            if phase == .active {
+                app.sceneChanged(active: true)
+                // v9: refresca la lista de lugares cerca (como mucho cada 6 h).
+                Task { await NearbyMonitor.shared.appBecameActive(signedIn: app.sessionReady) }
+            }
         }
         .sheet(isPresented: Binding(
             get: { app.offerBiometrics && app.signedIn && !app.needsUsername && !app.locked },

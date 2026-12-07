@@ -38,6 +38,8 @@ enum PushTarget: Equatable {
     case cafe(Int)
     /// v7: un mensaje del chat abre la conversación.
     case conversation(Int)
+    /// v9: "¿Sigues en…?" abre Calificar con el lugar ya puesto.
+    case rate(cafe: Int, name: String, kind: PlaceKind)
 
     /// APNs: `{ aps, notification_id, kind, target: { type, id, username?, comment_id? } }`. Acepta ids como número o texto.
     init?(userInfo: [AnyHashable: Any]) {
@@ -55,6 +57,9 @@ enum PushTarget: Equatable {
         case "conversation":
             guard let id = int(target["id"]) ?? int(data["conversation_id"]) else { return nil }
             self = .conversation(id)
+        case "rate":
+            guard let id = int(target["id"]), let name = target["name"] as? String else { return nil }
+            self = .rate(cafe: id, name: name, kind: (target["kind"] as? String).flatMap(PlaceKind.init(rawValue:)) ?? .coffee)
         default: return nil
         }
     }
@@ -157,6 +162,8 @@ final class PushManager {
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // v9: si iOS despertó la app por una región, retoma los eventos de "Lugares cerca de ti".
+        MainActor.assumeIsolated { NearbyMonitor.shared.resume() }
         return true
     }
 

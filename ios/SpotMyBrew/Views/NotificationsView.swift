@@ -209,6 +209,7 @@ struct NotificationRow: View {
         case .cafe(let id): app.append(.cafe(id))
         case .user(let name): app.append(.user(name))
         case .conversation(let id): app.append(.conversation(id))
+        case .rate(let cafe, let name, let kind): app.startRating(RateTarget(cafeId: cafe, name: name, kind: kind))
         case nil: break
         }
     }

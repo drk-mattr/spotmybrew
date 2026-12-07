@@ -12080,6 +12080,278 @@
           }
         }
       }
+    },
+    "Estás cerca de %@ ⭐ %@. ¿Pasas por uno?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're near %1$@ ⭐ %2$@. Stopping by for one?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estás cerca de %@ ⭐ %@. ¿Pasas por uno?"
+          }
+        }
+      }
+    },
+    "Estás cerca de %@. ¿Pasas por uno?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're near %@. Stopping by for one?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estás cerca de %@. ¿Pasas por uno?"
+          }
+        }
+      }
+    },
+    "@%@ calificó %@ aquí cerca %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%1$@ rated %2$@ nearby %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@ calificó %@ aquí cerca %@"
+          }
+        }
+      }
+    },
+    "Un amigo calificó %@ aquí cerca %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A friend rated %1$@ nearby %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un amigo calificó %@ aquí cerca %@"
+          }
+        }
+      }
+    },
+    "%@ está a unos pasos ⭐ %@. Todavía no lo calificas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is just steps away ⭐ %2$@. You haven't rated it yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está a unos pasos ⭐ %@. Todavía no lo calificas"
+          }
+        }
+      }
+    },
+    "%@ está a unos pasos. Todavía no lo calificas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is just steps away. You haven't rated it yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está a unos pasos. Todavía no lo calificas"
+          }
+        }
+      }
+    },
+    "¿Sigues en %@? Califica lo que pediste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still at %@? Rate what you ordered"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sigues en %@? Califica lo que pediste"
+          }
+        }
+      }
+    },
+    "hace poco" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "recently"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hace poco"
+          }
+        }
+      }
+    },
+    "hoy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hoy"
+          }
+        }
+      }
+    },
+    "ayer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yesterday"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ayer"
+          }
+        }
+      }
+    },
+    "hace %lld días" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld days ago"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hace %lld días"
+          }
+        }
+      }
+    },
+    "Lugares cerca de ti" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Places near you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lugares cerca de ti"
+          }
+        }
+      }
+    },
+    "Te avisamos cuando pases cerca de tus favoritos, de donde calificaron tus amigos o de lo mejor de la zona. Máximo 1 aviso al día." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll let you know when you pass near your favorites, places your friends rated, or the best spots around. At most 1 alert a day."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te avisamos cuando pases cerca de tus favoritos, de donde calificaron tus amigos o de lo mejor de la zona. Máximo 1 aviso al día."
+          }
+        }
+      }
+    },
+    "Activa las notificaciones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on notifications"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa las notificaciones"
+          }
+        }
+      }
+    },
+    "Permite tu ubicación \"Siempre\"" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow location \"Always\""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite tu ubicación \"Siempre\""
+          }
+        }
+      }
+    },
+    "Para avisarte de lugares cerca, SpotMyBrew necesita poder mandarte notificaciones. Actívalas en Ajustes › SpotMyBrew › Notificaciones." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To alert you about nearby places, SpotMyBrew needs to send you notifications. Turn them on in Settings › SpotMyBrew › Notifications."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para avisarte de lugares cerca, SpotMyBrew necesita poder mandarte notificaciones. Actívalas en Ajustes › SpotMyBrew › Notificaciones."
+          }
+        }
+      }
+    },
+    "Para avisarte aunque la app esté cerrada, ve a Ajustes › SpotMyBrew › Ubicación y elige \"Siempre\". Tu ubicación no se guarda." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To alert you even when the app is closed, go to Settings › SpotMyBrew › Location and choose \"Always\". Your location isn't stored."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para avisarte aunque la app esté cerrada, ve a Ajustes › SpotMyBrew › Ubicación y elige \"Siempre\". Tu ubicación no se guarda."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

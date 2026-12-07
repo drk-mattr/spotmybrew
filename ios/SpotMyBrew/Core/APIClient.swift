@@ -391,6 +391,8 @@ final class APIClient {
         case locale(AppLanguage)
         case commentsEnabled(Bool)
         case push(PushPrefs.Kind, Bool)
+        /// v9: `push.nearby` (Lugares cerca de ti).
+        case nearby(Bool)
     }
 
     static func settingsCall(_ change: SettingsChange) -> Call {
@@ -398,6 +400,7 @@ final class APIClient {
         case .locale(let lang): ["locale": lang.rawValue]
         case .commentsEnabled(let on): ["comments_enabled": on]
         case .push(let kind, let on): ["push": [kind.rawValue: on]]
+        case .nearby(let on): ["push": ["nearby": on]]
         }
         return Call(method: "PATCH", path: "/v1/me/settings", json: json)
     }
