@@ -44,8 +44,10 @@ module Push
   end
 
   def record(device, notification, status, error, kind = notification&.kind)
-    PushDelivery.create!(notification_id: notification&.id, device_id: device.id, user_id: device.user_id,
+    delivery = PushDelivery.create!(notification_id: notification&.id, device_id: device.id, user_id: device.user_id,
       platform: device.platform, status: status, error: error&.truncate(500), kind: kind)
+    PushDelivery.cleanup_old!
+    delivery
   end
 
   def warn_once(platform, reason)
