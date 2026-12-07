@@ -18,7 +18,8 @@ const TOC = [
   { id: "datos", label: "Qué datos usamos" },
   { id: "ubicacion", label: "Tu ubicación" },
   { id: "publico", label: "Qué es público" },
-  { id: "mensajes", label: "Mensajes y stories" },
+  { id: "mensajes", label: "Mensajes, stories y Destacadas" },
+  { id: "sugerencias", label: "Sugerencias e invitaciones" },
   { id: "notificaciones", label: "Notificaciones" },
   { id: "cookies", label: "Cookies en la web" },
   { id: "para-que", label: "Para qué los usamos" },
@@ -48,7 +49,7 @@ export default async function PrivacidadPage() {
             <li>Solo pedimos tu correo para que entres con un código. No usamos contraseñas.</li>
             <li>Tus calificaciones, notas, fotos, comentarios, reposts, @usuario y nombre son públicos: esa es la idea de la app.</li>
             <li>Tus mensajes solo los ven las personas de esa conversación. Nuestro equipo no los lee, salvo un mensaje que alguien nos reporte.</li>
-            <li>Tus stories las ven las personas con cuenta durante 24 horas; después pasan a tu Archivo, que solo ves tú.</li>
+            <li>Tus stories las ven las personas con cuenta durante 24 horas; después pasan a tu Archivo, que solo ves tú, salvo las que guardes en una Destacada de tu perfil.</li>
             <li>Usamos tu ubicación solo si nos das permiso, para mostrarte lugares y contenido cerca y para verificar que estás en un lugar que das de alta. No guardamos un historial de dónde has estado.</li>
             <li>No mostramos anuncios, no vendemos tus datos y no te rastreamos en otras apps o sitios.</li>
             <li>Puedes borrar tu cuenta y todo lo tuyo desde la app en cualquier momento.</li>
@@ -103,11 +104,11 @@ export default async function PrivacidadPage() {
               </tr>
               <tr>
                 <td>Stories</td>
-                <td>Las fotos y videos cortos que publicas como story, con su texto y el lugar o bebida que etiquetes, y quién vio cada una y cuándo.</td>
+                <td>Las fotos y videos cortos que publicas como story, con su texto y el lugar o bebida que etiquetes, quién vio cada una y cuándo, y las Destacadas que armas con ellas (nombre, portada y qué stories incluyen).</td>
               </tr>
               <tr>
                 <td>Red social</td>
-                <td>A quién sigues, quién te sigue, los lugares y bebidas que guardas en favoritos (solo tú los ves), los avisos que recibes, a quién bloqueaste y los reportes que envías.</td>
+                <td>A quién sigues, quién te sigue, los lugares y bebidas que guardas en favoritos (solo tú los ves), los avisos que recibes, a quién bloqueaste, los reportes que envías, las sugerencias de gente que descartas y, si creaste tu cuenta con un link de invitación, quién te invitó.</td>
               </tr>
               <tr>
                 <td>Notificaciones push</td>
@@ -119,7 +120,7 @@ export default async function PrivacidadPage() {
               </tr>
               <tr>
                 <td>Datos técnicos</td>
-                <td>Registros del servidor (dirección IP, fecha, tipo de dispositivo o navegador, la petición y errores) para que el servicio funcione, evitar abusos y corregir fallas. Tus sesiones guardan el nombre del dispositivo y la última vez que se usaron. También llevamos una bitácora de envío de notificaciones push (cuándo, a qué dispositivo y si falló), sin el texto del aviso.</td>
+                <td>Registros del servidor (dirección IP, fecha, tipo de dispositivo o navegador, la petición y errores) para que el servicio funcione, evitar abusos y corregir fallas. Tus sesiones guardan el nombre del dispositivo y la última vez que se usaron. También llevamos una bitácora de envío de notificaciones push (cuándo, a qué dispositivo y si falló), sin el texto del aviso, que se borra a los 90 días.</td>
               </tr>
             </tbody>
           </table>
@@ -139,6 +140,9 @@ export default async function PrivacidadPage() {
           </li>
           <li>
             <strong>Contenido cerca de ti:</strong> usamos tu ubicación del momento para incluir en Inicio las calificaciones y stories de lugares cercanos.
+          </li>
+          <li>
+            <strong>Sugerencias de gente:</strong> usamos tu ubicación aproximada del momento (o la de tu última calificación) para sugerirte personas que califican cerca. A ellas no les mostramos dónde estás.
           </li>
           <li>
             <strong>Dar de alta un lugar:</strong> verificamos que estés a menos de 300 metros del lugar que agregas, para evitar lugares falsos.
@@ -161,7 +165,7 @@ export default async function PrivacidadPage() {
             <strong>Reposts y likes:</strong> tus reposts aparecen en tu perfil y en el feed de quien te sigue, y cualquiera puede ver quién dio like a una calificación.
           </li>
           <li>
-            <strong>No son públicos:</strong> tus mensajes, tus favoritos, tu Archivo de stories, a quién bloqueaste y los reportes que envías.
+            <strong>No son públicos:</strong> tus mensajes, tus favoritos, tu Archivo de stories, a quién bloqueaste, los reportes que envías, las sugerencias que descartas y quién te invitó.
           </li>
         </ul>
       </Section>
@@ -185,14 +189,37 @@ export default async function PrivacidadPage() {
           <li>Registramos quién vio cada story y a qué hora, y eso solo se lo mostramos a ti, su autor. Si tú ves la story de alguien, esa persona puede ver que la viste.</li>
           <li>Si respondes a una story, tu respuesta le llega a su autor como mensaje.</li>
         </ul>
+        <h3>Destacadas</h3>
+        <ul>
+          <li>Puedes guardar stories tuyas (vivas o de tu Archivo) en <strong>Destacadas</strong>: colecciones con nombre que quedan fijas en tu perfil. Lo que pongas en una Destacada lo pueden ver las personas con cuenta en SpotMyBrew aunque ya hayan pasado las 24 horas. Sin cuenta no se ven.</li>
+          <li>Ver una story desde una Destacada no cuenta como vista y no se puede responder.</li>
+          <li>Puedes quitar una story de una Destacada, cambiarle el nombre o la portada, o borrar la Destacada cuando quieras (las stories se quedan en tu Archivo). Si borras una story, sale de todas tus Destacadas.</li>
+        </ul>
+      </Section>
+
+      <Section id="sugerencias" title="Sugerencias e invitaciones">
+        <h3>Sugerencias de gente a seguir</h3>
+        <p>
+          Para sugerirte personas usamos a quién sigues (y a quién siguen ellos), los lugares donde calificas y tu ubicación aproximada (la del momento, si das permiso, o la de tu última calificación). Junto a cada sugerencia te decimos por qué sale, por ejemplo «Lo siguen @ana y 3 más» o «Cerca de ti». No le mostramos a nadie tu ubicación ni los lugares donde has estado más allá de tus calificaciones, que ya son públicas. Puedes descartar una sugerencia con ✕ y no vuelve a salir en 90 días.
+        </p>
+        <p>
+          Tú también puedes salir como sugerencia para otras personas, igual que ya apareces en búsquedas y en las listas de seguidores. Si bloqueas a alguien, ninguno de los dos le sale sugerido al otro.
+        </p>
+        <h3>Invitaciones</h3>
+        <ul>
+          <li>Tu link de invitación (spotmybrew.com/i/tu-usuario) muestra tu nombre, tu foto y tus números públicos.</li>
+          <li>Si alguien crea su cuenta con tu link, guardamos que tú lo invitaste, esa persona empieza a seguirte y te avisamos. Si tú llegaste con el link de alguien, guardamos quién te invitó y empiezas a seguir a esa persona (puedes dejar de seguirla cuando quieras).</li>
+          <li>Solo te mostramos cuántas personas se unieron con tu link. Quién invitó a quién no es público.</li>
+          <li>En la web, al abrir un link de invitación guardamos el @usuario de quien te invitó en la cookie <strong>smb_ref</strong> por 30 días (ver «Cookies en la web»).</li>
+        </ul>
       </Section>
 
       <Section id="notificaciones" title="Notificaciones">
         <p>
-          Si permites las notificaciones en tu teléfono, guardamos el identificador (token) que Apple le da a tu dispositivo (en Android, el de Google, cuando esté disponible), la plataforma, la versión de la app y tu idioma, para mandarte los avisos que tengas activados. Puedes elegir cada tipo (seguidores, likes, comentarios, reposts, publicaciones de amigos, mensajes y reclamos de lugar) en <strong>Configuración → Notificaciones</strong>, o apagarlas todas desde los ajustes de tu teléfono.
+          Si permites las notificaciones en tu teléfono, guardamos el identificador (token) que Apple le da a tu dispositivo (en Android, el de Google, cuando esté disponible), la plataforma, la versión de la app y tu idioma, para mandarte los avisos que tengas activados. Puedes elegir cada tipo (seguidores, amigos que se unen con tu invitación, likes, comentarios, reposts, publicaciones de amigos, mensajes y reclamos de lugar) en <strong>Configuración → Notificaciones</strong>, o apagarlas todas desde los ajustes de tu teléfono.
         </p>
         <p>
-          El token se borra al cerrar sesión en ese dispositivo, al borrar tu cuenta o cuando Apple o Google nos dicen que ya no es válido. Guardamos una bitácora de envíos (cuándo, a qué dispositivo y si falló, sin el texto del aviso) para encontrar y corregir fallas.
+          El token se borra al cerrar sesión en ese dispositivo, al borrar tu cuenta o cuando Apple o Google nos dicen que ya no es válido. Guardamos una bitácora de envíos (cuándo, a qué dispositivo y si falló, sin el texto del aviso) para encontrar y corregir fallas; cada registro se borra a los 90 días.
         </p>
       </Section>
 
@@ -208,6 +235,9 @@ export default async function PrivacidadPage() {
           <li>
             <strong>smb_locale</strong>: el idioma que elegiste.
           </li>
+          <li>
+            <strong>smb_ref</strong>: solo si abres un link de invitación (spotmybrew.com/i/…) sin haber entrado: el @usuario de quien te invitó, para avisarle y que lo sigas si creas tu cuenta. Dura 30 días, el código de la página no puede leerla (httpOnly) y se borra al entrar.
+          </li>
         </ul>
         <p>No usamos cookies de publicidad, de analítica ni de terceros. Puedes borrarlas desde tu navegador; si borras smb_token se cierra tu sesión.</p>
       </Section>
@@ -216,10 +246,11 @@ export default async function PrivacidadPage() {
         <ul>
           <li>Darte acceso a tu cuenta con un código por correo.</li>
           <li>Mostrar tus calificaciones, fotos, comentarios y reposts, armar el ranking de cada lugar y tu feed de Inicio.</li>
-          <li>Entregar tus mensajes y mostrar tus stories, y decirte quién vio tus stories.</li>
+          <li>Entregar tus mensajes, mostrar tus stories y Destacadas, y decirte quién vio tus stories.</li>
+          <li>Sugerirte gente a seguir y registrar las invitaciones (quién invitó a quién).</li>
           <li>Mostrarte lugares y contenido cerca, y verificar los lugares que se agregan.</li>
           <li>Revisar los reclamos de lugares.</li>
-          <li>Avisarte, en la app y con notificaciones push si las permites, cuando te siguen, dan like, comentan o repostean lo tuyo, publica un amigo, te escriben o hay novedades de tu reclamo.</li>
+          <li>Avisarte, en la app y con notificaciones push si las permites, cuando te siguen, alguien se une con tu invitación, dan like, comentan o repostean lo tuyo, publica un amigo, te escriben o hay novedades de tu reclamo.</li>
           <li>Mostrarte la app, los correos y las notificaciones en tu idioma.</li>
           <li>Moderar contenido: revisar reportes, quitar lo que rompa los <Link href="/terminos">Términos</Link> y prevenir spam y abusos.</li>
           <li>Mantener el servicio seguro y funcionando, y cumplir con la ley.</li>
@@ -277,6 +308,9 @@ export default async function PrivacidadPage() {
           <li>Tu cuenta y lo que publicas: mientras tengas cuenta. Si borras un check-in, se borra con su foto, sus comentarios, likes y reposts.</li>
           <li>Mensajes: mientras exista la conversación, hasta que los borres o borres tu cuenta.</li>
           <li>Stories: se ven 24 horas y después se quedan en tu Archivo hasta que las borres o borres tu cuenta; la lista de quién las vio se borra con cada story.</li>
+          <li>Destacadas: hasta que las borres o borres tu cuenta.</li>
+          <li>Quién te invitó: mientras tengas cuenta. Las sugerencias que descartas: mientras tengas cuenta (después de 90 días pueden volver a salir).</li>
+          <li>La bitácora de envíos de notificaciones push: 90 días.</li>
           <li>El token de notificaciones: hasta que cierres sesión en ese dispositivo, borres tu cuenta o deje de ser válido.</li>
           <li>Los reclamos de lugares: mientras tengas cuenta, como registro de quién administra cada lugar.</li>
           <li>Los códigos de acceso vencen a los 10 minutos.</li>
@@ -293,7 +327,7 @@ export default async function PrivacidadPage() {
         <div className={legal.callout}>
           <h3 style={{ marginTop: 0 }}>Borrar tu cuenta</h3>
           <p>
-            En la app o en la web: <strong>Configuración → Cuenta → Eliminar mi cuenta</strong> (o <strong>Perfil → Editar</strong>), y escribe ELIMINAR para confirmar. Se borran de inmediato tu perfil, correo, calificaciones, notas, fotos, comentarios, reposts, likes, follows, favoritos, stories (con quién las vio), reclamos, avisos, reportes, bloqueos, dispositivos para notificaciones y sesiones. Sales de todas tus conversaciones y se borra el contenido de tus mensajes; en los chats de los demás queda «Usuario eliminado · Mensaje eliminado». Los lugares y bebidas que diste de alta se quedan en el mapa sin tu nombre.
+            En la app o en la web: <strong>Configuración → Cuenta → Eliminar mi cuenta</strong> (o <strong>Perfil → Editar</strong>), y escribe ELIMINAR para confirmar. Se borran de inmediato tu perfil, correo, calificaciones, notas, fotos, comentarios, reposts, likes, follows, favoritos, stories (con quién las vio) y Destacadas, reclamos, avisos, reportes, bloqueos, dispositivos para notificaciones y sesiones. Sales de todas tus conversaciones y se borra el contenido de tus mensajes; en los chats de los demás queda «Usuario eliminado · Mensaje eliminado». Los lugares y bebidas que diste de alta se quedan en el mapa sin tu nombre.
           </p>
           <p>
             Si ya no tienes acceso a la app, escríbenos desde el correo de tu cuenta a {mail} con el asunto “Eliminar mi cuenta” y la borramos en un máximo de 30 días.

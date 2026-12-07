@@ -99,11 +99,12 @@ export default async function TerminosPage() {
         <ul>
           <li>No uses los mensajes para acosar, amenazar, intimidar, mandar spam o contenido sexual a nadie, ni para vender o promover cosas ilegales.</li>
           <li>No mandes ni publiques contenido ilegal, fotos o videos de otras personas sin su permiso, ni nada que involucre a menores de forma inapropiada.</li>
-          <li>En las stories aplican las mismas reglas que en las calificaciones, incluido no promover el consumo excesivo de alcohol ni manejar después de tomar.</li>
+          <li>En las stories y en las Destacadas de tu perfil aplican las mismas reglas que en las calificaciones, incluido no promover el consumo excesivo de alcohol ni manejar después de tomar.</li>
+          <li>No uses los links de invitación para mandar spam ni para hacerte pasar por otra persona.</li>
           <li>Si agregas a alguien a un grupo, respeta su decisión si se sale.</li>
         </ul>
         <p>
-          Puedes reportar un mensaje o una story y bloquear a quien te escriba. Quien bloqueas ya no puede escribirte en un chat directo. Podemos borrar mensajes y stories que rompan estas reglas y suspender o eliminar las cuentas que los manden. Nuestro equipo no lee los mensajes, salvo los que alguien nos reporta.
+          Puedes reportar un mensaje o una story y bloquear a quien te escriba. Quien bloqueas ya no puede escribirte en un chat directo. Podemos borrar mensajes, stories y Destacadas que rompan estas reglas y suspender o eliminar las cuentas que los manden. Nuestro equipo no lee los mensajes, salvo los que alguien nos reporta.
         </p>
       </Section>
 
