@@ -29,8 +29,9 @@ struct BellButton: View {
     }
 }
 
-/// "Seguir" (naranja) / "Siguiendo" (contorno). Dejar de seguir pide confirmación.
-/// `followBack` cambia "Seguir" por "Seguir también" (avisos, o si esa persona ya te sigue).
+/// "Seguir" (naranja) / "Siguiendo" (contorno) / v10 "Solicitado" (contorno; tocarlo cancela la solicitud).
+/// Dejar de seguir pide confirmación. `followBack` cambia "Seguir" por "Seguir también" (avisos, o si esa
+/// persona ya te sigue).
 struct FollowButton: View {
     @Environment(AppState.self) private var app
     let user: User
@@ -41,27 +42,46 @@ struct FollowButton: View {
     @State private var confirming = false
 
     var body: some View {
-        let on = app.social.isFollowing(user)
+        let state = FollowButtonState(status: app.social.status(user), followBack: followBack || user.followsYou == true)
         Button {
-            if on { confirming = true } else { Task { await app.setFollowing(user, true) } }
+            switch state {
+            case .following: confirming = true
+            case .requested: Task { await app.setFollowing(user, false) }
+            case .follow, .followBack: Task { await app.setFollowing(user, true) }
+            }
         } label: {
-            Text(on ? L("Siguiendo") : (followBack || user.followsYou == true ? L("Seguir también") : L("Seguir")))
+            Text(state.title)
                 .font(AppFont.text(compact ? 13 : 14, .bold))
-                .foregroundStyle(on ? Theme.ink : Theme.onAccent)
+                .foregroundStyle(state.filled ? Theme.onAccent : Theme.ink)
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, compact ? 12 : 16)
                 .frame(maxWidth: fill ? .infinity : nil, minHeight: compact ? 34 : 40)
-                .background(on ? Color.clear : Theme.accent, in: Capsule())
-                .overlay(Capsule().stroke(on ? Theme.line : .clear, lineWidth: 1.5))
+                .background(state.filled ? Theme.accent : Color.clear, in: Capsule())
+                .overlay(Capsule().stroke(state.filled ? .clear : Theme.line, lineWidth: 1.5))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .animation(.snappy(duration: 0.2), value: on)
+        .animation(.snappy(duration: 0.2), value: state)
+        .accessibilityHint(state == .requested ? L("Toca para cancelar la solicitud") : "")
         .confirmationDialog("¿Dejar de seguir a \(user.handle)?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Dejar de seguir", role: .destructive) { Task { await app.setFollowing(user, false) } }
             Button("Cancelar", role: .cancel) {}
+        } message: {
+            if user.isPrivate { Text("Es una cuenta privada: para volver a ver sus posts tendrás que mandar otra solicitud.") }
         }
+    }
+}
+
+/// v10: candado junto al nombre de una cuenta privada.
+struct PrivateBadge: View {
+    var size: CGFloat = 11
+
+    var body: some View {
+        Image(systemName: "lock.fill")
+            .font(.system(size: size, weight: .bold))
+            .foregroundStyle(Theme.muted)
+            .accessibilityLabel(Text("Cuenta privada"))
     }
 }
 

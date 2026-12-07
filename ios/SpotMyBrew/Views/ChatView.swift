@@ -665,7 +665,8 @@ struct MessageRow: View {
                 .accessibilityHint("Abre la calificación")
             } else {
                 bubble {
-                    Label("Esta calificación ya no está disponible", systemImage: "cup.and.saucer")
+                    Label(message.checkinUnavailable ? L("Post no disponible") : L("Esta calificación ya no está disponible"),
+                          systemImage: message.checkinUnavailable ? "lock" : "cup.and.saucer")
                         .font(AppFont.text(14))
                         .foregroundStyle(mine ? Theme.onAccent : Theme.muted)
                 }

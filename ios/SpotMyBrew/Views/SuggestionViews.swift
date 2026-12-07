@@ -54,7 +54,10 @@ struct SuggestionCard: View {
             NavigationLink(value: Route.user(user.username ?? "")) {
                 VStack(spacing: 6) {
                     AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 64)
-                    Text(user.displayName ?? user.handle).font(AppFont.text(14, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                    HStack(spacing: 4) {
+                        Text(user.displayName ?? user.handle).font(AppFont.text(14, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                        if user.isPrivate { PrivateBadge(size: 10) }
+                    }
                     Text(user.handle).font(AppFont.text(12)).foregroundStyle(Theme.muted).lineLimit(1)
                     Text(suggestion.reasonText).font(AppFont.text(12)).foregroundStyle(Theme.body)
                         .multilineTextAlignment(.center).lineLimit(2)
@@ -94,7 +97,10 @@ struct SuggestionRow: View {
                 HStack(spacing: 12) {
                     AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 44)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(user.displayName ?? user.handle).font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                        HStack(spacing: 5) {
+                            Text(user.displayName ?? user.handle).font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                            if user.isPrivate { PrivateBadge() }
+                        }
                         Text(user.handle).font(AppFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
                         Text(suggestion.reasonText).font(AppFont.text(12)).foregroundStyle(Theme.body).lineLimit(1)
                     }

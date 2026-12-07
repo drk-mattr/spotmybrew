@@ -22,7 +22,10 @@ struct PersonRow: View {
                 HStack(spacing: 12) {
                     AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 44)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(user.displayName ?? user.handle).font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                        HStack(spacing: 5) {
+                            Text(user.displayName ?? user.handle).font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                            if user.isPrivate { PrivateBadge() }
+                        }
                         HStack(spacing: 6) {
                             Text(user.handle).font(AppFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
                             if user.followsYou == true && !isMe { FollowsYouBadge() }
@@ -41,11 +44,11 @@ struct PersonRow: View {
             }
         }
         .padding(.vertical, 8)
-        .confirmationDialog("¿Bloquear a \(user.handle)?", isPresented: $confirmBlock, titleVisibility: .visible) {
+        .confirmationDialog(PrivacyCopy.blockTitle(user.handle), isPresented: $confirmBlock, titleVisibility: .visible) {
             Button("Bloquear", role: .destructive) { Task { await block() } }
             Button("Cancelar", role: .cancel) {}
         } message: {
-            Text("No verás sus check-ins ni sus avisos, y dejan de seguirse los dos. No le avisamos.")
+            Text(PrivacyCopy.blockMessage(user.handle))
         }
         .confirmationDialog("¿Quitar a \(user.handle) de tus seguidores?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Quitar seguidor", role: .destructive) { Task { await remove() } }
@@ -89,7 +92,7 @@ struct PersonRow: View {
         onRemoved?(user)
         do {
             _ = try await app.api.block(name, true)
-            app.social.following[name] = false
+            app.social.set(name, .none)
             app.publishes += 1
             app.notice = L("Bloqueaste a @\(name).")
         } catch {

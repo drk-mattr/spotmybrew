@@ -145,6 +145,8 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var privacy: some View {
+        // v10: cuenta privada y cuentas bloqueadas (viven en /v1/me, no en settings).
+        PrivateAccountSection()
         if let settings {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Comentarios").font(AppFont.text(14, .semibold)).foregroundStyle(Theme.muted)

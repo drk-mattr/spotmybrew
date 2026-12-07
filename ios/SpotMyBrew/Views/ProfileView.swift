@@ -37,6 +37,8 @@ struct ProfileView: View {
     @State private var confirmingBlock = false
     @State private var tab: ProfileTab = .posts
     @State private var openingChat = false
+    /// v10: el API contestó 403 `private_account` a sus posts aunque el perfil no dijera `locked`.
+    @State private var lockedByServer = false
 
     private var resolved: String? { username ?? app.username }
     private var isMe: Bool { resolved == app.username }
@@ -45,10 +47,14 @@ struct ProfileView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20, pinnedViews: .sectionHeaders) {
-                topBar
+                topBar.id(ScrollTop.id)
                 if let user, user.blocked == true {
                     header(user)
                     blockedNotice(user)
+                } else if let user, isLocked(user) {
+                    // v10: cuenta privada que no sigues: encabezado normal y el candado en lugar de las pestañas.
+                    header(user)
+                    lockedNotice
                 } else if let user {
                     header(user)
                     // v8: Destacadas (tu perfil: "+ Nueva"), abajo del encabezado.
@@ -69,6 +75,8 @@ struct ProfileView: View {
             .padding(.top, Theme.top(60))
             .padding(.bottom, Theme.navClearance)
         }
+        // v10: solo tu perfil (la raíz de la pestaña); los perfiles empujados se quitan con el primer toque.
+        .scrollsToTopOnReselect(username == nil ? .perfil : nil) { await load() }
         .screenBackground()
         #if DEBUG
         .defaultScrollAnchor(DebugLaunch.flag("scrollBottom") ? .bottom : .top)
@@ -79,7 +87,7 @@ struct ProfileView: View {
             Button("Bloquear", role: .destructive) { Task { await setBlocked(true) } }
             Button("Cancelar", role: .cancel) {}
         } message: {
-            Text("No verás sus check-ins ni sus avisos, y dejan de seguirse los dos. No le avisamos. Puedes desbloquear cuando quieras.")
+            Text(PrivacyCopy.blockMessage(user?.handle ?? L("Esta persona")))
         }
         .confirmationDialog("¿Banear a \(user?.handle ?? "esta persona")?", isPresented: $confirmingBan, titleVisibility: .visible) {
             Button("Banear", role: .destructive) { Task { await ban() } }
@@ -146,6 +154,7 @@ struct ProfileView: View {
                     .lineLimit(2).minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 6) {
+                    if user.isPrivate { PrivateBadge(size: 12) }
                     Text(user.handle).font(AppFont.text(15)).foregroundStyle(Theme.muted).lineLimit(1)
                     if !isMe && user.followsYou == true && user.blocked != true { FollowsYouBadge().fixedSize() }
                 }
@@ -199,13 +208,18 @@ struct ProfileView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func followStat(_ user: User, _ list: FollowList, _ n: Int) -> some View {
-        NavigationLink(value: Route.follows(user.username ?? "", list)) {
-            stat(n, list.title).contentShape(Rectangle())
+    /// Con la cuenta privada bloqueada (v10) los números se ven pero las listas no se abren.
+    @ViewBuilder private func followStat(_ user: User, _ list: FollowList, _ n: Int) -> some View {
+        if isLocked(user) {
+            stat(n, list.title)
+        } else {
+            NavigationLink(value: Route.follows(user.username ?? "", list)) {
+                stat(n, list.title).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(user.username == nil)
+            .accessibilityHint("Ver la lista")
         }
-        .buttonStyle(.plain)
-        .disabled(user.username == nil)
-        .accessibilityHint("Ver la lista")
     }
 
     /// Tuyo: Editar perfil + Invitar. De alguien más: Seguir + Mensaje + ⋯ (o Desbloquear si lo bloqueaste).
@@ -245,18 +259,46 @@ struct ProfileView: View {
         .buttonStyle(.plain)
     }
 
-    private var blockTitle: String { L("¿Bloquear a \(user?.handle ?? "esta persona")?") }
+    private var blockTitle: String { PrivacyCopy.blockTitle(user?.handle ?? L("esta persona")) }
+
+    /// v10: privada y no la sigues (o el API ya dijo 403 `private_account`). Tú siempre ves tu perfil.
+    private func isLocked(_ user: User) -> Bool {
+        guard !isMe else { return false }
+        // Si te aprueban mientras ves el perfil, se ve hasta recargar (lo que diga el API manda).
+        return user.isLocked || lockedByServer
+    }
+
+    /// v10: "Esta cuenta es privada · Síguela para ver sus posts".
+    private var lockedNotice: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "lock.fill")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 52, height: 52)
+                .background(Theme.card, in: Circle())
+                .overlay(Circle().stroke(Theme.line, lineWidth: 1))
+            VStack(spacing: 4) {
+                Text(PrivacyCopy.lockedTitle).font(AppFont.text(17, .bold)).foregroundStyle(Theme.ink)
+                Text(PrivacyCopy.lockedDetail).font(AppFont.text(14)).foregroundStyle(Theme.muted)
+            }
+            .multilineTextAlignment(.center)
+        }
+        .padding(.vertical, 32).padding(.horizontal, 20)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1).padding(.horizontal, -20) }
+        .accessibilityElement(children: .combine)
+    }
 
     /// "⋯" en el perfil de alguien más: reportar y bloquear.
     private func moreMenu(_ user: User) -> some View {
         Menu {
-            if let name = user.username {
-                Button("Reportar a @\(name)", systemImage: "flag") { app.reporting = .user(name) }
-            }
             if user.blocked == true {
                 Button("Desbloquear", systemImage: "hand.raised.slash") { Task { await setBlocked(false) } }
             } else {
                 Button("Bloquear", systemImage: "hand.raised", role: .destructive) { confirmingBlock = true }
+            }
+            if let name = user.username {
+                Button("Reportar a @\(name)", systemImage: "flag") { app.reporting = .user(name) }
             }
             if app.isAdmin, user.username != nil {
                 Button("Banear (admin)", systemImage: "nosign", role: .destructive) { confirmingBan = true }
@@ -393,23 +435,39 @@ struct ProfileView: View {
     private func load() async {
         guard let name = resolved else { return }
         do {
-            async let u = app.api.user(name)
-            async let h = app.api.userCheckins(name)
-            let loaded = try await u
+            let loaded = try await app.api.user(name)
             user = loaded
-            let page = try await h
-            history = loaded.blocked == true ? [] : page.items
-            nextCursor = loaded.blocked == true ? nil : page.nextCursor
-            nextBefore = loaded.blocked == true || page.nextCursor != nil ? nil : page.nextBefore
+            // v10: si no puedes ver sus posts (bloqueo o cuenta privada) ni se piden.
+            guard loaded.blocked != true, isMe || !loaded.isLocked else {
+                clearHistory()
+                lockedByServer = false
+                error = nil
+                return
+            }
+            let page = try await app.api.userCheckins(name)
+            lockedByServer = false
+            history = page.items
+            nextCursor = page.nextCursor
+            nextBefore = page.nextCursor != nil ? nil : page.nextBefore
+            error = nil
+        } catch let failure as APIError where failure.isPrivateAccount {
+            lockedByServer = true
+            clearHistory()
             error = nil
         } catch {
             self.error = error.localizedDescription
         }
     }
 
+    private func clearHistory() {
+        history = []
+        nextCursor = nil
+        nextBefore = nil
+    }
+
     /// Siguiente página: con `next_cursor` (v6, mezcla reposts) o con `before` = id (API viejo).
     private func loadMore() async {
-        guard let name = resolved, user?.blocked != true, nextCursor != nil || nextBefore != nil else { return }
+        guard let name = resolved, user?.blocked != true, !lockedByServer, nextCursor != nil || nextBefore != nil else { return }
         let (cursor, before) = (nextCursor, nextBefore)
         nextCursor = nil; nextBefore = nil
         do {
@@ -418,6 +476,9 @@ struct ProfileView: View {
             history += page.items.filter { !seen.contains($0.listId) }
             nextCursor = page.nextCursor
             nextBefore = page.nextCursor == nil && cursor == nil ? page.nextBefore : nil
+        } catch let failure as APIError where failure.isPrivateAccount {
+            lockedByServer = true
+            clearHistory()
         } catch {
             nextCursor = cursor; nextBefore = before
         }
@@ -474,7 +535,7 @@ struct ProfileView: View {
         do {
             let updated = try await app.api.block(name, on)
             user = updated
-            if on { history = []; app.social.following[name] = false }
+            if on { history = []; app.social.set(name, .none) }
             // El feed y los lugares se recargan sin sus check-ins (o con ellos de vuelta).
             app.publishes += 1
             app.notice = on ? L("Bloqueaste a @\(name).") : L("Desbloqueaste a @\(name).")

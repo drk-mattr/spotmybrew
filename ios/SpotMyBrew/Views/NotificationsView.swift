@@ -20,12 +20,14 @@ struct NotificationsView: View {
                             .frame(maxWidth: 110, alignment: .trailing)
                     }
                 }
+                // v10: "Solicitudes (N)" arriba de la lista.
+                if app.pendingFollowRequests > 0 { FollowRequestsEntry(count: app.pendingFollowRequests) }
                 LazyVStack(spacing: 4) {
                     if let error { Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger) }
                     if loaded && items.isEmpty && error == nil { empty }
                     if !loaded && error == nil { ProgressView().frame(maxWidth: .infinity).padding(.top, 60) }
                     ForEach(items) { n in
-                        NotificationRow(notification: n)
+                        NotificationRow(notification: n, requestId: n.followRequestId)
                             .onAppear { if n == items.last { Task { await load(more: true) } } }
                     }
                 }
@@ -54,7 +56,14 @@ struct NotificationsView: View {
         .padding(.top, 60).padding(.horizontal, 20)
     }
 
+    /// v10: cuántas solicitudes hay ("Solicitudes (N)"), de /v1/me. Con un API viejo no pasa nada.
+    private func loadRequests() async {
+        guard let me = try? await app.api.me(), let pending = me.pendingFollowRequests else { return }
+        app.pendingFollowRequests = pending
+    }
+
     private func load(more: Bool = false) async {
+        if !more { await loadRequests() }
         if more && nextBefore == nil { return }
         do {
             let page = try await app.api.notifications(before: more ? nextBefore : nil)
@@ -84,6 +93,8 @@ struct NotificationsView: View {
 struct NotificationRow: View {
     @Environment(AppState.self) private var app
     let notification: AppNotification
+    /// v10, en `follow_request`: la solicitud que contestan Aceptar / Rechazar.
+    var requestId: Int? = nil
 
     var body: some View {
         if notification.kind == .claim, let subject = notification.subject {
@@ -163,6 +174,8 @@ struct NotificationRow: View {
         case .repost: ("arrow.2.squarepath", Theme.repost)
         case .friendPost: ("star.fill", Theme.star)
         case .inviteJoined: ("party.popper.fill", Theme.star)
+        case .followRequest: ("person.badge.clock.fill", Theme.accent)
+        case .followAccepted: ("checkmark", Theme.accent)
         default: ("person.fill", Theme.accent)
         }
         return Image(systemName: symbol)
@@ -179,6 +192,15 @@ struct NotificationRow: View {
         switch notification.kind {
         case .follow, .inviteJoined:
             FollowButton(user: actor, followBack: true, compact: true)
+        case .followRequest:
+            // Ya contestada (aquí o en otro lado): Seguir también; si no, Aceptar / Rechazar.
+            if notification.followRequestResolved || requestId == nil {
+                FollowButton(user: actor, followBack: true, compact: true)
+            } else {
+                FollowRequestActions(requestId: requestId, user: actor)
+            }
+        case .followAccepted:
+            EmptyView()
         case .like, .comment, .repost, .friendPost:
             if let subject = notification.subject, let cafe = subject.cafe {
                 Button { openSubject() } label: {
@@ -195,7 +217,7 @@ struct NotificationRow: View {
     }
 
     private func open(_ username: String) {
-        if notification.kind == .follow || notification.kind == .inviteJoined {
+        if [.follow, .inviteJoined, .followRequest, .followAccepted].contains(notification.kind) {
             app.append(.user(username))
         } else {
             openSubject()
@@ -210,6 +232,7 @@ struct NotificationRow: View {
         case .user(let name): app.append(.user(name))
         case .conversation(let id): app.append(.conversation(id))
         case .rate(let cafe, let name, let kind): app.startRating(RateTarget(cafeId: cafe, name: name, kind: kind))
+        case .followRequests: app.append(.followRequests)
         case nil: break
         }
     }
