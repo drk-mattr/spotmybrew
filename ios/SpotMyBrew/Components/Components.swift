@@ -534,6 +534,9 @@ enum Route: Hashable {
     case storyArchive
     /// v8: "Encuentra gente para seguir" (todas las sugerencias).
     case suggestions
+    /// v10: solicitudes para seguirte y cuentas que bloqueaste.
+    case followRequests
+    case blockedAccounts
 }
 
 extension View {
@@ -562,6 +565,8 @@ extension View {
                 case .newConversation: NewConversationView()
                 case .storyArchive: StoryArchiveView()
                 case .suggestions: SuggestionsListView()
+                case .followRequests: FollowRequestsView()
+                case .blockedAccounts: BlockedAccountsView()
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

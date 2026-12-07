@@ -40,10 +40,16 @@ enum PushTarget: Equatable {
     case conversation(Int)
     /// v9: "¿Sigues en…?" abre Calificar con el lugar ya puesto.
     case rate(cafe: Int, name: String, kind: PlaceKind)
+    /// v10: "@x quiere seguirte" abre tus solicitudes.
+    case followRequests
 
     /// APNs: `{ aps, notification_id, kind, target: { type, id, username?, comment_id? } }`. Acepta ids como número o texto.
     init?(userInfo: [AnyHashable: Any]) {
         let data = (userInfo["data"] as? [String: Any]) ?? (userInfo as? [String: Any]) ?? [:]
+        if data["kind"] as? String == "follow_request" {
+            self = .followRequests
+            return
+        }
         guard let target = data["target"] as? [String: Any], let type = target["type"] as? String else { return nil }
         func int(_ value: Any?) -> Int? { (value as? Int) ?? (value as? NSNumber)?.intValue ?? (value as? String).flatMap(Int.init) }
         switch type {

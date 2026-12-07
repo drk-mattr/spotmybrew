@@ -2,7 +2,11 @@ import Foundation
 
 /// Un aviso de /v1/notifications. Los `kind` que no conocemos se ignoran (no se muestran).
 struct AppNotification: Decodable, Identifiable, Hashable {
-    enum Kind: String { case follow, like, claim, comment, repost, friendPost = "friend_post", inviteJoined = "invite_joined" }
+    enum Kind: String {
+        case follow, like, claim, comment, repost, friendPost = "friend_post", inviteJoined = "invite_joined"
+        /// v10: alguien pidió seguir tu cuenta privada / aceptó tu solicitud.
+        case followRequest = "follow_request", followAccepted = "follow_accepted"
+    }
 
     /// Lo que originó el aviso. En `like`, la calificación; en `claim`, el lugar (`name`, `kind`, `status`).
     struct Subject: Decodable, Hashable {
@@ -26,14 +30,20 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         var placeKind: PlaceKind? { kind.flatMap(PlaceKind.init(rawValue:)) }
     }
 
+    /// v10, en `follow_request`: `follow_request_id` para Aceptar / Rechazar; nil = ya se resolvió (el API
+    /// normalmente borra el aviso al resolverse).
+    var followRequestResolved: Bool { kind == .followRequest && followRequestId == nil }
+
     let id: Int
     let rawKind: String
     let createdAt: Date
     var read: Bool
     let actor: User?
     let subject: Subject?
+    /// v10: solo en `follow_request` (el `subject` viene null).
+    var followRequestId: Int? = nil
 
-    enum CodingKeys: String, CodingKey { case id, kind, createdAt, read, actor, subject }
+    enum CodingKeys: String, CodingKey { case id, kind, createdAt, read, actor, subject, followRequestId }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -44,6 +54,7 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         // Lo demás puede cambiar de forma en kinds futuros: si no se entiende, el aviso se descarta en `known`.
         actor = try? c.decodeIfPresent(User.self, forKey: .actor)
         subject = try? c.decodeIfPresent(Subject.self, forKey: .subject)
+        followRequestId = try? c.decodeIfPresent(Int.self, forKey: .followRequestId)
     }
 
     var kind: Kind? { Kind(rawValue: rawKind) }
@@ -52,7 +63,7 @@ struct AppNotification: Decodable, Identifiable, Hashable {
     var isDisplayable: Bool {
         guard let kind else { return false }
         switch kind {
-        case .follow, .inviteJoined: return actor?.username != nil
+        case .follow, .inviteJoined, .followRequest, .followAccepted: return actor?.username != nil
         case .like, .comment, .repost, .friendPost: return actor?.username != nil && subject?.cafe != nil
         // El de reclamo no trae quién: es del equipo de SpotMyBrew.
         case .claim: return subject?.type == "cafe" && subject?.name != nil && claimApproved != nil
@@ -74,6 +85,8 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         let drink = subject?.drink.flatMap { $0.isEmpty ? nil : $0 }
         switch kind {
         case .follow: return L("te empezó a seguir")
+        case .followRequest: return L("quiere seguirte")
+        case .followAccepted: return L("aceptó tu solicitud")
         case .inviteJoined: return L("se unió a SpotMyBrew con tu invitación")
         case .like:
             if let drink { return L("le dio like a tu calificación de \(drink) en \(place)") }
@@ -106,7 +119,7 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         switch kind {
         case .comment: return subject.map { .checkin($0.id, comments: true, cafe: $0.cafe?.id) }
         case .like, .repost, .friendPost: return subject.map { .checkin($0.id, cafe: $0.cafe?.id) }
-        case .follow, .inviteJoined: return actor?.username.map { .user($0) }
+        case .follow, .inviteJoined, .followRequest, .followAccepted: return actor?.username.map { .user($0) }
         case .claim: return subject.map { .cafe($0.id) }
         case nil: return nil
         }

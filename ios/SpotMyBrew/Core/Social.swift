@@ -8,9 +8,23 @@ import UIKit
 final class SocialStore {
     /// @usuario → si yo lo sigo (gana sobre lo que trajo cada lista).
     var following: [String: Bool] = [:]
+    /// v10: @usuario → si le mandé solicitud (cuenta privada) y sigue pendiente.
+    var requested: [String: Bool] = [:]
 
-    func isFollowing(_ user: User) -> Bool {
-        user.username.flatMap { following[$0] } ?? (user.following == true)
+    func isFollowing(_ user: User) -> Bool { status(user) == .following }
+
+    /// v10: no lo sigo / solicitud pendiente / lo sigo. Lo que cambió en esta sesión gana sobre la lista.
+    func status(_ user: User) -> FollowStatus {
+        guard let name = user.username else { return user.resolvedFollowStatus }
+        if following[name] == true { return .following }
+        if requested[name] == true { return .requested }
+        if following[name] == false || requested[name] == false { return .none }
+        return user.resolvedFollowStatus
+    }
+
+    func set(_ name: String, _ status: FollowStatus) {
+        following[name] = status == .following
+        requested[name] = status == .requested
     }
 
     /// Estado de like de una calificación.
@@ -58,6 +72,7 @@ final class SocialStore {
 
     func reset() {
         following = [:]
+        requested = [:]
         likes = [:]
         favorites = [:]
         reposts = [:]
@@ -66,20 +81,22 @@ final class SocialStore {
 }
 
 extension AppState {
-    /// Seguir / dejar de seguir con cambio inmediato. Regresa false si el API falló (y ya se revirtió).
+    /// Seguir / dejar de seguir (o, v10, pedir seguir a una cuenta privada / cancelar la solicitud) con cambio
+    /// inmediato. Regresa false si el API falló (y ya se revirtió).
     @discardableResult
     func setFollowing(_ user: User, _ on: Bool) async -> Bool {
         guard let name = user.username else { return false }
-        let before = social.isFollowing(user)
-        social.following[name] = on
+        let before = social.status(user)
+        social.set(name, on ? (user.isPrivate ? .requested : .following) : .none)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         do {
-            let updated = try await api.follow(name, on)
-            social.following[name] = updated.following ?? on
+            let result = try await api.follow(name, on)
+            social.set(name, result.resolved(requested: on))
             return true
         } catch {
-            social.following[name] = before
-            notice = on ? L("No pudimos seguir a @\(name). Intenta de nuevo.") : L("No pudimos dejar de seguir a @\(name).")
+            social.set(name, before)
+            notice = on ? L("No pudimos seguir a @\(name). Intenta de nuevo.")
+                : before == .requested ? L("No pudimos cancelar la solicitud a @\(name).") : L("No pudimos dejar de seguir a @\(name).")
             return false
         }
     }

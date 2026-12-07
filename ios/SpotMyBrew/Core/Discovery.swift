@@ -52,6 +52,7 @@ private struct LenientUser: Decodable {
 
     private enum CodingKeys: String, CodingKey {
         case id, username, displayName, avatarUrl, checkinsCount, cafesCount, followingCount, followersCount, following, blocked, followsYou
+        case `private`, followStatus
     }
 
     init(from decoder: Decoder) throws {
@@ -66,7 +67,9 @@ private struct LenientUser: Decodable {
             followingCount: int(.followingCount), followersCount: int(.followersCount),
             following: try? c.decodeIfPresent(Bool.self, forKey: .following),
             blocked: try? c.decodeIfPresent(Bool.self, forKey: .blocked),
-            followsYou: try? c.decodeIfPresent(Bool.self, forKey: .followsYou)
+            followsYou: try? c.decodeIfPresent(Bool.self, forKey: .followsYou),
+            private: try? c.decodeIfPresent(Bool.self, forKey: .private),
+            followStatus: try? c.decodeIfPresent(String.self, forKey: .followStatus)
         )
     }
 }

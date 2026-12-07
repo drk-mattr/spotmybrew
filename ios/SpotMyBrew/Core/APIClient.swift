@@ -6,12 +6,19 @@ struct APIError: LocalizedError {
     let message: String
     /// 404 sin `{ error }` del API (la ruta no existe en este servidor, p. ej. un endpoint que aún no se despliega).
     var routeMissing = false
+    /// `code` del JSON de error (v10: `"private_account"`), si viene.
+    var code: String? = nil
     var errorDescription: String? { message }
+
+    /// v10: 403 de una cuenta privada que no sigues (sus posts, fotos, listas…).
+    var isPrivateAccount: Bool { status == 403 && code == "private_account" }
 
     /// El error de una respuesta fuera de 2xx: el mensaje es `error` del JSON del API (ya en tu idioma).
     static func from(status: Int, data: Data) -> APIError {
-        let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-        return APIError(status: status, message: message ?? L("Algo salió mal (\(status))"), routeMissing: status == 404 && message == nil)
+        let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let message = json?["error"] as? String
+        return APIError(status: status, message: message ?? L("Algo salió mal (\(status))"), routeMissing: status == 404 && message == nil,
+                        code: json?["code"] as? String)
     }
 }
 
@@ -266,8 +273,51 @@ final class APIClient {
         ])
     }
 
-    func follow(_ username: String, _ on: Bool) async throws -> User {
-        try await request(on ? "POST" : "DELETE", "/v1/users/\(username)/follow")
+    /// v10: a una cuenta privada que no sigues, seguir manda solicitud (`status: "requested"`); DELETE cancela la
+    /// solicitud o deja de seguir.
+    func follow(_ username: String, _ on: Bool) async throws -> FollowResult {
+        try await request(Self.followCall(username, on))
+    }
+
+    static func followCall(_ username: String, _ on: Bool) -> Call {
+        Call(method: on ? "POST" : "DELETE", path: "/v1/users/\(username)/follow")
+    }
+
+    // MARK: v10: cuenta privada y bloqueados
+
+    /// `PATCH /v1/me { private }`. Al volverla pública el API aprueba las solicitudes pendientes.
+    func setPrivate(_ on: Bool) async throws -> Me {
+        try await request(Self.privateCall(on))
+    }
+
+    static func privateCall(_ on: Bool) -> Call {
+        Call(method: "PATCH", path: "/v1/me", json: ["private": on])
+    }
+
+    func followRequests(before: Int? = nil) async throws -> Page<FollowRequest> {
+        try await request(Self.followRequestsCall(before: before))
+    }
+
+    static func followRequestsCall(before: Int?) -> Call {
+        Call(method: "GET", path: "/v1/me/follow_requests", query: ["before": before.map(String.init)])
+    }
+
+    /// Aceptar (crea el follow) o rechazar (sin avisar) una solicitud.
+    func answerFollowRequest(_ id: Int, approve: Bool) async throws {
+        try await perform(Self.answerFollowRequestCall(id, approve: approve))
+    }
+
+    static func answerFollowRequestCall(_ id: Int, approve: Bool) -> Call {
+        Call(method: "POST", path: "/v1/me/follow_requests/\(id)/\(approve ? "approve" : "decline")")
+    }
+
+    /// Cuentas que bloqueaste, 30 por página (`before` = `next_before`).
+    func blocks(before: Int? = nil) async throws -> Page<BlockedAccount> {
+        try await request(Self.blocksCall(before: before))
+    }
+
+    static func blocksCall(before: Int?) -> Call {
+        Call(method: "GET", path: "/v1/me/blocks", query: ["before": before.map(String.init)])
     }
 
     // MARK: Personas

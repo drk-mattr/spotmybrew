@@ -56,6 +56,8 @@ struct ChatMessage: Codable, Identifiable, Hashable {
     var posterUrl: URL?
     var durationMs: Int?
     var checkin: Checkin?
+    /// v10: compartiste un post que esta persona no puede ver (cuenta privada): "Post no disponible".
+    var checkinUnavailable = false
     var story: StoryRef?
     var user: CheckinUser?
     var system: SystemInfo?
@@ -69,7 +71,7 @@ struct ChatMessage: Codable, Identifiable, Hashable {
     var localImage: Data? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, conversationId, kind, body, photoUrl, videoUrl, posterUrl, durationMs, checkin, story, user, system, createdAt, deleted
+        case id, conversationId, kind, body, photoUrl, videoUrl, posterUrl, durationMs, checkin, checkinUnavailable, story, user, system, createdAt, deleted
     }
 
     init(id: Int, conversationId: Int, kind: Kind, body: String? = nil, photoUrl: URL? = nil, videoUrl: URL? = nil, posterUrl: URL? = nil,
@@ -93,6 +95,7 @@ struct ChatMessage: Codable, Identifiable, Hashable {
         durationMs = try? c.decodeIfPresent(Int.self, forKey: .durationMs)
         // La calificación compartida puede venir null (borrada, bloqueo) o con una forma que no entendamos.
         checkin = try? c.decodeIfPresent(Checkin.self, forKey: .checkin)
+        checkinUnavailable = (try? c.decodeIfPresent(Bool.self, forKey: .checkinUnavailable)) ?? false
         story = try? c.decodeIfPresent(StoryRef.self, forKey: .story)
         user = try? c.decodeIfPresent(CheckinUser.self, forKey: .user)
         system = try? c.decodeIfPresent(SystemInfo.self, forKey: .system)

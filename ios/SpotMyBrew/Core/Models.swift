@@ -16,8 +16,26 @@ struct User: Codable, Identifiable, Hashable {
     var followsYou: Bool? = nil
     /// En listas de seguidores/siguiendo: cursor de la página.
     var followId: Int? = nil
+    /// v10: cuenta privada (candado junto al nombre). nil en respuestas viejas = pública.
+    var `private`: Bool? = nil
+    /// v10, con sesión: `"none" | "requested" | "following"` (de ti hacia esa persona).
+    var followStatus: String? = nil
+    /// v10: es privada y no la sigues: solo se ve el encabezado (sin posts, fotos, stories ni listas).
+    var locked: Bool? = nil
 
     var handle: String { username.map { "@\($0)" } ?? L("Alguien") }
+    var isPrivate: Bool { self.private == true }
+    var isLocked: Bool { locked == true }
+
+    /// Qué tan cerca estás de seguirla: `follow_status` si viene; si no (API viejo), `following`.
+    var resolvedFollowStatus: FollowStatus {
+        FollowStatus(rawValue: followStatus ?? "") ?? (following == true ? .following : .none)
+    }
+}
+
+/// v10: tu relación con alguien: no lo sigues, le mandaste solicitud (cuenta privada) o ya lo sigues.
+enum FollowStatus: String, Codable, Hashable {
+    case none, requested, following
 }
 
 /// Las dos listas de un perfil.
@@ -105,6 +123,9 @@ struct Me: Codable {
     /// v8: tu link para invitar (`https://spotmybrew.com/i/<username>`) y cuántos se unieron con él.
     var inviteUrl: URL? = nil
     var invitedCount: Int? = nil
+    /// v10: tu cuenta es privada y cuántas solicitudes para seguirte tienes pendientes.
+    var `private`: Bool? = nil
+    var pendingFollowRequests: Int? = nil
 }
 
 /// Un lugar nuestro (cafetería o cervecería). El API lo sigue llamando "cafe".
@@ -337,6 +358,8 @@ struct PushPrefs: Codable, Equatable {
     var inviteJoined = true
     /// v9: "Lugares cerca de ti" (solo iOS). Apagado por defecto: si no viene, cuenta como apagado.
     var nearby = false
+    /// v10: alguien pidió seguir tu cuenta privada.
+    var followRequest = true
 
     init() {}
 
@@ -346,17 +369,19 @@ struct PushPrefs: Codable, Equatable {
         follow = on(.follow); like = on(.like); comment = on(.comment)
         repost = on(.repost); friendPost = on(.friendPost); claim = on(.claim); message = on(.message)
         inviteJoined = on(.inviteJoined)
+        followRequest = on(.followRequest)
         nearby = (try? c.decodeIfPresent(Bool.self, forKey: .nearby)) ?? false
     }
 
     /// Los switches de Configuración › Notificaciones, en orden, con su llave del API.
     enum Kind: String, CaseIterable, Identifiable {
-        case follow, inviteJoined = "invite_joined", like, comment, repost, friendPost = "friend_post", claim, message
+        case follow, inviteJoined = "invite_joined", followRequest = "follow_request", like, comment, repost, friendPost = "friend_post", claim, message
         var id: String { rawValue }
 
         var title: String {
             switch self {
             case .follow: L("Nuevos seguidores")
+            case .followRequest: L("Solicitudes para seguirte")
             case .inviteJoined: L("Amigos que se unen con tu invitación")
             case .like: L("Likes")
             case .comment: L("Comentarios")
@@ -370,6 +395,7 @@ struct PushPrefs: Codable, Equatable {
         var keyPath: WritableKeyPath<PushPrefs, Bool> {
             switch self {
             case .follow: \.follow
+            case .followRequest: \.followRequest
             case .inviteJoined: \.inviteJoined
             case .like: \.like
             case .comment: \.comment
