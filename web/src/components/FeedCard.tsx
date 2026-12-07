@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useT } from "@/i18n/client";
 import type { FeedItem } from "@/lib/types";
 import { rating, timeAgo } from "@/lib/format";
@@ -85,14 +86,22 @@ export default function FeedCard({ checkin, viewerId, admin = false }: { checkin
       {!own && <RepostButton checkinId={checkin.id} count={checkin.reposts_count ?? 0} reposted={checkin.reposted} loggedIn={loggedIn} />}
     </div>
   );
-  const banner = checkin.reposted_by ? <RepostBanner by={checkin.reposted_by} viewerId={viewerId} /> : null;
+  // Repost: la línea "↻ @ana reposteó" va arriba, fuera de la tarjeta; la tarjeta es la del autor original.
+  const withBanner = (card: ReactNode) =>
+    checkin.reposted_by ? (
+      <div className="post-group">
+        <RepostBanner by={checkin.reposted_by} viewerId={viewerId} />
+        {card}
+      </div>
+    ) : (
+      card
+    );
 
   if (!checkin.photo_url) {
     const cold = checkin.drink?.toLowerCase() === "cold brew";
     const beer = checkin.cafe.kind === "beer";
-    return (
+    return withBanner(
       <article className="post compact">
-        {banner}
         <div className="post-head">
           <div className="post-tile" style={{ background: cold ? "#26313A" : beer ? "#2e2210" : "var(--photo)" }}>
             {beer ? <KindIcon kind="beer" size={34} color="#F2C27A" width={1.8} /> : cold ? <ColdBrew /> : <Cup />}
@@ -106,13 +115,12 @@ export default function FeedCard({ checkin, viewerId, admin = false }: { checkin
         </div>
         {checkin.note && <p className="post-note">{checkin.note}</p>}
         {actions}
-      </article>
+      </article>,
     );
   }
 
-  return (
+  return withBanner(
     <article className="post">
-      {banner && <div style={{ paddingBottom: 10 }}>{banner}</div>}
       <div className="post-photo">
         <ZoomPhoto
           photo={{
@@ -138,6 +146,6 @@ export default function FeedCard({ checkin, viewerId, admin = false }: { checkin
         {checkin.note && <p className="post-note">{checkin.note}</p>}
         {actions}
       </div>
-    </article>
+    </article>,
   );
 }

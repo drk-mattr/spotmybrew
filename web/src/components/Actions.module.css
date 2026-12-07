@@ -11,7 +11,7 @@
 @media (prefers-reduced-motion: reduce) { .action[aria-pressed="true"] svg { animation: none; } }
 
 /* "↻ @ana reposteó" arriba de la tarjeta. */
-.repostBanner { display: flex; align-items: center; gap: 6px; padding: 10px 16px 0; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
+.repostBanner { display: flex; align-items: center; gap: 6px; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
 .repostBanner svg { flex: none; color: #5fd39a; }
 .repostBanner a { color: var(--muted); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .repostBanner a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
