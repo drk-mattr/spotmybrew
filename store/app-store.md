@@ -140,6 +140,7 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 • Los links de perfiles e invitaciones ahora abren directo en la app.
 • Perfil renovado: más limpio y ordenado, con pestañas Posts, Fotos y Favoritos, y tus reposts claramente marcados.
 • Lugares cerca de ti (opcional): te avisamos cuando pases cerca de tus favoritos, de donde calificaron tus amigos o de lo mejor de la zona, y te recordamos calificar si te quedas. Máximo 1 aviso al día. Actívalo en Configuración › Notificaciones.
+• Cuenta privada y cuentas bloqueadas: haz tu cuenta privada para que solo tus seguidores aprobados vean tus posts, fotos y stories, y revisa o desbloquea a quien bloqueaste en Configuración › Privacidad.
 ```
 
 **English (U.S.):**
@@ -151,6 +152,7 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 • Profile and invite links now open right in the app.
 • Redesigned profile: cleaner and better organized, with Posts, Photos and Favorites tabs, and your reposts clearly marked.
 • Places near you (optional): we'll let you know when you pass near your favorites, places your friends rated or the best spots around, and remind you to rate if you stay. At most 1 alert a day. Turn it on in Settings › Notifications.
+• Private account and blocked accounts: make your account private so only followers you approve see your posts, photos and stories, and review or unblock the people you blocked in Settings › Privacy.
 ```
 
 ## What's New — 1.4.0 (historial)
@@ -189,7 +191,7 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 
 ## Build
 
-- Elige el build **1.5.0 (16)** que subiste desde Xcode (el más reciente).
+- Elige el build **1.5.0 (17)** que subiste desde Xcode (el más reciente).
 - **Export compliance:** "None of the algorithms mentioned above" (ya va declarado `ITSAppUsesNonExemptEncryption = NO`).
 
 ## General App Information del version
@@ -227,6 +229,7 @@ WHAT TO TRY
 - Suggested people (new in 1.5.0): on Home, the "SUGERENCIAS PARA TI" (Suggested for you) carousel appears after the third card (at the top if the account follows fewer than 3 people); each card shows why it's suggested, a "Seguir" (Follow) button and an "x" to dismiss it. The same list appears in Profile > person icon (Search people) when the search box is empty, and "Ver todas" (See all) opens the full list. If the account follows nobody, Profile shows "Encuentra gente para seguir" (Find people to follow).
 - Invite friends (new in 1.5.0): Profile > "Invitar" (Invite, next to "Editar perfil") opens the iOS share sheet with a link like https://spotmybrew.com/i/<username>. Opening that link on an iPhone with the app installed opens the inviter's profile; someone who signs up after opening it automatically follows the inviter, who gets a notification. Links to profiles (https://spotmybrew.com/u/<username>) also open in the app.
 - Places near you (new in 1.5.0, OPTIONAL and OFF by default): Profile > gear icon > Notifications > "Lugares cerca de ti" (Places near you). Turning it on asks for location "While Using" and then "Always", plus notification permission; if "Always" is not granted the switch stays off and the app explains how to allow it in iOS Settings. Why "Always": the app uses iOS region monitoring (no continuous GPS tracking, no background location mode) so it can send a local notification when you walk within ~150 m of one of your favorite places, a place a friend rated recently, or a top-rated place you haven't rated yet (at most 1 alert per day, never the same place twice in 7 days). If you stay 15 minutes it can remind you once a day to rate it ("¿Sigues en…?" / "Still at…?"); tapping the alert opens the place, tapping the reminder opens the rating screen with the place filled in. The server only receives an approximate location (rounded to ~1 km) to download the list of up to 19 places, and does not store it. Everything else is decided on the device. Turning the switch off (or signing out) stops all region monitoring. To try it: turn it on, allow "Always", then walk (or simulate a location) near a place you marked as favorite (heart on a place page). Everything else in the app works the same with this feature off.
+- Private account and blocked accounts (new in 1.5.0): Profile > gear icon > Privacy > "Cuenta privada" (Private account). When it's on, people who don't follow you only see your profile header; "Seguir" (Follow) becomes a request ("Solicitado" / Requested, tap to cancel) that you approve or decline from Notifications > "Solicitudes (N)" (Requests). "Cuentas bloqueadas" (Blocked accounts) in the same section lists the people you blocked, with "Desbloquear" (Unblock). On someone else's profile, the "⋯" button offers Block/Unblock and Report.
 - Settings: the gear icon on your Profile (Notifications, Privacy, Language, account).
 - Language: Settings > Language switches the whole app between Español and English instantly (the first launch also asks).
 - Push notifications: after signing in, a screen explains what we notify (follows, likes, comments, reposts, friends' ratings) before the iOS permission prompt; "Ahora no" / "Not now" skips it. Choose which ones in Settings > Notifications.
