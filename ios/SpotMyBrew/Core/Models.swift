@@ -102,6 +102,9 @@ struct Me: Codable {
     var commentsEnabled: Bool? = nil
     /// v7: conversaciones de la bandeja con mensajes sin leer (badge del avión de papel).
     var unreadMessages: Int? = nil
+    /// v8: tu link para invitar (`https://spotmybrew.com/i/<username>`) y cuántos se unieron con él.
+    var inviteUrl: URL? = nil
+    var invitedCount: Int? = nil
 }
 
 /// Un lugar nuestro (cafetería o cervecería). El API lo sigue llamando "cafe".
@@ -330,6 +333,8 @@ struct PushPrefs: Codable, Equatable {
     var claim = true
     /// v7: mensajes del chat.
     var message = true
+    /// v8: alguien se unió con tu invitación (grupo de push de "follow").
+    var inviteJoined = true
 
     init() {}
 
@@ -338,16 +343,18 @@ struct PushPrefs: Codable, Equatable {
         func on(_ key: CodingKeys) -> Bool { (try? c.decodeIfPresent(Bool.self, forKey: key)) ?? true }
         follow = on(.follow); like = on(.like); comment = on(.comment)
         repost = on(.repost); friendPost = on(.friendPost); claim = on(.claim); message = on(.message)
+        inviteJoined = on(.inviteJoined)
     }
 
     /// Los switches de Configuración › Notificaciones, en orden, con su llave del API.
     enum Kind: String, CaseIterable, Identifiable {
-        case follow, like, comment, repost, friendPost = "friend_post", claim, message
+        case follow, inviteJoined = "invite_joined", like, comment, repost, friendPost = "friend_post", claim, message
         var id: String { rawValue }
 
         var title: String {
             switch self {
             case .follow: L("Nuevos seguidores")
+            case .inviteJoined: L("Amigos que se unen con tu invitación")
             case .like: L("Likes")
             case .comment: L("Comentarios")
             case .repost: L("Reposts")
@@ -360,6 +367,7 @@ struct PushPrefs: Codable, Equatable {
         var keyPath: WritableKeyPath<PushPrefs, Bool> {
             switch self {
             case .follow: \.follow
+            case .inviteJoined: \.inviteJoined
             case .like: \.like
             case .comment: \.comment
             case .repost: \.repost

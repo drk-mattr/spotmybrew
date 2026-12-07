@@ -32,6 +32,15 @@ struct LoginView: View {
                         }
 
                         VStack(alignment: .leading, spacing: 12) {
+                            if let invitedBy = app.inviteRef {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "party.popper.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.star)
+                                    Text("Te invitó @\(invitedBy)").font(AppFont.text(14, .bold)).foregroundStyle(Theme.ink)
+                                }
+                                .padding(.horizontal, 14).frame(height: 34)
+                                .background(Theme.card, in: Capsule())
+                                .accessibilityElement(children: .combine)
+                            }
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("Tu email").font(AppFont.text(13, .semibold)).foregroundStyle(Theme.muted)
                                 TextField("", text: $email)
@@ -135,7 +144,9 @@ struct LoginView: View {
     private func verify() async {
         guard !busy, code.count == 6 else { return }
         await run {
-            let me = try await app.api.verify(email: email.trimmingCharacters(in: .whitespaces), code: code)
+            let me = try await app.api.verify(email: email.trimmingCharacters(in: .whitespaces), code: code, ref: app.inviteRef)
+            app.inviteRef = nil
+            InviteRef.clear()
             app.signedIn(as: me)
             app.offerBiometricsIfAvailable()
         }

@@ -162,6 +162,7 @@ struct NotificationRow: View {
         case .comment: ("bubble.right.fill", Theme.accent)
         case .repost: ("arrow.2.squarepath", Theme.repost)
         case .friendPost: ("star.fill", Theme.star)
+        case .inviteJoined: ("party.popper.fill", Theme.star)
         default: ("person.fill", Theme.accent)
         }
         return Image(systemName: symbol)
@@ -176,7 +177,7 @@ struct NotificationRow: View {
     @ViewBuilder
     private func trailing(_ actor: User) -> some View {
         switch notification.kind {
-        case .follow:
+        case .follow, .inviteJoined:
             FollowButton(user: actor, followBack: true, compact: true)
         case .like, .comment, .repost, .friendPost:
             if let subject = notification.subject, let cafe = subject.cafe {
@@ -194,7 +195,7 @@ struct NotificationRow: View {
     }
 
     private func open(_ username: String) {
-        if notification.kind == .follow {
+        if notification.kind == .follow || notification.kind == .inviteJoined {
             app.append(.user(username))
         } else {
             openSubject()

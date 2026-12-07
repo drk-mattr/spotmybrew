@@ -9,6 +9,8 @@ struct FeedView: View {
     @State private var loadingMore = false
     @State private var error: String?
     @State private var location = LocationProvider()
+    /// v8: "Sugerencias para ti" (después de la 3.ª tarjeta; arriba si sigues a menos de 3).
+    @State private var suggestions: [Suggestion] = []
 
     var body: some View {
         ScrollView {
@@ -34,14 +36,17 @@ struct FeedView: View {
                             .font(AppFont.text(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                         Button("Calificar un lugar") { app.startRating() }
                             .buttonStyle(PrimaryButtonStyle())
+                        InviteButton()
                     }
                     .padding(.vertical, 32)
                 }
 
-                ForEach(items, id: \.listId) { checkin in
+                ForEach(Array(items.enumerated()), id: \.element.listId) { index, checkin in
+                    if loaded && index == carouselAt { SuggestionsCarousel(items: suggestions) }
                     CheckinCard(checkin: checkin)
                         .onAppear { if checkin.listId == items.last?.listId { Task { await load(more: true) } } }
                 }
+                if loaded && carouselAt >= items.count { SuggestionsCarousel(items: suggestions) }
 
                 if loadingMore { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 8) }
             }
@@ -80,6 +85,8 @@ struct FeedView: View {
         }
     }
 
+    private var carouselAt: Int { SuggestionLogic.carouselIndex(following: app.followingCount, items: items.count) }
+
     private func load(more: Bool = false) async {
         if more {
             guard let cursor = nextCursor, !loadingMore else { return }
@@ -95,6 +102,7 @@ struct FeedView: View {
             }
             return
         }
+        Task { suggestions = await SuggestionLoader.load(app, location: location) ?? [] }
         do {
             let page = try await app.api.forYou(near: await here(), cursor: nil)
             items = page.items

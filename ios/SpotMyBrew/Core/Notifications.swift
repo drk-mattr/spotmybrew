@@ -2,7 +2,7 @@ import Foundation
 
 /// Un aviso de /v1/notifications. Los `kind` que no conocemos se ignoran (no se muestran).
 struct AppNotification: Decodable, Identifiable, Hashable {
-    enum Kind: String { case follow, like, claim, comment, repost, friendPost = "friend_post" }
+    enum Kind: String { case follow, like, claim, comment, repost, friendPost = "friend_post", inviteJoined = "invite_joined" }
 
     /// Lo que originó el aviso. En `like`, la calificación; en `claim`, el lugar (`name`, `kind`, `status`).
     struct Subject: Decodable, Hashable {
@@ -52,7 +52,7 @@ struct AppNotification: Decodable, Identifiable, Hashable {
     var isDisplayable: Bool {
         guard let kind else { return false }
         switch kind {
-        case .follow: return actor?.username != nil
+        case .follow, .inviteJoined: return actor?.username != nil
         case .like, .comment, .repost, .friendPost: return actor?.username != nil && subject?.cafe != nil
         // El de reclamo no trae quién: es del equipo de SpotMyBrew.
         case .claim: return subject?.type == "cafe" && subject?.name != nil && claimApproved != nil
@@ -74,6 +74,7 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         let drink = subject?.drink.flatMap { $0.isEmpty ? nil : $0 }
         switch kind {
         case .follow: return L("te empezó a seguir")
+        case .inviteJoined: return L("se unió a SpotMyBrew con tu invitación")
         case .like:
             if let drink { return L("le dio like a tu calificación de \(drink) en \(place)") }
             return L("le dio like a tu calificación en \(place)")
@@ -105,7 +106,7 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         switch kind {
         case .comment: return subject.map { .checkin($0.id, comments: true, cafe: $0.cafe?.id) }
         case .like, .repost, .friendPost: return subject.map { .checkin($0.id, cafe: $0.cafe?.id) }
-        case .follow: return actor?.username.map { .user($0) }
+        case .follow, .inviteJoined: return actor?.username.map { .user($0) }
         case .claim: return subject.map { .cafe($0.id) }
         case nil: return nil
         }

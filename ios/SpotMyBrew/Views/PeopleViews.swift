@@ -139,6 +139,9 @@ struct PeopleSearchView: View {
     @State private var results: [User]?
     @State private var error: String?
     @FocusState private var focused: Bool
+    /// v8: con la caja vacía, las sugerencias.
+    @State private var suggestions: [Suggestion]?
+    @State private var location = LocationProvider()
 
     private var q: String { query.trimmingCharacters(in: .whitespaces) }
 
@@ -150,9 +153,19 @@ struct PeopleSearchView: View {
                 LazyVStack(spacing: 0) {
                     if let error { Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger) }
                     if q.isEmpty {
-                        Text("Encuentra a tus amigos y sigue lo que toman. Cuando se siguen los dos, son amigos y ves lo que califican en Inicio.")
-                            .font(AppFont.text(15)).lineSpacing(15 * 0.25).foregroundStyle(Theme.muted)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        let shown = SuggestionLogic.visible(suggestions ?? [], dismissed: app.dismissedSuggestions, me: app.username)
+                        if shown.isEmpty {
+                            Text("Encuentra a tus amigos y sigue lo que toman. Cuando se siguen los dos, son amigos y ves lo que califican en Inicio.")
+                                .font(AppFont.text(15)).lineSpacing(15 * 0.25).foregroundStyle(Theme.muted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.bottom, 16)
+                        } else {
+                            SectionLabel(text: L("SUGERENCIAS PARA TI"))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.bottom, 4)
+                            ForEach(shown) { s in SuggestionRow(suggestion: s) }
+                        }
+                        InviteCard().padding(.top, 12)
                     } else if let results {
                         if results.isEmpty {
                             Text("Nadie con “\(q)”.").font(AppFont.text(15)).foregroundStyle(Theme.muted)
@@ -179,6 +192,10 @@ struct PeopleSearchView: View {
                 query = initial
                 focused = initial.isEmpty
             }
+        }
+        .task {
+            guard suggestions == nil else { return }
+            suggestions = await SuggestionLoader.load(app, location: location) ?? []
         }
         .task(id: q) {
             guard !q.isEmpty else { results = nil; return }
@@ -219,6 +236,15 @@ struct FollowListView: View {
                     if loaded && items.isEmpty && error == nil {
                         Text(emptyText).font(AppFont.text(15)).foregroundStyle(Theme.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                        if mine && list == .following && q.isEmpty {
+                            // v8: sin nadie a quien seguir, sugerencias e invitar.
+                            VStack(spacing: 10) {
+                                NavigationLink(value: Route.suggestions) { Text("Encuentra gente para seguir") }
+                                    .buttonStyle(PrimaryButtonStyle(height: 50, size: 15))
+                                InviteButton()
+                            }
+                            .padding(.top, 16)
+                        }
                     }
                     if !loaded && error == nil { ProgressView().frame(maxWidth: .infinity).padding() }
                     ForEach(items) { user in

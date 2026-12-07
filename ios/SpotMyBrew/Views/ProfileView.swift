@@ -63,7 +63,11 @@ struct ProfileView: View {
                 } else if let user {
                     header(user)
                     stats(user)
+                    // v8: Destacadas (tu perfil: "+ Nueva").
+                    if let name = user.username { HighlightsRow(username: name, isMe: isMe) }
+                    if isMe && user.followingCount == 0 { findPeople }
                     PhotoGrid(title: isMe ? L("TUS FOTOS") : L("FOTOS"), photos: PhotoItem.from(history, place: true))
+                    if isMe { InviteCard() }
                     if isMe { FavoritesSection().id("favoritos") }
                     if isMe && app.isAdmin { adminRow }
                     SectionLabel(text: isMe ? L("TUS CALIFICACIONES") : L("CALIFICACIONES"))
@@ -181,6 +185,17 @@ struct ProfileView: View {
                 }
             }
         }
+    }
+
+    /// v8: "Siguiendo" en 0 → la lista de sugerencias.
+    private var findPeople: some View {
+        NavigationLink(value: Route.suggestions) {
+            HStack(spacing: 10) {
+                Image(systemName: "person.2.fill").font(.system(size: 15, weight: .semibold))
+                Text("Encuentra gente para seguir")
+            }
+        }
+        .buttonStyle(PrimaryButtonStyle(height: 52, size: 16))
     }
 
     private var blockTitle: String { L("¿Bloquear a \(user?.handle ?? "esta persona")?") }

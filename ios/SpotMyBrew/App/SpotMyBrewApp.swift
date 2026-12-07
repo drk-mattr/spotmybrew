@@ -73,6 +73,17 @@ final class AppState {
     var viewedStories: Set<Int> = []
     /// Stories que borraste en esta sesión (el archivo las quita sin recargar).
     var deletedStories: Set<Int> = []
+    /// v8: sube al crear, editar o borrar una destacada (la fila del perfil se recarga).
+    var highlightsVersion = 0
+    /// v8: tu link de invitación y cuántos se unieron con él (de /v1/me).
+    var inviteUrl: URL?
+    var invitedCount = 0
+    /// v8: a cuántos sigues (de /v1/me): con menos de 3, las sugerencias van hasta arriba del feed.
+    var followingCount: Int?
+    /// v8: sugerencias que descartaste o ya seguiste en esta sesión (@usuario).
+    var dismissedSuggestions: Set<String> = []
+    /// v8: quién te invitó (link `/i/<username>` abierto sin sesión); se manda como `ref` al verificar.
+    var inviteRef: String? = InviteRef.current()
 
     /// Archivo de stories (desde el visor de tu story): Perfil › Archivo.
     func openStoryArchive() {
@@ -146,6 +157,9 @@ final class AppState {
         isAdmin = me.admin == true
         userId = me.id
         serverLocale = me.locale
+        inviteUrl = me.inviteUrl
+        if let invited = me.invitedCount { invitedCount = invited }
+        followingCount = me.followingCount
         if let unread = me.unreadNotifications { unreadCount = unread }
         if let messages = me.unreadMessages, messages != chat.unread.inbox {
             chat.unread.inbox = messages
@@ -208,6 +222,20 @@ final class AppState {
             inicioPath.append(Route.conversation(id))
         }
         Task { await refreshUnread() }
+    }
+
+    /// v8: un link de spotmybrew.com (universal link). `/i/x` sin sesión guarda a quien invitó para mandarlo al
+    /// registrarse; con sesión abre su perfil. Lo demás se abre como un push (si no hay sesión, al entrar).
+    func handle(url: URL) {
+        guard let link = DeepLink(url: url) else { return }
+        if case .invite(let name) = link {
+            guard signedIn else {
+                InviteRef.save(name)
+                inviteRef = name
+                return
+            }
+        }
+        open(link.target)
     }
 
     /// ¿Es mío este check-in?
@@ -411,6 +439,10 @@ final class AppState {
         unreadCount = 0
         userId = nil
         serverLocale = nil
+        inviteUrl = nil
+        invitedCount = 0
+        followingCount = nil
+        dismissedSuggestions = []
         comments = nil
         pushPrompt = false
         pendingTarget = nil
@@ -457,6 +489,8 @@ struct RootView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .overlay(alignment: .top) { NoticeBanner() }
+        // v8: universal links (spotmybrew.com/u/…, /i/…).
+        .onOpenURL { app.handle(url: $0) }
         // Se vuelve a pedir al entrar y al pasar Face ID (vive en RootView, que no se desmonta).
         .task(id: app.sessionReady) { await app.refreshMe() }
         .onChange(of: scenePhase) { _, phase in

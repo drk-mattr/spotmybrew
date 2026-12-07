@@ -69,11 +69,18 @@ final class APIClient {
         try await perform("POST", "/v1/auth/code", json: ["email": email])
     }
 
-    func verify(email: String, code: String) async throws -> Me {
+    /// `ref` (v8): @usuario de quien te invitó; el API solo lo usa si la cuenta se crea aquí.
+    func verify(email: String, code: String, ref: String? = nil) async throws -> Me {
         struct Response: Decodable { let token: String; let user: Me }
-        let res: Response = try await request("POST", "/v1/auth/verify", json: ["email": email, "code": code])
+        let res: Response = try await request(Self.verifyCall(email: email, code: code, ref: ref))
         token = res.token
         return res.user
+    }
+
+    static func verifyCall(email: String, code: String, ref: String?) -> Call {
+        var json: [String: Any] = ["email": email, "code": code]
+        if let ref, !ref.isEmpty { json["ref"] = ref }
+        return Call(method: "POST", path: "/v1/auth/verify", json: json)
     }
 
     func logout() async {

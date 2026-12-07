@@ -517,6 +517,8 @@ enum Route: Hashable {
     case newConversation
     /// Tus stories pasadas (solo tú las ves).
     case storyArchive
+    /// v8: "Encuentra gente para seguir" (todas las sugerencias).
+    case suggestions
 }
 
 extension View {
@@ -544,6 +546,7 @@ extension View {
                 case .chatInfo(let id): ChatInfoView(conversationId: id)
                 case .newConversation: NewConversationView()
                 case .storyArchive: StoryArchiveView()
+                case .suggestions: SuggestionsListView()
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
