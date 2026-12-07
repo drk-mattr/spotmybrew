@@ -114,7 +114,7 @@ export default function ProfileTabs({
           ) : (
             <div className="profile-posts">
               {items.map((c) => (
-                <FeedCard key={keyOf(c)} checkin={c} viewerId={viewerId} admin={admin} />
+                <FeedCard key={keyOf(c)} checkin={c} viewerId={viewerId} admin={admin} repostAbove />
               ))}
               {moreButton}
             </div>

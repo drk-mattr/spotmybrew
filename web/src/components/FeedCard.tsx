@@ -43,12 +43,12 @@ function Who({ checkin }: { checkin: FeedItem }) {
   );
 }
 
-// "↻ @ana reposteó" arriba de la tarjeta (feed "Para ti" y perfil).
-function RepostBanner({ by, viewerId }: { by: NonNullable<FeedItem["reposted_by"]>; viewerId?: number | null }) {
+// "↻ @ana reposteó": dentro de la tarjeta en el feed; arriba, fuera de ella, en la pestaña Posts del perfil.
+function RepostBanner({ by, viewerId, inside = false }: { by: NonNullable<FeedItem["reposted_by"]>; viewerId?: number | null; inside?: boolean }) {
   const t = useT();
   const mine = viewerId != null && by.id === viewerId;
   return (
-    <div className={styles.repostBanner}>
+    <div className={`${styles.repostBanner}${inside ? ` ${styles.repostBannerIn}` : ""}`}>
       <Repost size={14} width={2.4} />
       {mine ? (
         <span>{t("feed.repostedByYou")}</span>
@@ -64,7 +64,18 @@ function RepostBanner({ by, viewerId }: { by: NonNullable<FeedItem["reposted_by"
 // Tarjeta del feed: grande con foto, badge naranja y chip de bebida; compacta si no hay foto.
 // `viewerId`: quien ve el feed (para el "⋯" de reportar; no sale en sus propios check-ins).
 // Acciones: like · comentar (si el autor los habilitó o ya hay) · repost (no en lo tuyo).
-export default function FeedCard({ checkin, viewerId, admin = false }: { checkin: FeedItem; viewerId?: number | null; admin?: boolean }) {
+// `repostAbove`: la línea de repost va arriba, fuera de la tarjeta (solo en el perfil); en el feed va dentro.
+export default function FeedCard({
+  checkin,
+  viewerId,
+  admin = false,
+  repostAbove = false,
+}: {
+  checkin: FeedItem;
+  viewerId?: number | null;
+  admin?: boolean;
+  repostAbove?: boolean;
+}) {
   const t = useT();
   const loggedIn = viewerId != null;
   const own = loggedIn && checkin.user.id === viewerId;
@@ -86,9 +97,10 @@ export default function FeedCard({ checkin, viewerId, admin = false }: { checkin
       {!own && <RepostButton checkinId={checkin.id} count={checkin.reposts_count ?? 0} reposted={checkin.reposted} loggedIn={loggedIn} />}
     </div>
   );
-  // Repost: la línea "↻ @ana reposteó" va arriba, fuera de la tarjeta; la tarjeta es la del autor original.
+  // Perfil: la línea "↻ @ana reposteó" va arriba, fuera de la tarjeta. Feed: dentro, arriba del contenido.
+  const inner = checkin.reposted_by && !repostAbove ? <RepostBanner by={checkin.reposted_by} viewerId={viewerId} inside /> : null;
   const withBanner = (card: ReactNode) =>
-    checkin.reposted_by ? (
+    checkin.reposted_by && repostAbove ? (
       <div className="post-group">
         <RepostBanner by={checkin.reposted_by} viewerId={viewerId} />
         {card}
@@ -102,6 +114,7 @@ export default function FeedCard({ checkin, viewerId, admin = false }: { checkin
     const beer = checkin.cafe.kind === "beer";
     return withBanner(
       <article className="post compact">
+        {inner}
         <div className="post-head">
           <div className="post-tile" style={{ background: cold ? "#26313A" : beer ? "#2e2210" : "var(--photo)" }}>
             {beer ? <KindIcon kind="beer" size={34} color="#F2C27A" width={1.8} /> : cold ? <ColdBrew /> : <Cup />}
@@ -121,6 +134,7 @@ export default function FeedCard({ checkin, viewerId, admin = false }: { checkin
 
   return withBanner(
     <article className="post">
+      {inner && <div style={{ paddingBottom: 10 }}>{inner}</div>}
       <div className="post-photo">
         <ZoomPhoto
           photo={{
