@@ -472,12 +472,14 @@ struct RepostButton: View {
 
 /// "↻ @ana reposteó" arriba de la tarjeta.
 struct RepostBanner: View {
+    @Environment(AppState.self) private var app
     let user: CheckinUser
 
     var body: some View {
+        let mine = user.username != nil && user.username == app.username
         let label = HStack(spacing: 6) {
-            Image(systemName: "arrow.2.squarepath").font(.system(size: 12, weight: .bold))
-            Text("@\(user.username ?? "") reposteó").font(AppFont.text(13, .semibold)).lineLimit(1)
+            Image(systemName: "arrow.2.squarepath").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.repost)
+            Text(mine ? L("Reposteaste") : L("@\(user.username ?? "") reposteó")).font(AppFont.text(13, .semibold)).lineLimit(1)
         }
         .foregroundStyle(Theme.muted)
         if let name = user.username {

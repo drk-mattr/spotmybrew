@@ -294,16 +294,27 @@ struct RankRow: View {
 
 // MARK: - Feed
 
-/// Tarjeta del feed (Inicio y "Calificaciones" del perfil), en bloques que no se aprietan en una fila:
+/// Tarjeta del feed (Inicio y "Posts" del perfil), en bloques que no se aprietan en una fila:
 /// quién y cuándo · lugar (hasta 2 líneas) con bebida y calificación · nota · foto · like.
 /// Toda la parte del lugar abre el lugar; el @usuario abre su perfil.
+/// Repost: "↻ @ana reposteó" va arriba, fuera de la tarjeta; la tarjeta es la del autor original.
 struct CheckinCard: View {
     @Environment(AppState.self) private var app
     let checkin: Checkin
 
     var body: some View {
+        if let by = checkin.repostedBy {
+            VStack(alignment: .leading, spacing: 8) {
+                RepostBanner(user: by).padding(.horizontal, 6)
+                card
+            }
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let by = checkin.repostedBy { RepostBanner(user: by).padding(.bottom, -4) }
             header
             NavigationLink(value: Route.cafe(checkin.cafe.id)) { place }
                 .buttonStyle(.plain)
