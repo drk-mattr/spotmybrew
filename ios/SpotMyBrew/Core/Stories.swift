@@ -30,9 +30,11 @@ struct Story: Codable, Identifiable, Hashable {
     var viewsCount: Int?
     /// En el archivo: ya pasaron sus 24 h (solo la ve el autor).
     var expired: Bool? = nil
+    /// v8, solo para el autor: en qué destacadas está.
+    var highlightIds: [Int]? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, user, mediaType, mediaUrl, posterUrl, durationMs, caption, cafe, drink, createdAt, expiresAt, viewed, viewsCount, expired
+        case id, user, mediaType, mediaUrl, posterUrl, durationMs, caption, cafe, drink, createdAt, expiresAt, viewed, viewsCount, expired, highlightIds
     }
 
     init(id: Int, user: CheckinUser, mediaType: StoryMediaType, mediaUrl: URL?, posterUrl: URL? = nil, durationMs: Int? = nil,
@@ -60,6 +62,7 @@ struct Story: Codable, Identifiable, Hashable {
         viewed = (try? c.decodeIfPresent(Bool.self, forKey: .viewed)) ?? false
         viewsCount = try? c.decodeIfPresent(Int.self, forKey: .viewsCount)
         expired = try? c.decodeIfPresent(Bool.self, forKey: .expired)
+        highlightIds = try? c.decodeIfPresent([Int].self, forKey: .highlightIds)
     }
 
     func encode(to encoder: Encoder) throws {

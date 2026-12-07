@@ -9,6 +9,8 @@ struct StorySession: Identifiable {
     let start: StoryLogic.Position
     /// Abierto desde el archivo (stories pasadas tuyas).
     var archive = false
+    /// v8: abierto desde una destacada (no cuenta como vista ni se contesta).
+    var highlight: Highlight? = nil
 }
 
 // MARK: - Rail de Inicio
@@ -145,17 +147,24 @@ struct StoryPlayerView: View {
     @State private var confirmDelete = false
     @State private var sending = false
     @State private var pressStart: Date?
+    /// v8: "Destacar" esta story y editar la destacada abierta.
+    @State private var highlighting: Story?
+    @State private var editingHighlight: Highlight?
+    @State private var highlight: Highlight?
 
     init(session: StorySession) {
         self.session = session
         _groups = State(initialValue: session.groups)
         _pos = State(initialValue: session.start)
+        _highlight = State(initialValue: session.highlight)
     }
+
+    private var inHighlight: Bool { session.highlight != nil }
 
     private var group: StoryGroup? { groups.indices.contains(pos.group) ? groups[pos.group] : nil }
     private var story: Story? { group.flatMap { $0.stories.indices.contains(pos.story) ? $0.stories[pos.story] : nil } }
     private var mine: Bool { story?.user.id == app.userId }
-    private var paused: Bool { holding || replyFocused || showViewers || reporting != nil || confirmDelete }
+    private var paused: Bool { holding || replyFocused || showViewers || reporting != nil || confirmDelete || highlighting != nil || editingHighlight != nil }
 
     var body: some View {
         ZStack {
@@ -194,6 +203,23 @@ struct StoryPlayerView: View {
                 .presentationBackground(Theme.bg)
                 .presentationCornerRadius(32)
         }
+        .sheet(item: $highlighting) { story in
+            HighlightPickerSheet(story: story)
+                .environment(app)
+                .presentationDetents([.medium, .large])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
+        .sheet(item: $editingHighlight) { h in
+            HighlightEditSheet(highlight: h, onDeleted: { dismiss() }, onSaved: { highlight = $0 })
+                .environment(app)
+                .presentationDetents([.large])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
+        #if DEBUG
+        .onAppear { if DebugLaunch.flag("destacar"), let story, mine { highlighting = story } }
+        #endif
         .confirmationDialog("¿Borrar esta story?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Borrar story", role: .destructive) { Task { await deleteStory() } }
             Button("Cancelar", role: .cancel) {}
@@ -267,7 +293,8 @@ struct StoryPlayerView: View {
                     AvatarView(name: story.user.displayName ?? story.user.username, url: story.user.avatarUrl, size: 34)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(story.user.username.map { "@\($0)" } ?? L("Alguien")).font(AppFont.text(14, .bold)).foregroundStyle(.white)
-                        Text(Format.shortAgo(story.createdAt)).font(AppFont.text(12)).foregroundStyle(.white.opacity(0.75))
+                        Text(highlight.map { "\($0.title) · \(Format.shortAgo(story.createdAt))" } ?? Format.shortAgo(story.createdAt))
+                            .font(AppFont.text(12)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
                     }
                     Spacer()
                     if story.mediaType == .video {
@@ -279,7 +306,11 @@ struct StoryPlayerView: View {
                         .accessibilityLabel(muted ? L("Activar sonido") : L("Silenciar"))
                     }
                     Menu {
-                        if mine {
+                        if mine, let highlight {
+                            Button("Editar destacada", systemImage: "pencil") { editingHighlight = highlight }
+                            Button("Quitar de la destacada", systemImage: "minus.circle", role: .destructive) { Task { await removeFromHighlight(story) } }
+                        } else if mine {
+                            Button("Destacar", systemImage: "star.circle") { highlighting = story }
                             if !session.archive {
                                 Button("Archivo de stories", systemImage: "clock.arrow.circlepath") {
                                     dismiss()
@@ -317,7 +348,7 @@ struct StoryPlayerView: View {
                 if story.cafe != nil || (story.drink?.isEmpty == false) {
                     StoryTag(cafe: story.cafe, drink: story.drink)
                 }
-                if mine { ownFooter(story) } else { replyBar(story) }
+                if mine { ownFooter(story) } else if !inHighlight { replyBar(story) }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
@@ -377,7 +408,8 @@ struct StoryPlayerView: View {
             player = p
             p.play()
         }
-        if !mine, !story.viewed, !app.viewedStories.contains(story.id) {
+        // Desde una destacada no cuenta como vista.
+        if !mine, !inHighlight, !story.viewed, !app.viewedStories.contains(story.id) {
             app.viewedStories.insert(story.id)
             groups = StoryLogic.markViewed(story.id, in: groups, me: app.userId)
             try? await app.api.markStoryViewed(story.id)
@@ -431,22 +463,41 @@ struct StoryPlayerView: View {
         }
     }
 
+    /// v8: quita la story de la destacada abierta (no la borra).
+    private func removeFromHighlight(_ story: Story) async {
+        guard let highlight else { return }
+        do {
+            self.highlight = try await app.api.updateHighlight(highlight.id, HighlightChange(removeStoryIds: [story.id]))
+            app.highlightsVersion += 1
+            removeCurrent(story)
+            app.notice = L("Quitada de “\(highlight.title)”.")
+        } catch {
+            app.notice = (error as? APIError)?.message ?? L("No se pudo guardar.")
+        }
+    }
+
+    /// Saca la story actual del visor y sigue con la que toca (o cierra).
+    private func removeCurrent(_ story: Story) {
+        var g = groups
+        g[pos.group].stories.removeAll { $0.id == story.id }
+        if g[pos.group].stories.isEmpty {
+            g.remove(at: pos.group)
+            groups = g
+            if groups.indices.contains(pos.group) { pos = .init(group: pos.group, story: StoryLogic.startIndex(groups[pos.group])) } else { dismiss() }
+        } else {
+            groups = g
+            pos = .init(group: pos.group, story: min(pos.story, g[pos.group].stories.count - 1))
+        }
+    }
+
     private func deleteStory() async {
         guard let story else { return }
         do {
             try await app.api.deleteStory(story.id)
             app.storiesVersion += 1
             app.deletedStories.insert(story.id)
-            var g = groups
-            g[pos.group].stories.removeAll { $0.id == story.id }
-            if g[pos.group].stories.isEmpty {
-                g.remove(at: pos.group)
-                groups = g
-                if groups.indices.contains(pos.group) { pos = .init(group: pos.group, story: StoryLogic.startIndex(groups[pos.group])) } else { dismiss() }
-            } else {
-                groups = g
-                pos = .init(group: pos.group, story: min(pos.story, g[pos.group].stories.count - 1))
-            }
+            app.highlightsVersion += 1
+            removeCurrent(story)
             app.notice = L("Story borrada.")
         } catch {
             app.notice = (error as? APIError)?.message ?? L("No se pudo borrar la story.")

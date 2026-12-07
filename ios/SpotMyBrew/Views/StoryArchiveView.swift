@@ -9,13 +9,26 @@ struct StoryArchiveView: View {
     @State private var loaded = false
     @State private var loadingMore = false
     @State private var error: String?
+    /// v8: "Destacar" (mantener una story) y "Nueva destacada" (estrella arriba).
+    @State private var highlighting: Story?
+    @State private var creating = false
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ScreenHeader(title: L("Archivo de stories"), subtitle: L("Solo tú lo ves"))
+                ScreenHeader(title: L("Archivo de stories"), subtitle: L("Solo tú lo ves")) {
+                    Button { creating = true } label: {
+                        Image(systemName: "star.circle")
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .frame(width: 44, height: 44)
+                            .background(Theme.card, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Nueva destacada")
+                }
                 if !loaded { ProgressView().frame(maxWidth: .infinity).padding(.top, 60) }
                 if let error, stories.isEmpty {
                     Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger)
@@ -28,6 +41,9 @@ struct StoryArchiveView: View {
                             ForEach(section.stories) { story in
                                 Button { open(story) } label: { tile(story) }
                                     .buttonStyle(.plain)
+                                    .contextMenu {
+                                        Button("Destacar", systemImage: "star.circle") { highlighting = story }
+                                    }
                                     .onAppear { if story.id == shown.last?.id { Task { await load(more: true) } } }
                             }
                         }
@@ -42,6 +58,20 @@ struct StoryArchiveView: View {
         .screenBackground()
         .refreshable { await load() }
         .task(id: app.storiesVersion) { await load() }
+        .sheet(item: $highlighting) { story in
+            HighlightPickerSheet(story: story)
+                .environment(app)
+                .presentationDetents([.medium, .large])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
+        .sheet(isPresented: $creating) {
+            HighlightCreateSheet()
+                .environment(app)
+                .presentationDetents([.large])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
     }
 
     private var shown: [Story] { stories.filter { !app.deletedStories.contains($0.id) } }
