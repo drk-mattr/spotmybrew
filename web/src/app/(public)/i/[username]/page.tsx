@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = t("invite.metaTitle", { user: user.username });
   const description = t("invite.lead");
   // La imagen la pone opengraph-image.tsx de esta ruta (nombre y foto).
-  return { title, description, robots: { index: false }, alternates: { canonical: `/i/${user.username}` }, openGraph: { title, description, type: "website" }, twitter: { card: "summary_large_image", title, description } };
+  return { title: { absolute: title }, description, robots: { index: false }, alternates: { canonical: `/i/${user.username}` }, openGraph: { title, description, type: "website" }, twitter: { card: "summary_large_image", title, description } };
 }
 
 const AppleLogo = () => (
