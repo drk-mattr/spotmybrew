@@ -122,7 +122,7 @@ enum MockChat {
             || UserDefaults.standard.string(forKey: "screen") == "storyViewers"
         var groups: [String] = []
         if own {
-            groups.append(#"{"user":\#(short("rafa")),"stories":[\#(story(80, user: "rafa", minutes: 120, photo: 2, viewed: false, caption: "Domingo de café ☕️", cafe: 2, drink: "Flat white", views: 14))],"has_unseen":false}"#)
+            groups.append(#"{"user":\#(short("rafa")),"stories":[\#(MockV8.storyJSON(80) ?? "")],"has_unseen":false}"#)
         }
         groups += [
             #"{"user":\#(short("ana")),"stories":[\#(story(70, user: "ana", minutes: 300, photo: 1, viewed: false, caption: "Probando el nuevo tueste", cafe: 1, drink: "Cold brew")),\#(story(71, user: "ana", minutes: 60, photo: 5, viewed: false, caption: nil, cafe: nil, drink: nil))],"has_unseen":true}"#,
@@ -180,9 +180,8 @@ enum MockChat {
                 (62, 60 * 53, 3, "Viernes de IPA", 11, "IPA", 22), (63, 60 * 54, 6, nil, 1, "Cold brew", 7),
                 (64, 60 * 55, 1, nil, nil, nil, 3), (65, 60 * 24 * 6, 7, "La mejor terraza", 12, nil, 31),
             ]
-            let items = rows.map { r in
-                String(story(r.0, user: "rafa", minutes: r.1, photo: r.2, viewed: false, caption: r.3, cafe: r.4, drink: r.5, views: r.6).dropLast()) + #","expired":true}"#
-            }
+            // v8: con `highlight_ids` (MockV8 tiene los mismos datos).
+            let items = rows.compactMap { r in MockV8.storyJSON(r.0) }
             return (200, "{\"items\":[\(items.joined(separator: ","))],\"next_before\":null}")
         }
         if p == ["stories"], method == "POST" { return (201, story(81, user: "rafa", minutes: 0, photo: 2, viewed: false, caption: nil, cafe: nil, drink: nil, views: 0)) }

@@ -64,6 +64,7 @@ enum DebugLaunch {
         if screen == "login" {
             app.api.token = nil
             app.signedIn = false
+            if let ref = UserDefaults.standard.string(forKey: "inviteRef") { InviteRef.save(ref); app.inviteRef = ref }
             return
         }
         app.api.token = "mock"
@@ -89,6 +90,7 @@ enum DebugLaunch {
         if screen == "pushPrompt" { app.pushPrompt = true }
         if UserDefaults.standard.bool(forKey: "commentsOn") { MockData.settingsComments = true }
         if screen == "faceidOffer" { app.offerBiometrics = true }
+        if MockV8.configure(screen, app: app) { return }
         if MockChat.configure(screen, app: app) {
             if let notice = UserDefaults.standard.string(forKey: "notice") { app.notice = notice }
             return
@@ -352,6 +354,8 @@ enum MockData {
             v6(54, "friend_post", "beto", 8, checkin: 2, cafe: 11, drink: "IPA", read: unread < 3),
             like(50, "ana", 4, checkin: 5, cafe: 2, drink: "Latte", photo: true, read: unread < 1),
             follow(49, "dani", 22, read: unread < 2),
+            // v8: alguien se unió con tu invitación.
+            "{\"id\":55,\"kind\":\"invite_joined\",\"created_at\":\"\(at(40))\",\"read\":true,\"actor\":\(user("andres")),\"subject\":{\"type\":\"user\",\"id\":313}}",
             "{\"id\":51,\"kind\":\"claim\",\"created_at\":\"\(at(2))\",\"read\":true,\"actor\":null,\"subject\":{\"type\":\"cafe\",\"id\":2,\"name\":\"\(find(2).name)\",\"kind\":\"coffee\",\"status\":\"approved\"}}",
             // Un kind que esta versión no conoce: no se muestra.
             "{\"id\":48,\"kind\":\"checkin_at_your_place\",\"created_at\":\"\(at(30))\",\"read\":false,\"actor\":\(user("pau")),\"subject\":{\"type\":\"cafe\",\"weird\":true}}",
@@ -711,6 +715,7 @@ enum MockData {
             """)
         }
         if let admin = adminResponse(method: method, path: p, query: query, body: body) { return admin }
+        if let v8 = MockV8.response(method: method, path: p, query: query, body: body) { return v8 }
         if let chat = MockChat.response(method: method, path: p, query: query, body: body) { return chat }
         if let v6 = v6Response(method: method, path: p, query: query, body: body) { return v6 }
         if method == "PATCH", p == ["me"] {
@@ -730,7 +735,7 @@ enum MockData {
             return (200, json)
         }
         if p == ["me"] {
-            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":24,"unread_notifications":\#(unread),"unread_messages":\#(MockChat.sent[2] == nil ? 1 : 0),"admin":\#(isAdmin),"locale":\#(settingsLocale.map { "\"\($0)\"" } ?? "null"),"comments_enabled":\#(settingsComments),"avatar_url":\#(UserDefaults.standard.bool(forKey: "avatar") ? "\"\(MockPhotos.url(3, beer: false))\"" : "null")}"#)
+            return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false\#(MockV8.meExtras),"unread_notifications":\#(unread),"unread_messages":\#(MockChat.sent[2] == nil ? 1 : 0),"admin":\#(isAdmin),"locale":\#(settingsLocale.map { "\"\($0)\"" } ?? "null"),"comments_enabled":\#(settingsComments),"avatar_url":\#(UserDefaults.standard.bool(forKey: "avatar") ? "\"\(MockPhotos.url(3, beer: false))\"" : "null")}"#)
         }
         if p == ["notifications"] { return (200, notifications) }
         if p == ["notifications", "unread_count"] { return (200, "{\"unread_count\":\(unread)}") }
