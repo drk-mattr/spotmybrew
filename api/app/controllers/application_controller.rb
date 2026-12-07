@@ -33,6 +33,11 @@ class ApplicationController < ActionController::API
       render json: ApiJson.page(records) { ApiJson.checkin(_1, **flags) }.merge(extra)
     end
 
+    # Cuenta privada que quien pide no puede ver (v10): 403 con `code` para que el cliente muestre el candado.
+    def render_private_account
+      render json: { error: I18n.t("api.private_account"), code: "private_account" }, status: :forbidden
+    end
+
     def render_errors(record)
       render json: { error: record.errors.full_messages.to_sentence, errors: record.errors.to_hash }, status: :unprocessable_entity
     end

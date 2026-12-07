@@ -11,14 +11,17 @@ module V1
       with: -> { render json: { error: I18n.t("api.too_many_requests") }, status: :too_many_requests }
 
     # GET /v1/users/:username
+    # Siempre 200 (también privada): `locked: true` si no puedes ver su contenido.
     def show
-      render json: ApiJson.user(find_user, viewer: current_user)
+      user = find_user
+      render json: ApiJson.user(user, viewer: current_user).merge(locked: !user.content_visible_to?(current_user))
     end
 
     # GET /v1/users/:username/stories (con sesión) → { items: [story] } sus stories vivas, de la más vieja a la
-    # más nueva. 404 si hay bloqueo en cualquier dirección o está suspendido.
+    # más nueva. 404 si hay bloqueo en cualquier dirección o está suspendido; 403 si es privada y no la sigues.
     def stories
       user = User.without_blocks_with(current_user).find_by!(username: params[:username].to_s.downcase)
+      return render_private_account unless user.content_visible_to?(current_user)
       stories = Story.visible_to(current_user).where(user: user).with_includes.order(:created_at, :id).to_a
       viewed = StoryView.where(user_id: current_user.id, story_id: stories.map(&:id)).pluck(:story_id).to_set
       render json: { items: stories.map { ApiJson.story(_1, viewer: current_user, viewed_ids: viewed) } }
@@ -27,13 +30,15 @@ module V1
     # GET /v1/users/:username/checkins?cursor= — sus check-ins y sus reposts mezclados por fecha del evento
     # (los reposts traen `reposted_by`), con `next_cursor`. Compatibilidad: con `before=<id>` (apps ≤ 1.2) es
     # la lista anterior (solo sus check-ins, por id); `next_before` sale en las dos.
+    # 403 si es privada y no la sigues. Los reposts de check-ins de cuentas que no puedes ver no salen.
     def checkins
       user = find_user
+      return render_private_account unless user.content_visible_to?(current_user)
       return render_checkins_page(user.checkins.visible_to(current_user).with_includes) if params[:before].present?
       return render(json: { items: [], next_cursor: nil, next_before: nil }) if current_user && Block.where(blocker: current_user, blocked: user).exists?
 
       own = user.checkins.select(EventFeed.select_sql(checkin_id: "checkins.id", event_at: "checkins.created_at", reason: "own"))
-      reposts = user.reposts.joins(:checkin).where(checkins: { user_id: User.without_blocks_with(current_user).select(:id) })
+      reposts = user.reposts.joins(:checkin).where(checkins: { user_id: User.content_visible_to(current_user).select(:id) })
         .select(EventFeed.select_sql(checkin_id: "reposts.checkin_id", event_at: "reposts.created_at", reason: "repost",
           reposter_id: "reposts.user_id", repost_id: "reposts.id"))
       feed = EventFeed.new([ own, reposts ], cursor: params[:cursor], viewer: current_user)
@@ -61,13 +66,17 @@ module V1
       render json: { items: ApiJson.users(users, viewer: current_user) }
     end
 
-    # GET /v1/users/:username/followers?q=&before=<follow_id>
+    # GET /v1/users/:username/followers?q=&before=<follow_id> — 403 si es privada y no la sigues.
     def followers
+      return render_private_account unless find_user.content_visible_to?(current_user)
+
       render_follow_list(Follow.where(followed_id: find_user.id), :follower)
     end
 
-    # GET /v1/users/:username/following?q=&before=<follow_id>
+    # GET /v1/users/:username/following?q=&before=<follow_id> — 403 si es privada y no la sigues.
     def following
+      return render_private_account unless find_user.content_visible_to?(current_user)
+
       render_follow_list(Follow.where(follower_id: find_user.id), :followed)
     end
 

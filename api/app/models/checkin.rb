@@ -39,12 +39,19 @@ class Checkin < ApplicationRecord
 
   # Sin los check-ins de usuarios suspendidos (no cuentan en promedios ni se ven en ningún lado).
   scope :by_active_users, -> { where.not(user_id: User.banned.select(:id)) }
-  # Sin los de usuarios suspendidos ni (con sesión) los de usuarios que `viewer` bloqueó.
-  scope :visible_to, ->(viewer) { viewer ? by_active_users.where.not(user_id: viewer.blocked_ids) : by_active_users }
+  # De cuentas que `viewer` puede ver por privacidad (v10): públicas, la suya, las que sigue (admins: todas).
+  # Los promedios, conteos y score de lugares y bebidas NO usan esto: ahí cuentan todas (anónimas).
+  scope :shared_with, ->(viewer) { viewer&.admin? ? all : where(user_id: User.sharing_with(viewer).select(:id)) }
+  # Sin los de usuarios suspendidos, (con sesión) los de usuarios que `viewer` bloqueó ni los de cuentas
+  # privadas que no sigue.
+  scope :visible_to, ->(viewer) {
+    (viewer ? by_active_users.where.not(user_id: viewer.blocked_ids) : by_active_users).shared_with(viewer)
+  }
   scope :newest_first, -> { order(id: :desc) }
   scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, photo_attachment: :blob) }
-  # Sin los de usuarios suspendidos ni los de usuarios con bloqueo de por medio (en cualquier dirección).
-  scope :visible_both_ways, ->(viewer) { where(user_id: User.without_blocks_with(viewer).select(:id)) }
+  # Sin los de usuarios suspendidos, los de usuarios con bloqueo de por medio (en cualquier dirección) ni los
+  # de cuentas privadas que `viewer` no sigue.
+  scope :visible_both_ways, ->(viewer) { where(user_id: User.content_visible_to(viewer).select(:id)) }
 
   def refresh_likes_count!
     update_columns(likes_count: likes.count)

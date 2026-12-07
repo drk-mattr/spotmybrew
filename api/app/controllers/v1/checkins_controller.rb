@@ -21,7 +21,8 @@ module V1
     end
 
     # GET /v1/checkins/:id — el check-in como en los feeds (para abrirlo desde un push o un aviso). 404 si no
-    # existe, si su autor está baneado o si hay un bloqueo en cualquier dirección con quien lo pide.
+    # existe, si su autor está baneado, si hay un bloqueo en cualquier dirección con quien lo pide o si es de una
+    # cuenta privada que no sigue (v10).
     def show
       checkin = Checkin.visible_both_ways(current_user).with_includes.find(params[:id])
       render json: ApiJson.checkin(checkin, **Checkin.viewer_flags(current_user, [ checkin ]))

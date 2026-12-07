@@ -46,9 +46,10 @@ module V1
     end
 
     private
-      # Los check-ins de usuarios suspendidos no existen salvo para los admins.
+      # Los check-ins de usuarios suspendidos no existen salvo para los admins; los de cuentas privadas que no
+      # sigues tampoco (v10).
       def find_checkin
-        scope = current_user&.admin? ? Checkin.all : Checkin.by_active_users
+        scope = current_user&.admin? ? Checkin.all : Checkin.by_active_users.shared_with(current_user)
         scope.includes(:user).find(params[:checkin_id])
       end
   end

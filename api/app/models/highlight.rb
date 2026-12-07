@@ -18,8 +18,8 @@ class Highlight < ApplicationRecord
   validates :title, presence: true, length: { maximum: TITLE_MAX }
 
   scope :ordered, -> { order(:position, id: :desc) }
-  # De autores no suspendidos y sin bloqueo en ninguna dirección con `viewer`.
-  scope :visible_to, ->(viewer) { where(user_id: User.without_blocks_with(viewer).select(:id)) }
+  # De autores no suspendidos, sin bloqueo en ninguna dirección con `viewer` y visibles por privacidad (v10).
+  scope :visible_to, ->(viewer) { where(user_id: User.content_visible_to(viewer).select(:id)) }
 
   # Crea la destacada de `user` con sus stories (en ese orden) y la pone primero en su perfil.
   def self.create_for!(user, title:, story_ids:, cover_story_id: nil)

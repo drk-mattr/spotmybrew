@@ -7,9 +7,10 @@ module V1
     rate_limit to: 60, within: 1.minute, only: %i[create destroy], by: -> { Current.user&.id || request.remote_ip },
       with: -> { render json: { error: I18n.t("api.too_fast") }, status: :too_many_requests }
 
-    # POST /v1/checkins/:checkin_id/like — idempotente. 422 si hay un bloqueo entre tú y el autor.
+    # POST /v1/checkins/:checkin_id/like — idempotente. 422 si hay un bloqueo entre tú y el autor; 404 si es de
+    # una cuenta privada que no sigues.
     def create
-      checkin = Checkin.find(params[:checkin_id])
+      checkin = Checkin.shared_with(current_user).find(params[:checkin_id])
       unless current_user.likes.exists?(checkin: checkin)
         begin
           current_user.likes.create!(checkin: checkin)
@@ -29,7 +30,7 @@ module V1
 
     # GET /v1/checkins/:id/likes?before=<like_id> — quién dio like, más recientes primero, de 30 en 30.
     def index
-      checkin = Checkin.find(params[:id])
+      checkin = Checkin.shared_with(current_user).find(params[:id])
       scope = checkin.likes.where(user_id: User.without_blocks_with(current_user).select(:id))
       scope = scope.where(id: ...params[:before].to_i) if params[:before].present?
       likes = scope.includes(user: { avatar_attachment: :blob }).order(id: :desc).limit(PAGE_SIZE).to_a

@@ -63,7 +63,7 @@ module V1
 
       # Ramas exclusivas entre sí (ver EventFeed): un check-in solo puede salir por una.
       def for_you_branches(cafe_ids)
-        visible = User.without_blocks_with(current_user).select(:id)
+        visible = User.content_visible_to(current_user).select(:id)
         nearby = Checkin.where(cafe_id: cafe_ids, user_id: visible)
           .select(EventFeed.select_sql(checkin_id: "checkins.id", event_at: "checkins.created_at", reason: "nearby"))
         return [ nearby ] unless current_user

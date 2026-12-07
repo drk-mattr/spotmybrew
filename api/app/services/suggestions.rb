@@ -71,8 +71,9 @@ class Suggestions
         .order(Arel.sql("COUNT(*) DESC"), :followed_id).limit(size).pluck(:followed_id)
     end
 
+    # Las cuentas privadas (v10) no salen por dónde calificaron (same_places, nearby): eso es su contenido.
     def same_places(size)
-      Checkin.where(cafe_id: Checkin.where(user_id: @user.id).select(:cafe_id), user_id: eligible.select(:id))
+      Checkin.where(cafe_id: Checkin.where(user_id: @user.id).select(:cafe_id), user_id: eligible.where(private: false).select(:id))
         .group(:user_id).order(Arel.sql("COUNT(DISTINCT checkins.cafe_id) DESC, MAX(checkins.id) DESC")).limit(size).pluck(:user_id)
     end
 
@@ -80,7 +81,7 @@ class Suggestions
       lat, lng = center
       return [] unless lat
 
-      Checkin.where(cafe_id: Cafe.near(lat, lng, NEARBY_M).select(:id), user_id: eligible.select(:id), created_at: NEARBY_WINDOW.ago..)
+      Checkin.where(cafe_id: Cafe.near(lat, lng, NEARBY_M).select(:id), user_id: eligible.where(private: false).select(:id), created_at: NEARBY_WINDOW.ago..)
         .group(:user_id).order(Arel.sql("COUNT(*) DESC, MAX(checkins.id) DESC")).limit(size).pluck(:user_id)
     end
 

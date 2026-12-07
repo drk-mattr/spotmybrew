@@ -164,14 +164,14 @@ class Cafe < ApplicationRecord
     ahead.count + 1
   end
 
-  # Foto del check-in más reciente de esta cafetería.
+  # Foto del check-in más reciente de esta cafetería (solo de cuentas públicas: la portada la ve todo el mundo).
   def latest_photo
     self.class.latest_photos([ id ])[id]
   end
 
   # { cafe_id => attachment } con la foto más reciente de cada cafetería, en una sola consulta.
   def self.latest_photos(cafe_ids)
-    Checkin.by_active_users.joins(:photo_attachment).where(cafe_id: cafe_ids)
+    Checkin.by_active_users.shared_with(nil).joins(:photo_attachment).where(cafe_id: cafe_ids)
       .select("DISTINCT ON (checkins.cafe_id) checkins.*").order(:cafe_id, id: :desc)
       .includes(photo_attachment: :blob)
       .to_h { [ _1.cafe_id, _1.photo ] }

@@ -39,8 +39,9 @@ class Story < ApplicationRecord
 
   scope :live, -> { where(expires_at: Time.current..) }
   scope :expired, -> { where(expires_at: ...Time.current) }
-  # Vivas, de autores no suspendidos y sin bloqueo en ninguna dirección con `viewer`.
-  scope :visible_to, ->(viewer) { live.where(user_id: User.without_blocks_with(viewer).select(:id)) }
+  # Vivas, de autores no suspendidos, sin bloqueo en ninguna dirección con `viewer` y que `viewer` puede ver
+  # por privacidad (v10).
+  scope :visible_to, ->(viewer) { live.where(user_id: User.content_visible_to(viewer).select(:id)) }
   scope :with_includes, -> { includes(:cafe, :highlight_items, user: { avatar_attachment: :blob }, media_attachment: :blob, poster_attachment: :blob) }
 
   def live? = expires_at.future?

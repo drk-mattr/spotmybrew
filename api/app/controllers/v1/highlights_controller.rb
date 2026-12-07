@@ -7,8 +7,10 @@ module V1
     rescue_from Highlight::Invalid, with: ->(e) { render json: { error: e.message }, status: :unprocessable_entity }
 
     # GET /v1/users/:username/highlights → { items: [highlight] } por position. Las vacías solo las ve el autor.
+    # 403 si es privada y no la sigues.
     def index
       user = User.without_blocks_with(current_user).where.not(username: nil).find_by!(username: params[:username].to_s.downcase.delete_prefix("@"))
+      return render_private_account unless user.content_visible_to?(current_user)
       scope = user.highlights.ordered.includes(cover_story: [ { media_attachment: :blob }, { poster_attachment: :blob } ])
       scope = scope.where(id: HighlightItem.select(:highlight_id)) unless user.id == current_user.id
       render json: { items: ApiJson.highlights(scope.to_a) }

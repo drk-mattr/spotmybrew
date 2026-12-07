@@ -3,9 +3,10 @@ module V1
     rate_limit to: 60, within: 1.minute, by: -> { Current.user&.id || request.remote_ip },
       with: -> { render json: { error: I18n.t("api.too_fast") }, status: :too_many_requests }
 
-    # POST /v1/checkins/:checkin_id/repost — idempotente. 422 si es tuyo o hay un bloqueo con el autor.
+    # POST /v1/checkins/:checkin_id/repost — idempotente. 422 si es tuyo o hay un bloqueo con el autor; 404 si
+    # es de una cuenta privada que no sigues.
     def create
-      checkin = Checkin.by_active_users.find(params[:checkin_id])
+      checkin = Checkin.by_active_users.shared_with(current_user).find(params[:checkin_id])
       unless current_user.reposts.exists?(checkin: checkin)
         begin
           current_user.reposts.create!(checkin: checkin)
