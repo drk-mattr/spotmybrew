@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import Avatar from "./Avatar";
+import ScrollTopLink from "./ScrollTopLink";
 import { useT } from "@/i18n/client";
 import { shareInvite } from "./profile/InviteButton";
 
@@ -44,8 +45,12 @@ export default function UserMenu({ viewer }: { viewer: Viewer }) {
           <b>{viewer.display_name || viewer.username}</b>
           {viewer.username && <span>@{viewer.username}</span>}
         </div>
-        <Link href="/perfil">{t("account.myProfile")}</Link>
-        <Link href="/inicio">{t("home.myFeed")}</Link>
+        <ScrollTopLink scope="profile" username={viewer.username} href="/perfil">
+          {t("account.myProfile")}
+        </ScrollTopLink>
+        <ScrollTopLink scope="feed" href="/inicio">
+          {t("home.myFeed")}
+        </ScrollTopLink>
         <Link href="/calificar">{t("home.introCta")}</Link>
         {viewer.inviteUrl && (
           <button type="button" className="user-menu-invite" onClick={invite}>

@@ -18,6 +18,15 @@ export default function FeedList({ initial, query, viewerId, admin, suggestAt = 
   const [before, setBefore] = useState<number | null>(initial.next_cursor ? null : (initial.next_before ?? null));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Recargar (router.refresh, p. ej. clic en "Feed" estando en el feed) trae otra primera página: se empieza de nuevo.
+  const [shown, setShown] = useState(initial);
+  if (shown !== initial) {
+    setShown(initial);
+    setItems(initial.items);
+    setCursor(initial.next_cursor ?? null);
+    setBefore(initial.next_cursor ? null : (initial.next_before ?? null));
+    setError(null);
+  }
 
   async function more() {
     setLoading(true);

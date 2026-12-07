@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ScrollTopLink from "./ScrollTopLink";
 import { usePathname } from "next/navigation";
 import { loginHref } from "@/lib/links";
 import { useT } from "@/i18n/client";
@@ -17,12 +18,18 @@ export default function SiteNav({ loggedIn }: { loggedIn: boolean }) {
   const t = useT();
   return (
     <nav className="site-nav" aria-label={t("nav.sections")}>
-      {LINKS.map((l) => (
-        // El feed pide sesión: sin ella, pasa por /entrar y regresa.
-        <Link key={l.href} href={loggedIn || l.href !== "/inicio" ? l.href : loginHref(l.href)} aria-current={l.match(path) ? "page" : undefined}>
-          {t(l.label)}
-        </Link>
-      ))}
+      {LINKS.map((l) =>
+        // El feed pide sesión: sin ella, pasa por /entrar y regresa. Estando en el feed: arriba y recargar.
+        l.href === "/inicio" && loggedIn ? (
+          <ScrollTopLink key={l.href} scope="feed" href={l.href} aria-current={l.match(path) ? "page" : undefined}>
+            {t(l.label)}
+          </ScrollTopLink>
+        ) : (
+          <Link key={l.href} href={loggedIn || l.href !== "/inicio" ? l.href : loginHref(l.href)} aria-current={l.match(path) ? "page" : undefined}>
+            {t(l.label)}
+          </Link>
+        ),
+      )}
     </nav>
   );
 }

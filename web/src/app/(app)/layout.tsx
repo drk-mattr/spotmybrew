@@ -3,6 +3,7 @@ import { getToken } from "@/lib/api";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import TabBar from "@/components/TabBar";
+import { getViewer } from "@/lib/viewer";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   if (!(await getToken())) redirect("/entrar");
@@ -12,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <SiteHeader />
       {children}
       <SiteFooter />
-      <TabBar />
+      <TabBar username={(await getViewer())?.username} />
     </>
   );
 }

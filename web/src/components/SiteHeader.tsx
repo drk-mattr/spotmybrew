@@ -9,6 +9,7 @@ import MessagesButton from "./chat/MessagesButton";
 import SiteNav from "./SiteNav";
 import BrandLogo from "./BrandLogo";
 import UserMenu from "./UserMenu";
+import ScrollTopLink from "./ScrollTopLink";
 
 // Barra superior del sitio: marca, navegación, búsqueda y sesión. En móvil queda solo marca y sesión
 // (la navegación va en la píldora de abajo). `onMap`: en la portada móvil el mapa trae su propio encabezado.
@@ -19,13 +20,14 @@ export default async function SiteHeader({ onMap = false, query = "" }: { onMap?
   return (
     <header className={onMap ? "site-header on-map" : "site-header"}>
       <div className="site-header-in">
-        <Link href="/" className="brand" aria-label={t("nav.brandHome", { brand: BRAND })}>
+        {/* Estando en el feed, el logo sube hasta arriba y lo recarga (contrato v10); si no, lleva al mapa. */}
+        <ScrollTopLink scope="feed" href="/" className="brand" aria-label={t("nav.brandHome", { brand: BRAND })}>
           <BrandLogo size={40} className="brand-logo" decorative eager />
           <span className="brand-text">
             <span className="brand-name">{BRAND}</span>
             <span className="brand-tag">{TAGLINE}</span>
           </span>
-        </Link>
+        </ScrollTopLink>
         <SiteNav loggedIn={Boolean(viewer)} />
         <SiteSearch initial={query} loggedIn={Boolean(viewer)} />
         <div className="site-actions">
