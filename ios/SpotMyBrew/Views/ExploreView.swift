@@ -43,6 +43,7 @@ struct ExploreView: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, Theme.top(60))
+            .id(ScrollTop.id)
 
             VStack(alignment: .leading, spacing: 10) {
                 if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
@@ -52,6 +53,7 @@ struct ExploreView: View {
             .padding(.top, 18)
             .padding(.bottom, Theme.navClearance)
         }
+        .scrollsToTopOnReselect(.explorar)
         .screenBackground()
         .refreshable { await load() }
         .task(id: LoadKey(top: showTop, kind: kind)) { await load() }

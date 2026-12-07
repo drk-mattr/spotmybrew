@@ -221,7 +221,9 @@ struct MapScreen: View {
                         }
                     }
                     .padding(.horizontal, 10).padding(.bottom, 10)
+                    .id(ScrollTop.id)
                 }
+                .scrollsToTopOnReselect(.mapa)
                 .frame(height: expanded ? min(330, CGFloat(shown.count) * 66 + 10) : 76)
                 .scrollDisabled(!expanded)
             }

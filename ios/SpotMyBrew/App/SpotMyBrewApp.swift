@@ -20,6 +20,42 @@ struct SpotMyBrewApp: App {
 
 enum Tab: Hashable { case inicio, mapa, explorar, perfil }
 
+/// v10: qué hace tocar otra vez la pestaña activa (como en las apps de iOS).
+enum TabReselect: Equatable {
+    case popToRoot, scrollToTop
+
+    static func action(pathCount: Int) -> TabReselect { pathCount > 0 ? .popToRoot : .scrollToTop }
+}
+
+/// v10: ancla del principio de cada pantalla raíz, para "volver arriba".
+enum ScrollTop {
+    static let id = "scroll-top"
+}
+
+extension View {
+    /// v10: al volver a tocar `tab` estando en la raíz, sube hasta arriba (animado) y, si hay, recarga.
+    /// Va sobre el `ScrollView`; el primer bloque de adentro lleva `.id(ScrollTop.id)`.
+    func scrollsToTopOnReselect(_ tab: Tab?, refresh: (() async -> Void)? = nil) -> some View {
+        modifier(ReselectScroll(tab: tab, refresh: refresh))
+    }
+}
+
+private struct ReselectScroll: ViewModifier {
+    @Environment(AppState.self) private var app
+    let tab: Tab?
+    let refresh: (() async -> Void)?
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content.onChange(of: tab.flatMap { app.scrollTop[$0] } ?? 0) { _, _ in
+                guard tab != nil else { return }
+                withAnimation(.snappy(duration: 0.35)) { proxy.scrollTo(ScrollTop.id, anchor: .top) }
+                if let refresh { Task { await refresh() } }
+            }
+        }
+    }
+}
+
 @Observable
 @MainActor
 final class AppState {
@@ -84,6 +120,9 @@ final class AppState {
     var dismissedSuggestions: Set<String> = []
     /// v8: quién te invitó (link `/i/<username>` abierto sin sesión); se manda como `ref` al verificar.
     var inviteRef: String? = InviteRef.current()
+    /// v10: tu cuenta es privada y cuántas solicitudes para seguirte esperan (de /v1/me).
+    var isPrivate = false
+    var pendingFollowRequests = 0
 
     /// Archivo de stories (desde el visor de tu story): Perfil › Archivo.
     func openStoryArchive() {
@@ -160,6 +199,8 @@ final class AppState {
         inviteUrl = me.inviteUrl
         if let invited = me.invitedCount { invitedCount = invited }
         followingCount = me.followingCount
+        isPrivate = me.private == true
+        if let pending = me.pendingFollowRequests { pendingFollowRequests = pending }
         if let unread = me.unreadNotifications { unreadCount = unread }
         if let messages = me.unreadMessages, messages != chat.unread.inbox {
             chat.unread.inbox = messages
@@ -223,6 +264,12 @@ final class AppState {
         case .rate(let cafe, let name, let kind):
             comments = nil
             startRating(RateTarget(cafeId: cafe, name: name, kind: kind))
+        case .followRequests:
+            comments = nil
+            tab = .inicio
+            inicioPath = NavigationPath()
+            inicioPath.append(Route.notifications)
+            inicioPath.append(Route.followRequests)
         }
         Task { await refreshUnread() }
     }
@@ -275,14 +322,32 @@ final class AppState {
         }
     }
 
-    /// Tocar la pestaña activa regresa a su raíz.
+    /// v10: sube cada vez que se vuelve a tocar la pestaña activa estando en su raíz: la pantalla sube hasta
+    /// arriba (Inicio y Perfil además recargan).
+    var scrollTop: [Tab: Int] = [:]
+
+    func path(for tab: Tab) -> NavigationPath {
+        switch tab {
+        case .inicio: inicioPath
+        case .mapa: mapaPath
+        case .explorar: explorarPath
+        case .perfil: perfilPath
+        }
+    }
+
+    /// Tocar la pestaña activa: con pantallas empujadas regresa a su raíz; ya en la raíz, sube hasta arriba.
     func select(_ next: Tab) {
         if next == tab {
-            switch next {
-            case .inicio: inicioPath = NavigationPath()
-            case .mapa: mapaPath = NavigationPath()
-            case .explorar: explorarPath = NavigationPath()
-            case .perfil: perfilPath = NavigationPath()
+            switch TabReselect.action(pathCount: path(for: next).count) {
+            case .popToRoot:
+                switch next {
+                case .inicio: inicioPath = NavigationPath()
+                case .mapa: mapaPath = NavigationPath()
+                case .explorar: explorarPath = NavigationPath()
+                case .perfil: perfilPath = NavigationPath()
+                }
+            case .scrollToTop:
+                scrollTop[next, default: 0] += 1
             }
         }
         tab = next
@@ -448,6 +513,8 @@ final class AppState {
         inviteUrl = nil
         invitedCount = 0
         followingCount = nil
+        isPrivate = false
+        pendingFollowRequests = 0
         dismissedSuggestions = []
         comments = nil
         pushPrompt = false

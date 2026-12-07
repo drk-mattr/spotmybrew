@@ -17,6 +17,7 @@ struct FeedView: View {
             header
                 .padding(.horizontal, 20)
                 .padding(.top, Theme.top(60))
+                .id(ScrollTop.id)
 
             // v7: stories (tú primero, con "+").
             StoryRailView()
@@ -54,6 +55,7 @@ struct FeedView: View {
             .padding(.top, 18)
             .padding(.bottom, Theme.navClearance)
         }
+        .scrollsToTopOnReselect(.inicio) { await load() }
         .screenBackground()
         .refreshable { await load() }
         .task(id: app.publishes) { await load() }
