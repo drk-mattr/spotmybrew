@@ -53,7 +53,7 @@ module ApiJson
     self.user(user).merge(email: user.email, needs_username: user.username.nil?, admin: user.admin?,
       superadmin: user.superadmin?, locale: Locales.normalize(user.locale) || I18n.locale.to_s,
       comments_enabled: user.comments_enabled, unread_notifications: user.notifications.visible_to(user).unread.count,
-      unread_messages: Chat.unread_folders(user)["inbox"])
+      unread_messages: Chat.unread_folders(user)["inbox"], invite_url: user.invite_url, invited_count: user.invited_count)
   end
 
   # GET/PATCH /v1/me/settings
@@ -325,7 +325,31 @@ module ApiJson
       expires_at: story.expires_at.iso8601(3),
       expired: !story.live?,
       viewed: viewed_ids.include?(story.id)
-    }.tap { _1[:views_count] = story.views_count if admin || viewer&.id == story.user_id }
+    }.tap do |json|
+      json[:views_count] = story.views_count if admin || viewer&.id == story.user_id
+      # Solo el autor: en qué destacadas está (precargar :highlight_items en listas).
+      json[:highlight_ids] = story.highlight_items.map(&:highlight_id).sort if viewer&.id == story.user_id
+    end
+  end
+
+  # --- Destacadas (v8) ---
+
+  # `stories_count` lo puede precalcular quien llama (listas); `cover_url` = miniatura cuadrada de la portada.
+  def highlight(highlight, stories_count: nil)
+    cover = highlight.cover_story
+    {
+      id: highlight.id,
+      title: highlight.title,
+      cover_story_id: highlight.cover_story_id,
+      cover_url: cover && story_thumb_url(cover),
+      stories_count: stories_count || highlight.items.size,
+      updated_at: highlight.updated_at.iso8601(3)
+    }
+  end
+
+  def highlights(highlights)
+    counts = HighlightItem.where(highlight_id: highlights.map(&:id)).group(:highlight_id).count
+    highlights.map { highlight(_1, stories_count: counts.fetch(_1.id, 0)) }
   end
 
   # Resumen de una story dentro de un mensaje (respuesta). null si ya expiró, se borró o el autor está suspendido.
@@ -381,6 +405,11 @@ module ApiJson
       return if checkin.nil? || checkin.user.banned? || blocked_ids.include?(checkin.user_id)
 
       checkin(checkin)
+    end
+
+    # Miniatura 300×300: la foto, o la portada del video (null si el video no trae portada).
+    def story_thumb_url(story)
+      story.video? ? attachment_url(story.poster, :thumb) : attachment_url(story.media, :thumb)
     end
 
     def story_media_url(story)

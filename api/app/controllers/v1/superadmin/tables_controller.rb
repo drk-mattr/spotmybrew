@@ -140,6 +140,12 @@ module V1
           sorts: { "views" => "stories.views_count" },
           json: ->(records) { stories_json(records) }
         },
+        # Destacadas (v8): usuario, título y cuántas stories tiene. Se borran con DELETE /v1/admin/highlights/:id.
+        "highlights" => {
+          scope: -> { Highlight.includes(:user) },
+          search: ->(s, q) { s.where("highlights.title ILIKE ?", q).or(s.where(user_id: users_matching(q))) },
+          json: ->(records) { highlights_json(records) }
+        },
         "sessions" => {
           scope: -> { Session.includes(:user) },
           search: ->(s, q) { s.where("sessions.device_name ILIKE ?", q).or(s.where(user_id: users_matching(q))) },
@@ -211,6 +217,15 @@ module V1
                      created_at: story.created_at.iso8601, expires_at: story.expires_at.iso8601 }
             json.merge!(ApiJson.story(story, viewer: nil, admin: true).slice(:media_url, :poster_url)) if reported.key?(story.id)
             json
+          end
+        end
+
+        def highlights_json(highlights)
+          counts = HighlightItem.where(highlight_id: highlights.map(&:id)).group(:highlight_id).count
+          highlights.map do |highlight|
+            { id: highlight.id, user: mini_user(highlight.user), title: highlight.title, stories_count: counts.fetch(highlight.id, 0),
+              cover_story_id: highlight.cover_story_id, position: highlight.position,
+              created_at: highlight.created_at.iso8601, updated_at: highlight.updated_at.iso8601 }
           end
         end
 

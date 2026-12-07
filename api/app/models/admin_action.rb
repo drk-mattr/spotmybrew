@@ -46,6 +46,15 @@ class AdminAction < ApplicationRecord
     end
   end
 
+  # Borra una destacada (sus stories se quedan) y lo anota.
+  def self.destroy_highlight!(admin, highlight)
+    transaction do
+      count = highlight.items.count
+      highlight.destroy!
+      log!(admin, "delete_highlight", highlight, user_id: highlight.user_id, title: highlight.title, stories_count: count)
+    end
+  end
+
   # Suspende a `user` y lo anota. No se puede suspender a uno mismo ni a otro admin.
   def self.ban!(admin, user, **details)
     raise NotAllowed, I18n.t("api.cannot_ban_self") if user.id == admin.id

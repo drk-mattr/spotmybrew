@@ -57,6 +57,12 @@ en:
     cannot_delete_story: "You can't delete this story"
     story_author_only: "Only the person who posted the story can see who viewed it"
     cannot_reply_own_story: "You can't reply to your own story"
+    highlight_stories_required: "Pick at least one story"
+    highlight_story_not_yours: "You can only highlight your own stories"
+    highlight_cover_invalid: "The cover has to be one of the highlight's stories"
+    highlight_not_yours: "That highlight isn't yours"
+    too_many_highlights: "You can have up to %{count} highlights"
+    too_many_highlight_stories: "A highlight can have up to %{count} stories"
 
   push:
     title: "SpotMyBrew"
@@ -76,6 +82,7 @@ en:
     message_checkin: "@%{actor}: Shared a rating"
     message_story_reply: "@%{actor} replied to your story: %{text}"
     message_stranger: "@%{actor} sent you a message"
+    invite_joined: "@%{actor} joined SpotMyBrew with your invite"
 
   chat:
     group: "Group"
@@ -145,6 +152,8 @@ en:
         poster: "Cover"
         duration_ms: "Duration"
         checkin: "Rating"
+      highlight:
+        title: "Name"
       story:
         media: "Photo or video"
         media_type: "Type"

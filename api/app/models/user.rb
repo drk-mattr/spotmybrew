@@ -2,8 +2,9 @@ class User < ApplicationRecord
   USERNAME_FORMAT = /\A[a-z0-9_]{3,20}\z/
   # Chocan con rutas (/v1/users/search).
   RESERVED_USERNAMES = %w[search].freeze
+  INVITE_BASE_URL = "https://spotmybrew.com/i"
   # Avisos push que se pueden apagar (uno por kind de notificación). Default: todos prendidos.
-  PUSH_KINDS = %w[follow like comment repost friend_post claim message].freeze
+  PUSH_KINDS = %w[follow like comment repost friend_post claim message invite_joined].freeze
 
   has_many :sessions, dependent: :destroy
   has_many :devices, dependent: :delete_all
@@ -26,8 +27,13 @@ class User < ApplicationRecord
   has_many :cafe_claims, dependent: :destroy
   has_many :conversation_members, dependent: :delete_all
   has_many :messages, dependent: nil # se quedan como "Usuario eliminado · Mensaje eliminado" (FK nullify)
+  # Antes que las stories: así borrar la cuenta no reacomoda portadas de destacadas que se van a ir.
+  has_many :highlights, dependent: :delete_all
   has_many :stories, dependent: :destroy
   has_many :story_views, dependent: :destroy
+  has_many :suggestion_dismissals, dependent: :delete_all
+  belongs_to :invited_by, class_name: "User", optional: true
+  has_many :invitees, class_name: "User", foreign_key: :invited_by_id, dependent: nil, inverse_of: :invited_by # FK nullify
   has_many :owned_cafes, class_name: "Cafe", foreign_key: :owner_id, dependent: :nullify, inverse_of: :owner
 
   # Cuadrada 400×400 en JPEG (también convierte HEIC/WEBP).
@@ -46,6 +52,8 @@ class User < ApplicationRecord
   validate :avatar_is_an_image
 
   before_save :set_normalized_display_name, if: :display_name_changed?
+  # Invitación (v8): al elegir su username por primera vez sigue a quien lo invitó y a él le llega el aviso.
+  after_update_commit :welcome_from_invite, if: -> { invited_by_id && saved_change_to_username? && username_before_last_save.nil? }
 
   # Amigos = follow mutuo. Una consulta: los que me siguen y a quienes yo también sigo.
   scope :friends_of, ->(user) {
@@ -147,6 +155,25 @@ class User < ApplicationRecord
     active_blocks.select(:blocked_id)
   end
 
+  # Link para invitar amigos (null mientras no tenga username).
+  def invite_url
+    username && "#{INVITE_BASE_URL}/#{username}"
+  end
+
+  # Cuántos crearon su cuenta con tu link (y ya eligieron username; sin suspendidos).
+  def invited_count
+    invitees.not_banned.where.not(username: nil).count
+  end
+
+  # `ref` (username) de quien invitó a esta cuenta recién creada. Inválido, suspendido o sin username → se ignora.
+  def attribute_invite!(ref)
+    handle = ref.to_s.strip.downcase.delete_prefix("@")
+    return if handle.empty? || invited_by_id
+
+    inviter = User.not_banned.find_by(username: handle)
+    update_column(:invited_by_id, inviter.id) if inviter && inviter.id != id
+  end
+
   def refresh_counts!
     update_columns(
       checkins_count: checkins.count,
@@ -198,6 +225,18 @@ class User < ApplicationRecord
   end
 
   private
+    def welcome_from_invite
+      inviter = invited_by
+      return if inviter.nil? || inviter.banned? || Block.between?(self, inviter)
+
+      follow = active_follows.find_or_initialize_by(followed: inviter)
+      follow.skip_notification = true
+      follow.save if follow.new_record?
+      Notification.deliver(recipient: inviter, actor: self, kind: "invite_joined", dedupe_window: nil)
+    rescue ActiveRecord::RecordNotUnique
+      nil
+    end
+
     def set_normalized_display_name
       self.normalized_display_name = display_name.present? ? Drink.normalize_name(display_name) : nil
     end

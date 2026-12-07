@@ -60,7 +60,7 @@ class I18nTest < ActionDispatch::IntegrationTest
     get "/v1/me/settings", headers: @headers
     assert_response :ok
     assert_equal({ "locale" => "es", "comments_enabled" => true,
-      "push" => { "follow" => true, "like" => true, "comment" => true, "repost" => true, "friend_post" => true, "claim" => true, "message" => true } },
+      "push" => { "follow" => true, "like" => true, "comment" => true, "repost" => true, "friend_post" => true, "claim" => true, "message" => true, "invite_joined" => true } },
       response.parsed_body)
 
     patch "/v1/me/settings", params: { push: { like: false, unknown: false } }, headers: @headers, as: :json

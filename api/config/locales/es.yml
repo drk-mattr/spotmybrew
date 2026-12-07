@@ -58,6 +58,12 @@ es:
     cannot_delete_story: "No puedes borrar esta story"
     story_author_only: "Solo quien publicó la story puede ver quién la vio"
     cannot_reply_own_story: "No puedes responder tu propia story"
+    highlight_stories_required: "Elige al menos una story"
+    highlight_story_not_yours: "Solo puedes destacar tus propias stories"
+    highlight_cover_invalid: "La portada tiene que ser una story de la destacada"
+    highlight_not_yours: "Esa destacada no es tuya"
+    too_many_highlights: "Puedes tener hasta %{count} destacadas"
+    too_many_highlight_stories: "Una destacada puede tener hasta %{count} stories"
 
   push:
     title: "SpotMyBrew"
@@ -77,6 +83,7 @@ es:
     message_checkin: "@%{actor}: Compartió una calificación"
     message_story_reply: "@%{actor} respondió a tu story: %{text}"
     message_stranger: "@%{actor} te mandó un mensaje"
+    invite_joined: "@%{actor} se unió a SpotMyBrew con tu invitación"
 
   chat:
     group: "Grupo"
@@ -243,6 +250,8 @@ es:
         duration_ms: "Duración"
         checkin: "Calificación"
         story: "Story"
+      highlight:
+        title: "Nombre"
       story:
         media: "Foto o video"
         media_type: "Tipo"

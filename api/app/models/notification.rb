@@ -1,6 +1,6 @@
 # Aviso para un usuario: alguien (actor) hizo algo (kind) que le importa.
 class Notification < ApplicationRecord
-  KINDS = %w[follow like claim comment repost friend_post].freeze
+  KINDS = %w[follow like claim comment repost friend_post invite_joined].freeze
   # Seguir → dejar de seguir → seguir no vuelve a avisar dentro de esta ventana.
   DEDUPE_WINDOW = 24.hours
 

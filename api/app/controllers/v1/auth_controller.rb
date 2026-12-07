@@ -19,7 +19,8 @@ module V1
       head :accepted
     end
 
-    # POST /v1/auth/verify { email, code } → { token, user }
+    # POST /v1/auth/verify { email, code, ref? } → { token, user }. `ref` (username de quien te invitó) solo
+    # cuenta si la cuenta se crea aquí; inválido, suspendido o bloqueado se ignora sin error.
     def verify
       email = params.require(:email)
 
@@ -31,6 +32,8 @@ module V1
 
       user = User.find_or_create_by!(email: email.to_s.strip.downcase)
       return render json: { error: I18n.t("api.account_suspended") }, status: :forbidden if user.banned?
+
+      user.attribute_invite!(params[:ref]) if user.previously_new_record? && params[:ref].present?
 
       user.promote_admin_from_env!
       _session, token = Session.start!(user, device_name: request.user_agent)

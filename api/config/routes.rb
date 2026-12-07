@@ -65,6 +65,14 @@ Rails.application.routes.draw do
       post :reply, on: :member
     end
 
+    # Destacadas (v8, solo con sesión)
+    patch "me/highlights/order", to: "highlights#reorder"
+    resources :highlights, only: %i[show create update destroy]
+
+    # Sugerencias de gente a seguir (v8)
+    get "suggestions", to: "suggestions#index"
+    post "suggestions/:username/dismiss", to: "suggestions#dismiss", constraints: { username: %r{[^/]+} }
+
     get "notifications", to: "notifications#index"
     get "notifications/unread_count", to: "notifications#unread_count"
     post "notifications/read", to: "notifications#mark_read"
@@ -75,6 +83,7 @@ Rails.application.routes.draw do
         post :review, on: :member
       end
       resources :checkins, only: :destroy
+      resources :highlights, only: :destroy
       resources :cafes, only: %i[update destroy]
       resources :users, only: %i[index destroy], param: :username do
         resource :ban, only: %i[create destroy]
@@ -103,6 +112,7 @@ Rails.application.routes.draw do
     resources :users, only: :show, param: :username do
       get :checkins, on: :member
       get :stories, on: :member
+      get :highlights, on: :member, to: "highlights#index"
       get :followers, on: :member
       get :following, on: :member
       resource :follower, only: :destroy

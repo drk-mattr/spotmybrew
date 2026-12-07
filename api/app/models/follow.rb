@@ -6,7 +6,10 @@ class Follow < ApplicationRecord
   validate :not_self
   validate :not_blocked, on: :create
 
-  after_create :notify_followed
+  # Seguir automático al aceptar una invitación: el aviso es `invite_joined`, no `follow`.
+  attr_accessor :skip_notification
+
+  after_create :notify_followed, unless: :skip_notification
 
   private
     def notify_followed

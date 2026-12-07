@@ -23,6 +23,7 @@ module NotificationCopy
     subject = notification.subject
     case [ notification.kind, subject ]
     in [ "follow", _ ] then I18n.t("push.follow", actor: actor)
+    in [ "invite_joined", _ ] then I18n.t("push.invite_joined", actor: actor)
     in [ "like", Checkin ]
       key = subject.drink.present? ? "push.like" : "push.like_no_drink"
       I18n.t(key, actor: actor, drink: subject.drink, cafe: subject.cafe.name)

@@ -11,12 +11,16 @@ class Story < ApplicationRecord
   belongs_to :cafe, optional: true
   has_many :views, class_name: "StoryView", dependent: :delete_all
   has_many :reports, as: :target, dependent: nil
+  # Al borrar la story se va de sus destacadas (FK en cascada); si era portada, pasa a la primera que quede.
+  has_many :highlight_items, dependent: nil
 
   has_one_attached :media do |attachable|
     attachable.variant :display, resize_to_limit: [ 1080, 1920 ], format: :jpeg, saver: { quality: 82 }
+    attachable.variant :thumb, resize_to_fill: [ 300, 300 ], format: :jpeg, saver: { quality: 80 }
   end
   has_one_attached :poster do |attachable|
     attachable.variant :display, resize_to_limit: [ 1080, 1920 ], format: :jpeg, saver: { quality: 80 }
+    attachable.variant :thumb, resize_to_fill: [ 300, 300 ], format: :jpeg, saver: { quality: 80 }
   end
 
   normalizes :caption, with: ->(text) { text.to_s.strip.presence }
@@ -30,12 +34,14 @@ class Story < ApplicationRecord
 
   before_validation -> { self.expires_at ||= Time.current + LIFETIME }, on: :create
   after_create -> { StoryDailyStat.bump!(:stories) }
+  before_destroy -> { @covered_highlight_ids = Highlight.where(cover_story_id: id).pluck(:id) }
+  after_destroy -> { Highlight.where(id: @covered_highlight_ids).find_each(&:ensure_cover!) if @covered_highlight_ids.present? }
 
   scope :live, -> { where(expires_at: Time.current..) }
   scope :expired, -> { where(expires_at: ...Time.current) }
   # Vivas, de autores no suspendidos y sin bloqueo en ninguna dirección con `viewer`.
   scope :visible_to, ->(viewer) { live.where(user_id: User.without_blocks_with(viewer).select(:id)) }
-  scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, media_attachment: :blob, poster_attachment: :blob) }
+  scope :with_includes, -> { includes(:cafe, :highlight_items, user: { avatar_attachment: :blob }, media_attachment: :blob, poster_attachment: :blob) }
 
   def live? = expires_at.future?
   def video? = media_type == "video"
