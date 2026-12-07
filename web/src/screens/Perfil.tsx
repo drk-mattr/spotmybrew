@@ -1,10 +1,12 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
-import type { FeedPage, User } from "@/lib/types";
+import { followStatusOf, type FeedPage, type User } from "@/lib/types";
 import Avatar from "@/components/Avatar";
 import EditProfile from "@/components/EditProfile";
 import FollowButton from "@/components/FollowButton";
 import FollowStats from "@/components/people/FollowStats";
+import LockBadge from "@/components/people/LockBadge";
+import { Lock } from "@/components/Icons";
 import Favoritos from "@/components/Favoritos";
 import ShareButton from "@/components/ShareButton";
 import ProfileMenu from "@/components/safety/ProfileMenu";
@@ -29,6 +31,7 @@ export default async function Perfil({
   admin = false,
   inviteUrl,
   tab,
+  locked = false,
 }: {
   user: User;
   history: FeedPage;
@@ -42,6 +45,8 @@ export default async function Perfil({
   // Contrato v8: tu link de invitación (solo en tu perfil).
   inviteUrl?: string | null;
   tab?: ProfileTab;
+  // Contrato v10: cuenta privada que no sigues → encabezado normal y candado en lugar de las pestañas.
+  locked?: boolean;
 }) {
   const t = await getT();
   const blocked = !isMe && Boolean(user.blocked);
@@ -54,7 +59,10 @@ export default async function Perfil({
       <header className="wrap profile-col profile-head">
         <Avatar user={user} size={96} accent />
         <div className="profile-names">
-          <h1 className="h1">{name}</h1>
+          <h1 className="h1">
+            {name}
+            {user.private && <LockBadge size={18} />}
+          </h1>
           {user.username && <span className="profile-handle">@{user.username}</span>}
         </div>
 
@@ -67,7 +75,7 @@ export default async function Perfil({
             <b>{t.n(user.cafes_count)}</b>
             <span>{t("profile.statPlaces", { count: user.cafes_count })}</span>
           </div>
-          <FollowStats username={user.username ?? ""} followers={user.followers_count} following={user.following_count} viewer={viewer} className="profile-stat link" />
+          <FollowStats username={user.username ?? ""} followers={user.followers_count} following={user.following_count} viewer={viewer} className="profile-stat link" locked={locked} />
         </div>
 
         <div className="profile-actions">
@@ -85,7 +93,7 @@ export default async function Perfil({
             </>
           ) : (
             <>
-              {!blocked && <FollowButton username={user.username!} initial={!!user.following} />}
+              {!blocked && <FollowButton username={user.username!} initial={followStatusOf(user)} isPrivate={Boolean(user.private)} />}
               {!blocked && <MessageButton userId={user.id} />}
               <ProfileMenu username={user.username!} blocked={blocked} admin={admin} />
             </>
@@ -104,6 +112,17 @@ export default async function Perfil({
           <p className="profile-empty" role="status">
             {t("safety.blockedNote")}
           </p>
+        ) : locked ? (
+          <div className="profile-empty profile-locked" role="status">
+            <span className="profile-empty-icon" aria-hidden="true">
+              <Lock size={24} />
+            </span>
+            <p>
+              <b>{t("profile.lockedTitle")}</b>
+              <br />
+              {!loggedIn ? t("profile.lockedLogin") : user.follow_status === "requested" ? t("profile.lockedRequested") : t("profile.lockedHint")}
+            </p>
+          </div>
         ) : (
           <ProfileTabs
             username={user.username ?? ""}

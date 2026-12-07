@@ -88,3 +88,6 @@ export const Gear = ({ size = 20, color = "currentColor", width = 2 }: P) => (
 export const Star = ({ size = 20, color = "currentColor" }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill={color} aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" /></svg>
 );
+export const Lock = ({ size = 20, color = "currentColor", width = 2 }: P) => (
+  <svg {...base(size, color, width)}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+);

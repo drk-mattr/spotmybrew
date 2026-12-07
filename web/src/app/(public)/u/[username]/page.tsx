@@ -28,13 +28,18 @@ export default async function UserPage({ params, searchParams }: { params: Promi
     token ? publicApi<Me>("/v1/me") : null,
     api<User>(`/v1/users/${name}`),
     // Sus check-ins y reposts mezclados por fecha; las siguientes páginas las pide ProfileTabs con `next_cursor`.
-    api<FeedPage>(`/v1/users/${name}/checkins`),
+    // Cuenta privada que no sigues (v10): 403 private_account → null y el perfil sale con el candado.
+    api<FeedPage>(`/v1/users/${name}/checkins`).catch((e) => {
+      if (e instanceof ApiError && e.status === 403) return null;
+      throw e;
+    }),
   ]).catch((e) => {
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
   });
 
   const isMe = me?.id === user.id;
+  const locked = !isMe && (Boolean(user.locked) || history === null);
   // Favoritos: privados, solo en mi perfil. Si el API todavía no los tiene, la sección no sale.
   const [favCafes, favDrinks] = isMe
     ? await Promise.all([publicApi<FavPage<Cafe>>("/v1/me/favorites?type=cafe"), publicApi<FavPage<DrinkResult>>("/v1/me/favorites?type=drink")])
@@ -44,7 +49,8 @@ export default async function UserPage({ params, searchParams }: { params: Promi
   return (
     <Perfil
       user={user}
-      history={history}
+      history={history ?? { items: [] }}
+      locked={locked}
       isMe={isMe}
       loggedIn={Boolean(me)}
       viewerId={me?.id}

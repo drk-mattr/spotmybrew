@@ -203,7 +203,11 @@
     "emptyPostsMine": "You haven't rated any place yet. Your ratings and reposts show up here.",
     "emptyPosts": "No ratings or reposts yet.",
     "emptyPhotosMine": "Photos from your ratings show up here.",
-    "emptyPhotos": "No photos yet."
+    "emptyPhotos": "No photos yet.",
+    "lockedTitle": "This account is private",
+    "lockedHint": "Follow this account to see their posts",
+    "lockedRequested": "You sent a follow request. You’ll see their posts once they accept it.",
+    "lockedLogin": "Log in and follow this account to see their posts"
   },
   "editProfile": {
     "open": "Edit profile",
@@ -459,7 +463,19 @@
     "following": "Following",
     "markAll": "Mark all as read",
     "seeAll": "See all",
-    "empty": "You'll see here when someone follows you, likes, comments on or reposts your ratings."
+    "empty": "You'll see here when someone follows you, likes, comments on or reposts your ratings.",
+    "followRequest": "wants to follow you",
+    "followAccepted": "accepted your follow request",
+    "accept": "Accept",
+    "decline": "Decline",
+    "acceptedNow": "Now follows you",
+    "declinedNow": "Request declined",
+    "requests": "Follow requests ({count})",
+    "requestsHint": "Approve or decline people who want to follow you",
+    "requestsTitle": "Follow requests",
+    "requestsLead": "People who want to follow your private account. We don’t tell them if you decline.",
+    "requestsEmpty": "You have no pending requests.",
+    "back": "Back to notifications"
   },
   "area": {
     "radiusLegend": "Search radius",
@@ -504,7 +520,12 @@
     "noMatch": "Nobody matching “{q}” in this list.",
     "noPeople": "Nobody matching “{q}” yet.",
     "back": "Back to profile",
-    "seeAll": "See all people"
+    "seeAll": "See all people",
+    "requested": "Requested",
+    "cancelRequest": "Cancel request",
+    "cancelRequestTitle": "Cancel your request to follow @{user}?",
+    "requestSent": "Request sent to @{user}",
+    "privateAccount": "Private account"
   },
   "google": {
     "title": "ON GOOGLE MAPS",
@@ -580,8 +601,8 @@
     "blockTitle": "Block @{user}?",
     "blockEffects": [
       "You stop seeing their check-ins and notifications.",
-      "You both unfollow each other, and can't follow again while they're blocked.",
-      "We don't tell them you blocked them. You can unblock them anytime."
+      "You both unfollow each other and any pending follow requests are canceled.",
+      "You can unblock them anytime in Settings → Privacy."
     ],
     "blockedNote": "You blocked this person. You don't see their check-ins or notifications.",
     "blockedToast": "You blocked @{user}",
@@ -603,7 +624,8 @@
     "deleteForever": "Delete",
     "deleting": "Deleting…",
     "deletedToast": "Your account and your data were deleted. Thanks for being part of it.",
-    "reportMessageTitle": "Report this message"
+    "reportMessageTitle": "Report this message",
+    "blockLead": "@{user} won’t be able to see your profile or message you. We won’t tell them."
   },
   "legal": {
     "navLabel": "Legal and help",
@@ -944,6 +966,7 @@
     "push": {
       "message": "Messages",
       "follow": "New followers",
+      "follow_request": "Follow requests",
       "invite_joined": "Friends you invited",
       "like": "Likes",
       "comment": "Comments",
@@ -958,7 +981,24 @@
     "commentsOff": "Nobody can comment. Existing comments stay visible.",
     "account": "Account",
     "editProfile": "Edit profile",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "privateTitle": "Private account",
+    "privateHint": "Only followers you approve see your posts, photos and stories. Your ratings still count toward places’ averages, without your name.",
+    "privateOnToast": "Your account is now private",
+    "privateOffToast": "Your account is now public",
+    "privateOffTitle": "Make your account public?",
+    "privateOffLead": {
+      "zero": "Anyone will be able to see your posts, photos and stories.",
+      "one": "1 pending request will be approved and anyone will be able to see your posts, photos and stories.",
+      "other": "{count} pending requests will be approved and anyone will be able to see your posts, photos and stories."
+    },
+    "privateOffAction": "Make public",
+    "blockedTitle": "Blocked accounts",
+    "blockedHint": "People you blocked can’t see your profile or message you.",
+    "blockedLead": "They can’t see your profile or message you. We don’t tell them when you block or unblock them.",
+    "blockedEmpty": "You haven’t blocked anyone.",
+    "blockedSince": "Since {date}",
+    "back": "Back to Settings"
   },
   "chat": {
     "title": "Messages",
@@ -1086,7 +1126,8 @@
     "admin": "Admin",
     "hide": "Delete conversation",
     "hideTitle": "Delete this conversation?",
-    "hideLead": "It's removed from your list. If they message you again, it comes back without the earlier messages."
+    "hideLead": "It's removed from your list. If they message you again, it comes back without the earlier messages.",
+    "checkinUnavailable": "Post unavailable"
   },
   "notFound": {
     "title": "Nothing here",

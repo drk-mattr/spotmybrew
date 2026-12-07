@@ -203,7 +203,11 @@
     "emptyPostsMine": "Aún no calificas ningún lugar. Tus calificaciones y reposts salen aquí.",
     "emptyPosts": "Todavía no tiene calificaciones ni reposts.",
     "emptyPhotosMine": "Las fotos de tus calificaciones salen aquí.",
-    "emptyPhotos": "Todavía no tiene fotos."
+    "emptyPhotos": "Todavía no tiene fotos.",
+    "lockedTitle": "Esta cuenta es privada",
+    "lockedHint": "Síguela para ver sus posts",
+    "lockedRequested": "Ya le mandaste una solicitud. Verás sus posts cuando la acepte.",
+    "lockedLogin": "Entra y síguela para ver sus posts"
   },
   "editProfile": {
     "open": "Editar perfil",
@@ -459,7 +463,19 @@
     "following": "Siguiendo",
     "markAll": "Marcar todo como leído",
     "seeAll": "Ver todas",
-    "empty": "Aquí verás cuando alguien te siga, le dé like, comente o repostee tus calificaciones."
+    "empty": "Aquí verás cuando alguien te siga, le dé like, comente o repostee tus calificaciones.",
+    "followRequest": "quiere seguirte",
+    "followAccepted": "aceptó tu solicitud",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "acceptedNow": "Ahora te sigue",
+    "declinedNow": "Solicitud rechazada",
+    "requests": "Solicitudes ({count})",
+    "requestsHint": "Aprueba o rechaza a quien quiere seguirte",
+    "requestsTitle": "Solicitudes",
+    "requestsLead": "Personas que quieren seguir tu cuenta privada. No les avisamos si las rechazas.",
+    "requestsEmpty": "No tienes solicitudes pendientes.",
+    "back": "Regresar a notificaciones"
   },
   "area": {
     "radiusLegend": "Radio de búsqueda",
@@ -504,7 +520,12 @@
     "noMatch": "Nadie con “{q}” en esta lista.",
     "noPeople": "Nadie con “{q}” todavía.",
     "back": "Regresar al perfil",
-    "seeAll": "Ver todas las personas"
+    "seeAll": "Ver todas las personas",
+    "requested": "Solicitado",
+    "cancelRequest": "Cancelar solicitud",
+    "cancelRequestTitle": "¿Cancelar tu solicitud para seguir a @{user}?",
+    "requestSent": "Solicitud enviada a @{user}",
+    "privateAccount": "Cuenta privada"
   },
   "google": {
     "title": "EN GOOGLE MAPS",
@@ -580,8 +601,8 @@
     "blockTitle": "¿Bloquear a @{user}?",
     "blockEffects": [
       "Dejas de ver sus check-ins y sus avisos.",
-      "Dejan de seguirse los dos, y no podrán volver a seguirse mientras siga bloqueado.",
-      "No le avisamos que lo bloqueaste. Puedes desbloquearlo cuando quieras."
+      "Dejan de seguirse los dos y se cancelan las solicitudes pendientes.",
+      "Puedes desbloquearlo cuando quieras en Configuración → Privacidad."
     ],
     "blockedNote": "Bloqueaste a esta persona. No ves sus check-ins ni sus avisos.",
     "blockedToast": "Bloqueaste a @{user}",
@@ -603,7 +624,8 @@
     "deleteForever": "Eliminar",
     "deleting": "Eliminando…",
     "deletedToast": "Tu cuenta y tus datos se eliminaron. Gracias por haber sido parte.",
-    "reportMessageTitle": "Reportar este mensaje"
+    "reportMessageTitle": "Reportar este mensaje",
+    "blockLead": "@{user} no podrá ver tu perfil ni escribirte. No le avisamos."
   },
   "legal": {
     "navLabel": "Legal y ayuda",
@@ -944,6 +966,7 @@
     "push": {
       "message": "Mensajes",
       "follow": "Nuevos seguidores",
+      "follow_request": "Solicitudes para seguirte",
       "invite_joined": "Amigos que invitaste",
       "like": "Likes",
       "comment": "Comentarios",
@@ -958,7 +981,24 @@
     "commentsOff": "Nadie puede comentar. Los comentarios que ya hay se siguen viendo.",
     "account": "Cuenta",
     "editProfile": "Editar perfil",
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "privateTitle": "Cuenta privada",
+    "privateHint": "Solo tus seguidores aprobados ven tus posts, fotos y stories. Tus calificaciones siguen contando para el promedio de los lugares, sin tu nombre.",
+    "privateOnToast": "Tu cuenta ahora es privada",
+    "privateOffToast": "Tu cuenta ahora es pública",
+    "privateOffTitle": "¿Hacer pública tu cuenta?",
+    "privateOffLead": {
+      "zero": "Cualquier persona podrá ver tus posts, fotos y stories.",
+      "one": "Se aprobará 1 solicitud pendiente y cualquier persona podrá ver tus posts, fotos y stories.",
+      "other": "Se aprobarán {count} solicitudes pendientes y cualquier persona podrá ver tus posts, fotos y stories."
+    },
+    "privateOffAction": "Hacer pública",
+    "blockedTitle": "Cuentas bloqueadas",
+    "blockedHint": "Quienes bloqueaste no pueden ver tu perfil ni escribirte.",
+    "blockedLead": "No pueden ver tu perfil ni escribirte. No les avisamos cuando los bloqueas ni cuando los desbloqueas.",
+    "blockedEmpty": "No has bloqueado a nadie.",
+    "blockedSince": "Desde el {date}",
+    "back": "Regresar a Configuración"
   },
   "chat": {
     "title": "Mensajes",
@@ -1086,7 +1126,8 @@
     "admin": "Admin",
     "hide": "Borrar conversación",
     "hideTitle": "¿Borrar esta conversación?",
-    "hideLead": "Se quita de tu lista. Si te vuelve a escribir, aparece de nuevo sin los mensajes anteriores."
+    "hideLead": "Se quita de tu lista. Si te vuelve a escribir, aparece de nuevo sin los mensajes anteriores.",
+    "checkinUnavailable": "Post no disponible"
   },
   "notFound": {
     "title": "Aquí no hay nada",

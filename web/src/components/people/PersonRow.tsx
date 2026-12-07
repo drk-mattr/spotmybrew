@@ -6,66 +6,63 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { clientApi } from "@/lib/client";
 import { useT } from "@/i18n/client";
 import { loginHref } from "@/lib/links";
-import type { User } from "@/lib/types";
+import { followStatusOf, type User } from "@/lib/types";
 import Avatar from "../Avatar";
 import { Dots } from "../safety/CheckinMenu";
 import { toast } from "../safety/Toaster";
 import { useDismiss } from "../safety/useDismiss";
 import Confirm, { type ConfirmHandle } from "./Confirm";
+import LockBadge from "./LockBadge";
+import { useFollow } from "./useFollow";
 import menu from "../safety/Safety.module.css";
 import styles from "./People.module.css";
 
-export type Person = Pick<User, "id" | "username" | "display_name" | "avatar_url" | "following" | "follows_you" | "blocked" | "follow_id">;
+export type Person = Pick<User, "id" | "username" | "display_name" | "avatar_url" | "following" | "follows_you" | "blocked" | "follow_id" | "private" | "follow_status">;
 export type Viewer = { id: number; username: string | null } | null;
 
 const canHover = () => typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches;
 
 // Botón de seguir con actualización optimista. "Siguiendo" muestra "Dejar de seguir" al pasar el mouse;
-// en pantallas táctiles pide confirmación antes de dejar de seguir.
+// en pantallas táctiles pide confirmación antes de dejar de seguir. Cuenta privada (v10): "Solicitado" hasta que
+// acepte; tocarlo cancela la solicitud (con confirmación en táctil).
 export function FollowToggle({ person, onChange }: { person: Person; onChange?: (p: Person) => void }) {
   const t = useT();
-  const [following, setFollowing] = useState(Boolean(person.following));
-  const [busy, setBusy] = useState(false);
-  const confirm = useRef<ConfirmHandle>(null);
   const username = person.username!;
+  const { status, busy, set: setFollow } = useFollow(username, followStatusOf(person), Boolean(person.private));
+  const confirm = useRef<ConfirmHandle>(null);
 
   async function set(value: boolean) {
-    setFollowing(value);
-    onChange?.({ ...person, following: value });
-    setBusy(true);
     try {
-      await clientApi(`/users/${encodeURIComponent(username)}/follow`, { method: value ? "POST" : "DELETE" });
+      const next = await setFollow(value);
+      onChange?.({ ...person, following: next === "following", follow_status: next });
     } catch (e) {
-      setFollowing(!value);
-      onChange?.({ ...person, following: !value });
       toast(e instanceof Error ? e.message : t("common.tryAgain"));
-    } finally {
-      setBusy(false);
     }
   }
 
   function click() {
-    if (!following) return set(true);
+    if (status === "none") return set(true);
     if (canHover()) return set(false);
     confirm.current?.open();
   }
 
+  const on = status !== "none";
   return (
     <>
       <button
         type="button"
-        className={following ? styles.follow : `${styles.follow} ${styles.on}`}
+        className={on ? styles.follow : `${styles.follow} ${styles.on}`}
         disabled={busy}
         onClick={click}
-        aria-pressed={following}
-        data-unfollow={following ? t("people.unfollow") : undefined}
+        aria-pressed={on}
+        data-unfollow={status === "following" ? t("people.unfollow") : status === "requested" ? t("people.cancelRequest") : undefined}
       >
-        <span>{following ? t("people.followingBtn") : person.follows_you ? t("people.followBack") : t("people.follow")}</span>
+        <span>{status === "following" ? t("people.followingBtn") : status === "requested" ? t("people.requested") : person.follows_you ? t("people.followBack") : t("people.follow")}</span>
       </button>
       <Confirm
         ref={confirm}
-        title={t("people.unfollowTitle", { user: username })}
-        action={t("people.unfollow")}
+        title={status === "requested" ? t("people.cancelRequestTitle", { user: username }) : t("people.unfollowTitle", { user: username })}
+        action={status === "requested" ? t("people.cancelRequest") : t("people.unfollow")}
         onConfirm={async () => {
           await set(false);
         }}
@@ -146,6 +143,7 @@ function PersonMenu({ person, canRemove, onGone }: { person: Person; canRemove: 
       <Confirm
         ref={block}
         title={t("safety.blockTitle", { user: username })}
+        lead={t("safety.blockLead", { user: username })}
         items={t.raw<string[]>("safety.blockEffects")}
         action={t("safety.block")}
         busyLabel={t("safety.blocking")}
@@ -184,7 +182,10 @@ export default function PersonRow({
     <>
       <Avatar user={person} size={44} />
       <span className={styles.text}>
-        <span className={styles.name}>{name}</span>
+        <span className={styles.name}>
+          {name}
+          {person.private && <LockBadge />}
+        </span>
         <span className={styles.nameLine}>
           {person.username && <span className={styles.handle}>@{person.username}</span>}
           {person.follows_you && !isSelf && <span className={styles.badge}>{t("people.followsYou")}</span>}
@@ -204,7 +205,7 @@ export default function PersonRow({
       )}
       {!isSelf && person.username && !person.blocked && (
         viewer ? (
-          <FollowToggle key={String(person.following)} person={person} onChange={onChange} />
+          <FollowToggle key={followStatusOf(person)} person={person} onChange={onChange} />
         ) : (
           <Link href={loginHref(pathname)} className={`${styles.follow} ${styles.on}`}>
             <span>{t("people.follow")}</span>

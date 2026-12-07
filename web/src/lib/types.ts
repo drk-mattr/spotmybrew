@@ -16,7 +16,16 @@ export type User = {
   follows_you?: boolean;
   // En listas de seguidores / siguiendo: cursor para la siguiente página.
   follow_id?: number;
+  // Contrato v10: cuenta privada, estado de mi seguimiento hacia ella y si no puedo ver su contenido (solo en
+  // GET /v1/users/:username).
+  private?: boolean;
+  follow_status?: FollowStatus;
+  locked?: boolean;
 };
+
+export type FollowStatus = "none" | "requested" | "following";
+// Estado de seguimiento con APIs viejas (sin follow_status): sale de `following`.
+export const followStatusOf = (u: Pick<User, "follow_status" | "following">): FollowStatus => u.follow_status ?? (u.following ? "following" : "none");
 
 // admin: solo en GET /v1/me (contrato v5). Nunca sale en usuarios públicos.
 // Contrato v6: locale, comments_enabled y superadmin (solo true para SUPERADMIN_EMAILS).
@@ -33,14 +42,22 @@ export type Me = User & {
   // Contrato v8: link para invitar (https://spotmybrew.com/i/<username>) y cuántos se unieron con él.
   invite_url?: string | null;
   invited_count?: number;
+  // Contrato v10: solicitudes para seguirme pendientes.
+  pending_follow_requests?: number;
 };
 
+// GET /v1/me/follow_requests y GET /v1/me/blocks (contrato v10).
+export type FollowRequest = { id: number; user: User; created_at: string };
+export type FollowRequestsPage = { items: FollowRequest[]; next_before: number | null };
+export type BlockedEntry = { user: User; blocked_at: string };
+export type BlocksPage = { items: BlockedEntry[]; next_before: number | null };
+
 // GET/PATCH /v1/me/settings (contrato v6; v8 agrega invite_joined).
-export type PushKind = "message" | "follow" | "invite_joined" | "like" | "comment" | "repost" | "friend_post" | "claim";
+export type PushKind = "message" | "follow" | "follow_request" | "invite_joined" | "like" | "comment" | "repost" | "friend_post" | "claim";
 export type Settings = { locale: string; comments_enabled: boolean; push: Partial<Record<PushKind, boolean>> };
 
 // GET /v1/notifications. actor.following = si yo ya sigo a esa persona. Kinds desconocidos se ignoran.
-export type NotificationKind = "follow" | "invite_joined" | "like" | "claim" | "comment" | "repost" | "friend_post";
+export type NotificationKind = "follow" | "follow_request" | "follow_accepted" | "invite_joined" | "like" | "claim" | "comment" | "repost" | "friend_post";
 // subject de una notificación "like": la calificación que le gustó a alguien.
 export type LikeSubject = { type: "checkin"; id: number; cafe: { id: number; name: string; kind?: Kind }; drink: string | null; rating: number; photo_url: string | null };
 // subject de comment / repost / friend_post (v6): el check-in. comment trae además el texto (body o comment.body).
@@ -54,6 +71,8 @@ export type AppNotification = {
   read: boolean;
   actor: User | null;
   subject: null | Record<string, unknown>;
+  // Contrato v10, solo en kind follow_request: la solicitud para aprobar / rechazar (null si ya se resolvió).
+  follow_request_id?: number | null;
 };
 export type NotificationsPage = { items: AppNotification[]; next_before: number | null; unread_count: number };
 

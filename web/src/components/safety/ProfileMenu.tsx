@@ -100,6 +100,7 @@ export default function ProfileMenu({ username, blocked, admin = false }: { user
           <h2 id="block-title" className={styles.title}>
             {t("safety.blockTitle", { user: username })}
           </h2>
+          <p className={styles.lead}>{t("safety.blockLead", { user: username })}</p>
           <ul className={styles.list}>
             {t.raw<string[]>("safety.blockEffects").map((item) => (
               <li key={item}>{item}</li>

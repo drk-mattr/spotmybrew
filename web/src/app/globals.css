@@ -727,6 +727,8 @@ a.kind-chip { text-decoration: none; }
   .notif { flex-wrap: wrap; row-gap: 8px; padding: 10px 10px 12px 8px; }
   .notif-main { flex-basis: 100%; }
   .notif-follow { margin-left: 52px; height: 32px; padding: 0 14px; }
+  .notif-actions { margin-left: 52px; }
+  .notif-actions .notif-follow { margin-left: 0; }
 }
 @media (max-width: 639px) {
   .bell-btn { width: 38px; height: 38px; }
@@ -1013,3 +1015,19 @@ button.circle { border: 0; padding: 0; cursor: pointer; }
 .invite-note { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 @media (min-width: 640px) { .invite { padding-top: 64px; } .invite-card { padding: 44px 36px 32px; } .invite-title { font-size: 40px; } }
 .entrar-invited { margin: 0; align-self: flex-start; padding: 8px 14px; border-radius: 16px; background: var(--star-on-bg); color: var(--note); font-size: 14px; font-weight: 600; }
+
+/* Contrato v10: candado de cuenta privada junto al nombre. */
+.lock-badge { display: inline-flex; align-items: center; flex: none; color: var(--muted); margin-left: 4px; vertical-align: -1px; }
+.profile-locked b { color: var(--ink); font-size: 16px; }
+.sr-name .lock-badge { margin-left: -4px; }
+.h1 .lock-badge { margin-left: 8px; }
+
+/* Contrato v10: Aceptar / Rechazar solicitudes y la entrada "Solicitudes (N)". */
+.notif-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.notif-done { font-size: 13px; color: var(--muted); flex: none; }
+.notif-requests { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; color: var(--ink); text-decoration: none; }
+.notif-requests:hover { color: var(--ink); background: #2a221c; }
+.notif-requests-icon { width: 40px; height: 40px; flex: none; border-radius: 20px; background: var(--bg); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+.notif-requests-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.notif-requests-text b { font-size: 15px; }
+.notif-requests-text span { font-size: 13px; color: var(--muted); }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { api, getToken, publicApi } from "@/lib/api";
+import { api, ApiError, getToken, publicApi } from "@/lib/api";
 import { getT } from "@/i18n/server";
 import { loginHref } from "@/lib/links";
 import type { Me, User } from "@/lib/types";
@@ -20,8 +20,13 @@ export default async function Seguidores({ username, list }: { username: string;
   const [me, user, first] = await Promise.all([
     publicApi<Me>("/v1/me"),
     api<User>(`/v1/users/${name}`),
-    api<{ items: Person[]; next_before: number | null }>(`/v1/users/${name}/${list === "seguidores" ? "followers" : "following"}`),
+    // Cuenta privada que no sigues (v10): 403 private_account → de regreso a su perfil (con el candado).
+    api<{ items: Person[]; next_before: number | null }>(`/v1/users/${name}/${list === "seguidores" ? "followers" : "following"}`).catch((e) => {
+      if (e instanceof ApiError && e.status === 403) return null;
+      throw e;
+    }),
   ]);
+  if (!first || user.locked) redirect(`/u/${username}`);
   const viewer = me ? { id: me.id, username: me.username } : null;
   const count = { seguidores: user.followers_count, siguiendo: user.following_count };
   const label = { seguidores: t("people.followers"), siguiendo: t("people.following") };

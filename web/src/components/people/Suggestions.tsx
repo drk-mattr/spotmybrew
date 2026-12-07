@@ -5,10 +5,11 @@ import { useEffect, useState } from "react";
 import { clientApi, readLoc } from "@/lib/client";
 import { useT } from "@/i18n/client";
 import type { T } from "@/i18n/translate";
-import type { Suggestion } from "@/lib/types";
+import { followStatusOf, type Suggestion, type User } from "@/lib/types";
 import Avatar from "../Avatar";
 import { Close } from "../Icons";
 import { toast } from "../safety/Toaster";
+import LockBadge from "./LockBadge";
 import { FollowToggle } from "./PersonRow";
 import styles from "./People.module.css";
 
@@ -66,8 +67,8 @@ function useSuggestions(limit: number) {
     }
   }
 
-  const follow = (id: number, following: boolean) =>
-    setItems((list) => list?.map((x) => (x.user.id === id ? { ...x, user: { ...x.user, following } } : x)) ?? null);
+  const follow = (id: number, p: Pick<User, "following" | "follow_status">) =>
+    setItems((list) => list?.map((x) => (x.user.id === id ? { ...x, user: { ...x.user, following: p.following, follow_status: p.follow_status } } : x)) ?? null);
 
   return { items, failed, dismiss, follow };
 }
@@ -95,11 +96,14 @@ export function SuggestionsCarousel() {
               </button>
               <Link href={`/u/${u.username}`} className={styles.suggestWho}>
                 <Avatar user={u} size={64} />
-                <b>{name}</b>
+                <b>
+                  {name}
+                  {u.private && <LockBadge size={12} />}
+                </b>
                 <span className={styles.suggestHandle}>@{u.username}</span>
                 <span className={styles.suggestWhy}>{reasonText(t, s)}</span>
               </Link>
-              <FollowToggle key={String(u.following)} person={u} onChange={(p) => follow(u.id, Boolean(p.following))} />
+              <FollowToggle key={followStatusOf(u)} person={u} onChange={(p) => follow(u.id, p)} />
             </li>
           );
         })}
@@ -131,12 +135,15 @@ export function SuggestionsList() {
                   <Link href={`/u/${u.username}`} className={styles.main}>
                     <Avatar user={u} size={44} />
                     <span className={styles.text}>
-                      <span className={styles.name}>{u.display_name || u.username}</span>
+                      <span className={styles.name}>
+                        {u.display_name || u.username}
+                        {u.private && <LockBadge />}
+                      </span>
                       <span className={styles.handle}>@{u.username}</span>
                       <span className={styles.why}>{reasonText(t, s)}</span>
                     </span>
                   </Link>
-                  <FollowToggle key={String(u.following)} person={u} onChange={(p) => follow(u.id, Boolean(p.following))} />
+                  <FollowToggle key={followStatusOf(u)} person={u} onChange={(p) => follow(u.id, p)} />
                   <button type="button" className={styles.dismiss} onClick={() => dismiss(s, t)} aria-label={t("suggest.dismiss", { user: u.username! })}>
                     <Close size={16} />
                   </button>

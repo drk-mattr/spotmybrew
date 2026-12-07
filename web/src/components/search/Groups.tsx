@@ -10,12 +10,13 @@ import { loginHref } from "@/lib/links";
 import { addFromPlace, type PlaceHit } from "@/lib/search";
 import type { User } from "@/lib/types";
 import Avatar from "../Avatar";
+import LockBadge from "../people/LockBadge";
 import KindIcon from "../KindIcon";
 import { Plus } from "../Icons";
 import { toast } from "../safety/Toaster";
 
 // Grupo PERSONAS de las búsquedas (header, mapa, /buscar): avatar, nombre, @usuario y "Te sigue".
-export function PeopleGroup({ people, onNavigate, seeAll }: { people: Pick<User, "id" | "username" | "display_name" | "avatar_url" | "follows_you">[]; onNavigate?: () => void; seeAll?: string }) {
+export function PeopleGroup({ people, onNavigate, seeAll }: { people: Pick<User, "id" | "username" | "display_name" | "avatar_url" | "follows_you" | "private">[]; onNavigate?: () => void; seeAll?: string }) {
   const t = useT();
   if (people.length === 0) return null;
   return (
@@ -29,6 +30,7 @@ export function PeopleGroup({ people, onNavigate, seeAll }: { people: Pick<User,
               <span className="sr-main">
                 <span className="sr-name">
                   {u.display_name || `@${u.username}`}
+                  {u.private && <LockBadge size={12} />}
                   {u.follows_you && <span className="sr-badge">{t("people.followsYou")}</span>}
                 </span>
                 <span className="sr-sub">@{u.username}</span>

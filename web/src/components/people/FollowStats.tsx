@@ -21,6 +21,7 @@ export default function FollowStats({
   following,
   viewer,
   className,
+  locked = false,
 }: {
   username: string;
   followers: number;
@@ -28,6 +29,8 @@ export default function FollowStats({
   viewer: Viewer;
   // Clase de cada número (el perfil usa la suya); por defecto la de People.module.css.
   className?: string;
+  // Cuenta privada que no sigues (v10): solo los números, sin abrir las listas.
+  locked?: boolean;
 }) {
   const router = useRouter();
   const t = useT();
@@ -53,6 +56,18 @@ export default function FollowStats({
 
   const count = { seguidores: followers, siguiendo: following };
   const label = { seguidores: t("people.followers"), siguiendo: t("people.following") };
+
+  if (locked)
+    return (
+      <>
+        {(["seguidores", "siguiendo"] as List[]).map((l) => (
+          <div key={l} className={(className ?? styles.stat).replace(/\blink\b/, "").trim()}>
+            <b>{t.n(count[l])}</b>
+            <span>{label[l]}</span>
+          </div>
+        ))}
+      </>
+    );
 
   return (
     <>
