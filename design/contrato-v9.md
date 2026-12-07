@@ -48,3 +48,31 @@ JSON snake_case, errores como hoy, textos es/en en las tres capas. Solo se agreg
 
 ## 4. Web (privacidad)
 `/privacidad`: sección de ubicación agrega: en iOS, si prendes "Lugares cerca de ti", la app usa tu ubicación en segundo plano **en el teléfono** para avisarte; al servidor solo llega una ubicación aproximada (~1 km) para bajar la lista de lugares, y no se guarda. Se apaga en Configuración. `/configuracion` web no muestra este interruptor (es del móvil), pero no debe romperse si `nearby` viene en `push_settings`.
+
+## Notas del API
+
+- `GET /v1/nearby/watchlist?lat=&lng=` (sesión; 401 sin ella). `lat`/`lng` faltantes, no numéricos o fuera de rango → **422** `{ "error": "lat y lng son obligatorios" }` (es/en). Rate limit 30/min por usuario (429 como en el resto). Sin caché: se calcula en cada llamada.
+- Respuesta exacta:
+  ```json
+  { "refresh_radius_m": 3000,
+    "places": [
+      { "cafe": { "id": 12, "name": "Tostador Norte", "kind": "coffee", "lat": 32.5149, "lng": -117.0382, "rating": 4.5, "city_name": "Tijuana" },
+        "reason": "friend",
+        "friend": { "id": 7, "username": "beto", "display_name": "Beto", "avatar_url": null },
+        "friend_checkin_at": "2026-12-06T18:20:00Z",
+        "radius_m": 150 },
+      { "cafe": { "id": 30, "name": "Cartel", "kind": "coffee", "lat": 32.52, "lng": -117.03, "rating": 4.8, "city_name": "Tijuana" },
+        "reason": "favorite", "friend": null, "friend_checkin_at": null, "radius_m": 150 } ] }
+  ```
+  - `cafe.rating` = `rating_avg` del lugar (puede ser `null` en un favorito sin calificaciones). `city_name` puede ser `null`.
+  - `friend` = **user corto** `{ id, username, display_name, avatar_url }` (el mismo de un check-in), no el user json completo. Solo en `reason: "friend"`; en las otras, `friend` y `friend_checkin_at` son `null` (las llaves siempre vienen).
+  - `radius_m` siempre 150 y `refresh_radius_m` siempre 3000 (por si después cambian, usar los del server).
+- Orden: primero todos los `favorite`, luego `friend`, luego `top`; **dentro de cada razón, el más cercano primero** (para que con el tope de 19 queden los más cercanos). Cada lugar sale una vez con la razón de más peso. Máx 19.
+- `favorite`: solo favoritos de **lugar** (los favoritos de bebida no cuentan) a ≤ 10 km.
+- `friend`: gente que **tú sigues** (no hace falta follow mutuo), calificación en los últimos 14 días, lugar a ≤ 10 km; si varios calificaron ahí, sale el más reciente.
+- `top`: `rating_avg ≥ 4.3` y `checkins_count ≥ 3` (cuentan solo usuarios no suspendidos), a ≤ 5 km, y que tú no hayas calificado nunca.
+- Exclusiones: en `friend` no cuentan usuarios con bloqueo en cualquier dirección ni suspendidos. Los lugares borrados ya no existen (se borran de verdad), así que no salen.
+- Privacidad: lat/lng solo se usan para armar la respuesta; no se guardan. `lat` y `lng` (llaves exactas) se agregaron a `filter_parameters`, así que salen `[FILTERED]` en los logs de **todas** las rutas (también en la línea "Started GET …?lat=[FILTERED]"). Los clientes igual deben mandar 2 decimales.
+- **Setting**: `push.nearby` en `GET/PATCH /v1/me/settings` (como las demás llaves de `push`; **no** sale en `GET /v1/me`, ahí tampoco salen las otras). Default **`false`** (las demás siguen en `true`). `PATCH /v1/me/settings { "push": { "nearby": true } }`. El server no manda ningún push con esa llave: solo la guarda para sincronizar entre dispositivos.
+- Web `/configuracion`: no muestra `nearby` (pinta solo su lista fija de kinds) y no se rompe si viene. `/privacidad` actualizada (ubicación, resumen y notificaciones).
+- Sin migraciones (`push_settings` ya es jsonb).
