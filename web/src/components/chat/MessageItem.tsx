@@ -59,7 +59,7 @@ export default function MessageItem({ m, meId, group, first, last, onDelete, onR
     bare = true;
     content = (
       <>
-        {m.checkin ? <SharedCheckin c={m.checkin} /> : <span className={s.goneCard}>{t("chat.checkinGone")}</span>}
+        {m.checkin ? <SharedCheckin c={m.checkin} /> : <span className={s.goneCard}>{m.checkin_unavailable ? t("chat.checkinUnavailable") : t("chat.checkinGone")}</span>}
         {m.body && <span className={s.bubbleText}>{m.body}</span>}
       </>
     );

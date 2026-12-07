@@ -18,6 +18,8 @@ export type Message = {
   video_url?: string | null;
   poster_url?: string | null;
   checkin?: Checkin | null;
+  // Contrato v10: la calificación compartida es de una cuenta privada que no sigues (o hay bloqueo).
+  checkin_unavailable?: boolean;
   story?: StorySummary | null;
   user: ChatUser | null;
   created_at: string;
