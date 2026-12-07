@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useT } from "@/i18n/client";
 import { clientApi } from "@/lib/client";
-import type { PushKind, Settings } from "@/lib/types";
+import type { Me, PushKind, Settings } from "@/lib/types";
 import LanguagePicker from "../LanguagePicker";
 import { Arrow, Bell } from "../Icons";
+import Confirm, { type ConfirmHandle } from "../people/Confirm";
 import DeleteAccount from "../safety/DeleteAccount";
 import { toast } from "../safety/Toaster";
 import styles from "./Settings.module.css";
 
-export const PUSH_KINDS: PushKind[] = ["message", "follow", "invite_joined", "like", "comment", "repost", "friend_post", "claim"];
+export const PUSH_KINDS: PushKind[] = ["message", "follow", "follow_request", "invite_joined", "like", "comment", "repost", "friend_post", "claim"];
 
 function Switch({ checked, disabled, onChange, labelledBy, describedBy }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; labelledBy: string; describedBy?: string }) {
   return (
@@ -37,10 +38,25 @@ function ToggleRow({ id, title, hint, checked, disabled, onChange }: { id: strin
 }
 
 // Configuración: cada cambio se guarda al instante con PATCH /v1/me/settings (parcial); si falla, regresa.
-export default function SettingsScreen({ initial, email, username }: { initial: Settings; email: string; username: string | null }) {
+// Cuenta privada (v10) va por PATCH /v1/me { private }; al apagarla se confirma (se aprueban las solicitudes).
+export default function SettingsScreen({
+  initial,
+  email,
+  username,
+  isPrivate: initialPrivate = false,
+  pendingRequests = 0,
+}: {
+  initial: Settings;
+  email: string;
+  username: string | null;
+  isPrivate?: boolean;
+  pendingRequests?: number;
+}) {
   const t = useT();
   const router = useRouter();
   const [settings, setSettings] = useState(initial);
+  const [isPrivate, setIsPrivate] = useState(initialPrivate);
+  const makePublic = useRef<ConfirmHandle>(null);
   const pending = useRef(0);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -63,6 +79,30 @@ export default function SettingsScreen({ initial, email, username }: { initial: 
     const before = settings;
     setSettings({ ...settings, push: { ...settings.push, [kind]: on } });
     save({ push: { [kind]: on } }, `push.${kind}`, before);
+  }
+
+  async function savePrivate(on: boolean) {
+    setIsPrivate(on);
+    setBusy("private");
+    try {
+      const me = await clientApi<Partial<Me> | undefined>("/me", { method: "PATCH", body: JSON.stringify({ private: on }) });
+      // API anterior (sin `private`): no se guardó.
+      if (!me || typeof me.private !== "boolean") throw new Error(t("settings.failed"));
+      setIsPrivate(me.private);
+      toast(me.private ? t("settings.privateOnToast") : t("settings.privateOffToast"));
+      router.refresh();
+    } catch (e) {
+      setIsPrivate(!on);
+      toast(e instanceof Error && e.message ? e.message : t("settings.failed"));
+      throw e;
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function setPrivate(on: boolean) {
+    if (on) savePrivate(true).catch(() => {});
+    else makePublic.current?.open();
   }
 
   function setComments(on: boolean) {
@@ -113,6 +153,7 @@ export default function SettingsScreen({ initial, email, username }: { initial: 
       <section className={styles.section} aria-labelledby="set-privacy">
         <h2 id="set-privacy">{t("settings.privacy")}</h2>
         <div className={styles.card}>
+          <ToggleRow id="private" title={t("settings.privateTitle")} hint={t("settings.privateHint")} checked={isPrivate} disabled={busy === "private"} onChange={setPrivate} />
           <ToggleRow
             id="comments"
             title={t("settings.commentsTitle")}
@@ -122,6 +163,23 @@ export default function SettingsScreen({ initial, email, username }: { initial: 
             onChange={setComments}
           />
         </div>
+        <div className={`${styles.card} ${styles.links}`}>
+          <Link href="/configuracion/bloqueados">
+            <span className={styles.rowText}>
+              <b>{t("settings.blockedTitle")}</b>
+              <span>{t("settings.blockedHint")}</span>
+            </span>
+            <Arrow size={16} />
+          </Link>
+        </div>
+        <Confirm
+          ref={makePublic}
+          title={t("settings.privateOffTitle")}
+          lead={t("settings.privateOffLead", { count: pendingRequests })}
+          action={t("settings.privateOffAction")}
+          danger={false}
+          onConfirm={() => savePrivate(false)}
+        />
       </section>
 
       <section className={styles.section} aria-labelledby="set-account">

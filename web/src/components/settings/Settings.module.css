@@ -34,3 +34,23 @@
 .who { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
 .who b { font-size: 15.5px; }
 .who span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.links .rowText b { color: var(--ink); }
+
+/* Cuentas bloqueadas (v10). */
+.head { display: flex; align-items: center; gap: 10px; }
+.back { width: 40px; height: 40px; flex: none; border-radius: 20px; background: var(--card); border: 1px solid var(--line); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.back:hover { color: var(--ink); background: #2a221c; }
+.empty { margin: 0; padding: 28px 16px; text-align: center; color: var(--muted); font-size: 14.5px; }
+.person { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 12px; }
+.person + .person { border-top: 1px solid var(--line); }
+.person > a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
+.person > a:hover { color: var(--ink); }
+.personText { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.personText b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.personText span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actionBtn { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.actionBtn:hover:not(:disabled) { background: var(--bg); }
+.actionBtn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.actionBtn.on:hover:not(:disabled) { background: #ff7d45; }
+.actionBtn:disabled { opacity: 0.6; cursor: default; }
+.done { flex: none; font-size: 13px; color: var(--muted); }

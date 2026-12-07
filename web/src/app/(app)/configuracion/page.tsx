@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("settings.title"), robots: { index: false } };
 }
 
-// /configuracion (contrato v6 §7): idioma, notificaciones, privacidad (comentarios) y cuenta.
+// /configuracion (contrato v6 §7): idioma, notificaciones, privacidad (cuenta privada, comentarios, bloqueados — v10) y cuenta.
 // Sin sesión, el layout de (app) manda a /entrar. Si el API todavía no tiene /me/settings, se arma con /me.
 export default async function ConfiguracionPage() {
   const t = await getT();
@@ -19,5 +19,5 @@ export default async function ConfiguracionPage() {
     push: Object.fromEntries(PUSH_KINDS.map((k) => [k, settings?.push?.[k] ?? true])),
   };
 
-  return <SettingsScreen initial={initial} email={me.email} username={me.username} />;
+  return <SettingsScreen initial={initial} email={me.email} username={me.username} isPrivate={Boolean(me.private)} pendingRequests={me.pending_follow_requests ?? 0} />;
 }
