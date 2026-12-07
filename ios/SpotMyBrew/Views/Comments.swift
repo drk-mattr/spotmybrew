@@ -470,15 +470,18 @@ struct RepostButton: View {
     }
 }
 
-/// "↻ @ana reposteó" arriba de la tarjeta.
+/// "↻ @ana reposteó": `classic` = dentro de la tarjeta como antes de 1.5.0 (Inicio); si no, arriba y fuera
+/// de ella, con el ícono en color y "Reposteaste" si es tuyo (Posts del perfil).
 struct RepostBanner: View {
     @Environment(AppState.self) private var app
     let user: CheckinUser
+    var classic = false
 
     var body: some View {
-        let mine = user.username != nil && user.username == app.username
+        let mine = !classic && user.username != nil && user.username == app.username
         let label = HStack(spacing: 6) {
-            Image(systemName: "arrow.2.squarepath").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.repost)
+            Image(systemName: "arrow.2.squarepath").font(.system(size: 12, weight: .bold))
+                .foregroundStyle(classic ? Theme.muted : Theme.repost)
             Text(mine ? L("Reposteaste") : L("@\(user.username ?? "") reposteó")).font(AppFont.text(13, .semibold)).lineLimit(1)
         }
         .foregroundStyle(Theme.muted)

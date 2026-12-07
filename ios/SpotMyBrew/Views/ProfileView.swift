@@ -327,7 +327,7 @@ struct ProfileView: View {
                   rate: isMe)
         }
         ForEach(history, id: \.listId) { checkin in
-            CheckinCard(checkin: checkin)
+            CheckinCard(checkin: checkin, repostAbove: true)
                 .onAppear { if checkin.listId == history.last?.listId { Task { await loadMore() } } }
         }
     }
