@@ -1,6 +1,8 @@
 # Aviso para un usuario: alguien (actor) hizo algo (kind) que le importa.
 class Notification < ApplicationRecord
-  KINDS = %w[follow like claim comment repost friend_post invite_joined].freeze
+  KINDS = %w[follow like claim comment repost friend_post invite_joined follow_request follow_accepted].freeze
+  # Kind cuyo push depende de otro setting (User::PUSH_KINDS).
+  PUSH_SETTING = { "follow_accepted" => "follow_request" }.freeze
   # Seguir → dejar de seguir → seguir no vuelve a avisar dentro de esta ventana.
   DEDUPE_WINDOW = 24.hours
 
@@ -49,6 +51,6 @@ class Notification < ApplicationRecord
 
   private
     def enqueue_push
-      PushJob.perform_later(id) if recipient.push_enabled?(kind) && recipient.devices.exists?
+      PushJob.perform_later(id) if recipient.push_enabled?(PUSH_SETTING.fetch(kind, kind)) && recipient.devices.exists?
     end
 end

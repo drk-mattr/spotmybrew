@@ -63,6 +63,7 @@ en:
     highlight_not_yours: "That highlight isn't yours"
     too_many_highlights: "You can have up to %{count} highlights"
     too_many_highlight_stories: "A highlight can have up to %{count} stories"
+    private_account: "This account is private"
 
   push:
     title: "SpotMyBrew"
@@ -83,6 +84,8 @@ en:
     message_story_reply: "@%{actor} replied to your story: %{text}"
     message_stranger: "@%{actor} sent you a message"
     invite_joined: "@%{actor} joined SpotMyBrew with your invite"
+    follow_request: "@%{actor} wants to follow you"
+    follow_accepted: "@%{actor} accepted your follow request"
 
   chat:
     group: "Group"

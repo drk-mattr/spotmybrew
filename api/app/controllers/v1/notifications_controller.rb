@@ -14,7 +14,7 @@ module V1
       scope = scope.where(id: ...params[:before].to_i) if params[:before].present?
       records = scope.order(id: :desc).limit(PAGE_SIZE).to_a
       preload_checkin_subjects(records)
-      follows = follow_info(records.map(&:actor_id).uniq)
+      follows = follow_info(records)
 
       render json: {
         items: records.map { ApiJson.notification(_1, follows: follows) },
@@ -50,12 +50,18 @@ module V1
         ActiveRecord::Associations::Preloader.new(records: claims, associations: :cafe).call
       end
 
-      # Tres consultas para toda la página, no tres por fila.
-      def follow_info(actor_ids)
+      # Unas pocas consultas para toda la página, no por fila.
+      # `requested` solo hace falta con actores privados y `request_ids` con avisos `follow_request` (v10).
+      def follow_info(records)
+        actor_ids = records.map(&:actor_id).uniq
         return { following: Set.new, following_counts: {}, followers_counts: {} } if actor_ids.empty?
 
+        private_ids = records.map(&:actor).select(&:private?).map(&:id).uniq
+        request_actor_ids = records.select { _1.kind == "follow_request" }.map(&:actor_id).uniq
         {
           following: current_user.active_follows.where(followed_id: actor_ids).pluck(:followed_id).to_set,
+          requested: private_ids.any? ? current_user.sent_follow_requests.where(target_id: private_ids).pluck(:target_id).to_set : Set.new,
+          request_ids: request_actor_ids.any? ? current_user.received_follow_requests.where(requester_id: request_actor_ids).pluck(:requester_id, :id).to_h : {},
           following_counts: Follow.where(follower_id: actor_ids).group(:follower_id).count,
           followers_counts: Follow.where(followed_id: actor_ids).group(:followed_id).count
         }

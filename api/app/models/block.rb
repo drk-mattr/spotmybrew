@@ -1,5 +1,5 @@
 # Bloqueo: quien bloquea deja de ver los check-ins y avisos del bloqueado, y se cortan los follows
-# en los dos sentidos. Mientras exista, ninguno de los dos puede seguir al otro.
+# y las solicitudes de seguimiento en los dos sentidos. Mientras exista, ninguno de los dos puede seguir al otro.
 class Block < ApplicationRecord
   belongs_to :blocker, class_name: "User", inverse_of: :active_blocks
   belongs_to :blocked, class_name: "User"
@@ -27,6 +27,9 @@ class Block < ApplicationRecord
         .or(Repost.joins(:checkin).where(user_id: blocked_id, checkins: { user_id: blocker_id })).destroy_all
       Notification.where(kind: %w[like repost], recipient_id: blocker_id, actor_id: blocked_id)
         .or(Notification.where(kind: %w[like repost], recipient_id: blocked_id, actor_id: blocker_id)).delete_all
+      # Solicitudes de seguimiento pendientes en los dos sentidos (v10), con su aviso.
+      FollowRequest.where(requester_id: blocker_id, target_id: blocked_id)
+        .or(FollowRequest.where(requester_id: blocked_id, target_id: blocker_id)).destroy_all
     end
 
     def not_self

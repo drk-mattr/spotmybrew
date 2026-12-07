@@ -64,6 +64,7 @@ es:
     highlight_not_yours: "Esa destacada no es tuya"
     too_many_highlights: "Puedes tener hasta %{count} destacadas"
     too_many_highlight_stories: "Una destacada puede tener hasta %{count} stories"
+    private_account: "Esta cuenta es privada"
 
   push:
     title: "SpotMyBrew"
@@ -84,6 +85,8 @@ es:
     message_story_reply: "@%{actor} respondió a tu story: %{text}"
     message_stranger: "@%{actor} te mandó un mensaje"
     invite_joined: "@%{actor} se unió a SpotMyBrew con tu invitación"
+    follow_request: "@%{actor} quiere seguirte"
+    follow_accepted: "@%{actor} aceptó tu solicitud"
 
   chat:
     group: "Grupo"

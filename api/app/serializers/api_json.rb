@@ -2,13 +2,17 @@
 module ApiJson
   extend self
 
-  # Los conteos, `following`, `follows_you` y `blocked` se pueden pasar ya calculados (listas) para no
-  # consultar por fila. Los tres flags solo van cuando hay sesión (viewer) y no es uno mismo.
-  def user(user, viewer: nil, following: nil, follows_you: nil, blocked: nil, following_count: nil, followers_count: nil)
+  # Los conteos, `following`, `follows_you`, `blocked` y `requested` se pueden pasar ya calculados (listas) para
+  # no consultar por fila. Los flags solo van cuando hay sesión (viewer) y no es uno mismo. `private` siempre;
+  # `follow_status` ("none" | "requested" | "following", v10) cuando se sabe `following`.
+  def user(user, viewer: nil, following: nil, follows_you: nil, blocked: nil, requested: nil, following_count: nil, followers_count: nil)
     flags = viewer && viewer != user
     following = viewer.following?(user) if following.nil? && flags
     follows_you = user.following?(viewer) if follows_you.nil? && flags
     blocked = viewer.blocking?(user) if blocked.nil? && flags
+    # Solo hay solicitudes hacia cuentas privadas (al volverse pública se aprueban todas).
+    requested = user.private? && viewer.sent_follow_requests.exists?(target_id: user.id) if requested.nil? && flags && !following
+    follow_status = following.nil? ? nil : follow_status(following, requested)
     {
       id: user.id,
       username: user.username,
@@ -18,10 +22,18 @@ module ApiJson
       cafes_count: user.cafes_count,
       following_count: following_count || user.active_follows.size,
       followers_count: followers_count || user.passive_follows.size,
+      private: user.private?,
       following: following,
+      follow_status: follow_status,
       follows_you: follows_you,
       blocked: blocked
     }.compact
+  end
+
+  def follow_status(following, requested)
+    return "following" if following
+
+    requested ? "requested" : "none"
   end
 
   # Lista de usuarios (búsqueda, seguidores, likes) con conteos y flags en pocas consultas para toda la
@@ -36,6 +48,8 @@ module ApiJson
       following = viewer.active_follows.where(followed_id: ids).pluck(:followed_id).to_set
       follows_you = viewer.passive_follows.where(follower_id: ids).pluck(:follower_id).to_set
       blocked = viewer.active_blocks.where(blocked_id: ids).pluck(:blocked_id).to_set
+      private_ids = users.select(&:private?).map(&:id)
+      requested = private_ids.any? ? viewer.sent_follow_requests.where(target_id: private_ids).pluck(:target_id).to_set : Set.new
     end
 
     users.map do |user|
@@ -44,6 +58,7 @@ module ApiJson
         following: flags ? following.include?(user.id) : nil,
         follows_you: flags ? follows_you.include?(user.id) : nil,
         blocked: flags ? blocked.include?(user.id) : nil,
+        requested: flags ? requested.include?(user.id) : nil,
         following_count: following_counts.fetch(user.id, 0),
         followers_count: followers_counts.fetch(user.id, 0))
     end
@@ -53,7 +68,8 @@ module ApiJson
     self.user(user).merge(email: user.email, needs_username: user.username.nil?, admin: user.admin?,
       superadmin: user.superadmin?, locale: Locales.normalize(user.locale) || I18n.locale.to_s,
       comments_enabled: user.comments_enabled, unread_notifications: user.notifications.visible_to(user).unread.count,
-      unread_messages: Chat.unread_folders(user)["inbox"], invite_url: user.invite_url, invited_count: user.invited_count)
+      unread_messages: Chat.unread_folders(user)["inbox"], invite_url: user.invite_url, invited_count: user.invited_count,
+      pending_follow_requests: user.received_follow_requests.where(requester_id: User.not_banned.select(:id)).count)
   end
 
   # GET/PATCH /v1/me/settings
@@ -62,7 +78,9 @@ module ApiJson
   end
 
   # `actor.following` = si quien recibe el aviso ya sigue al actor (para "Seguir también").
-  # `follows` trae lo precalculado por la lista: {following: Set, following_counts:, followers_counts:}.
+  # `follows` trae lo precalculado por la lista: {following: Set, requested: Set, following_counts:,
+  # followers_counts:, request_ids: { actor_id => follow_request_id }}. `follow_request_id` solo en kind
+  # `follow_request` (null si ya se resolvió).
   def notification(notification, follows:)
     actor = notification.actor
     {
@@ -72,10 +90,13 @@ module ApiJson
       read: notification.read?,
       actor: user(actor,
         following: follows[:following].include?(actor.id),
+        requested: follows.fetch(:requested, Set.new).include?(actor.id),
         following_count: follows[:following_counts].fetch(actor.id, 0),
         followers_count: follows[:followers_counts].fetch(actor.id, 0)),
       subject: notification_subject(notification)
-    }
+    }.tap do |json|
+      json[:follow_request_id] = follows.fetch(:request_ids, {})[actor.id] if notification.kind == "follow_request"
+    end
   end
 
   # like, repost, friend_post → la calificación: { type: "checkin", id, cafe, drink, rating, photo_url }.
@@ -239,11 +260,14 @@ module ApiJson
 
   # --- Chat (v7) ---
 
-  # Mensaje. `blocked_ids` (Set) = usuarios con bloqueo de por medio con quien lo ve: la calificación
-  # compartida de uno de ellos sale null. Los de sistema traen `body` ya traducido y `system: { event, target }`.
-  def message(message, viewer: nil, blocked_ids: nil)
+  # Mensaje. `blocked_ids` (Set) = usuarios con bloqueo de por medio con quien lo ve y `following_ids` (Set) = a
+  # quién sigue: la calificación compartida de un bloqueado o de una cuenta privada que no sigue sale null, con
+  # `checkin_unavailable: true` (v10). Los de sistema traen `body` ya traducido y `system: { event, target }`.
+  def message(message, viewer: nil, blocked_ids: nil, following_ids: nil)
     blocked_ids ||= Chat.blocked_both_ways(viewer)
+    following_ids ||= Chat.following_ids(viewer)
     deleted = message.deleted?
+    checkin = shared_checkin(message.checkin, viewer, blocked_ids, following_ids)
     {
       id: message.id,
       conversation_id: message.conversation_id,
@@ -253,7 +277,8 @@ module ApiJson
       video_url: deleted ? nil : blob_url(message.video),
       poster_url: deleted ? nil : attachment_url(message.poster, :display),
       duration_ms: message.duration_ms,
-      checkin: shared_checkin(message.checkin, blocked_ids),
+      checkin: checkin,
+      checkin_unavailable: message.kind == "checkin" && !deleted && checkin.nil?,
       story: story_summary(message.story),
       user: message.user && user_summary(message.user),
       system: message.system? ? { event: message.system_event, target: message.target_user && user_summary(message.target_user) } : nil,
@@ -264,7 +289,8 @@ module ApiJson
 
   def messages(messages, viewer:)
     blocked_ids = Chat.blocked_both_ways(viewer)
-    messages.map { message(_1, viewer: viewer, blocked_ids: blocked_ids) }
+    following_ids = Chat.following_ids(viewer)
+    messages.map { message(_1, viewer: viewer, blocked_ids: blocked_ids, following_ids: following_ids) }
   end
 
   # Conversaciones vistas por `viewer` (sus filas de conversation_members, con :conversation). Todo por lote.
@@ -278,6 +304,7 @@ module ApiJson
     last = Chat.last_messages(viewer, members)
     unread = Chat.unread_counts(viewer, ids)
     blocked_ids = Chat.blocked_both_ways(viewer)
+    following_ids = Chat.following_ids(viewer)
     ActiveRecord::Associations::Preloader.new(records: members.map(&:conversation), associations: { avatar_attachment: :blob }).call
 
     members.map do |member|
@@ -295,7 +322,7 @@ module ApiJson
         other_user: other && user_summary(other.user),
         members: listed.map { user_summary(_1.user).merge(role: _1.role) },
         members_count: active.size,
-        last_message: last[conversation.id]&.then { message(_1, viewer: viewer, blocked_ids: blocked_ids) },
+        last_message: last[conversation.id]&.then { message(_1, viewer: viewer, blocked_ids: blocked_ids, following_ids: following_ids) },
         unread_count: unread.fetch(conversation.id, 0),
         folder: member.folder,
         muted: member.muted?,
@@ -400,9 +427,11 @@ module ApiJson
       I18n.t("chat.system.#{message.system_event}", actor: actor, target: target, title: message.body.to_s)
     end
 
-    # La calificación compartida: null si ya no existe, su autor está suspendido o hay bloqueo con quien lo ve.
-    def shared_checkin(checkin, blocked_ids)
+    # La calificación compartida: null si ya no existe, su autor está suspendido, hay bloqueo con quien lo ve o
+    # es de una cuenta privada que no sigue (v10).
+    def shared_checkin(checkin, viewer, blocked_ids, following_ids)
       return if checkin.nil? || checkin.user.banned? || blocked_ids.include?(checkin.user_id)
+      return unless checkin.user.content_visible_to?(viewer, following_ids: following_ids)
 
       checkin(checkin)
     end

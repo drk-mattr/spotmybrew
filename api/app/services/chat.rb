@@ -52,6 +52,13 @@ module Chat
     messages
   end
 
+  # Ids (Set) de a quién sigue `viewer` (para las calificaciones compartidas de cuentas privadas, v10).
+  def following_ids(viewer)
+    return Set.new unless viewer
+
+    Follow.where(follower_id: viewer.id).pluck(:followed_id).to_set
+  end
+
   # Ids (Set) de los usuarios con bloqueo de por medio con `viewer` (para ocultar calificaciones compartidas).
   def blocked_both_ways(viewer)
     return Set.new unless viewer

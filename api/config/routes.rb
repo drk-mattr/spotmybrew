@@ -15,6 +15,12 @@ Rails.application.routes.draw do
     get "locales", to: "locales#index"
     resources :devices, only: %i[create destroy], param: :token, constraints: { token: %r{[^/]+} }
     get "me/favorites", to: "favorites#index"
+    # Cuenta privada y bloqueados (v10)
+    get "me/blocks", to: "blocks#index"
+    resources :follow_requests, only: %i[index destroy], path: "me/follow_requests", controller: "follow_requests" do
+      post :approve, on: :member
+      post :decline, on: :member
+    end
     get "feed", to: "feed#index"
 
     get "places/nearby", to: "places#nearby"

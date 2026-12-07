@@ -5,13 +5,20 @@ module V1
       render json: ApiJson.me(current_user.promote_admin_from_env!)
     end
 
-    # PATCH /v1/me { username, display_name, avatar (signed_id) }
-    # `avatar: null` (o `remove_avatar: true`) quita la foto de perfil.
+    # PATCH /v1/me { username, display_name, avatar (signed_id), private (v10) }
+    # `avatar: null` (o `remove_avatar: true`) quita la foto de perfil. `private: false` aprueba las solicitudes
+    # pendientes.
     def update
-      attrs = params.permit(:username, :display_name, :avatar)
+      attrs = params.permit(:username, :display_name, :avatar).compact_blank
+      if params.key?(:private)
+        value = { true => true, false => false, "true" => true, "false" => false, "1" => true, "0" => false }[params[:private]]
+        return render json: { error: I18n.t("api.invalid_setting", key: "private") }, status: :unprocessable_entity if value.nil?
+
+        attrs[:private] = value
+      end
       remove_avatar = ActiveModel::Type::Boolean.new.cast(params[:remove_avatar]) || (params.key?(:avatar) && params[:avatar].blank?)
       User.transaction do
-        current_user.update!(attrs.compact_blank)
+        current_user.update!(attrs)
         current_user.avatar.purge_later if remove_avatar && attrs[:avatar].blank? && current_user.avatar.attached?
       end
       render json: ApiJson.me(current_user)

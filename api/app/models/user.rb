@@ -4,7 +4,8 @@ class User < ApplicationRecord
   RESERVED_USERNAMES = %w[search].freeze
   INVITE_BASE_URL = "https://spotmybrew.com/i"
   # Avisos push que se pueden apagar (uno por kind de notificación). Default: todos prendidos.
-  PUSH_KINDS = %w[follow like comment repost friend_post claim message invite_joined nearby].freeze
+  # `follow_request` (v10) también controla el push de `follow_accepted`.
+  PUSH_KINDS = %w[follow follow_request like comment repost friend_post claim message invite_joined nearby].freeze
   # Los que vienen apagados si el usuario no los ha tocado. `nearby` (v9) no es un push del servidor: es la
   # preferencia de los avisos locales de lugares cerca de iOS, guardada aquí para sincronizarla entre dispositivos.
   PUSH_OFF_BY_DEFAULT = %w[nearby].freeze
@@ -35,6 +36,8 @@ class User < ApplicationRecord
   has_many :stories, dependent: :destroy
   has_many :story_views, dependent: :destroy
   has_many :suggestion_dismissals, dependent: :delete_all
+  has_many :sent_follow_requests, class_name: "FollowRequest", foreign_key: :requester_id, dependent: :delete_all, inverse_of: :requester
+  has_many :received_follow_requests, class_name: "FollowRequest", foreign_key: :target_id, dependent: :delete_all, inverse_of: :target
   belongs_to :invited_by, class_name: "User", optional: true
   has_many :invitees, class_name: "User", foreign_key: :invited_by_id, dependent: nil, inverse_of: :invited_by # FK nullify
   has_many :owned_cafes, class_name: "Cafe", foreign_key: :owner_id, dependent: :nullify, inverse_of: :owner
@@ -56,6 +59,8 @@ class User < ApplicationRecord
 
   before_save :set_normalized_display_name, if: :display_name_changed?
   # Invitación (v8): al elegir su username por primera vez sigue a quien lo invitó y a él le llega el aviso.
+  # Cuenta privada → pública (v10): se aprueban todas las solicitudes pendientes.
+  after_update :approve_pending_follow_requests, if: -> { saved_change_to_private?(from: true, to: false) }
   after_update_commit :welcome_from_invite, if: -> { invited_by_id && saved_change_to_username? && username_before_last_save.nil? }
 
   # Amigos = follow mutuo. Una consulta: los que me siguen y a quienes yo también sigo.
@@ -83,6 +88,18 @@ class User < ApplicationRecord
     not_banned.where.not(id: Block.where(blocker_id: viewer.id).select(:blocked_id))
       .where.not(id: Block.where(blocked_id: viewer.id).select(:blocker_id))
   }
+
+  # Cuentas cuyo contenido (check-ins, fotos, reposts, stories, destacadas, listas de seguidores) puede ver
+  # `viewer` por privacidad (v10): las públicas, la suya, las que sigue; un admin ve todas. Sin sesión, solo las
+  # públicas. No filtra bloqueos ni suspendidos (eso es `without_blocks_with`).
+  scope :sharing_with, ->(viewer) {
+    next where(private: false) unless viewer
+    next all if viewer.admin?
+
+    where("users.private = FALSE OR users.id = :me OR users.id IN (SELECT followed_id FROM follows WHERE follower_id = :me)", me: viewer.id)
+  }
+  # Lo de arriba más sin suspendidos ni bloqueos en cualquier dirección: de quién puede ver contenido `viewer`.
+  scope :content_visible_to, ->(viewer) { without_blocks_with(viewer).sharing_with(viewer) }
 
   # Emails de ADMIN_EMAILS (separados por comas, sin distinguir mayúsculas).
   def self.admin_emails
@@ -147,6 +164,23 @@ class User < ApplicationRecord
 
   def following?(other)
     active_follows.exists?(followed_id: other.id)
+  end
+
+  # Si `viewer` puede ver el contenido de esta cuenta por privacidad (v10; ver `sharing_with`).
+  # `following_ids` (Set) evita la consulta en listas.
+  def content_visible_to?(viewer, following_ids: nil)
+    return true unless private?
+    return false unless viewer
+    return true if viewer.id == id || viewer.admin?
+
+    following_ids ? following_ids.include?(id) : viewer.following?(self)
+  end
+
+  # "none" | "requested" | "following" de `viewer` hacia esta cuenta.
+  def follow_status_for(viewer)
+    return "following" if viewer.following?(self)
+
+    viewer.sent_follow_requests.exists?(target_id: id) ? "requested" : "none"
   end
 
   def blocking?(other)
@@ -228,6 +262,11 @@ class User < ApplicationRecord
   end
 
   private
+    # Cada quien recibe un solo aviso `follow_accepted` (con push si lo tiene prendido).
+    def approve_pending_follow_requests
+      received_follow_requests.includes(:requester, :target).find_each(&:approve!)
+    end
+
     def welcome_from_invite
       inviter = invited_by
       return if inviter.nil? || inviter.banned? || Block.between?(self, inviter)
