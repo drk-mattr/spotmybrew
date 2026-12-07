@@ -7,8 +7,8 @@ options:
   developmentLanguage: es
 settings:
   base:
-    MARKETING_VERSION: "1.4.0"
-    CURRENT_PROJECT_VERSION: "13"
+    MARKETING_VERSION: "1.5.0"
+    CURRENT_PROJECT_VERSION: "14"
     SWIFT_VERSION: "5.10"
     DEVELOPMENT_TEAM: N7C26WC5U7
     CODE_SIGN_STYLE: Automatic
@@ -50,6 +50,9 @@ targets:
       path: SpotMyBrew/SpotMyBrew.entitlements
       properties:
         aps-environment: $(APS_ENVIRONMENT)
+        # v8: universal links (spotmybrew.com/u/…, /i/…); la web sirve /.well-known/apple-app-site-association.
+        com.apple.developer.associated-domains:
+          - applinks:spotmybrew.com
     info:
       path: SpotMyBrew/Info.plist
       properties:
