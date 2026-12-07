@@ -18,6 +18,7 @@ const TOC = [
   { id: "datos", label: "Qué datos usamos" },
   { id: "ubicacion", label: "Tu ubicación" },
   { id: "publico", label: "Qué es público" },
+  { id: "cuenta-privada", label: "Cuenta privada y bloqueos" },
   { id: "mensajes", label: "Mensajes, stories y Destacadas" },
   { id: "sugerencias", label: "Sugerencias e invitaciones" },
   { id: "notificaciones", label: "Notificaciones" },
@@ -47,7 +48,7 @@ export default async function PrivacidadPage() {
         <div className={`${legal.callout} ${legal.hot}`}>
           <ul>
             <li>Solo pedimos tu correo para que entres con un código. No usamos contraseñas.</li>
-            <li>Tus calificaciones, notas, fotos, comentarios, reposts, @usuario y nombre son públicos: esa es la idea de la app.</li>
+            <li>Tus calificaciones, notas, fotos, comentarios, reposts, @usuario y nombre son públicos: esa es la idea de la app. Si prefieres, haz tu cuenta privada y solo tus seguidores aprobados verán tus posts.</li>
             <li>Tus mensajes solo los ven las personas de esa conversación. Nuestro equipo no los lee, salvo un mensaje que alguien nos reporte.</li>
             <li>Tus stories las ven las personas con cuenta durante 24 horas; después pasan a tu Archivo, que solo ves tú, salvo las que guardes en una Destacada de tu perfil.</li>
             <li>Usamos tu ubicación solo si nos das permiso, para mostrarte lugares y contenido cerca, para verificar que estás en un lugar que das de alta y, si tú los prendes en iOS, para avisarte de lugares cerca. No guardamos un historial de dónde has estado.</li>
@@ -108,7 +109,7 @@ export default async function PrivacidadPage() {
               </tr>
               <tr>
                 <td>Red social</td>
-                <td>A quién sigues, quién te sigue, los lugares y bebidas que guardas en favoritos (solo tú los ves), los avisos que recibes, a quién bloqueaste, los reportes que envías, las sugerencias de gente que descartas y, si creaste tu cuenta con un link de invitación, quién te invitó.</td>
+                <td>A quién sigues, quién te sigue, las solicitudes para seguir que mandas y recibes (si tu cuenta es privada), los lugares y bebidas que guardas en favoritos (solo tú los ves), los avisos que recibes, a quién bloqueaste, los reportes que envías, las sugerencias de gente que descartas y, si creaste tu cuenta con un link de invitación, quién te invitó.</td>
               </tr>
               <tr>
                 <td>Notificaciones push</td>
@@ -158,7 +159,7 @@ export default async function PrivacidadPage() {
 
       <Section id="publico" title="Qué es público">
         <p>
-          SpotMyBrew es una red social abierta: cualquiera, incluso sin cuenta, puede ver tu @usuario, nombre, foto de perfil, tus calificaciones con su nota y foto, cuántos lugares has descubierto y a cuántas personas sigues y te siguen. Piénsalo antes de publicar algo. Tu correo nunca es público.
+          SpotMyBrew es una red social abierta: cualquiera, incluso sin cuenta, puede ver tu @usuario, nombre, foto de perfil, tus calificaciones con su nota y foto, cuántos lugares has descubierto y a cuántas personas sigues y te siguen. Piénsalo antes de publicar algo. Tu correo nunca es público. Si haces tu cuenta privada, esto cambia como se explica en «Cuenta privada y bloqueos».
         </p>
         <ul>
           <li>
@@ -170,6 +171,34 @@ export default async function PrivacidadPage() {
           <li>
             <strong>No son públicos:</strong> tus mensajes, tus favoritos, tu Archivo de stories, a quién bloqueaste, los reportes que envías, las sugerencias que descartas y quién te invitó.
           </li>
+        </ul>
+      </Section>
+
+      <Section id="cuenta-privada" title="Cuenta privada y bloqueos">
+        <h3>Cuenta privada</h3>
+        <ul>
+          <li>Las cuentas nuevas empiezan públicas. Puedes hacer la tuya privada (o volverla pública) cuando quieras en <strong>Configuración → Privacidad → Cuenta privada</strong>.</li>
+          <li>
+            Con tu cuenta privada, quien no te sigue solo ve tu foto, nombre, @usuario y tus números (calificaciones, lugares, seguidores y siguiendo). <strong>No ve</strong> tus posts, fotos, reposts, stories, Destacadas ni tus listas de seguidores y siguiendo, y tus calificaciones no le salen en el feed, en la ficha de los lugares ni en las búsquedas. Tus favoritos siempre los ves solo tú.
+          </li>
+          <li>
+            <strong>Tus calificaciones siguen contando</strong> para el promedio, el número de calificaciones y el ranking de los lugares, pero de forma anónima: quien no te sigue no ve que fuiste tú ni tu foto.
+          </li>
+          <li>Los comentarios que escribes en posts de otras personas se siguen viendo con tu nombre junto a ese post, porque el post es de la otra persona.</li>
+          <li>Si alguien comparte por mensaje una calificación tuya con quien no te sigue, esa persona ve «Post no disponible».</li>
+          <li>Tu cuenta sigue saliendo en búsquedas y sugerencias de gente, con un candado.</li>
+          <li>Nuestro equipo de moderación puede ver el contenido de una cuenta privada para revisar reportes.</li>
+        </ul>
+        <h3>Solicitudes para seguirte</h3>
+        <ul>
+          <li>Si tu cuenta es privada, seguirte se vuelve una <strong>solicitud</strong> que tú aceptas o rechazas desde tus avisos. Quien ya te seguía antes se queda.</li>
+          <li>Te avisamos cuando alguien quiere seguirte (puedes apagar ese aviso en Configuración → Notificaciones) y le avisamos a la otra persona solo si aceptas. Si rechazas, no le avisamos.</li>
+          <li>Quien mandó la solicitud la puede cancelar. Si vuelves tu cuenta pública, se aceptan todas las solicitudes pendientes.</li>
+        </ul>
+        <h3>Cuentas bloqueadas</h3>
+        <ul>
+          <li>Si bloqueas a alguien, no puede ver tu perfil ni escribirte, dejan de seguirse los dos y se borran las solicitudes pendientes entre ustedes. No le avisamos.</li>
+          <li>La lista de a quién bloqueaste solo la ves tú, en <strong>Configuración → Privacidad → Cuentas bloqueadas</strong>, y desde ahí puedes desbloquear.</li>
         </ul>
       </Section>
 
@@ -219,7 +248,7 @@ export default async function PrivacidadPage() {
 
       <Section id="notificaciones" title="Notificaciones">
         <p>
-          Si permites las notificaciones en tu teléfono, guardamos el identificador (token) que Apple le da a tu dispositivo (en Android, el de Google, cuando esté disponible), la plataforma, la versión de la app y tu idioma, para mandarte los avisos que tengas activados. Puedes elegir cada tipo (seguidores, amigos que se unen con tu invitación, likes, comentarios, reposts, publicaciones de amigos, mensajes y reclamos de lugar) en <strong>Configuración → Notificaciones</strong>, o apagarlas todas desde los ajustes de tu teléfono.
+          Si permites las notificaciones en tu teléfono, guardamos el identificador (token) que Apple le da a tu dispositivo (en Android, el de Google, cuando esté disponible), la plataforma, la versión de la app y tu idioma, para mandarte los avisos que tengas activados. Puedes elegir cada tipo (seguidores, solicitudes para seguirte, amigos que se unen con tu invitación, likes, comentarios, reposts, publicaciones de amigos, mensajes y reclamos de lugar) en <strong>Configuración → Notificaciones</strong>, o apagarlas todas desde los ajustes de tu teléfono.
         </p>
         <p>
           El token se borra al cerrar sesión en ese dispositivo, al borrar tu cuenta o cuando Apple o Google nos dicen que ya no es válido. Guardamos una bitácora de envíos (cuándo, a qué dispositivo y si falló, sin el texto del aviso) para encontrar y corregir fallas; cada registro se borra a los 90 días.

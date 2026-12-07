@@ -65,6 +65,9 @@ export default async function TerminosPage() {
         </p>
         <p>Solo sube fotos, videos y textos que sean tuyos o que tengas derecho a publicar, y que reflejen tu experiencia real.</p>
         <p>
+          <strong>Cuenta privada.</strong> Puedes hacer tu cuenta privada en Configuración → Privacidad: tus posts, fotos, reposts, stories, Destacadas y tus listas de seguidores y siguiendo solo los ven las personas que tú apruebas (seguirte se vuelve una solicitud que aceptas o rechazas). Aun así, tus calificaciones siguen contando, sin tu nombre, para el promedio y el ranking de los lugares. Si la vuelves pública, se aceptan las solicitudes pendientes.
+        </p>
+        <p>
           Cuando reposteas o mandas por chat la calificación de otra persona, sigue siendo suya: se muestra con su nombre y, si la borra, deja de verse también donde la compartiste. No la copies ni la presentes como tuya, ni la compartas para acosar o exhibir a alguien. Los comentarios que dejas en el post de alguien se muestran con ese post, y su autor puede borrarlos o apagar los comentarios.
         </p>
       </Section>
@@ -110,7 +113,7 @@ export default async function TerminosPage() {
 
       <Section id="moderacion" title="Reportes y moderación">
         <p>
-          Cualquier persona con cuenta puede <strong>reportar</strong> un check-in, un comentario, un mensaje, una story o un usuario desde el menú “⋯” (o manteniendo presionado un mensaje), y <strong>bloquear</strong> a un usuario desde su perfil o desde el chat. Al bloquear a alguien dejas de ver su contenido, sus mensajes y sus avisos, y dejan de seguirse.
+          Cualquier persona con cuenta puede <strong>reportar</strong> un check-in, un comentario, un mensaje, una story o un usuario desde el menú “⋯” (o manteniendo presionado un mensaje), y <strong>bloquear</strong> a un usuario desde su perfil o desde el chat. Al bloquear a alguien dejas de ver su contenido, sus mensajes y sus avisos, no puede ver tu perfil ni escribirte, dejan de seguirse y se cancelan las solicitudes pendientes; no le avisamos. Ves y desbloqueas a quien bloqueaste en Configuración → Privacidad → Cuentas bloqueadas.
         </p>
         <p>
           <strong>Revisamos todos los reportes en menos de 24 horas.</strong> Si el contenido rompe estas reglas, lo quitamos y tomamos acción contra la cuenta que lo publicó, incluida su eliminación. También puedes reportar algo escribiendo a {mail}.
