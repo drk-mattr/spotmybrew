@@ -175,10 +175,13 @@ fun SettingsScreen(session: Session, nav: Nav) {
         item { AboutLinks(background = Brand.Card) }
         item { DangerZone { deleting = true } }
         item {
-            Text(
-                stringResource(R.string.settings_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
-                fontSize = 12.sp, color = Brand.Faint, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-            )
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.spotmybrew.app.ui.components.BrandLogo(36.dp, decorative = true)
+                Text(
+                    stringResource(R.string.settings_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+                    fontSize = 12.sp, color = Brand.Faint, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 

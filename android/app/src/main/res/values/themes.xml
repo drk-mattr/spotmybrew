@@ -5,5 +5,9 @@
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+    <!-- Mientras arranca: el logo oficial sobre el fondo (MainActivity cambia a Theme.SpotMyBrew). -->
+    <style name="Theme.SpotMyBrew.Launch">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+    </style>
     <color name="bg">#120E0B</color>
 </resources>

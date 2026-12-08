@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arranque (Android 8–11): logo oficial al centro sobre el fondo de la app, como el launch screen de iOS. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/bg" />
+    <item android:width="120dp" android:height="120dp" android:gravity="center" android:drawable="@drawable/brand_logo" />
+</layer-list>

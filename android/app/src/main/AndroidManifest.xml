@@ -30,6 +30,7 @@
             android:exported="true"
             android:screenOrientation="portrait"
             android:launchMode="singleTop"
+            android:theme="@style/Theme.SpotMyBrew.Launch"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

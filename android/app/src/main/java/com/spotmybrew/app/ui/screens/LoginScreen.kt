@@ -66,6 +66,7 @@ import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Inter
 import com.spotmybrew.app.ui.PrimaryButton
 import com.spotmybrew.app.ui.components.AppIcons
+import com.spotmybrew.app.ui.components.BrandHeader
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -84,14 +85,7 @@ fun LanguageScreen(session: Session) {
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                Modifier.padding(start = 28.dp, end = 28.dp, top = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(Modifier.size(12.dp).background(Brand.Accent, CircleShape))
-                Text("SpotMyBrew", style = Brand.display(20, tracking = -0.02, lineHeight = 1.0))
-            }
+            BrandHeader(Modifier.padding(start = 28.dp, end = 28.dp, top = 20.dp))
             Column(
                 Modifier.padding(start = 28.dp, end = 28.dp, top = 48.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -145,14 +139,7 @@ fun LoginScreen(session: Session) {
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = viewport),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
-                    Modifier.padding(start = 28.dp, end = 28.dp, top = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(Modifier.size(12.dp).background(Brand.Accent, CircleShape))
-                    Text("SpotMyBrew", style = Brand.display(20, tracking = -0.02, lineHeight = 1.0))
-                }
+                BrandHeader(Modifier.padding(start = 28.dp, end = 28.dp, top = 20.dp))
 
                 Column(
                     Modifier.padding(start = 28.dp, end = 28.dp, top = 48.dp, bottom = 32.dp),

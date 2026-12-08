@@ -1,0 +1,8 @@
+<resources>
+    <!-- Android 12+: splash del sistema con el logo oficial sobre el fondo de la app (como iOS). -->
+    <style name="Theme.SpotMyBrew.Launch" parent="Theme.SpotMyBrew">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:windowSplashScreenBackground">@color/bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+    </style>
+</resources>

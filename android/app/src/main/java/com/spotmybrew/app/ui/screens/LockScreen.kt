@@ -37,6 +37,7 @@ import com.spotmybrew.app.ui.Biometric
 import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.PrimaryButton
 import com.spotmybrew.app.ui.components.AppIcons
+import com.spotmybrew.app.ui.components.BrandHeader
 
 /** Bloqueo: la marca, "Entrar con huella o rostro" (se abre solo una vez) y "Usar mi correo". */
 @Composable
@@ -56,10 +57,7 @@ fun LockScreen(session: Session) {
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(12.dp).background(Brand.Accent, CircleShape))
-                Text("SpotMyBrew", style = Brand.display(20, tracking = -0.02, lineHeight = 1.0))
-            }
+            BrandHeader()
             Spacer(Modifier.weight(1f))
             Box(Modifier.size(88.dp).background(Brand.Tint, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(AppIcons.Cup, null, tint = Brand.Accent, modifier = Modifier.size(44.dp))

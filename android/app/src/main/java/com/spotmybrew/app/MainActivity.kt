@@ -13,6 +13,8 @@ import com.spotmybrew.app.ui.SpotMyBrewRoot
 /** AppCompatActivity (es FragmentActivity): BiometricPrompt y cambio de idioma al instante. */
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // El tema de arranque (logo) solo dura mientras abre.
+        setTheme(R.style.Theme_SpotMyBrew)
         super.onCreate(savedInstanceState)
         // La app siempre es oscura: íconos claros en las barras aunque el sistema esté en modo claro.
         enableEdgeToEdge(
