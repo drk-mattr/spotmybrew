@@ -26,6 +26,8 @@ sealed class ReportTarget(val type: String, val id: Int) {
     class UserTarget(id: Int) : ReportTarget("user", id)
     /** Contrato v7: un mensaje del chat (solo si eres miembro de esa conversación). */
     class MessageTarget(id: Int) : ReportTarget("message", id)
+    /** Contrato v7: una story (solo si la puedes ver: viva). */
+    class StoryTarget(id: Int) : ReportTarget("story", id)
 }
 
 /** Máximo de caracteres en los detalles de un reporte (igual que el API). */

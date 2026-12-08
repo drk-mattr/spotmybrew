@@ -157,6 +157,27 @@ interface SpotMyBrewApi {
     @DELETE("v1/messages/{id}") suspend fun deleteMessage(@Path("id") id: Int): retrofit2.Response<Unit>
     @POST("v1/conversations/{id}/read") suspend fun markConversationRead(@Path("id") id: Int, @Body body: JsonObject): ReadResult
     @POST("v1/checkins/{id}/share") suspend fun shareCheckin(@Path("id") id: Int, @Body body: JsonObject): ShareResult
+
+    // Contrato v7 §3: stories (todo con sesión; el Archivo es de las Notas del API).
+    /** Rail de Inicio: tú, gente que sigues y (con lat/lng) gente de cerca. */
+    @GET("v1/stories") suspend fun storyRail(@Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): StoryRail
+    @GET("v1/users/{username}/stories") suspend fun userStories(@Path("username") username: String): Items<Story>
+    @GET("v1/stories/{id}") suspend fun story(@Path("id") id: Int): Story
+    @POST("v1/stories") suspend fun createStory(@Body body: JsonObject): Story
+    @DELETE("v1/stories/{id}") suspend fun deleteStory(@Path("id") id: Int): retrofit2.Response<Unit>
+    @POST("v1/stories/{id}/view") suspend fun markStoryViewed(@Path("id") id: Int): retrofit2.Response<Unit>
+    @GET("v1/stories/{id}/viewers") suspend fun storyViewers(@Path("id") id: Int, @Query("before") before: Int? = null): StoryViewersPage
+    @POST("v1/stories/{id}/reply") suspend fun replyToStory(@Path("id") id: Int, @Body body: JsonObject): ChatMessage
+    @GET("v1/me/stories/archive") suspend fun storyArchive(@Query("before") before: Int? = null): StoryArchivePage
+
+    // Contrato v8 §1: destacadas.
+    @GET("v1/users/{username}/highlights") suspend fun highlights(@Path("username") username: String): Items<Highlight>
+    @GET("v1/highlights/{id}") suspend fun highlight(@Path("id") id: Int): HighlightDetail
+    /** Regresa la destacada (sola o en `{ highlight }`: ver [HighlightBodies.decode]). */
+    @POST("v1/highlights") suspend fun createHighlight(@Body body: JsonObject): JsonObject
+    @PATCH("v1/highlights/{id}") suspend fun updateHighlight(@Path("id") id: Int, @Body body: JsonObject): JsonObject
+    @PATCH("v1/me/highlights/order") suspend fun reorderHighlights(@Body body: JsonObject): retrofit2.Response<Unit>
+    @DELETE("v1/highlights/{id}") suspend fun deleteHighlight(@Path("id") id: Int): retrofit2.Response<Unit>
 }
 
 @OptIn(ExperimentalSerializationApi::class)
