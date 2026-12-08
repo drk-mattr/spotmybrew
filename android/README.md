@@ -75,6 +75,32 @@ Si prefieres terminal, genera el wrapper una vez con `gradle wrapper` y luego:
    (Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada) con permiso de Firebase Cloud Messaging.
 4. `./gradlew bundleRelease` y sube el AAB.
 
+## Contrato v7 (filtros, chat, compartir posts)
+
+- **Filtros de foto**: `data/PhotoFilters.kt` define los 8 filtros como datos (mismos números que iOS) y los convierte en
+  una sola matriz de color 4×5; la vista previa la pinta la GPU (`ColorFilter.colorMatrix`) y al exportar se usa la misma
+  matriz (`ColorMatrixColorFilter`). El desvanecido (curva de tonos en iOS) es su ajuste lineal. Editor en
+  `ui/components/PhotoFilterEditor.kt` (tira con miniaturas, Ajustes, mantener = original); lo usan Calificar y el chat.
+- **Chat**: modelos/cuerpos/lógica en `data/Chat.kt`, Action Cable en `data/ActionCable.kt` (WebSocket de OkHttp a
+  `wss://<API>/cable?token=…`, `UserChannel`, watchdog de 15 s sin ping, reintentos 1–30 s, acciones `typing`/`viewing`),
+  estado compartido en `ChatStore` (no leídos, quién escribe; conectado solo con la app visible). Sin socket, la
+  conversación abierta se consulta cada 5 s. Pantallas en `ui/screens/ChatScreens.kt`. Push `kind: message` abre la conversación
+  (canal "Mensajes"; no se muestra si ya la estás viendo).
+- **Video en el chat**: de la galería, MP4/MOV ≤ 50 MB y ≤ 60 s, se sube tal cual (sin recomprimir) con póster.
+- **Compartir posts**: avión de papel en cada calificación → hoja "Enviar a…" (`ui/components/ShareSheet.kt`).
+- **Logo**: `BrandLogo` (`res/drawable-nodpi/brand_logo.png`, el de `web/public/brand/`) en Entrar, Bloqueo y Configuración; splash con el logo.
+
+### Modo de ejemplo (solo debug)
+
+Sin backend ni cuenta: `DebugHooks` (en `src/debug`) mete un interceptor de OkHttp con datos de ejemplo. En release no existe.
+
+```bash
+adb shell am start -n com.spotmybrew.app/.MainActivity --ez mock true --es screen chat --ei conversation 2
+```
+
+Pantallas: `feed`, `filters` (`--es filter espresso`, `--ez adjust true`), `inbox` (`--es folder strangers`),
+`chat` (`--ei conversation 1|2|3`, `--ez typing true`), `chatInfo`, `newConversation`, `share`.
+
 ## A Play Console (internal testing)
 
 1. Genera tu keystore de subida y configúralo en `app/build.gradle.kts` (no lo subas al repo).

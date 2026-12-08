@@ -83,7 +83,8 @@ fun PhotoEdit.colorFilter(): ColorFilter? = if (isIdentity) null else ColorFilte
 @Composable
 fun PhotoFilterEditor(session: FilterSession, onCancel: () -> Unit, onDone: (jpeg: ByteArray, edit: PhotoEdit) -> Unit) {
     var edit by remember(session) { mutableStateOf(session.edit) }
-    var adjusting by remember { mutableStateOf(false) }
+    // Si ya traía ajustes (volver a editar), abre en Ajustes.
+    var adjusting by remember(session) { mutableStateOf(!session.edit.adjustments.isZero) }
     var showOriginal by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
     var preview by remember(session) { mutableStateOf<ImageBitmap?>(null) }
@@ -187,7 +188,7 @@ fun PhotoFilterEditor(session: FilterSession, onCancel: () -> Unit, onDone: (jpe
                     if (adjusting) 1 else 0,
                 ) { adjusting = it == 1 }
             }
-            Box(Modifier.fillMaxWidth().height(200.dp).padding(top = 14.dp)) {
+            Box(Modifier.fillMaxWidth().height(if (adjusting) 244.dp else 200.dp).padding(top = 14.dp, bottom = 8.dp)) {
                 if (adjusting) {
                     Adjustments(edit.adjustments) { edit = edit.copy(adjustments = it) }
                 } else {
