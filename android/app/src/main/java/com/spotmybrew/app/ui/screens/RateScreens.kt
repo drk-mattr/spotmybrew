@@ -429,10 +429,11 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) usePhoto(uri) }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> cameraUri?.takeIf { ok }?.let { usePhoto(it) } }
-    fun openCamera() {
+    val cameraGate = com.spotmybrew.app.ui.components.rememberCameraGate()
+    fun openCamera() = cameraGate({
         val uri = Photos.cameraUri(context).also { cameraUri = it }
         runCatching { camera.launch(uri) }.onFailure { photoError = context.getString(R.string.rate_no_camera) }
-    }
+    }, { photoError = context.getString(R.string.rate_no_camera) })
     fun openGallery() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
     fun publish(withPhoto: Boolean) = scope.launch {

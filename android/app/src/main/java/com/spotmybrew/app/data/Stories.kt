@@ -114,6 +114,16 @@ object StoryBodies {
     fun reply(body: String): JsonObject = buildJsonObject { put("body", body.trim().take(REPLY_MAX)) }
 }
 
+/** Lo que abre el visor: los grupos del rail y desde dónde empezar. */
+data class StorySession(
+    val groups: List<StoryGroup>,
+    val start: StoryLogic.Position,
+    /** Abierto desde el Archivo (stories pasadas tuyas). */
+    val archive: Boolean = false,
+    /** v8: abierto desde una destacada (no cuenta como vista ni se contesta). */
+    val highlight: Highlight? = null,
+)
+
 // MARK: - Lógica pura (probada en StoriesTest)
 
 object StoryLogic {
@@ -174,6 +184,13 @@ object StoryLogic {
         val g = p.group - 1
         if (g !in groups.indices) return p
         return Position(g, maxOf(0, groups[g].stories.size - 1))
+    }
+
+    /** Deslizar a los lados: la siguiente persona (null = cerrar) o la anterior (la misma si es la primera). */
+    fun skipGroup(p: Position, groups: List<StoryGroup>, forward: Boolean): Position? {
+        val g = if (forward) p.group + 1 else p.group - 1
+        if (g !in groups.indices) return if (forward) null else p
+        return Position(g, startIndex(groups[g]))
     }
 
     /** Marca como vista una story en los grupos (y recalcula "sin ver"). */

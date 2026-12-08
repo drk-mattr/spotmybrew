@@ -115,6 +115,8 @@ fun FeedScreen(session: Session, nav: Nav) {
                     }
                 }
                 Text(stringResource(R.string.feed_title), style = Brand.display(34, tracking = -0.03, lineHeight = 1.0))
+                // Contrato v7 §3: stories (tú primero, con "+"). Solo con sesión.
+                com.spotmybrew.app.ui.stories.StoryRail(session, Modifier.padding(top = 6.dp))
                 SectionLabel(
                     areaName?.let { stringResource(R.string.feed_for_you_in, it) } ?: stringResource(R.string.feed_for_you),
                     Modifier.padding(top = 4.dp),

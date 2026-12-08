@@ -151,6 +151,14 @@ class StoriesTest {
         assertEquals(Position(0, 0), StoryLogic.previous(Position(0, 0), groups))
     }
 
+    @Test fun swipeSkipsWholeGroups() {
+        val groups = listOf(group(2, story(1), story(2)), group(3, story(3, 3, viewed = true), story(4, 3)))
+        assertEquals(Position(1, 1), StoryLogic.skipGroup(Position(0, 0), groups, forward = true))
+        assertNull(StoryLogic.skipGroup(Position(1, 0), groups, forward = true))
+        assertEquals(Position(0, 0), StoryLogic.skipGroup(Position(1, 1), groups, forward = false))
+        assertEquals(Position(0, 1), StoryLogic.skipGroup(Position(0, 1), groups, forward = false))
+    }
+
     @Test fun barsFillUpToCurrent() {
         assertEquals(listOf(1.0, 0.25, 0.0), StoryLogic.bars(3, 1, 0.25))
         assertEquals(listOf(1.0, 1.0), StoryLogic.bars(2, 1, 1.7))

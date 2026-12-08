@@ -523,6 +523,7 @@ fun ChatScreen(session: Session, nav: Nav, conversationId: Int) {
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> cameraUri?.takeIf { ok }?.let { openImage(it) } }
     var videoUri by remember { mutableStateOf<Uri?>(null) }
     val recorder = rememberLauncherForActivityResult(CaptureShortVideo(VideoLimits.CHAT_MAX_MS)) { ok -> videoUri?.takeIf { ok }?.let { sendVideo(it) } }
+    val cameraGate = com.spotmybrew.app.ui.components.rememberCameraGate()
 
     val c = conversation
     val typingText = ChatLogic.typingLabel(chat.typingUsers(conversationId), c?.isGroup == true)?.text()
@@ -636,8 +637,10 @@ fun ChatScreen(session: Session, nav: Nav, conversationId: Int) {
                         leadingIcon = { Icon(AppIcons.Camera, null, tint = Brand.Ink, modifier = Modifier.size(20.dp)) },
                         onClick = {
                             attachMenu = false
-                            val uri = Photos.cameraUri(context).also { cameraUri = it }
-                            runCatching { camera.launch(uri) }.onFailure { toast(context, context.getString(R.string.rate_no_camera)) }
+                            cameraGate({
+                                val uri = Photos.cameraUri(context).also { cameraUri = it }
+                                runCatching { camera.launch(uri) }.onFailure { toast(context, context.getString(R.string.rate_no_camera)) }
+                            }, { toast(context, context.getString(R.string.rate_no_camera)) })
                         },
                     )
                     DropdownMenuItem(
@@ -645,8 +648,10 @@ fun ChatScreen(session: Session, nav: Nav, conversationId: Int) {
                         leadingIcon = { Icon(Icons.Outlined.Videocam, null, tint = Brand.Ink, modifier = Modifier.size(20.dp)) },
                         onClick = {
                             attachMenu = false
-                            val uri = VideoPrep.cameraUri(context).also { videoUri = it }
-                            runCatching { recorder.launch(uri) }.onFailure { toast(context, context.getString(R.string.rate_no_camera)) }
+                            cameraGate({
+                                val uri = VideoPrep.cameraUri(context).also { videoUri = it }
+                                runCatching { recorder.launch(uri) }.onFailure { toast(context, context.getString(R.string.rate_no_camera)) }
+                            }, { toast(context, context.getString(R.string.rate_no_camera)) })
                         },
                     )
                     DropdownMenuItem(

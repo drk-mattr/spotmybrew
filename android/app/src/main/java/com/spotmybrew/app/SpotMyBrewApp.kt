@@ -157,6 +157,25 @@ class Session(
     var debugRoutes by mutableStateOf<List<String>>(emptyList())
     var debugShare by mutableStateOf<Checkin?>(null)
 
+    // Contrato v7 §3 y v8 §1: stories y destacadas.
+    /** Visor de stories abierto (pantalla completa). */
+    var storyViewer by mutableStateOf<com.spotmybrew.app.data.StorySession?>(null)
+    /** Cámara/editor para publicar una story. */
+    var composingStory by mutableStateOf(false)
+    /** Sube al publicar o borrar una story, para que el rail y el Archivo se recarguen. */
+    var storiesVersion by mutableIntStateOf(0)
+    /** Stories que viste en esta sesión (el rail las pinta como vistas sin volver a pedirlas). */
+    val viewedStories = mutableStateMapOf<Int, Boolean>()
+    /** Stories que borraste en esta sesión (el Archivo y las destacadas las quitan sin recargar). */
+    val deletedStories = mutableStateMapOf<Int, Boolean>()
+    /** Sube al crear, editar o borrar destacadas. */
+    var highlightsVersion by mutableIntStateOf(0)
+    /** Solo en el modo de ejemplo (debug): qué abrir dentro de stories/destacadas ("viewers", "destacar", "editHighlight"…). */
+    var debugStoryFlag by mutableStateOf<String?>(null)
+    /** Solo en el modo de ejemplo: imagen en lugar de la cámara y foto para el paso de texto. */
+    var debugCameraImage: android.graphics.Bitmap? = null
+    var debugStoryPhoto: android.graphics.Bitmap? = null
+
     init {
         // Abrir en frío (con o sin huella): el usuario ya está desde el primer cuadro y /v1/me lo actualiza.
         if (signedIn) MeCache.decode(tokens.cachedMe)?.let { show(it) }
@@ -446,5 +465,9 @@ class Session(
         offerPush = false
         pendingTarget = null
         chat.reset()
+        storyViewer = null
+        composingStory = false
+        viewedStories.clear()
+        deletedStories.clear()
     }
 }

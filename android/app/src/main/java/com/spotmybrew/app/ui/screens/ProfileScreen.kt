@@ -1,6 +1,7 @@
 package com.spotmybrew.app.ui.screens
 
 import com.spotmybrew.app.R
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import android.widget.Toast
@@ -173,6 +174,8 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
                 RoundIconButton(AppIcons.People, stringResource(R.string.profile_search_people)) { nav.people() }
                 BellButton(session.unread) { nav.notifications() }
+                // Contrato v7 §3: tus stories pasadas (privado).
+                RoundIconButton(androidx.compose.material.icons.Icons.Outlined.History, stringResource(R.string.story_archive_title)) { nav.storyArchive() }
                 RoundIconButton(SocialIcons.Gear, stringResource(R.string.settings_title)) { nav.settings() }
             }
         }
@@ -225,6 +228,8 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                 }
             }
         }
+        // Contrato v8 §1: Destacadas (tu perfil: "+ Nueva"), abajo del encabezado. No si lo bloqueaste.
+        if (u.blocked != true) u.username?.let { name -> item(key = "highlights-$name") { com.spotmybrew.app.ui.stories.HighlightsRow(session, name, isMe) } }
         item {
             StatsCard(u) { followers -> u.username?.let { name -> if (u.blocked != true) nav.follows(name, followers) } }
         }
@@ -679,6 +684,7 @@ private fun AvatarEditor(session: Session, onChanged: (Me) -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) use(uri) }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> cameraUri?.takeIf { ok }?.let { use(it) } }
+    val cameraGate = com.spotmybrew.app.ui.components.rememberCameraGate()
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Box {
@@ -715,8 +721,10 @@ private fun AvatarEditor(session: Session, onChanged: (Me) -> Unit) {
                     )
                 }
                 item(stringResource(R.string.profile_take_photo), false) {
-                    val uri = Photos.cameraUri(context).also { cameraUri = it }
-                    runCatching { camera.launch(uri) }.onFailure { error = context.getString(R.string.profile_no_camera) }
+                    cameraGate({
+                        val uri = Photos.cameraUri(context).also { cameraUri = it }
+                        runCatching { camera.launch(uri) }.onFailure { error = context.getString(R.string.profile_no_camera) }
+                    }, { error = context.getString(R.string.profile_no_camera) })
                 }
                 item(stringResource(R.string.profile_choose_photo), false) { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                 if (session.avatarUrl != null) item(stringResource(R.string.profile_remove_photo), true) { remove() }

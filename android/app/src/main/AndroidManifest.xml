@@ -7,12 +7,21 @@
     <!-- Push (Android 13+ lo pide en tiempo de ejecución, después de la pantalla previa). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Contrato v7 §3: cámara de stories (CameraX) y sonido del video. Con CAMERA declarado, la cámara del sistema
+         también pide el permiso (ver rememberCameraGate). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <!-- La cámara es opcional: también se puede elegir una foto de la galería. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.VIDEO_CAPTURE" />
         </intent>
     </queries>
 

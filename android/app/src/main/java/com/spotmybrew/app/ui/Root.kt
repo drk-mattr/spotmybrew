@@ -139,6 +139,9 @@ class Nav(val controller: NavHostController, private val onComments: (CommentsTa
         }
     }
 
+    // Contrato v7 §3: Archivo de stories (Perfil › Archivo).
+    fun storyArchive() = controller.navigate("stories/archivo") { launchSingleTop = true }
+
     // Contrato v7: chat.
     fun inbox() = controller.navigate("mensajes") { launchSingleTop = true }
     fun newConversation() = controller.navigate("mensajes/nuevo")
@@ -305,6 +308,7 @@ private fun MainNav(session: Session) {
             composable("chat/{id}", listOf(navArgument("id") { type = NavType.IntType })) { ChatScreen(session, nav, it.arguments!!.getInt("id")) }
             composable("chat/{id}/info", listOf(navArgument("id") { type = NavType.IntType })) { ChatInfoScreen(session, nav, it.arguments!!.getInt("id")) }
             composable("ajustes") { SettingsScreen(session, nav) }
+            composable("stories/archivo") { com.spotmybrew.app.ui.stories.StoryArchiveScreen(session, nav) }
             composable("explorar") { ExploreScreen(session, nav) }
             composable("mapa") { MapScreen(session, nav) }
             composable("avisos") { NotificationsScreen(session, nav) }
@@ -369,7 +373,7 @@ private fun MainNav(session: Session) {
 
         }
 
-        if (!hidesNav(current)) {
+        if (!hidesNav(current) && session.storyViewer == null && !session.composingStory) {
             FloatingNav(
                 active = activeTab,
                 onTab = nav::tab,
@@ -377,6 +381,9 @@ private fun MainNav(session: Session) {
             )
         }
         sharing?.let { ck -> com.spotmybrew.app.ui.components.ShareSheet(session, ck) { sharing = null } }
+        // Contrato v7 §3: cámara de stories y visor (pantalla completa, encima de todo).
+        if (session.composingStory) com.spotmybrew.app.ui.stories.StoryComposerScreen(session) { session.composingStory = false }
+        session.storyViewer?.let { s -> com.spotmybrew.app.ui.stories.StoryViewerScreen(session, nav, s) { session.storyViewer = null } }
         if (session.offerBiometric) BiometricOffer(session)
         comments?.let { target -> CommentsSheet(session, target, onUser = { comments = null; nav.user(it) }) { comments = null } }
         // Después de la huella (si se ofreció): la pantalla previa al permiso de notificaciones.
