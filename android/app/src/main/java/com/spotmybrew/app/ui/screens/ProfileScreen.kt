@@ -8,6 +8,20 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material.icons.outlined.GridOn
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -91,6 +105,7 @@ import com.spotmybrew.app.ui.components.CheckinCard
 import com.spotmybrew.app.ui.components.PhotoGrid
 import com.spotmybrew.app.ui.components.PhotoItem
 import com.spotmybrew.app.ui.components.SectionLabel
+import com.spotmybrew.app.ui.components.rememberInviteShare
 import kotlinx.coroutines.launch
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -104,10 +119,19 @@ import com.spotmybrew.app.data.Photos
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
-/** 8 · Perfil (propio si `username` es null). */
+/** Pestañas del perfil: Posts (check-ins y reposts) · Fotos · Favoritos (solo el tuyo: son privados). */
+enum class ProfileTab(val label: Int) { Posts(R.string.profile_tab_posts), Photos(R.string.profile_tab_photos), Favorites(R.string.profile_tab_favorites) }
+
+/**
+ * 8 · Perfil (propio si `username` es null). Una columna como en iOS y la web: foto, nombre, @usuario, números
+ * (Calificaciones · Lugares · Seguidores · Siguiendo) y acciones; Destacadas; y las pestañas Posts · Fotos · Favoritos.
+ * Contrato v10: cuenta privada que no sigues → encabezado normal y el candado en lugar de las pestañas.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ProfileScreen(session: Session, nav: Nav, username: String?) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val resolved = username ?: session.username
     val isMe = resolved == session.username
     var user by remember { mutableStateOf<User?>(null) }
@@ -120,23 +144,47 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
     var confirmBan by remember { mutableStateOf(false) }
     var favorites by remember { mutableStateOf<Favorites?>(null) }
     var favoriteDrinks by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf(ProfileTab.Posts) }
+    var openingChat by remember { mutableStateOf(false) }
+    // v10: el API contestó 403 `private_account` a sus posts aunque el perfil no dijera `locked`.
+    var lockedByServer by remember { mutableStateOf(false) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+    fun clearHistory() {
+        history = emptyList()
+        historyNext = null
+    }
 
     suspend fun load(name: String) {
         runCatching {
-            session.client.call {
-                user = session.client.api.user(name)
-                val page = session.client.api.userCheckins(name)
-                history = page.items
-                historyNext = com.spotmybrew.app.data.Feed.next(page)
-                // Favoritos: privados, solo en mi perfil.
-                if (isMe) favorites = runCatching { session.client.api.favorites() }.getOrNull()
+            val loaded = session.client.call { session.client.api.user(name) }
+            user = loaded
+            // v10: si no puedes ver sus posts (bloqueo o cuenta privada) ni se piden.
+            if (loaded.blocked == true || (!isMe && loaded.locked == true)) {
+                clearHistory()
+                lockedByServer = false
+                return@runCatching
             }
-        }.onSuccess { error = null }.onFailure { error = it.message }
+            val page = session.client.call { session.client.api.userCheckins(name) }
+            lockedByServer = false
+            history = page.items
+            historyNext = com.spotmybrew.app.data.Feed.next(page)
+            // Favoritos: privados, solo en mi perfil.
+            if (isMe) favorites = runCatching { session.client.api.favorites() }.getOrNull()
+        }.onSuccess { error = null }.onFailure { e ->
+            if ((e as? com.spotmybrew.app.data.ApiException)?.isPrivateAccount == true) {
+                lockedByServer = true
+                clearHistory()
+                error = null
+            } else error = e.message
+        }
     }
 
-    /** Siguiente página de calificaciones (al llegar a la última tarjeta). */
+    /** Siguiente página de calificaciones (al llegar a la última tarjeta o foto). */
     suspend fun loadMore(name: String) {
         val next = historyNext ?: return
+        if (user?.blocked == true || lockedByServer) return
+        historyNext = null
         runCatching {
             session.client.call {
                 session.client.api.userCheckins(
@@ -150,114 +198,129 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                 history = com.spotmybrew.app.data.Feed.append(history, page.items)
                 historyNext = com.spotmybrew.app.data.Feed.next(page)
             }
-            .onFailure { error = it.message }
+            .onFailure { e ->
+                if ((e as? com.spotmybrew.app.data.ApiException)?.isPrivateAccount == true) { lockedByServer = true; clearHistory() }
+                else historyNext = next
+            }
     }
 
     /** Bloquea o desbloquea y vuelve a cargar el perfil (el API deja de seguirse en ambos sentidos). */
     fun setBlocked(name: String, block: Boolean) {
         scope.launch {
             runCatching { session.client.call { if (block) session.client.api.block(name) else session.client.api.unblock(name) } }
-                .onSuccess { user = it; load(name) }
+                .onSuccess {
+                    user = it
+                    if (block) { clearHistory(); session.follows[name] = com.spotmybrew.app.data.FollowStatus.None }
+                    session.publishes++
+                    Toast.makeText(context, context.getString(if (block) R.string.privacy_blocked_toast else R.string.privacy_unblocked, name), Toast.LENGTH_SHORT).show()
+                    load(name)
+                }
                 .onFailure { error = it.message }
         }
     }
 
-    LaunchedEffect(resolved) {
+    /** "Mensaje": abre la conversación directa (si ya existe, el API regresa esa). */
+    fun message(u: User) {
+        if (openingChat) return
+        openingChat = true
+        scope.launch {
+            runCatching { session.client.call { session.client.api.createConversation(com.spotmybrew.app.data.ChatBodies.createConversation(listOf(u.id), null)) } }
+                .onSuccess { nav.chat(it.id) }
+                .onFailure { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
+            openingChat = false
+        }
+    }
+
+    LaunchedEffect(resolved, session.publishes) {
         val name = resolved ?: return@LaunchedEffect
         load(name)
     }
+    // v10: tocar otra vez "Perfil" en su raíz sube y recarga (los perfiles empujados se quitan con el primer toque).
+    ScrollTopOnReselect(session, if (username == null) "perfil" else null, listState) { resolved?.let { load(it) } }
 
-    ScreenList(spacing = 20.dp) {
+    val u = user
+    val locked = u != null && com.spotmybrew.app.data.PrivacyRules.isLocked(u, isMe, lockedByServer)
+    val tabs = if (isMe) ProfileTab.entries else listOf(ProfileTab.Posts, ProfileTab.Photos)
+
+    ScreenList(spacing = 20.dp, state = listState) {
+        item(key = "top") { ProfileTopBar(session, nav, pushed = username != null) }
+        if (u == null) {
+            item(key = "skeleton") { if (error != null) ErrorText(error) else ProfileSkeleton() }
+            return@ScreenList
+        }
         error?.let { item { ErrorText(it) } }
-        if (isMe) item {
-            // Arriba a la derecha: buscar personas y la campana de avisos.
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                RoundIconButton(AppIcons.People, stringResource(R.string.profile_search_people)) { nav.people() }
-                BellButton(session.unread) { nav.notifications() }
-                // Contrato v7 §3: tus stories pasadas (privado).
-                RoundIconButton(androidx.compose.material.icons.Icons.Outlined.History, stringResource(R.string.story_archive_title)) { nav.storyArchive() }
-                RoundIconButton(SocialIcons.Gear, stringResource(R.string.settings_title)) { nav.settings() }
-            }
-        }
-        val u = user ?: return@ScreenList
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                // Tu foto: tocarla abre "Editar perfil", donde se cambia (Tomar foto / Elegir foto / Quitar foto).
-                Box(Modifier.clickable(onClickLabel = stringResource(R.string.profile_change_photo)) { editing = true }) {
-                    Avatar(u.displayName ?: u.username, u.avatarUrl, size = 76.dp, own = true)
-                    Box(
-                        Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape)
-                            .background(Brand.Card).border(2.dp, Brand.Bg, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(AppIcons.Camera, null, tint = Brand.Accent, modifier = Modifier.size(14.dp)) }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(u.displayName ?: u.username.orEmpty(), style = Brand.display(30, tracking = -0.03, lineHeight = 1.0))
-                    Text(u.handle, fontSize = 15.sp, color = Brand.Muted)
-                }
-                if (isMe) {
-                    SmallPill(stringResource(R.string.profile_edit)) { editing = true }
-                } else if (u.blocked == true) {
-                    SmallPill(stringResource(R.string.profile_unblock)) { u.username?.let { setBlocked(it, block = false) } }
-                } else {
-                    val following = u.following == true
-                    SmallPill(stringResource(if (following) R.string.profile_following else R.string.profile_follow), accent = !following) {
-                        scope.launch {
-                            val name = u.username ?: return@launch
-                            runCatching { session.client.call { if (following) session.client.api.unfollow(name) else session.client.api.follow(name) } }
-                                .onSuccess { user = it }
-                                .onFailure { error = it.message }
-                        }
+        item(key = "header") {
+            ProfileHeader(
+                session = session, user = u, isMe = isMe, locked = locked, openingChat = openingChat,
+                onEdit = { editing = true },
+                onFollows = { followers -> u.username?.let { nav.follows(it, followers) } },
+                onMessage = { message(u) },
+                onFindPeople = { nav.suggestions() },
+                onUnblock = { u.username?.let { setBlocked(it, block = false) } },
+                menu = {
+                    if (!isMe && u.username != null) {
+                        val reportLabel = stringResource(R.string.profile_report_user, u.handle)
+                        val unblockLabel = stringResource(R.string.profile_unblock)
+                        val blockLabel = stringResource(R.string.profile_block)
+                        val banLabel = stringResource(R.string.profile_ban_admin)
+                        OverflowMenu(
+                            stringResource(R.string.profile_more_options),
+                            listOf(
+                                if (u.blocked == true) MenuAction(unblockLabel) { setBlocked(u.username, block = false) }
+                                else MenuAction(blockLabel, danger = true) { confirmBlock = true },
+                                MenuAction(reportLabel) { reporting = true },
+                            ) + if (session.admin) listOf(MenuAction(banLabel, danger = true) { confirmBan = true }) else emptyList(),
+                            size = 40.dp,
+                            background = Brand.Card,
+                        )
                     }
-                }
-                if (!isMe && u.username != null) {
-                    val reportLabel = stringResource(R.string.profile_report)
-                    val unblockLabel = stringResource(R.string.profile_unblock)
-                    val blockLabel = stringResource(R.string.profile_block)
-                    val banLabel = stringResource(R.string.profile_ban_admin)
-                    OverflowMenu(
-                        stringResource(R.string.profile_more_options),
-                        listOf(
-                            MenuAction(reportLabel) { reporting = true },
-                            if (u.blocked == true) MenuAction(unblockLabel) { setBlocked(u.username, block = false) }
-                            else MenuAction(blockLabel, danger = true) { confirmBlock = true },
-                        ) + if (session.admin) listOf(MenuAction(banLabel, danger = true) { confirmBan = true }) else emptyList(),
-                        size = 40.dp,
-                        background = Brand.Card,
-                    )
-                }
-            }
-        }
-        // Contrato v8 §1: Destacadas (tu perfil: "+ Nueva"), abajo del encabezado. No si lo bloqueaste.
-        if (u.blocked != true) u.username?.let { name -> item(key = "highlights-$name") { com.spotmybrew.app.ui.stories.HighlightsRow(session, name, isMe) } }
-        item {
-            StatsCard(u) { followers -> u.username?.let { name -> if (u.blocked != true) nav.follows(name, followers) } }
-        }
-        if (isMe && session.admin) item { AdminEntry { nav.admin() } }
-        // Si lo bloqueaste no mostramos sus fotos ni su historial.
-        val shown = if (u.blocked == true) emptyList() else history
-        item {
-            val context = LocalContext.current
-            PhotoGrid(
-                stringResource(if (isMe) R.string.profile_your_photos else R.string.profile_photos),
-                shown.filter { it.photoUrl != null }.map { c ->
-                    PhotoItem(url = c.photoUrl!!, description = context.getString(R.string.profile_photo_at, c.cafe.name), caption = "${c.cafe.name} · ★ ${Format.rating(c.rating)}", checkin = c)
                 },
-                max = 9,
             )
         }
-        if (isMe) item {
-            FavoritesSection(session, nav, favorites, favoriteDrinks) { favoriteDrinks = it }
-        }
-        item { SectionLabel(stringResource(if (isMe) R.string.profile_your_ratings else R.string.profile_ratings)) }
-        if (u.blocked == true) item { MutedText(stringResource(R.string.profile_blocked_notice, u.handle)) }
-        else if (shown.isEmpty()) item { MutedText(stringResource(if (isMe) R.string.profile_empty_mine else R.string.profile_empty_other)) }
-        // Sus calificaciones con las mismas tarjetas del feed (foto, bebida, nota, likes y ⋯).
-        items(shown, key = { "checkin-${it.rowKey}" }) { c ->
-            CheckinCard(c, onUser = { name -> if (name != u.username) nav.user(name) }, onCafe = nav::cafe, likes = { CheckinActions(session, c, nav::likes) }) {
-                CheckinMenu(session, c) { history = history - c }
+        when {
+            u.blocked == true -> item(key = "blocked") { BlockedNotice(u) }
+            locked -> item(key = "locked") { LockedNotice() }
+            else -> {
+                // Contrato v8 §1: Destacadas (tu perfil: "+ Nueva"), abajo del encabezado.
+                u.username?.let { name -> item(key = "highlights-$name") { com.spotmybrew.app.ui.stories.HighlightsRow(session, name, isMe) } }
+                if (isMe && session.admin) item(key = "admin") { AdminEntry { nav.admin() } }
+                stickyHeader(key = "tabs") { ProfileTabs(tabs, tab) { tab = it } }
+                when (tab) {
+                    ProfileTab.Posts -> {
+                        if (history.isEmpty()) item(key = "posts-empty") {
+                            ProfileEmpty(AppIcons.Explore, stringResource(if (isMe) R.string.profile_posts_empty_mine else R.string.profile_posts_empty_other), rate = isMe) { nav.tab("calificar") }
+                        }
+                        // Cada repost con "↻ @x reposteó" (o "Reposteaste") arriba de la tarjeta, fuera de ella.
+                        items(history, key = { "checkin-${it.rowKey}" }) { c ->
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                c.repostedBy?.let { by -> com.spotmybrew.app.ui.components.RepostLine(by, mine = by.username != null && by.username == session.username) { nav.user(it) } }
+                                CheckinCard(c, onUser = { name -> if (name != u.username) nav.user(name) }, onCafe = nav::cafe, likes = { CheckinActions(session, c, nav::likes) }, repostInside = false) {
+                                    CheckinMenu(session, c) { history = history - c }
+                                }
+                            }
+                            if (c == history.last()) LaunchedEffect(c.rowKey) { u.username?.let { loadMore(it) } }
+                        }
+                    }
+                    ProfileTab.Photos -> {
+                        // Fotos de SUS check-ins (no las de reposts): 3 cuadradas por fila, 2 dp entre ellas.
+                        val shots = history.filter { it.repostedBy == null && it.photoUrl != null }
+                        if (shots.isEmpty()) {
+                            item(key = "photos-empty") {
+                                ProfileEmpty(AppIcons.Camera, stringResource(if (isMe) R.string.profile_photos_empty_mine else R.string.profile_photos_empty_other), rate = isMe) { nav.tab("calificar") }
+                                LaunchedEffect(historyNext) { u.username?.let { loadMore(it) } }
+                            }
+                        }
+                        val rows = shots.chunked(3)
+                        items(rows.size, key = { "photos-$it" }) { i ->
+                            PhotoRow(rows[i]) { c -> nav.checkin(c.id, cafeId = c.cafe.id) }
+                            if (i == rows.lastIndex) LaunchedEffect(rows.size, historyNext) { u.username?.let { loadMore(it) } }
+                        }
+                    }
+                    ProfileTab.Favorites -> item(key = "favorites") {
+                        FavoritesSection(session, nav, favorites, favoriteDrinks) { favoriteDrinks = it }
+                    }
+                }
             }
-            if (c == shown.last()) LaunchedEffect(c.id) { u.username?.let { loadMore(it) } }
         }
     }
 
@@ -278,21 +341,19 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
         )
     }
 
-    val u = user
     if (reporting && u != null) {
         ReportSheet(session, ReportTarget.UserTarget(u.id), stringResource(R.string.profile_report_user, u.handle)) { reporting = false }
     }
     if (confirmBlock && u?.username != null) {
         ConfirmDialog(
             title = stringResource(R.string.profile_block_title, u.handle),
-            text = stringResource(R.string.profile_block_text),
+            text = stringResource(R.string.privacy_block_message, u.handle),
             confirm = stringResource(R.string.profile_block),
             onConfirm = { confirmBlock = false; setBlocked(u.username, block = true) },
             onDismiss = { confirmBlock = false },
         )
     }
     if (confirmBan && u?.username != null) {
-        val context = LocalContext.current
         ConfirmDialog(
             title = stringResource(R.string.profile_ban_title, u.handle),
             text = stringResource(R.string.profile_ban_text),
@@ -307,6 +368,293 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
             },
             onDismiss = { confirmBan = false },
         )
+    }
+}
+
+/** Arriba: en tu pestaña Perfil, buscar personas · avisos · Archivo · Configuración; en un perfil empujado, regresar. */
+@Composable
+private fun ProfileTopBar(session: Session, nav: Nav, pushed: Boolean) {
+    if (pushed) {
+        Row(Modifier.fillMaxWidth()) { RoundIconButton(AppIcons.Back, stringResource(R.string.profile_back)) { nav.back() } }
+        return
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+        RoundIconButton(AppIcons.People, stringResource(R.string.profile_search_people)) { nav.people() }
+        BellButton(session.unread) { nav.notifications() }
+        // Contrato v7 §3: tus stories pasadas (privado).
+        RoundIconButton(androidx.compose.material.icons.Icons.Outlined.History, stringResource(R.string.story_archive_title)) { nav.storyArchive() }
+        RoundIconButton(SocialIcons.Gear, stringResource(R.string.settings_title)) { nav.settings() }
+    }
+}
+
+/** Encabezado centrado: foto (con cámara solo en el tuyo), nombre, @ (candado si es privada), números y acciones. */
+@Composable
+private fun ProfileHeader(
+    session: Session,
+    user: User,
+    isMe: Boolean,
+    locked: Boolean,
+    openingChat: Boolean,
+    onEdit: () -> Unit,
+    onFollows: (followers: Boolean) -> Unit,
+    onMessage: () -> Unit,
+    onFindPeople: () -> Unit,
+    onUnblock: () -> Unit,
+    menu: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (isMe) {
+            // Tu foto: tocarla abre "Editar perfil", donde se cambia (Tomar foto / Elegir foto / Quitar foto).
+            Box(Modifier.clip(CircleShape).clickable(onClickLabel = stringResource(R.string.profile_change_photo), onClick = onEdit)) {
+                Avatar(user.displayName ?: user.username, user.avatarUrl ?: session.avatarUrl, size = 92.dp, own = true)
+                Box(
+                    Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape).background(Brand.Accent).border(2.5.dp, Brand.Bg, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(AppIcons.Camera, null, tint = Brand.OnAccent, modifier = Modifier.size(14.dp)) }
+            }
+        } else {
+            Avatar(user.displayName ?: user.username, user.avatarUrl, size = 92.dp, own = true)
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                user.displayName?.takeIf { it.isNotBlank() } ?: user.username.orEmpty(),
+                style = Brand.display(28, tracking = -0.03, lineHeight = 1.0),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2,
+                modifier = Modifier.semantics { heading() },
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (user.privateAccount) com.spotmybrew.app.ui.components.PrivateBadge()
+                Text(user.handle, fontSize = 15.sp, color = Brand.Muted, maxLines = 1)
+                if (!isMe && user.followsYou == true && user.blocked != true) com.spotmybrew.app.ui.components.FollowsYouTag()
+            }
+        }
+        if (user.blocked != true) ProfileStats(user, canOpen = !locked, onFollows = onFollows)
+        Row(Modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            when {
+                isMe -> {
+                    OutlinePill(stringResource(R.string.profile_edit_profile), Modifier.weight(1f), onClick = onEdit)
+                    val invite = com.spotmybrew.app.data.Invite.url(session.inviteUrl, session.username)
+                    if (invite != null) {
+                        val share = rememberInviteShare(session)
+                        OutlinePill(stringResource(R.string.profile_invite), Modifier.weight(1f)) { share() }
+                    }
+                }
+                user.blocked == true -> {
+                    OutlinePill(stringResource(R.string.profile_unblock), Modifier.weight(1f), onClick = onUnblock)
+                    menu()
+                }
+                else -> {
+                    com.spotmybrew.app.ui.components.FollowButton(session, user, Modifier.weight(1f), fill = true)
+                    OutlinePill(stringResource(if (openingChat) R.string.profile_opening else R.string.profile_message), Modifier.weight(1f), enabled = !openingChat, onClick = onMessage)
+                    menu()
+                }
+            }
+        }
+        // v8: "Siguiendo" en 0 → la lista de sugerencias.
+        if (isMe && user.followingCount == 0) {
+            Row(
+                Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onFindPeople).padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(AppIcons.People, null, tint = Brand.Accent, modifier = Modifier.size(16.dp))
+                Text(stringResource(R.string.profile_find_people), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Brand.Accent)
+            }
+        }
+    }
+}
+
+/** Calificaciones · Lugares · Seguidores · Siguiendo (los dos últimos abren la lista; con candado no). */
+@Composable
+private fun ProfileStats(u: User, canOpen: Boolean, onFollows: (followers: Boolean) -> Unit) {
+    Row(Modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf(
+            Triple(u.checkinsCount, pluralStringResource(R.plurals.profile_stat_ratings, u.checkinsCount), null),
+            Triple(u.cafesCount, pluralStringResource(R.plurals.profile_stat_places, u.cafesCount), null),
+            Triple(u.followersCount, stringResource(R.string.profile_stat_followers), true),
+            Triple(u.followingCount, stringResource(R.string.profile_stat_following), false),
+        ).forEach { (n, label, followers) ->
+            val open: (() -> Unit)? = followers?.takeIf { canOpen && u.username != null }?.let { f -> { onFollows(f) } }
+            val openLabel = stringResource(R.string.profile_stat_open, label)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .then(if (open != null) Modifier.clickable(onClickLabel = openLabel, onClick = open) else Modifier)
+                    .padding(vertical = 4.dp)
+                    .semantics(mergeDescendants = true) {},
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text("$n", style = Brand.display(22, tracking = 0.0, lineHeight = 1.1))
+                Text(label, fontSize = 12.sp, color = Brand.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** Píldora con contorno de 40 dp ("Editar perfil", "Invitar", "Mensaje"). */
+@Composable
+private fun OutlinePill(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier
+            .height(40.dp)
+            .clip(shape)
+            .border(1.5.dp, Brand.Line, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .semantics { role = Role.Button }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (enabled) Brand.Ink else Brand.Muted, maxLines = 1)
+    }
+}
+
+/** Pestañas fijas arriba al hacer scroll, a todo lo ancho con la línea naranja abajo de la activa. */
+@Composable
+private fun ProfileTabs(tabs: List<ProfileTab>, selected: ProfileTab, onSelect: (ProfileTab) -> Unit) {
+    Column(Modifier.bleed().background(Brand.Bg)) {
+        Row(Modifier.fillMaxWidth()) {
+            tabs.forEach { t ->
+                val on = t == selected
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .clickable { onSelect(t) }
+                        .semantics { role = Role.Tab; this.selected = on },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom,
+                ) {
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Icon(
+                            when (t) {
+                                ProfileTab.Posts -> androidx.compose.material.icons.Icons.Outlined.ViewAgenda
+                                ProfileTab.Photos -> androidx.compose.material.icons.Icons.Outlined.GridOn
+                                ProfileTab.Favorites -> androidx.compose.material.icons.Icons.Outlined.BookmarkBorder
+                            },
+                            null, tint = if (on) Brand.Ink else Brand.Muted, modifier = Modifier.size(16.dp),
+                        )
+                        Text(stringResource(t.label), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (on) Brand.Ink else Brand.Muted)
+                    }
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(if (on) Brand.Accent else Brand.Bg.copy(alpha = 0f)))
+                }
+            }
+        }
+        HorizontalDivider(color = Brand.Line, thickness = 1.dp)
+    }
+}
+
+/** Una fila de 3 fotos cuadradas (2 dp entre ellas) a todo lo ancho; tocar abre la calificación. */
+@Composable
+private fun PhotoRow(row: List<Checkin>, onOpen: (Checkin) -> Unit) {
+    Row(Modifier.bleed().padding(bottom = 0.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (i in 0 until 3) {
+            val c = row.getOrNull(i)
+            Box(Modifier.weight(1f).aspectRatio(1f).background(if (c != null) Brand.Tint else Brand.Bg)) {
+                if (c != null) {
+                    val label = stringResource(R.string.profile_photo_open, listOfNotNull(c.cafe.name, "★ ${Format.rating(c.rating)}", c.drink).joinToString(" · "))
+                    coil.compose.AsyncImage(
+                        model = c.photoUrl, contentDescription = label, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().clickable(onClickLabel = label) { onOpen(c) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Estado vacío con ícono en círculo, texto y (en el tuyo) "Calificar un lugar". */
+@Composable
+private fun ProfileEmpty(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, rate: Boolean, onRate: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .dashedBorder(shape)
+            .padding(horizontal = 20.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(52.dp).clip(CircleShape).background(Brand.Card), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Brand.Accent, modifier = Modifier.size(22.dp))
+        }
+        Text(text, fontSize = 15.sp, color = Brand.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (rate) Box(Modifier.widthIn(max = 220.dp)) { PrimaryButton(stringResource(R.string.profile_rate_place), onClick = onRate) }
+    }
+}
+
+private fun Modifier.dashedBorder(shape: androidx.compose.ui.graphics.Shape): Modifier = drawBehind {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    drawOutline(
+        outline, color = Brand.Line,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))),
+    )
+}
+
+/** v10: "Esta cuenta es privada · Síguela para ver sus posts" en lugar de las pestañas. */
+@Composable
+private fun LockedNotice() {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        HorizontalDivider(color = Brand.Line, thickness = 1.dp, modifier = Modifier.bleed())
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 20.dp).semantics(mergeDescendants = true) {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Brand.Card).border(1.dp, Brand.Line, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(androidx.compose.material.icons.Icons.Filled.Lock, null, tint = Brand.Accent, modifier = Modifier.size(20.dp))
+            }
+            Text(stringResource(R.string.privacy_locked_title), fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(stringResource(R.string.privacy_locked_detail), fontSize = 14.sp, color = Brand.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+    }
+}
+
+/** Lo bloqueaste: no ves su contenido. */
+@Composable
+private fun BlockedNotice(u: User) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brand.Card).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.profile_blocked_title, u.handle), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.profile_blocked_detail), fontSize = 14.sp, color = Brand.Muted, lineHeight = 20.sp)
+    }
+}
+
+/** Mientras carga: los mismos bloques (foto, nombre, números, acciones y una tarjeta) en el tono de las tarjetas. */
+@Composable
+internal fun ProfileSkeleton() {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "skeleton")
+    val alpha by transition.animateFloat(
+        1f, 0.55f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "dim",
+    )
+    val loading = stringResource(R.string.profile_loading)
+    Column(
+        Modifier.fillMaxWidth().graphicsLayer { this.alpha = alpha }.clearAndSetSemantics { contentDescription = loading },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(92.dp).clip(CircleShape).background(Brand.Card))
+        Box(Modifier.size(170.dp, 24.dp).clip(RoundedCornerShape(8.dp)).background(Brand.Card))
+        Box(Modifier.size(100.dp, 14.dp).clip(RoundedCornerShape(6.dp)).background(Brand.Card))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            repeat(4) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(30.dp, 20.dp).clip(RoundedCornerShape(6.dp)).background(Brand.Card))
+                    Box(Modifier.size(60.dp, 10.dp).clip(RoundedCornerShape(5.dp)).background(Brand.Card))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(20.dp)).background(Brand.Card))
+            Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(20.dp)).background(Brand.Card))
+        }
+        Box(Modifier.padding(top = 20.dp).fillMaxWidth().height(260.dp).clip(RoundedCornerShape(28.dp)).background(Brand.Card))
     }
 }
 
@@ -328,60 +676,6 @@ private fun AdminEntry(onClick: () -> Unit) {
             Text(stringResource(R.string.profile_admin_subtitle), fontSize = 13.sp, color = Brand.Muted)
         }
         Icon(AppIcons.Arrow, null, tint = Brand.Accent, modifier = Modifier.size(18.dp))
-    }
-}
-
-/** Tarjeta de stats: lugares descubiertos en grande + check-ins, siguiendo y seguidores. */
-@Composable
-private fun StatsCard(u: User, onFollows: (followers: Boolean) -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brand.Card).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("${u.cafesCount}", style = Brand.display(72, tracking = -0.05, lineHeight = 0.85, color = Brand.Accent))
-            Text(
-                pluralStringResource(R.plurals.profile_places_discovered, u.cafesCount),
-                style = Brand.display(20, tracking = 0.0, lineHeight = 1.1),
-            )
-        }
-        HorizontalDivider(color = Brand.Line, thickness = 1.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                Triple(u.checkinsCount, stringResource(R.string.profile_stat_checkins), null),
-                Triple(u.followingCount, stringResource(R.string.profile_stat_following), false),
-                Triple(u.followersCount, stringResource(R.string.profile_stat_followers), true),
-            ).forEach { (n, label, followers) ->
-                val open: (() -> Unit)? = followers?.let { f -> { onFollows(f) } }
-                val openLabel = stringResource(R.string.profile_stat_open, label)
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .then(if (open != null) Modifier.clickable(onClickLabel = openLabel, onClick = open) else Modifier),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text("$n", style = Brand.display(24, tracking = 0.0, lineHeight = 1.1))
-                    Text(label, fontSize = 12.sp, color = Brand.Muted)
-                }
-            }
-        }
-    }
-}
-
-/** Píldora de 40 dp ("Editar", "Seguir"). */
-@Composable
-private fun SmallPill(text: String, accent: Boolean = false, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (accent) Brand.Accent else Brand.Card)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (accent) Brand.OnAccent else Brand.Ink)
     }
 }
 

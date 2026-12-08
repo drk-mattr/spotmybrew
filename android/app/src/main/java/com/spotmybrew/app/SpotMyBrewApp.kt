@@ -38,7 +38,9 @@ class SpotMyBrewApp : Application() {
         super.onCreate()
         language = AppLanguage(this).also { it.applyAtStart() }
         push = PushManager(this, language)
-        session = Session(TokenStore(this), language, push)
+        session = Session(TokenStore(this), language, push, com.spotmybrew.app.data.InviteRef.prefs(this))
+        // Contrato v9: cerrar sesión (o que el API la cierre) apaga "Lugares cerca de ti" en este teléfono.
+        session.onSignedOut = { com.spotmybrew.app.nearby.NearbyMonitor.stopOnSignOut(this) }
     }
 }
 
@@ -73,6 +75,8 @@ class Session(
     /** Null solo en pruebas. */
     val language: AppLanguage? = null,
     val push: PushManager? = null,
+    /** Contrato v8: quién te invitó (link `/i/x` abierto sin sesión). Null en pruebas. */
+    val inviteRefs: com.spotmybrew.app.data.InviteRef? = null,
 ) {
     var signedIn by mutableStateOf(tokens.hasSession)
         private set
@@ -124,7 +128,7 @@ class Session(
         tokens,
         language = { language?.code ?: com.spotmybrew.app.data.Languages.DEFAULT },
         strings = { id, args -> language?.resources()?.getString(id, *args).orEmpty() },
-    ) { signedIn = false; biometricEnabled = false; locked = false }
+    ) { signedIn = false; biometricEnabled = false; locked = false; onSignedOut?.invoke() }
 
     /** Idioma activo ("es", "en"). */
     val languageCode: String get() = language?.code ?: com.spotmybrew.app.data.Languages.DEFAULT
@@ -146,6 +150,9 @@ class Session(
 
     /** Push tocado (o aviso) que falta abrir cuando la navegación esté lista. */
     var pendingTarget by mutableStateOf<PushTarget?>(null)
+
+    /** Link de spotmybrew.com que falta abrir: lugar y calificación se resuelven con el API (slug / public_id). */
+    var pendingLink by mutableStateOf<com.spotmybrew.app.data.DeepLink?>(null)
 
     /** Solo en el modo de ejemplo (debug): foto de ejemplo para abrir el editor de filtros en Calificar. */
     var debugPhoto: Pair<android.graphics.Bitmap, com.spotmybrew.app.data.PhotoEdit>? = null
@@ -176,6 +183,83 @@ class Session(
     var debugCameraImage: android.graphics.Bitmap? = null
     var debugStoryPhoto: android.graphics.Bitmap? = null
 
+    // Contrato v8: invitar amigos y sugerencias.
+    var inviteUrl by mutableStateOf<String?>(null)
+        private set
+    var invitedCount by mutableIntStateOf(0)
+        private set
+    /** Quién te invitó (link `/i/x` abierto sin sesión); se manda como `ref` al verificar. Null en pruebas. */
+    var inviteRef by mutableStateOf(inviteRefs?.current())
+    /** Sugerencias que descartaste en esta sesión (por @usuario). */
+    val dismissedSuggestions = mutableStateMapOf<String, Boolean>()
+
+    // Contrato v10: cuenta privada, solicitudes y estado de seguir compartido entre pantallas.
+    var isPrivate by mutableStateOf(false)
+    var pendingFollowRequests by mutableIntStateOf(0)
+    /** @usuario → estado de seguir que cambió en esta sesión (gana sobre lo que trajo cada lista). */
+    val follows = mutableStateMapOf<String, com.spotmybrew.app.data.FollowStatus>()
+    /** Sube al bloquear/desbloquear o cambiar la privacidad: feeds y perfiles se recargan. */
+    var publishes by mutableIntStateOf(0)
+    /** Contrato v10: pestaña → veces que se volvió a tocar estando en su raíz (sube y, en Inicio/Perfil, recarga). */
+    val scrollTop = mutableStateMapOf<String, Int>()
+
+    fun followStatus(user: User): com.spotmybrew.app.data.FollowStatus =
+        user.username?.let { follows[it] } ?: com.spotmybrew.app.data.FollowStatus.of(user)
+
+    /**
+     * Seguir / dejar de seguir / cancelar solicitud con cambio optimista ("Solicitado" a una cuenta privada).
+     * Regresa el estado final o lanza (y deja el de antes) si el API falla.
+     */
+    suspend fun toggleFollow(user: User, on: Boolean): com.spotmybrew.app.data.FollowStatus {
+        val name = user.username ?: return followStatus(user)
+        val before = followStatus(user)
+        follows[name] = com.spotmybrew.app.data.FollowStatus.optimistic(user, on)
+        return runCatching { client.call { if (on) client.api.follow(name) else client.api.unfollow(name) } }
+            .map { com.spotmybrew.app.data.FollowStatus.result(it, on) }
+            .onSuccess { follows[name] = it }
+            .onFailure { follows[name] = before }
+            .getOrThrow()
+    }
+
+    /** Aceptar o rechazar una solicitud; baja el número de pendientes. */
+    suspend fun answerFollowRequest(id: Int, approve: Boolean) {
+        if (approve) client.call { client.api.approveFollowRequest(id) }
+        else client.expectOk { declineFollowRequest(id) }
+        pendingFollowRequests = (pendingFollowRequests - 1).coerceAtLeast(0)
+    }
+
+    /** "Cuenta privada": PATCH /v1/me { private }. Al volverla pública el API aprueba las pendientes. */
+    suspend fun setPrivate(on: Boolean) {
+        val was = isPrivate
+        isPrivate = on
+        runCatching { client.call { client.api.updateMe(com.spotmybrew.app.data.privateBody(on)) } }
+            .onSuccess { me ->
+                isPrivate = me.isPrivate ?: on
+                if (!on) pendingFollowRequests = me.pendingFollowRequests ?: 0
+                publishes++
+            }
+            .onFailure { isPrivate = was; throw it }
+    }
+
+    /** ✕ en una sugerencia: se quita al instante y se avisa al API (no vuelve en 90 días). */
+    suspend fun dismissSuggestion(username: String) {
+        dismissedSuggestions[username] = true
+        runCatching { client.expectOkRaw { dismissSuggestion(username) } }
+    }
+
+    /** Un link de spotmybrew.com: `/i/x` sin sesión guarda a quien invitó; lo demás se abre (al entrar si hace falta). */
+    fun handleLink(url: String?): Boolean {
+        val link = com.spotmybrew.app.data.DeepLink.parse(url) ?: return false
+        when (val action = com.spotmybrew.app.data.LinkAction.of(link, signedIn)) {
+            is com.spotmybrew.app.data.LinkAction.SaveRef -> {
+                inviteRefs?.save(action.username)
+                inviteRef = inviteRefs?.current() ?: action.username
+            }
+            is com.spotmybrew.app.data.LinkAction.Open -> pendingLink = action.link
+        }
+        return true
+    }
+
     init {
         // Abrir en frío (con o sin huella): el usuario ya está desde el primer cuadro y /v1/me lo actualiza.
         if (signedIn) MeCache.decode(tokens.cachedMe)?.let { show(it) }
@@ -191,6 +275,10 @@ class Session(
         unread = me.unreadNotifications
         commentsEnabled = me.commentsEnabled
         chat.unread = chat.unread.copy(inbox = me.unreadMessages)
+        inviteUrl = me.inviteUrl
+        me.invitedCount?.let { invitedCount = it }
+        isPrivate = me.isPrivate == true
+        me.pendingFollowRequests?.let { pendingFollowRequests = it }
     }
 
     fun signedIn(me: Me) {
@@ -464,10 +552,22 @@ class Session(
         settings = null
         offerPush = false
         pendingTarget = null
+        pendingLink = null
         chat.reset()
         storyViewer = null
         composingStory = false
         viewedStories.clear()
         deletedStories.clear()
+        inviteUrl = null
+        invitedCount = 0
+        dismissedSuggestions.clear()
+        isPrivate = false
+        pendingFollowRequests = 0
+        follows.clear()
+        scrollTop.clear()
+        onSignedOut?.invoke()
     }
+
+    /** Contrato v9: al cerrar sesión (o eliminar la cuenta) se apaga "Lugares cerca de ti" en este teléfono. */
+    var onSignedOut: (() -> Unit)? = null
 }

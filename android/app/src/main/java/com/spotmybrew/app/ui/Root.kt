@@ -100,6 +100,7 @@ import com.spotmybrew.app.ui.components.CommentsSheet
 import com.spotmybrew.app.ui.components.CommentsTarget
 import com.spotmybrew.app.ui.components.LocalComments
 import com.spotmybrew.app.data.PushTarget
+import com.spotmybrew.app.data.resolve
 import com.spotmybrew.app.data.CheckinDetail
 import com.spotmybrew.app.ui.screens.CheckinScreen
 import com.spotmybrew.app.data.ChatFolder
@@ -136,8 +137,15 @@ class Nav(val controller: NavHostController, private val onComments: (CommentsTa
             is PushTarget.Cafe -> cafe(target.id)
             is PushTarget.Checkin -> checkin(target.id, comments = target.openComments, cafeId = target.cafeId)
             is PushTarget.Conversation -> { inbox(); chat(target.id) }
+            is PushTarget.Rate -> rate(RateTarget(target.name, null, target.cafeId, null, target.kind))
+            PushTarget.FollowRequests -> { notifications(); followRequests() }
         }
     }
+
+    // Contrato v8 y v10: sugerencias, solicitudes y cuentas bloqueadas.
+    fun suggestions() = controller.navigate("sugerencias") { launchSingleTop = true }
+    fun followRequests() = controller.navigate("solicitudes") { launchSingleTop = true }
+    fun blockedAccounts() = controller.navigate("bloqueadas") { launchSingleTop = true }
 
     // Contrato v7 §3: Archivo de stories (Perfil › Archivo).
     fun storyArchive() = controller.navigate("stories/archivo") { launchSingleTop = true }
@@ -181,6 +189,16 @@ class Nav(val controller: NavHostController, private val onComments: (CommentsTa
         popUpTo(controller.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+
+    /** Contrato v10: volver a la raíz de la pestaña (descarta lo empujado). */
+    fun popToTab(route: String) {
+        if (!controller.popBackStack(route, inclusive = false)) {
+            controller.navigate(route) {
+                popUpTo(controller.graph.findStartDestination().id) { saveState = false }
+                launchSingleTop = true
+            }
+        }
     }
     fun home() = controller.navigate("inicio") { popUpTo(0) }
     fun back() {
@@ -240,6 +258,16 @@ private fun MainNav(session: Session) {
     var activeTab by rememberSaveable { mutableStateOf("inicio") }
     LaunchedEffect(current) { if (current in tabRoutes) activeTab = current!! }
 
+    /** Contrato v10: tocar la pestaña activa → con pantallas empujadas regresa a su raíz; ya en la raíz, sube (y recarga). */
+    fun selectTab(route: String) {
+        if (route == "calificar") return nav.tab(route)
+        when (com.spotmybrew.app.data.TabReselect.of(route, activeTab, pushed = current != route)) {
+            com.spotmybrew.app.data.TabReselect.Switch -> nav.tab(route)
+            com.spotmybrew.app.data.TabReselect.PopToRoot -> nav.popToTab(route)
+            com.spotmybrew.app.data.TabReselect.ScrollToTop -> session.scrollTop[route] = (session.scrollTop[route] ?: 0) + 1
+        }
+    }
+
     var viewer by remember { mutableStateOf<Pair<List<PhotoItem>, Int>?>(null) }
     // Contrato v7: hoja "Enviar a…" (en el modo de ejemplo puede venir abierta).
     var sharing by remember { mutableStateOf<com.spotmybrew.app.data.Checkin?>(null) }
@@ -251,6 +279,15 @@ private fun MainNav(session: Session) {
         if (pending != null) {
             session.pendingTarget = null
             nav.open(pending)
+        }
+    }
+
+    // Link de spotmybrew.com (App Links): el slug del lugar o el public_id de la calificación se resuelven con el API.
+    val pendingLink = session.pendingLink
+    LaunchedEffect(pendingLink) {
+        if (pendingLink != null) {
+            session.pendingLink = null
+            pendingLink.resolve(session.client.api)?.let { nav.open(it) }
         }
     }
 
@@ -308,6 +345,9 @@ private fun MainNav(session: Session) {
             composable("chat/{id}", listOf(navArgument("id") { type = NavType.IntType })) { ChatScreen(session, nav, it.arguments!!.getInt("id")) }
             composable("chat/{id}/info", listOf(navArgument("id") { type = NavType.IntType })) { ChatInfoScreen(session, nav, it.arguments!!.getInt("id")) }
             composable("ajustes") { SettingsScreen(session, nav) }
+            composable("sugerencias") { com.spotmybrew.app.ui.screens.SuggestionsScreen(session, nav) }
+            composable("solicitudes") { com.spotmybrew.app.ui.screens.FollowRequestsScreen(session, nav) }
+            composable("bloqueadas") { com.spotmybrew.app.ui.screens.BlockedAccountsScreen(session, nav) }
             composable("stories/archivo") { com.spotmybrew.app.ui.stories.StoryArchiveScreen(session, nav) }
             composable("explorar") { ExploreScreen(session, nav) }
             composable("mapa") { MapScreen(session, nav) }
@@ -376,7 +416,7 @@ private fun MainNav(session: Session) {
         if (!hidesNav(current) && session.storyViewer == null && !session.composingStory) {
             FloatingNav(
                 active = activeTab,
-                onTab = nav::tab,
+                onTab = ::selectTab,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,11 +26,13 @@ fun ScreenList(
     top: Dp = 20.dp,
     bottom: Dp = NavClearance,
     spacing: Dp = 16.dp,
+    state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     LazyColumn(
         modifier = modifier,
+        state = state,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = status + top, bottom = bottom),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content,
@@ -48,3 +51,30 @@ fun ErrorText(text: String?) {
 
 @Composable
 fun MutedText(text: String) = Text(text, color = Brand.Muted, fontSize = 15.sp)
+
+/** Se sale del padding de 20 dp de [ScreenList] (barras y cuadrículas a todo lo ancho). */
+fun Modifier.bleed(horizontal: Dp = 20.dp): Modifier = this.then(
+    Modifier.layout { measurable, constraints ->
+        val extra = horizontal.roundToPx() * 2
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth + extra else constraints.maxWidth
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-horizontal.roundToPx(), 0) }
+    },
+)
+
+/**
+ * Contrato v10: al volver a tocar la pestaña `tab` estando en su raíz, sube hasta arriba (animado) y, si hay,
+ * recarga. `tab` null = esta pantalla no es la raíz de una pestaña.
+ */
+@Composable
+fun ScrollTopOnReselect(session: com.spotmybrew.app.Session, tab: String?, state: androidx.compose.foundation.lazy.LazyListState, refresh: (suspend () -> Unit)? = null) {
+    if (tab == null) return
+    val ticks = session.scrollTop[tab] ?: 0
+    val seen = androidx.compose.runtime.saveable.rememberSaveable(tab) { androidx.compose.runtime.mutableIntStateOf(ticks) }
+    androidx.compose.runtime.LaunchedEffect(ticks) {
+        if (ticks == seen.intValue) return@LaunchedEffect
+        seen.intValue = ticks
+        state.animateScrollToItem(0)
+        refresh?.invoke()
+    }
+}

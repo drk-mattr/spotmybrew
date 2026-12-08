@@ -318,6 +318,8 @@ fun CheckinCard(
     onUser: (String) -> Unit,
     onCafe: (Int) -> Unit,
     likes: (@Composable () -> Unit)? = null,
+    /** En "Posts" del perfil la línea del repost va fuera, arriba de la tarjeta ([RepostLine]); en Inicio, adentro. */
+    repostInside: Boolean = true,
     menu: (@Composable () -> Unit)? = null,
 ) {
     val cafe = checkin.cafe
@@ -331,7 +333,7 @@ fun CheckinCard(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // Llegó por un repost: "↻ @ana reposteó" arriba de todo (contrato v6).
-        checkin.repostedBy?.let { RepostBanner(it, onUser) }
+        if (repostInside) checkin.repostedBy?.let { RepostBanner(it, onUser) }
         CheckinAuthor(checkin, onUser, menu)
         Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

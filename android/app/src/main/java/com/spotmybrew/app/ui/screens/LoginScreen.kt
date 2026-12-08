@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -123,7 +124,13 @@ fun LoginScreen(session: Session) {
     }
 
     val context = LocalContext.current
-    fun verify() = run { session.afterEmailLogin(session.client.verify(email.trim(), code), Biometric.available(context)) }
+    fun verify() = run {
+        // Contrato v8: si llegaste por un link de invitación, se manda quién te invitó.
+        val me = session.client.verify(email.trim(), code, session.inviteRef)
+        session.inviteRefs?.clear()
+        session.inviteRef = null
+        session.afterEmailLogin(me, Biometric.available(context))
+    }
     fun send() = run {
         session.client.requestCode(email.trim())
         sent = true
@@ -152,6 +159,7 @@ fun LoginScreen(session: Session) {
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        session.inviteRef?.let { InvitedByChip(it) }
                         val emailLabel = stringResource(R.string.login_email_label)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(emailLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted)
@@ -327,4 +335,20 @@ fun UsernameField(value: String, onChange: (String) -> Unit) {
             }
         },
     )
+}
+
+/** Contrato v8: "Te invitó @x" arriba del correo cuando llegaste por un link de invitación. */
+@Composable
+private fun InvitedByChip(username: String) {
+    Row(
+        Modifier
+            .height(34.dp)
+            .background(Brand.Card, RoundedCornerShape(17.dp))
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Celebration, null, tint = Brand.Star, modifier = Modifier.size(15.dp))
+        Text(stringResource(R.string.login_invited_by, username), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Brand.Ink)
+    }
 }

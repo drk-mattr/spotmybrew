@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Push (Android 13+ lo pide en tiempo de ejecución, después de la pantalla previa). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Contrato v9 (opcional, apagado por defecto): "Lugares cerca de ti" con geofences. "Permitir todo el tiempo"
+         solo se pide al prender el interruptor; al reiniciar el teléfono se vuelven a registrar las geofences. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Contrato v7 §3: cámara de stories (CameraX) y sonido del video. Con CAMERA declarado, la cámara del sistema
          también pide el permiso (ver rememberCameraGate). -->
@@ -45,6 +49,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- App Links: los links compartidos de spotmybrew.com (/i, /u, /cafeterias) abren la app si está
+                 instalada; si no, el navegador. autoVerify revisa https://spotmybrew.com/.well-known/assetlinks.json
+                 (web/src/app/.well-known/assetlinks.json) al instalar. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="spotmybrew.com" />
+                <data android:host="www.spotmybrew.com" />
+                <data android:pathPrefix="/i/" />
+                <data android:pathPrefix="/u/" />
+                <data android:pathPrefix="/cafeterias/" />
+            </intent-filter>
         </activity>
 
         <!-- Push (FCM). Sin google-services.json Firebase no arranca y este servicio nunca recibe nada. -->
@@ -64,6 +82,16 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="social" />
+
+        <!-- Contrato v9: geofences, recordatorio de 15 min y volver a registrar después de reiniciar. -->
+        <receiver android:name=".nearby.NearbyGeofenceReceiver" android:exported="false" />
+        <receiver android:name=".nearby.NearbyReminderReceiver" android:exported="false" />
+        <receiver android:name=".nearby.NearbyBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Foto de la cámara: la app de cámara escribe en cache/photos a través de este provider. -->
         <provider

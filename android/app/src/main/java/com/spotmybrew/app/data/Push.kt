@@ -16,6 +16,10 @@ sealed interface PushTarget {
     data class Cafe(val id: Int) : PushTarget
     /** Contrato v7: un mensaje del chat abre la conversación. */
     data class Conversation(val id: Int) : PushTarget
+    /** Contrato v9: "¿Sigues en…?" abre Calificar con el lugar ya puesto. */
+    data class Rate(val cafeId: Int, val name: String, val kind: Kind) : PushTarget
+    /** Contrato v10: "@x quiere seguirte" abre tus solicitudes. */
+    data object FollowRequests : PushTarget
 }
 
 object Push {
@@ -30,7 +34,11 @@ object Push {
         Channel("friends", R.string.push_channel_friends),
         Channel("places", R.string.push_channel_places),
         Channel("messages", R.string.push_channel_messages),
+        // Contrato v9: avisos locales de "Lugares cerca de ti".
+        Channel(NEARBY_CHANNEL, R.string.push_channel_nearby),
     )
+
+    const val NEARBY_CHANNEL = "nearby"
 
     /** `kind` del push de un mensaje del chat. */
     const val MESSAGE = "message"
@@ -47,6 +55,8 @@ object Push {
 
     val prefs = listOf(
         Pref("follow", R.string.settings_push_follow),
+        Pref("invite_joined", R.string.settings_push_invite_joined),
+        Pref("follow_request", R.string.settings_push_follow_request),
         Pref("like", R.string.settings_push_like),
         Pref("comment", R.string.settings_push_comment),
         Pref("repost", R.string.settings_push_repost),
@@ -63,6 +73,9 @@ object Push {
         "friend_post" -> prefs.friendPost
         "claim" -> prefs.claim
         "message" -> prefs.message
+        "invite_joined" -> prefs.inviteJoined
+        "follow_request" -> prefs.followRequest
+        "nearby" -> prefs.nearby
         else -> false
     }
 
@@ -74,6 +87,9 @@ object Push {
         "friend_post" -> prefs.copy(friendPost = on)
         "claim" -> prefs.copy(claim = on)
         "message" -> prefs.copy(message = on)
+        "invite_joined" -> prefs.copy(inviteJoined = on)
+        "follow_request" -> prefs.copy(followRequest = on)
+        "nearby" -> prefs.copy(nearby = on)
         else -> prefs
     }
 
@@ -83,6 +99,8 @@ object Push {
      */
     fun target(data: Map<String, String?>): PushTarget? {
         val kind = data["kind"]
+        // Contrato v10: una solicitud para seguirte abre la lista de solicitudes.
+        if (kind == Notifications.FOLLOW_REQUEST) return PushTarget.FollowRequests
         val json = data["target"]?.let { runCatching { apiJson.parseToJsonElement(it).jsonObject }.getOrNull() }
         val type = json.str("type") ?: data["target_type"]
         val id = json.int("id") ?: data["target_id"]?.trim()?.toIntOrNull()
@@ -93,13 +111,18 @@ object Push {
             "user" -> username?.takeIf { it.isNotBlank() }?.let { PushTarget.User(it) }
             "cafe" -> id?.let { PushTarget.Cafe(it) }
             "conversation" -> (id ?: data["conversation_id"]?.trim()?.toIntOrNull())?.let { PushTarget.Conversation(it) }
+            "rate" -> {
+                val name = json.str("name") ?: data["target_name"]
+                if (id != null && !name.isNullOrBlank()) PushTarget.Rate(id, name, Kind.of(json.str("kind") ?: data["target_kind"])) else null
+            }
             else -> if (kind == MESSAGE) data["conversation_id"]?.trim()?.toIntOrNull()?.let { PushTarget.Conversation(it) } else null
         }
     }
 
     /** Lo mismo desde un aviso in-app (tocar la fila). */
     fun target(n: AppNotification): PushTarget? = when (n.kind) {
-        Notifications.FOLLOW -> n.actor?.username?.let { PushTarget.User(it) }
+        Notifications.FOLLOW, Notifications.INVITE_JOINED, Notifications.FOLLOW_REQUEST, Notifications.FOLLOW_ACCEPTED ->
+            n.actor?.username?.let { PushTarget.User(it) }
         Notifications.CLAIM -> n.subject?.id?.let { PushTarget.Cafe(it) }
         Notifications.COMMENT -> n.subject?.id?.let { PushTarget.Checkin(it, openComments = true, cafeId = n.subject.cafe?.id) }
         Notifications.LIKE, Notifications.REPOST, Notifications.FRIEND_POST ->

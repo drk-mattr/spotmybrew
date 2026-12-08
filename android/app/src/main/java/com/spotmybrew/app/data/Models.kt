@@ -44,8 +44,17 @@ data class User(
     val followsYou: Boolean? = null,
     /** Id del follow en las listas de seguidores/siguiendo (cursor de `before`). */
     val followId: Int? = null,
+    /** Contrato v10: cuenta privada (en todo user json). */
+    @SerialName("private") val isPrivate: Boolean? = null,
+    /** Contrato v10: "none" | "requested" | "following" (de ti hacia esa persona; con sesión y si no eres tú). */
+    val followStatus: String? = null,
+    /** Contrato v10: solo en GET /v1/users/:username, true si no puedes ver su contenido. */
+    val locked: Boolean? = null,
+    /** Contrato v10: solo en la respuesta de POST/DELETE …/follow ("following" | "requested" | "none"). */
+    val status: String? = null,
 ) {
     val handle: String get() = username?.let { "@$it" } ?: "—"
+    val privateAccount: Boolean get() = isPrivate == true
 }
 
 @Serializable
@@ -67,11 +76,19 @@ data class Me(
     val superadmin: Boolean = false,
     /** Contrato v7: conversaciones de la bandeja con mensajes sin leer (badge de Mensajes). */
     val unreadMessages: Int = 0,
+    /** Contrato v8: tu link de invitación (null sin username) y cuántos se unieron con él. */
+    val inviteUrl: String? = null,
+    val invitedCount: Int? = null,
+    /** Contrato v10: cuenta privada y solicitudes pendientes para seguirte. */
+    @SerialName("private") val isPrivate: Boolean? = null,
+    val pendingFollowRequests: Int? = null,
 )
 
 @Serializable
 data class Cafe(
     val id: Int,
+    /** Para la URL pública (`/cafeterias/<slug>`); null en respuestas viejas. */
+    val slug: String? = null,
     val kind: Kind = Kind.Coffee,
     val placeId: String? = null,
     val name: String,
@@ -130,11 +147,13 @@ data class Place(
 data class CheckinUser(val id: Int, val username: String? = null, val displayName: String? = null, val avatarUrl: String? = null)
 
 @Serializable
-data class CheckinCafe(val id: Int, val name: String, val ratingAvg: Double? = null, val kind: Kind = Kind.Coffee)
+data class CheckinCafe(val id: Int, val name: String, val ratingAvg: Double? = null, val kind: Kind = Kind.Coffee, val slug: String? = null)
 
 @Serializable
 data class Checkin(
     val id: Int,
+    /** Id opaco para links públicos (`?checkin=<publicId>`); null en respuestas viejas. */
+    val publicId: String? = null,
     val rating: Double,
     val drink: String? = null,
     val drinkId: Int? = null,
@@ -197,7 +216,7 @@ data class DirectUpload(val url: String, val headers: Map<String, String>)
 data class UploadResponse(val signedId: String, val directUpload: DirectUpload)
 
 @Serializable
-data class ApiErrorBody(val error: String? = null)
+data class ApiErrorBody(val error: String? = null, val code: String? = null)
 
 /** Bebida del menú de un lugar. `category` es el `kind` del lugar. */
 @Serializable
@@ -264,6 +283,8 @@ data class AppNotification(
     val read: Boolean = false,
     val actor: User? = null,
     val subject: NotificationSubject? = null,
+    /** Contrato v10, en `follow_request`: la solicitud que contestan Aceptar / Rechazar (null = ya resuelta). */
+    val followRequestId: Int? = null,
 )
 
 @Serializable
@@ -312,6 +333,12 @@ data class PushPrefs(
     val claim: Boolean = true,
     /** Contrato v7: mensajes del chat. */
     val message: Boolean = true,
+    /** Contrato v8: alguien se unió con tu invitación (grupo de "follow"). */
+    val inviteJoined: Boolean = true,
+    /** Contrato v9: "Lugares cerca de ti". Apagado por defecto: si no viene, cuenta como apagado. */
+    val nearby: Boolean = false,
+    /** Contrato v10: solicitudes para seguirte y solicitudes aceptadas. */
+    val followRequest: Boolean = true,
 )
 
 /** GET/PATCH /v1/me/settings. */

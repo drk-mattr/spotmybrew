@@ -74,6 +74,8 @@ object Brand {
 
     /** Rojo claro con contraste AA (≈7:1) sobre el fondo #120E0B. */
     val Error = Color(0xFFFF8A75)
+    /** Verde del repost (como iOS). */
+    val Repost = Color(0xFF5FD39A)
 
     /** Títulos y números: Bricolage 800, interlineado ~0.95 y tracking negativo (em). */
     fun display(size: Int, tracking: Double = -0.03, lineHeight: Double = 0.95, color: Color = Ink) = TextStyle(

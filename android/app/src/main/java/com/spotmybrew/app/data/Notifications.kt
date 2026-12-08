@@ -19,7 +19,18 @@ object Notifications {
     const val COMMENT = "comment"
     const val REPOST = "repost"
     const val FRIEND_POST = "friend_post"
-    private val KNOWN = setOf(FOLLOW, LIKE, CLAIM, COMMENT, REPOST, FRIEND_POST)
+    /** Contrato v8: alguien se unió con tu invitación. */
+    const val INVITE_JOINED = "invite_joined"
+    /** Contrato v10: alguien pidió seguir tu cuenta privada / aceptó tu solicitud. */
+    const val FOLLOW_REQUEST = "follow_request"
+    const val FOLLOW_ACCEPTED = "follow_accepted"
+    private val KNOWN = setOf(FOLLOW, LIKE, CLAIM, COMMENT, REPOST, FRIEND_POST, INVITE_JOINED, FOLLOW_REQUEST, FOLLOW_ACCEPTED)
+
+    /** Kinds de personas: tocar la fila abre su perfil. */
+    val ABOUT_PERSON = setOf(FOLLOW, INVITE_JOINED, FOLLOW_REQUEST, FOLLOW_ACCEPTED)
+
+    /** En `follow_request`: Aceptar / Rechazar mientras haya `follow_request_id`; si no, "Seguir también". */
+    fun pendingRequestId(n: AppNotification): Int? = if (n.kind == FOLLOW_REQUEST) n.followRequestId else null
 
     /** Kinds que apuntan a una calificación (necesitan el lugar para pintarse). */
     private val ABOUT_CHECKIN = setOf(LIKE, COMMENT, REPOST, FRIEND_POST)
@@ -62,6 +73,9 @@ object Notifications {
      */
     fun messageText(n: AppNotification): UiText = when (n.kind) {
         FOLLOW -> UiText.res(R.string.notif_follow)
+        INVITE_JOINED -> UiText.res(R.string.notif_invite_joined)
+        FOLLOW_REQUEST -> UiText.res(R.string.notif_follow_request)
+        FOLLOW_ACCEPTED -> UiText.res(R.string.notif_follow_accepted)
         LIKE -> {
             val cafe = n.subject?.cafe?.name.orEmpty()
             val drink = n.subject?.drink?.takeIf { it.isNotBlank() }

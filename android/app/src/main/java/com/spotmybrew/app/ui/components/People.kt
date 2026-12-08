@@ -97,6 +97,9 @@ fun PersonRow(
     onOpen: () -> Unit,
     onFollow: (() -> Unit)?,
     menu: (@Composable () -> Unit)? = null,
+    /** Contrato v10: con sesión, el botón compartido (Seguir / Solicitado / Siguiendo) en lugar de [onFollow]. */
+    session: com.spotmybrew.app.Session? = null,
+    subtitle: String? = null,
 ) {
     Row(
         Modifier
@@ -109,17 +112,23 @@ fun PersonRow(
     ) {
         Avatar(user.displayName ?: user.username, user.avatarUrl, size = 44.dp, own = me)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                user.displayName?.takeIf { it.isNotBlank() } ?: user.handle,
-                fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    user.displayName?.takeIf { it.isNotBlank() } ?: user.handle,
+                    fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (user.privateAccount) PrivateBadge()
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(user.handle, fontSize = 13.sp, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (showFollowsYou && user.followsYou == true && !me) FollowsYouTag()
             }
+            subtitle?.let { Text(it, fontSize = 12.sp, color = Brand.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         if (!me && onFollow != null) {
             if (user.blocked == true) Text(stringResource(R.string.people_blocked), fontSize = 13.sp, color = Brand.Muted)
+            else if (session != null) FollowButton(session, user, compact = true)
             else FollowPill(user.following == true, onClick = onFollow)
         }
         menu?.invoke()

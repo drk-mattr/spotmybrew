@@ -253,4 +253,129 @@
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
+    <!-- 1.5.0 (contracts v8, v9 and v10): redesigned profile, suggestions, invites, places near you and private account. -->
+    <string name="profile_tab_posts">Posts</string>
+    <string name="profile_tab_photos">Photos</string>
+    <string name="profile_tab_favorites">Favorites</string>
+    <string name="profile_edit_profile">Edit profile</string>
+    <string name="profile_invite">Invite</string>
+    <string name="profile_message">Message</string>
+    <string name="profile_opening">Opening…</string>
+    <string name="profile_find_people">Find people to follow</string>
+    <string name="profile_rate_place">Rate a place</string>
+    <string name="profile_posts_empty_mine">You haven\'t rated any place yet. Your ratings and reposts show up here.</string>
+    <string name="profile_posts_empty_other">No ratings or reposts yet.</string>
+    <string name="profile_photos_empty_mine">Photos from your ratings show up here.</string>
+    <string name="profile_photos_empty_other">No photos yet.</string>
+    <string name="profile_blocked_title">You blocked %1$s</string>
+    <string name="profile_blocked_detail">You don\'t see their check-ins or notifications, and you don\'t follow each other. If you unblock them, you can follow them again.</string>
+    <string name="profile_photo_open">See photo: %1$s</string>
+    <string name="profile_back">Back</string>
+    <plurals name="profile_stat_ratings">
+        <item quantity="one">Rating</item>
+        <item quantity="other">Ratings</item>
+    </plurals>
+    <plurals name="profile_stat_places">
+        <item quantity="one">Place</item>
+        <item quantity="other">Places</item>
+    </plurals>
+    <string name="repost_you">You reposted</string>
+
+    <string name="privacy_requested">Requested</string>
+    <string name="privacy_cancel_request_hint">Tap to cancel the request</string>
+    <string name="privacy_badge">Private account</string>
+    <string name="privacy_locked_title">This account is private</string>
+    <string name="privacy_locked_detail">Follow this account to see their posts</string>
+    <string name="privacy_private_account">Private account</string>
+    <string name="privacy_private_detail">Only followers you approve see your posts, photos and stories. Your ratings still count toward places\' averages, without your name.</string>
+    <string name="privacy_make_public_title">Make your account public?</string>
+    <string name="privacy_make_public">Make public</string>
+    <plurals name="privacy_approve_all">
+        <item quantity="one">1 pending request will be approved.</item>
+        <item quantity="other">%1$d pending requests will be approved.</item>
+    </plurals>
+    <string name="privacy_blocked_accounts">Blocked accounts</string>
+    <string name="privacy_blocked_explain">They can\'t see your profile or message you, and you don\'t see what they post. We don\'t tell them when you block or unblock them.</string>
+    <string name="privacy_blocked_empty">You haven\'t blocked anyone.</string>
+    <string name="privacy_blocked_load_failed">We couldn\'t load your blocked accounts.</string>
+    <string name="privacy_unblock_of">Unblock %1$s</string>
+    <string name="privacy_unblocked">You unblocked @%1$s.</string>
+    <string name="privacy_blocked_toast">You blocked @%1$s.</string>
+    <string name="privacy_unblock_failed">We couldn\'t unblock @%1$s.</string>
+    <string name="privacy_block_message">%1$s won\'t be able to see your profile or message you. We won\'t tell them.</string>
+    <string name="privacy_requests_title">Requests</string>
+    <string name="privacy_requests_entry">Requests (%1$d)</string>
+    <string name="privacy_requests_entry_hint">Approve or decline who can see your posts</string>
+    <string name="privacy_requests_empty">You have no pending requests.</string>
+    <string name="privacy_requests_load_failed">We couldn\'t load your requests.</string>
+    <string name="privacy_accept">Accept</string>
+    <string name="privacy_decline">Reject</string>
+    <string name="privacy_declined">Declined</string>
+    <string name="privacy_accept_failed">We couldn\'t accept %1$s.</string>
+    <string name="privacy_decline_failed">We couldn\'t decline %1$s.</string>
+    <string name="privacy_unfollow_private_text">It\'s a private account: to see their posts again you\'ll need to send another request.</string>
+    <string name="privacy_save_failed">Couldn\'t save the change.</string>
+    <string name="settings_privacy_section">Privacy</string>
+    <string name="settings_comments_label">Comments</string>
+
+    <string name="suggest_title">Suggested for you</string>
+    <string name="suggest_see_all">See all</string>
+    <string name="suggest_people_title">People to follow</string>
+    <string name="suggest_empty">No more suggestions for now. Search for your friends by name or invite them.</string>
+    <string name="suggest_dismiss">Remove suggestion %1$s</string>
+    <string name="suggest_reason_fof_none">Followed by people you follow</string>
+    <string name="suggest_reason_fof_one">Followed by %1$s</string>
+    <string name="suggest_reason_fof_two">Followed by %1$s and %2$s</string>
+    <plurals name="suggest_reason_fof_more">
+        <item quantity="one">Followed by %1$s and %2$d more</item>
+        <item quantity="other">Followed by %1$s and %2$d more</item>
+    </plurals>
+    <string name="suggest_reason_same_places">Rated places you’ve been to</string>
+    <string name="suggest_reason_nearby">Near you</string>
+    <string name="suggest_reason_popular">Popular on SpotMyBrew</string>
+
+    <string name="invite_title">Invite friends</string>
+    <string name="invite_share_text">Join me on SpotMyBrew, it’s where I rate my coffee and my beer: %1$s</string>
+    <string name="invite_count_none">Share your link and they’ll follow you when they join</string>
+    <plurals name="invite_count">
+        <item quantity="one">1 friend joined with your link</item>
+        <item quantity="other">%1$d friends joined with your link</item>
+    </plurals>
+    <string name="invite_small_title">Don’t see your friends?</string>
+    <string name="invite_small_text">Invite them with your link</string>
+    <string name="login_invited_by">\@%1$s invited you</string>
+
+    <string name="notif_invite_joined">" joined SpotMyBrew with your invite"</string>
+    <string name="notif_follow_request">" wants to follow you"</string>
+    <string name="notif_follow_accepted">" accepted your follow request"</string>
+    <string name="settings_push_invite_joined">Friends who join with your invite</string>
+    <string name="settings_push_follow_request">Follow requests</string>
+    <string name="push_channel_nearby">Places near you</string>
+
+    <string name="nearby_toggle_title">Places near you</string>
+    <string name="nearby_toggle_detail">We\'ll let you know when you pass near your favorites, places your friends rated, or the best spots around. At most 1 alert a day.</string>
+    <string name="nearby_bg_rationale_title">One more step</string>
+    <string name="nearby_bg_rationale_text">To alert you even when the app is closed, choose “Allow all the time” on the next screen. We only watch up to 19 places near you and your location isn\'t stored.</string>
+    <string name="nearby_continue">Continue</string>
+    <string name="nearby_need_location_title">Allow location “All the time”</string>
+    <string name="nearby_need_location_text">To alert you even when the app is closed, go to Settings › Permissions › Location and choose “Allow all the time”. Your location isn\'t stored.</string>
+    <string name="nearby_need_notifications_title">Turn on notifications</string>
+    <string name="nearby_need_notifications_text">To alert you about nearby places, SpotMyBrew needs to send you notifications. Turn them on in Settings › Notifications.</string>
+    <string name="nearby_open_settings">Open settings</string>
+    <string name="nearby_not_now">Not now</string>
+    <string name="nearby_unavailable">This phone doesn\'t have Google Play services, so we can\'t alert you about places nearby.</string>
+    <string name="nearby_alert_favorite">You\'re near %1$s ⭐ %2$s. Stopping by for one?</string>
+    <string name="nearby_alert_favorite_plain">You\'re near %1$s. Stopping by for one?</string>
+    <string name="nearby_alert_friend">\@%1$s rated %2$s nearby %3$s</string>
+    <string name="nearby_alert_friend_anon">A friend rated %1$s nearby %2$s</string>
+    <string name="nearby_alert_top">%1$s is just steps away ⭐ %2$s. You haven\'t rated it yet</string>
+    <string name="nearby_alert_top_plain">%1$s is just steps away. You haven\'t rated it yet</string>
+    <string name="nearby_reminder">Still at %1$s? Rate what you ordered</string>
+    <string name="nearby_ago_today">today</string>
+    <string name="nearby_ago_yesterday">yesterday</string>
+    <string name="nearby_ago_recently">recently</string>
+    <plurals name="nearby_ago_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
 </resources>

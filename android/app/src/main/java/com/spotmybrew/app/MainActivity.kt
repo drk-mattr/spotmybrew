@@ -36,6 +36,10 @@ class MainActivity : AppCompatActivity() {
 
     /** Extras del push (los pone FCM o [com.spotmybrew.app.push.PushService]) → pantalla a abrir. */
     private fun openPush(intent: Intent?) {
+        // Contrato v8: App Links de spotmybrew.com (/u/x → perfil, /i/x → invitación).
+        if (intent?.action == Intent.ACTION_VIEW && session.handleLink(intent.dataString)) return
+        // Contrato v9: aviso local de "Lugares cerca de ti" (abre el lugar o Calificar con el lugar puesto).
+        com.spotmybrew.app.nearby.NearbyNotifier.target(intent)?.let { session.pendingTarget = it; return }
         val extras = intent?.extras ?: return
         @Suppress("DEPRECATION")
         val data = extras.keySet().associateWith { key -> extras.get(key)?.toString() }

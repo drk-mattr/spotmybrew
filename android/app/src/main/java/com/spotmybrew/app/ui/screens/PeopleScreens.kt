@@ -143,6 +143,7 @@ internal fun PeopleRow(state: PeopleState, session: Session, nav: Nav, u: User, 
         showFollowsYou = showFollowsYou,
         onOpen = { u.username?.let(nav::user) },
         onFollow = { state.tapFollow(u) },
+        session = session,
         menu = if (me || u.username == null || u.blocked == true) null else {
             {
                 OverflowMenu(

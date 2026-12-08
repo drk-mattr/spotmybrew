@@ -130,6 +130,28 @@ fun RepostBanner(by: CheckinUser, onUser: (String) -> Unit) {
     }
 }
 
+/** Solo en "Posts" del perfil: "↻ Reposteaste" / "↻ @ana reposteó" arriba de la tarjeta, fuera de ella. */
+@Composable
+fun RepostLine(by: CheckinUser, mine: Boolean, onUser: (String) -> Unit) {
+    val name = by.username ?: return
+    Row(
+        Modifier
+            .padding(horizontal = 6.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClickLabel = stringResource(R.string.repost_open_profile)) { onUser(name) }
+            .padding(end = 6.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(SocialIcons.Repost, null, tint = Brand.Repost, modifier = Modifier.size(14.dp))
+        Text(
+            if (mine) stringResource(R.string.repost_you) else stringResource(R.string.repost_banner, name),
+            fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /** Fila de acciones de la tarjeta: like · comentar (con número) · repost (no en lo tuyo). */
 @Composable
 fun CheckinActions(session: Session, checkin: Checkin, onLikes: (Int) -> Unit) {

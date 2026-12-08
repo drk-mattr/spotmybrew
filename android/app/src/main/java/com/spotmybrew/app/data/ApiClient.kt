@@ -117,6 +117,9 @@ interface SpotMyBrewApi {
     @DELETE("v1/devices/{token}") suspend fun unregisterDevice(@Path("token") token: String): retrofit2.Response<Unit>
     /** Una calificación (público; mismo JSON que los feeds). 404 si se borró, está bloqueada o el autor baneado. */
     @GET("v1/checkins/{id}") suspend fun checkin(@Path("id") id: Int): Checkin
+    /** Links públicos: el API acepta el slug del lugar o el public_id de la calificación (o el id numérico). */
+    @GET("v1/cafes/{id}") suspend fun cafeByRef(@Path("id") ref: String): Cafe
+    @GET("v1/checkins/{id}") suspend fun checkinByRef(@Path("id") ref: String): Checkin
     @GET("v1/checkins/{id}/comments") suspend fun comments(@Path("id") id: Int, @Query("before") before: Int?): CommentsPage
     @POST("v1/checkins/{id}/comments") suspend fun addComment(@Path("id") id: Int, @Body body: JsonObject): Comment
     @DELETE("v1/comments/{id}") suspend fun deleteComment(@Path("id") id: Int): retrofit2.Response<Unit>
@@ -178,6 +181,23 @@ interface SpotMyBrewApi {
     @PATCH("v1/highlights/{id}") suspend fun updateHighlight(@Path("id") id: Int, @Body body: JsonObject): JsonObject
     @PATCH("v1/me/highlights/order") suspend fun reorderHighlights(@Body body: JsonObject): retrofit2.Response<Unit>
     @DELETE("v1/highlights/{id}") suspend fun deleteHighlight(@Path("id") id: Int): retrofit2.Response<Unit>
+
+    // Contrato v8 §2: sugerencias de gente a seguir.
+    @GET("v1/suggestions") suspend fun suggestions(
+        @Query("limit") limit: Int = 20,
+        @Query("lat") lat: Double? = null,
+        @Query("lng") lng: Double? = null,
+    ): SuggestionsPage
+    @POST("v1/suggestions/{username}/dismiss") suspend fun dismissSuggestion(@Path("username") username: String): retrofit2.Response<Unit>
+
+    // Contrato v9: lugares a vigilar (lat/lng con 2 decimales: ~1 km).
+    @GET("v1/nearby/watchlist") suspend fun nearbyWatchlist(@Query("lat") lat: String, @Query("lng") lng: String): NearbyWatchlist
+
+    // Contrato v10: solicitudes para seguirte y cuentas bloqueadas.
+    @GET("v1/me/follow_requests") suspend fun followRequests(@Query("before") before: Int? = null): FollowRequestsPage
+    @POST("v1/me/follow_requests/{id}/approve") suspend fun approveFollowRequest(@Path("id") id: Int): ApproveResult
+    @POST("v1/me/follow_requests/{id}/decline") suspend fun declineFollowRequest(@Path("id") id: Int): retrofit2.Response<Unit>
+    @GET("v1/me/blocks") suspend fun blocks(@Query("before") before: Int? = null): BlocksPage
 }
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -230,8 +250,9 @@ class ApiClient(
         if (!res.isSuccessful) throw HttpException(res)
     }
 
-    suspend fun verify(email: String, code: String): Me = call {
-        val res = api.verify(buildJsonObject { put("email", email); put("code", code) })
+    /** Contrato v8: `ref` = @usuario de quien te invitó (solo cuenta si la cuenta se crea aquí). */
+    suspend fun verify(email: String, code: String, ref: String? = null): Me = call {
+        val res = api.verify(verifyBody(email, code, ref))
         tokens.token = res.token
         res.user
     }
@@ -339,8 +360,8 @@ class ApiClient(
         block()
     } catch (e: HttpException) {
         val body = e.response()?.errorBody()?.string()
-        val message = body?.let { runCatching { apiJson.decodeFromString(ApiErrorBody.serializer(), it).error }.getOrNull() }
-        throw ApiException(message ?: strings(R.string.error_generic, arrayOf(e.code())))
+        val parsed = body?.let { runCatching { apiJson.decodeFromString(ApiErrorBody.serializer(), it) }.getOrNull() }
+        throw ApiException(parsed?.error ?: strings(R.string.error_generic, arrayOf(e.code())), e.code(), parsed?.code)
     } catch (e: java.io.IOException) {
         throw ApiException(strings(R.string.error_offline, emptyArray()))
     }
@@ -354,6 +375,16 @@ fun reportBody(target: ReportTarget, reason: ReportReason, details: String?): Js
     details?.trim()?.takeIf { it.isNotEmpty() }?.let { put("details", it.take(REPORT_DETAILS_MAX)) }
 }
 
+/** POST /v1/auth/verify: `ref` solo si hay. */
+fun verifyBody(email: String, code: String, ref: String?): JsonObject = buildJsonObject {
+    put("email", email)
+    put("code", code)
+    ref?.trim()?.takeIf { it.isNotEmpty() }?.let { put("ref", it) }
+}
+
+/** PATCH /v1/me { private }. */
+fun privateBody(on: Boolean): JsonObject = buildJsonObject { put("private", on) }
+
 /** PATCH /v1/me: `avatar` con el signed_id, o null + `remove_avatar` para quitarla. */
 fun avatarBody(signedId: String?): JsonObject = buildJsonObject {
     if (signedId != null) {
@@ -364,7 +395,10 @@ fun avatarBody(signedId: String?): JsonObject = buildJsonObject {
     }
 }
 
-class ApiException(message: String) : Exception(message)
+/** `status` y `code` (p. ej. 403 "private_account", contrato v10) cuando vienen del API. */
+class ApiException(message: String, val status: Int = 0, val code: String? = null) : Exception(message) {
+    val isPrivateAccount: Boolean get() = status == 403 && code == PrivacyRules.PRIVATE_ACCOUNT_CODE
+}
 
 /** Cuerpo que avisa cuánto lleva escrito (para la barra de progreso de la foto). */
 private class ProgressBody(private val bytes: ByteArray, private val type: MediaType, private val onProgress: (Float) -> Unit) : RequestBody() {
