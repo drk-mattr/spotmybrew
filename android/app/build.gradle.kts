@@ -77,5 +77,15 @@ dependencies {
     implementation(libs.appcompat)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    // Contrato v7 §3: video corto (Media3: reproducir y comprimir a 720p) y cámara de stories (CameraX).
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
+    implementation(libs.media3.transformer)
+    implementation(libs.media3.effect)
+    implementation(libs.camerax.core)
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.video)
+    implementation(libs.camerax.view)
     testImplementation(libs.junit)
 }

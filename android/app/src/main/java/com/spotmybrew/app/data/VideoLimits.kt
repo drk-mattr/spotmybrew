@@ -38,6 +38,17 @@ object VideoLimits {
         return if (short > SHORT_SIDE) SHORT_SIDE else null
     }
 
+    /**
+     * Tamaño de salida (ya derecho) con el lado corto en 720 y lados pares; null = no hace falta reducir.
+     * `width`/`height` son los que se ven (con la rotación ya aplicada).
+     */
+    fun scaledSize(width: Int, height: Int): Pair<Int, Int>? {
+        val target = shortSideTarget(width, height) ?: return null
+        val scale = target.toDouble() / minOf(width, height)
+        fun even(v: Double) = maxOf(2, (v / 2).roundToInt() * 2)
+        return even(width * scale) to even(height * scale)
+    }
+
     /** El archivo cabe en lo que acepta el API. */
     fun fits(bytes: Long): Boolean = bytes in 1..MAX_BYTES
 }

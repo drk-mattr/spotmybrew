@@ -3,7 +3,6 @@ package com.spotmybrew.app.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -104,6 +103,9 @@ import com.spotmybrew.app.ui.components.ConversationRow
 import com.spotmybrew.app.ui.components.FilterSession
 import com.spotmybrew.app.ui.components.FolderTabs
 import com.spotmybrew.app.ui.components.FullScreenVideo
+import com.spotmybrew.app.data.VideoPrep
+import com.spotmybrew.app.data.VideoLimits
+import androidx.compose.material.icons.outlined.Videocam
 import com.spotmybrew.app.ui.components.LinkRow
 import com.spotmybrew.app.ui.components.LocalPhotoViewer
 import com.spotmybrew.app.ui.components.MenuAction
@@ -483,26 +485,29 @@ fun ChatScreen(session: Session, nav: Nav, conversationId: Int) {
         }
     }
 
-    /** Video corto de la galería: MP4/MOV ≤ 50 MB y ≤ 60 s (sin recomprimir) con su póster. */
+    /** Video corto (galería o cámara): se recorta a 60 s y se comprime a 720p con su póster, como en iOS. */
     fun sendVideo(uri: Uri) = scope.launch {
-        val prepared = withContext(Dispatchers.IO) { prepareVideo(context, uri) }
-        when (prepared) {
-            is VideoPick.Error -> toast(context, context.getString(prepared.message))
-            is VideoPick.Ready -> {
-                val local = ChatMessage(
-                    takeTempId(), conversationId, ChatMessage.KIND_VIDEO, durationMs = prepared.durationMs,
-                    user = myUser, createdAt = now(), sending = true, localImage = prepared.poster,
-                )
-                messages = ChatLogic.merge(messages, listOf(local))
-                runCatching {
-                    val videoId = session.client.uploadFile(prepared.bytes, prepared.filename, prepared.type)
-                    val posterId = prepared.poster?.let { runCatching { session.client.uploadPhoto(it) }.getOrNull() }
-                    videoId to posterId
-                }
-                    .onSuccess { (v, p) -> post(ChatBodies.Outgoing.Video(v, p, prepared.durationMs), local) }
-                    .onFailure { fail(local.id, it.message) }
-            }
+        val local = ChatMessage(takeTempId(), conversationId, ChatMessage.KIND_VIDEO, user = myUser, createdAt = now(), sending = true,
+            localImage = withContext(Dispatchers.IO) { VideoPrep.poster(context, uri) })
+        messages = ChatLogic.merge(messages, listOf(local))
+        val prepared = try {
+            VideoPrep.prepare(context, uri, VideoLimits.CHAT_MAX_MS)
+        } catch (e: VideoPrep.PrepError) {
+            messages = messages.filter { it.id != local.id }
+            toast(context, context.getString(e.messageRes))
+            return@launch
         }
+        val sized = local.copy(durationMs = prepared.durationMs, localImage = prepared.poster ?: local.localImage)
+        messages = messages.map { if (it.id == local.id) sized else it }
+        runCatching {
+            val bytes = withContext(Dispatchers.IO) { prepared.file.readBytes() }
+            val videoId = session.client.uploadFile(bytes, "video.mp4", "video/mp4")
+            val posterId = prepared.poster?.let { runCatching { session.client.uploadPhoto(it) }.getOrNull() }
+            videoId to posterId
+        }
+            .onSuccess { (v, p) -> post(ChatBodies.Outgoing.Video(v, p, prepared.durationMs), sized) }
+            .onFailure { fail(local.id, it.message) }
+        prepared.file.delete()
     }
 
     fun openImage(uri: Uri) = scope.launch {
@@ -516,6 +521,8 @@ fun ChatScreen(session: Session, nav: Nav, conversationId: Int) {
     }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> cameraUri?.takeIf { ok }?.let { openImage(it) } }
+    var videoUri by remember { mutableStateOf<Uri?>(null) }
+    val recorder = rememberLauncherForActivityResult(CaptureShortVideo(VideoLimits.CHAT_MAX_MS)) { ok -> videoUri?.takeIf { ok }?.let { sendVideo(it) } }
 
     val c = conversation
     val typingText = ChatLogic.typingLabel(chat.typingUsers(conversationId), c?.isGroup == true)?.text()
@@ -634,6 +641,15 @@ fun ChatScreen(session: Session, nav: Nav, conversationId: Int) {
                         },
                     )
                     DropdownMenuItem(
+                        text = { Text(stringResource(R.string.chat_record_video), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
+                        leadingIcon = { Icon(Icons.Outlined.Videocam, null, tint = Brand.Ink, modifier = Modifier.size(20.dp)) },
+                        onClick = {
+                            attachMenu = false
+                            val uri = VideoPrep.cameraUri(context).also { videoUri = it }
+                            runCatching { recorder.launch(uri) }.onFailure { toast(context, context.getString(R.string.rate_no_camera)) }
+                        },
+                    )
+                    DropdownMenuItem(
                         text = { Text(stringResource(R.string.chat_photo_or_video), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
                         leadingIcon = { Icon(AppIcons.Image, null, tint = Brand.Ink, modifier = Modifier.size(20.dp)) },
                         onClick = {
@@ -739,32 +755,11 @@ private fun StrangerBanner(session: Session, nav: Nav, c: Conversation, onUpdate
     }
 }
 
-/** Lo que se va a mandar de un video elegido (o por qué no). */
-private sealed interface VideoPick {
-    data class Ready(val bytes: ByteArray, val type: String, val filename: String, val durationMs: Int, val poster: ByteArray?) : VideoPick
-    data class Error(val message: Int) : VideoPick
-}
-
-private fun prepareVideo(context: Context, uri: Uri): VideoPick {
-    val resolver = context.contentResolver
-    val type = resolver.getType(uri).orEmpty()
-    if (type != "video/mp4" && type != "video/quicktime") return VideoPick.Error(R.string.chat_video_unreadable)
-    val retriever = MediaMetadataRetriever()
-    return try {
-        retriever.setDataSource(context, uri)
-        val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toIntOrNull() ?: return VideoPick.Error(R.string.chat_video_unreadable)
-        if (duration > ChatBodies.VIDEO_MAX_MS + 500) return VideoPick.Error(R.string.chat_video_too_long)
-        val size = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
-        if (size > ChatBodies.VIDEO_MAX_BYTES) return VideoPick.Error(R.string.chat_video_too_big)
-        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return VideoPick.Error(R.string.chat_video_unreadable)
-        if (bytes.size > ChatBodies.VIDEO_MAX_BYTES) return VideoPick.Error(R.string.chat_video_too_big)
-        val poster = retriever.getFrameAtTime(0)?.let { Photos.jpeg(Photos.scaled(it, 1280)) }
-        VideoPick.Ready(bytes, type, if (type == "video/quicktime") "video.mov" else "video.mp4", duration.coerceIn(1, ChatBodies.VIDEO_MAX_MS), poster)
-    } catch (e: Exception) {
-        VideoPick.Error(R.string.chat_video_unreadable)
-    } finally {
-        runCatching { retriever.release() }
-    }
+/** Grabar video con la cámara del sistema con límite de duración (como iOS: ≤ 60 s en el chat). */
+class CaptureShortVideo(private val maxMs: Int) : ActivityResultContracts.CaptureVideo() {
+    override fun createIntent(context: Context, input: Uri): android.content.Intent = super.createIntent(context, input)
+        .putExtra(android.provider.MediaStore.EXTRA_DURATION_LIMIT, maxMs / 1000)
+        .putExtra(android.provider.MediaStore.EXTRA_VIDEO_QUALITY, 1)
 }
 
 // MARK: Info del chat

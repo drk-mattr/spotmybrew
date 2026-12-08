@@ -36,6 +36,14 @@ class VideoLimitsTest {
         assertNull(VideoLimits.shortSideTarget(480, 640))
     }
 
+    @Test fun scaledSizeKeepsOrientationAndEvenSides() {
+        assertEquals(720 to 1280, VideoLimits.scaledSize(1080, 1920))
+        assertEquals(1280 to 720, VideoLimits.scaledSize(1920, 1080))
+        assertEquals(720 to 1280, VideoLimits.scaledSize(2160, 3840))
+        assertEquals(720 to 960, VideoLimits.scaledSize(1081, 1441))
+        assertNull(VideoLimits.scaledSize(720, 1280))
+    }
+
     @Test fun sizeLimit() {
         assertTrue(VideoLimits.fits(10))
         assertTrue(VideoLimits.fits(VideoLimits.MAX_BYTES))
