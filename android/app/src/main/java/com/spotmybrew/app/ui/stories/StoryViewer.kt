@@ -50,6 +50,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -157,7 +158,9 @@ fun StoryViewerScreen(session: Session, nav: Nav, start: StorySession, onClose: 
     val group = groups.getOrNull(pos.group)
     val story = group?.stories?.getOrNull(pos.story)
     val mine = story != null && story.user.id == session.userId
-    val paused = holding || replyFocused || showViewers || reporting != null || confirmDelete != null || highlighting != null || editingHighlight != null || menu
+    // En segundo plano no corre el reloj ni suena el video.
+    val lifecycle by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val paused = !lifecycle.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) || holding || replyFocused || showViewers || reporting != null || confirmDelete != null || highlighting != null || editingHighlight != null || menu
     // El reloj corre en una corrutina: lee siempre el valor actual.
     val pausedNow by rememberUpdatedState(paused)
 

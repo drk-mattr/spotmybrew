@@ -86,9 +86,28 @@ Si prefieres terminal, genera el wrapper una vez con `gradle wrapper` y luego:
   estado compartido en `ChatStore` (no leídos, quién escribe; conectado solo con la app visible). Sin socket, la
   conversación abierta se consulta cada 5 s. Pantallas en `ui/screens/ChatScreens.kt`. Push `kind: message` abre la conversación
   (canal "Mensajes"; no se muestra si ya la estás viendo).
-- **Video en el chat**: de la galería, MP4/MOV ≤ 50 MB y ≤ 60 s, se sube tal cual (sin recomprimir) con póster.
+- **Video en el chat**: de la galería o grabado con la cámara del sistema (≤ 60 s); se recorta a 60 s y se comprime a
+  H.264 720p MP4 con `VideoPrep` (abajo) antes de subirlo, con póster.
 - **Compartir posts**: avión de papel en cada calificación → hoja "Enviar a…" (`ui/components/ShareSheet.kt`).
 - **Logo**: `BrandLogo` (`res/drawable-nodpi/brand_logo.png`, el de `web/public/brand/`) en Entrar, Bloqueo y Configuración; splash con el logo.
+
+## Stories, Archivo y Destacadas (contrato v7 §3 y v8 §1)
+
+- **Datos**: `data/Stories.kt` (story, rail, Archivo, "Visto por", cuerpos, `StoryLogic`: vivas, tú primero, anillo sin ver,
+  siguiente/anterior, barras, tiempo que queda, días del Archivo), `data/Highlights.kt` (`HighlightLogic`), `data/VideoLimits.kt`
+  (límites puros: stories ≤ 30 s como iOS y el API, chat ≤ 60 s, ≤ 50 MB, 720p) y `data/VideoPrep.kt` (Media3 Transformer:
+  recorta, comprime a H.264 720p/AAC MP4 y saca el póster). Pruebas: `StoriesTest`, `HighlightsTest`, `VideoLimitsTest`.
+- **Pantallas** en `ui/stories/`: rail arriba de Inicio (`StoryRail`, "Tu story" con "+", se oculta si el API no tiene stories),
+  cámara (`StoryComposer`: CameraX, tocar = foto, mantener = video ≤ 30 s, frontal/trasera, flash; galería; filtros del
+  editor de v7 en fotos; texto ≤ 200, lugar y bebida), visor (`StoryViewer`: tocar a los lados, mantener = pausa, deslizar
+  abajo = cerrar, a los lados = otra persona; ExoPlayer con silenciar; responder = DM `story_reply`; ⋯ Destacar / Archivo /
+  Borrar o Reportar / Borrar (admin); "Visto por N" con la hora), `StoryArchive` (Perfil › reloj; mantener = Destacar;
+  estrella = nueva destacada) y `Highlights` (fila en perfiles, "+ Nueva" → stories → nombre → portada, "Destacar",
+  editar: nombre, portada, quitar stories, borrar; mantener un círculo = editar o mover). Desde una destacada no se marca
+  como vista ni se contesta.
+- **Permisos**: CAMERA y RECORD_AUDIO (el micrófono es opcional). Con CAMERA en el manifiesto, la cámara del sistema
+  (calificar, avatar, chat) también lo pide: `rememberCameraGate` lo solicita antes de abrirla.
+- **Push**: iOS no tiene avisos propios de stories; la respuesta a una story llega como `message` (ya enruta al chat).
 
 ### Modo de ejemplo (solo debug)
 
@@ -99,7 +118,10 @@ adb shell am start -n com.spotmybrew.app/.MainActivity --ez mock true --es scree
 ```
 
 Pantallas: `feed`, `filters` (`--es filter espresso`, `--ez adjust true`), `inbox` (`--es folder strangers`),
-`chat` (`--ei conversation 1|2|3`, `--ez typing true`), `chatInfo`, `newConversation`, `share`.
+`chat` (`--ei conversation 1|2|3`, `--ez typing true`), `chatInfo`, `newConversation`, `share`, y de stories:
+`storyViewer` (`--es user ana|beto|caro|luis|rafa`), `storyViewers`, `destacar`, `storyCamera`, `storyEditor`, `archive`,
+`highlights`, `userHighlights`, `newHighlight`, `openHighlight`, `editHighlight`. El video de ejemplo es
+`cache/mock/story.mp4` si lo copias con `adb push` + `run-as` (si no, se ve el póster). Las subidas también son de mentira.
 
 ## A Play Console (internal testing)
 
