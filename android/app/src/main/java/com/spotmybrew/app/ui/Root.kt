@@ -238,6 +238,9 @@ private fun MainNav(session: Session) {
     LaunchedEffect(current) { if (current in tabRoutes) activeTab = current!! }
 
     var viewer by remember { mutableStateOf<Pair<List<PhotoItem>, Int>?>(null) }
+    // Contrato v7: hoja "Enviar a…" (en el modo de ejemplo puede venir abierta).
+    var sharing by remember { mutableStateOf<com.spotmybrew.app.data.Checkin?>(null) }
+    LaunchedEffect(session.debugShare) { session.debugShare?.let { sharing = it; session.debugShare = null } }
 
     // Push tocado: abre su pantalla en cuanto hay navegación (en frío o con la app abierta).
     val pending = session.pendingTarget
@@ -291,6 +294,7 @@ private fun MainNav(session: Session) {
         CompositionLocalProvider(
             LocalPhotoViewer provides { photos, index -> viewer = photos to index },
             LocalComments provides { comments = it },
+            com.spotmybrew.app.ui.components.LocalShare provides { sharing = it },
         ) {
         NavHost(controller, startDestination = "inicio", modifier = Modifier.fillMaxSize()) {
             composable("inicio") { FeedScreen(session, nav) }
@@ -372,6 +376,7 @@ private fun MainNav(session: Session) {
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
+        sharing?.let { ck -> com.spotmybrew.app.ui.components.ShareSheet(session, ck) { sharing = null } }
         if (session.offerBiometric) BiometricOffer(session)
         comments?.let { target -> CommentsSheet(session, target, onUser = { comments = null; nav.user(it) }) { comments = null } }
         // Después de la huella (si se ofreció): la pantalla previa al permiso de notificaciones.

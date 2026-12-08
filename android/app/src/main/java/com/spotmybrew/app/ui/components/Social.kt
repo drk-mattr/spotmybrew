@@ -141,6 +141,8 @@ fun CheckinActions(session: Session, checkin: Checkin, onLikes: (Int) -> Unit) {
             CommentButton(count) { openComments(CommentsTarget(checkin.id, checkin.commentsEnabled, count)) }
         }
         if (Feed.canRepost(checkin, session.userId)) RepostButton(session, checkin)
+        // Contrato v7: mandarla por chat (solo con sesión).
+        if (session.signedIn) SendToChatButton(checkin)
     }
 }
 

@@ -129,4 +129,15 @@
         <item quantity="one">%1$d persona está escribiendo…</item>
         <item quantity="other">%1$d personas están escribiendo…</item>
     </plurals>
+
+    <!-- Contrato v7: compartir posts. -->
+    <string name="share_send_to">Enviar a…</string>
+    <string name="share_send_to_count">Enviar a %1$d</string>
+    <string name="share_outside">Compartir fuera</string>
+    <string name="share_outside_hint">WhatsApp, Instagram, copiar link…</string>
+    <string name="share_search_hint">Busca a alguien para mandarle esta calificación.</string>
+    <string name="share_note_hint">Agrega un mensaje (opcional)</string>
+    <string name="share_sent">Enviado.</string>
+    <string name="share_sent_to">Enviado a %1$d.</string>
+    <string name="share_failed">No se pudo enviar. Intenta de nuevo.</string>
 </resources>

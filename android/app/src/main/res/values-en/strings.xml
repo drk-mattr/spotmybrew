@@ -127,4 +127,15 @@
         <item quantity="one">%1$d person is typing…</item>
         <item quantity="other">%1$d people are typing…</item>
     </plurals>
+
+    <!-- Contract v7: share posts. -->
+    <string name="share_send_to">Send to…</string>
+    <string name="share_send_to_count">Send to %1$d</string>
+    <string name="share_outside">Share outside</string>
+    <string name="share_outside_hint">WhatsApp, Instagram, copy link…</string>
+    <string name="share_search_hint">Search for someone to send this rating to.</string>
+    <string name="share_note_hint">Add a message (optional)</string>
+    <string name="share_sent">Sent.</string>
+    <string name="share_sent_to">Sent to %1$d.</string>
+    <string name="share_failed">Couldn\'t send. Try again.</string>
 </resources>
