@@ -169,7 +169,6 @@ fun StoryComposerScreen(session: Session, onClose: () -> Unit) {
     LaunchedEffect(Unit) {
         val mock = session.debugStoryPhoto
         if (session.debugStoryFlag == "storyEditor" && mock != null) {
-            session.debugStoryFlag = null
             draft = StoryDraft.Photo(withContext(Dispatchers.Default) { Photos.jpeg(mock) }, mock, PhotoEdit())
         }
     }

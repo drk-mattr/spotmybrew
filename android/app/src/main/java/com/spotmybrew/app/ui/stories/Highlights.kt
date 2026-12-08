@@ -171,8 +171,8 @@ fun HighlightsRow(session: Session, username: String, isMe: Boolean) {
         loaded = true
         when (session.debugStoryFlag) {
             "openHighlight" -> items.firstOrNull()?.let { session.debugStoryFlag = null; open(it) }
-            "editHighlight" -> items.firstOrNull()?.let { session.debugStoryFlag = null; editing = it }
-            "newHighlight" -> if (isMe) { session.debugStoryFlag = null; creating = true }
+            "editHighlight" -> items.firstOrNull()?.let { editing = it }
+            "newHighlight" -> if (isMe) creating = true
         }
     }
 
@@ -214,8 +214,8 @@ fun HighlightsRow(session: Session, username: String, isMe: Boolean) {
         }
         if (isMe && loaded && items.isEmpty()) Text(stringResource(R.string.highlight_empty_hint), fontSize = 13.sp, color = Brand.Muted)
     }
-    if (creating) HighlightCreateSheet(session) { creating = false }
-    editing?.let { h -> HighlightEditSheet(session, h, onDismiss = { editing = null }) }
+    if (creating) HighlightCreateSheet(session) { creating = false; session.debugStoryFlag = null }
+    editing?.let { h -> HighlightEditSheet(session, h, onDismiss = { editing = null; session.debugStoryFlag = null }) }
 }
 
 /** Círculo de una destacada: portada y título abajo. */
@@ -241,7 +241,7 @@ fun HighlightCover(url: String?, size: Dp = 54.dp) {
 
 /** Miniatura 9:16 de una story para cuadrículas (con número de selección, marca de portada o de video). */
 @Composable
-fun StoryThumb(story: Story, modifier: Modifier = Modifier, number: Int? = null, cover: Boolean = false, dimmed: Boolean = false, views: Boolean = false) {
+fun StoryThumb(story: Story, modifier: Modifier = Modifier, number: Int? = null, cover: Boolean = false, dimmed: Boolean = false, views: Boolean = false, badges: Boolean = true) {
     val shape = RoundedCornerShape(12.dp)
     Box(modifier.aspectRatio(9f / 16f).clip(shape).background(Brand.Card)) {
         story.thumbUrl?.let { AsyncImage(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
@@ -251,7 +251,7 @@ fun StoryThumb(story: Story, modifier: Modifier = Modifier, number: Int? = null,
             Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape).background(Brand.Accent), contentAlignment = Alignment.Center) {
                 Text("$number", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Brand.OnAccent)
             }
-        } else if (story.isVideo) {
+        } else if (story.isVideo && badges) {
             Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(14.dp))
             }
@@ -261,7 +261,7 @@ fun StoryThumb(story: Story, modifier: Modifier = Modifier, number: Int? = null,
                 Text(text, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1)
             }
         }
-        when {
+        if (badges) when {
             cover -> badge(stringResource(R.string.highlight_cover_badge), Brand.Accent, Brand.OnAccent)
             views -> Row(
                 Modifier.align(Alignment.BottomStart).padding(6.dp).height(20.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 6.dp),
@@ -513,7 +513,7 @@ fun HighlightPickerSheet(session: Session, story: Story, onDismiss: () -> Unit) 
     TallSheet(onDismiss) {
         SheetHeader(
             stringResource(R.string.story_highlight), stringResource(R.string.highlight_picker_subtitle),
-            leading = { StoryThumb(story, Modifier.width(40.dp)) }, onClose = onDismiss,
+            leading = { StoryThumb(story, Modifier.width(40.dp), badges = false) }, onClose = onDismiss,
         )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (creatingNew) {

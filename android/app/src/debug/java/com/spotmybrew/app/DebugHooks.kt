@@ -16,6 +16,9 @@ import com.spotmybrew.app.data.PhotoAdjustments
 import com.spotmybrew.app.data.PhotoEdit
 import com.spotmybrew.app.data.apiJson
 import com.spotmybrew.app.data.Checkin
+import com.spotmybrew.app.data.StoryLogic
+import com.spotmybrew.app.data.StoryRail
+import com.spotmybrew.app.data.StorySession
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -39,6 +42,9 @@ import java.time.Instant
  *
  * Pantallas: feed, filters (`--es filter espresso`, `--ez adjust true`), inbox (`--es folder strangers`),
  * chat (`--ei conversation 1|2|3`, `--ez typing true`), chatInfo, newConversation, share.
+ * Stories y destacadas (contrato v7 §3, v8 §1): storyViewer (`--es user ana|caro|rafa`), storyViewers, destacar,
+ * storyCamera, storyEditor, archive, highlights (tu perfil), userHighlights (perfil de @ana), newHighlight,
+ * openHighlight, editHighlight.
  */
 object DebugHooks {
     @Volatile
@@ -73,6 +79,32 @@ object DebugHooks {
                 session.debugRoutes = listOf("mensajes", "chat/$id", "chat/$id/info")
             }
             "newConversation" -> session.debugRoutes = listOf("mensajes", "mensajes/nuevo")
+            "storyViewer", "storyViewers", "destacar" -> {
+                val who = if (extras.getString("screen") == "storyViewer") extras.getString("user") ?: "ana" else "rafa"
+                if (extras.getString("screen") == "storyViewers") session.debugStoryFlag = "viewers"
+                if (extras.getString("screen") == "destacar") session.debugStoryFlag = "destacar"
+                val rail = apiJson.decodeFromString(StoryRail.serializer(), MockApi.rail())
+                val groups = StoryLogic.live(rail.items, me = 1)
+                val index = groups.indexOfFirst { it.user.username == who }.coerceAtLeast(0)
+                session.storyViewer = StorySession(groups, StoryLogic.Position(index, StoryLogic.startIndex(groups[index])))
+            }
+            "storyCamera" -> {
+                session.debugCameraImage = MockPhotos.bitmap(4, beer = true, w = 900, h = 1600)
+                session.composingStory = true
+            }
+            "storyEditor" -> {
+                session.debugStoryPhoto = MockPhotos.bitmap(2, beer = false, w = 1080, h = 1920)
+                session.debugCameraImage = MockPhotos.bitmap(4, beer = true, w = 900, h = 1600)
+                session.debugStoryFlag = "storyEditor"
+                session.composingStory = true
+            }
+            "archive" -> session.debugRoutes = listOf("perfil", "stories/archivo")
+            "highlights" -> session.debugRoutes = listOf("perfil")
+            "userHighlights" -> session.debugRoutes = listOf("user/ana")
+            "newHighlight", "openHighlight", "editHighlight" -> {
+                session.debugStoryFlag = extras.getString("screen")
+                session.debugRoutes = listOf("perfil")
+            }
             "share" -> session.debugShare = apiJson.decodeFromString(Checkin.serializer(), MockApi.checkin(1, "ana", 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 1))
             "filters" -> {
                 val adjust = extras.getBoolean("adjust")
@@ -100,6 +132,13 @@ internal object MockPhotos {
     }
 
     fun url(i: Int, beer: Boolean): String = "file://" + File(dir, "${i % 8}${if (beer) "b" else "c"}.jpg").absolutePath
+
+    /** Fotos verticales 9:16 para stories (se generan al pedirlas). */
+    fun storyUrl(i: Int, beer: Boolean): String {
+        val file = File(dir, "s${i % 8}${if (beer) "b" else "c"}.jpg")
+        if (!file.exists()) file.outputStream().use { bitmap(i, beer, 720, 1280).compress(Bitmap.CompressFormat.JPEG, 82, it) }
+        return "file://" + file.absolutePath
+    }
 
     fun bitmap(index: Int, beer: Boolean, w: Int, h: Int): Bitmap {
         val palettes = listOf(
@@ -213,6 +252,133 @@ internal object MockApi {
         return items + sent[conv].orEmpty()
     }
 
+    // MARK: Stories y destacadas (mismos datos que DebugV8.swift de iOS, más o menos)
+
+    private val deletedStories = mutableSetOf<Int>()
+    private val deletedHighlights = mutableSetOf<Int>()
+    private val highlightTitles = mutableMapOf(1 to "Cafés favoritos", 2 to "Cervezas", 3 to "Viaje a CDMX")
+    private val highlightItems = mutableMapOf(1 to mutableListOf(101, 103, 104), 2 to mutableListOf(102, 105), 3 to mutableListOf(106))
+    private val highlightOrder = mutableListOf(1, 2, 3)
+
+    private fun story(
+        id: Int, who: String, minutesAgo: Double, image: Int, beer: Boolean = false, viewed: Boolean = false, caption: String? = null,
+        cafe: Int? = null, drink: String? = null, video: Boolean = false, expired: Boolean = false, views: Int? = null,
+    ): String {
+        val (cafeName, kind) = cafe?.let { cafes[it] } ?: (null to null)
+        val mine = who == "rafa"
+        val ids = highlightItems.filterKeys { it !in deletedHighlights }.filterValues { id in it }.keys.sorted()
+        return """{"id":$id,"user":${short(who)},"media_type":"${if (video) "video" else "photo"}",
+            "media_url":${if (video) "\"https://example.invalid/story.mp4\"" else q(MockPhotos.storyUrl(image, beer))},
+            "poster_url":${if (video) q(MockPhotos.storyUrl(image, beer)) else "null"},"duration_ms":${if (video) 12000 else "null"},
+            "caption":${q(caption)},"cafe":${cafe?.let { """{"id":$it,"name":"$cafeName","kind":"$kind"}""" } ?: "null"},"drink":${q(drink)},
+            "created_at":"${at(minutesAgo)}","expires_at":"${at(minutesAgo - 24 * 60)}","viewed":$viewed,
+            "views_count":${if (mine) views ?: 0 else "null"},"expired":$expired${if (mine) ""","highlight_ids":$ids""" else ""}}"""
+    }
+
+    private fun liveStories(who: String): List<String> = when (who) {
+        "rafa" -> listOf(story(90, "rafa", 95.0, 1, caption = "Primer café del día ☕", cafe = 2, drink = "Flat white", views = 14))
+        "ana" -> listOf(
+            story(91, "ana", 300.0, 0, viewed = true, cafe = 1, drink = "Cold brew"),
+            story(92, "ana", 40.0, 6, caption = "Este latte está brutal", cafe = 2, drink = "Latte"),
+        )
+        "beto" -> listOf(story(93, "beto", 120.0, 3, beer = true, caption = "Viernes de IPA 🍺", cafe = 11, drink = "IPA"))
+        "caro" -> listOf(story(94, "caro", 200.0, 5, video = true, caption = "Así se hace un V60"))
+        "luis" -> listOf(story(95, "luis", 600.0, 7, beer = true, viewed = true, cafe = 12))
+        else -> emptyList()
+    }.filter { s -> deletedStories.none { s.startsWith("{\"id\":$it,") } }
+
+    fun rail(): String {
+        val groups = listOf("rafa", "ana", "beto", "caro", "luis").mapNotNull { who ->
+            val items = liveStories(who)
+            if (items.isEmpty()) null else """{"user":${short(who)},"stories":[${items.joinToString(",")}],"has_unseen":${who != "rafa" && items.any { it.contains("\"viewed\":false") }}}"""
+        }
+        return """{"items":[${groups.joinToString(",")}]}"""
+    }
+
+    private fun archiveStories(): List<String> = listOf(
+        story(101, "rafa", 60 * 30.0, 1, caption = "Domingo de pan dulce", cafe = 2, drink = "Café de olla", expired = true, views = 22),
+        story(102, "rafa", 60 * 34.0, 3, beer = true, cafe = 11, drink = "Stout", expired = true, views = 9),
+        story(103, "rafa", 60 * 52.0, 0, expired = true, views = 31),
+        story(104, "rafa", 60 * 54.0, 6, caption = "Latte art nivel 100", cafe = 1, expired = true, views = 18),
+        story(105, "rafa", 60 * 80.0, 5, beer = true, cafe = 12, drink = "Lager", expired = true, views = 12),
+        story(106, "rafa", 60 * 24 * 6.0, 2, caption = "Café en Coyoacán", expired = true, views = 40),
+        story(107, "rafa", 60 * 24 * 9.0, 4, video = true, expired = true, views = 7),
+    ).filter { s -> deletedStories.none { s.startsWith("{\"id\":$it,") } }
+
+    private fun storyById(id: Int): String? = (liveStories("rafa") + archiveStories()).firstOrNull { it.startsWith("{\"id\":$id,") }
+
+    private fun highlight(id: Int): String {
+        val items = highlightItems[id].orEmpty().filter { it !in deletedStories }
+        val cover = items.firstOrNull()
+        val coverUrl = cover?.let { c -> storyById(c)?.let { s -> Regex("\"(poster_url|media_url)\":\"(file://[^\"]+)\"").find(s)?.groupValues?.get(2) } }
+        return """{"id":$id,"title":${q(highlightTitles[id])},"cover_story_id":${cover ?: "null"},"cover_url":${q(coverUrl)},"stories_count":${items.size},"updated_at":"${at(60.0)}"}"""
+    }
+
+    private fun viewers(): String {
+        val list = listOf("ana" to 12.0, "beto" to 25.0, "caro" to 31.0, "luis" to 50.0, "dani" to 64.0, "pau" to 80.0, "sofi" to 91.0)
+        return """{"items":[${list.joinToString(",") { (n, m) -> """{"user":${short(n)},"viewed_at":"${at(m)}"}""" }}],"next_before":null,"views_count":14}"""
+    }
+
+    private fun profile(name: String): String =
+        """{"id":${userId(name)},"username":"$name","display_name":"${if (name == "rafa") "Rafael" else display(name)}","avatar_url":null,
+            "checkins_count":42,"cafes_count":18,"following_count":12,"followers_count":31,"following":${name != "rafa"},"blocked":false}"""
+
+    private fun stories(method: String, p: List<String>, body: JsonObject?): Pair<Int, String>? {
+        when {
+            p == listOf("stories") && method == "GET" -> return 200 to rail()
+            p == listOf("stories") && method == "POST" -> return 201 to story(nextId++, "rafa", 0.0, 2, caption = body?.get("caption")?.jsonPrimitive?.contentOrNull)
+            p == listOf("me", "stories", "archive") -> return 200 to """{"items":[${archiveStories().joinToString(",")}],"next_before":null}"""
+            p.size == 3 && p[0] == "users" && p[2] == "stories" -> return 200 to """{"items":[${liveStories(p[1]).joinToString(",")}]}"""
+            p.size == 3 && p[0] == "users" && p[2] == "highlights" -> {
+                val ids = if (p[1] == "rafa" || p[1] == "ana") highlightOrder.filter { it !in deletedHighlights } else emptyList()
+                return 200 to """{"items":[${ids.joinToString(",") { highlight(it) }}]}"""
+            }
+            p.size == 2 && p[0] == "users" && p[1] != "search" -> return 200 to profile(p[1])
+            p.size == 3 && p[0] == "users" && p[2] == "checkins" -> return 200 to """{"items":[${checkin(1, p[1], 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 1)},
+                ${checkin(4, p[1], 4.0, "IPA", null, 11, 600, photo = 3)}],"next_cursor":null}"""
+            p == listOf("me", "favorites") -> return 200 to """{"cafes":[],"drinks":[]}"""
+            p.size >= 2 && p[0] == "stories" -> {
+                val id = p[1].toIntOrNull() ?: return null
+                when (p.getOrNull(2)) {
+                    null -> if (method == "DELETE") { deletedStories += id; return 204 to "" } else return storyById(id)?.let { 200 to it }
+                    "view" -> return 200 to """{"viewed":true,"viewed_at":"${at(0.0)}"}"""
+                    "viewers" -> return 200 to viewers()
+                    "reply" -> return 201 to message(nextId++, 1, "rafa", 0.0, "story_reply", body?.get("body")?.jsonPrimitive?.contentOrNull, story = true)
+                }
+            }
+            p == listOf("highlights") && method == "POST" -> {
+                val id = (highlightTitles.keys.maxOrNull() ?: 0) + 1
+                highlightTitles[id] = body?.get("title")?.jsonPrimitive?.contentOrNull ?: "Nueva"
+                highlightItems[id] = body?.get("story_ids")?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull?.toIntOrNull() }.orEmpty().toMutableList()
+                highlightOrder.add(0, id)
+                return 201 to highlight(id)
+            }
+            p == listOf("me", "highlights", "order") -> {
+                val ids = body?.get("ids")?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull?.toIntOrNull() }.orEmpty()
+                highlightOrder.removeAll(ids); highlightOrder.addAll(0, ids)
+                return 200 to """{"ok":true}"""
+            }
+            p.size == 2 && p[0] == "highlights" -> {
+                val id = p[1].toIntOrNull() ?: return null
+                when (method) {
+                    "DELETE" -> { deletedHighlights += id; return 204 to "" }
+                    "PATCH" -> {
+                        body?.get("title")?.jsonPrimitive?.contentOrNull?.let { highlightTitles[id] = it }
+                        val items = highlightItems.getOrPut(id) { mutableListOf() }
+                        body?.get("remove_story_ids")?.jsonArray?.forEach { e -> e.jsonPrimitive.contentOrNull?.toIntOrNull()?.let { items.remove(it) } }
+                        body?.get("add_story_ids")?.jsonArray?.forEach { e -> e.jsonPrimitive.contentOrNull?.toIntOrNull()?.let { if (it !in items) items.add(it) } }
+                        return 200 to highlight(id)
+                    }
+                    else -> {
+                        val items = highlightItems[id].orEmpty().filter { it !in deletedStories }.mapNotNull { storyById(it) }
+                        return 200 to """{"highlight":${highlight(id)},"stories":[${items.joinToString(",")}]}"""
+                    }
+                }
+            }
+        }
+        return null
+    }
+
     private fun member(name: String, role: String = "member") = short(name).dropLast(1) + ""","role":"$role"}"""
 
     private fun conversation(id: Int, all: Boolean = false): String {
@@ -250,6 +416,7 @@ internal object MockApi {
     }
 
     private fun route(method: String, p: List<String>, query: Map<String, String?>, body: JsonObject?): Pair<Int, String>? {
+        stories(method, p, body)?.let { return it }
         when {
             p == listOf("me") -> return 200 to me
             p == listOf("me", "settings") -> return 200 to """{"locale":"es","comments_enabled":true,"push":{}}"""

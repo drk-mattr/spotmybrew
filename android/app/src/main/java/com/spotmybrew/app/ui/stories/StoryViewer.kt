@@ -93,7 +93,6 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.spotmybrew.app.R
 import com.spotmybrew.app.Session
-import com.spotmybrew.app.data.AppLocale
 import com.spotmybrew.app.data.Highlight
 import com.spotmybrew.app.data.HighlightBodies
 import com.spotmybrew.app.data.HighlightChange
@@ -117,9 +116,6 @@ import com.spotmybrew.app.ui.components.RoundIconButton
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.abs
 
 internal fun Context.say(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
@@ -162,10 +158,8 @@ fun StoryViewerScreen(session: Session, nav: Nav, start: StorySession, onClose: 
     val mine = story != null && story.user.id == session.userId
     val paused = holding || replyFocused || showViewers || reporting != null || confirmDelete || highlighting != null || editingHighlight != null || menu
 
-    LaunchedEffect(Unit) {
-        if (session.debugStoryFlag == "destacar" && mine) highlighting = story
-        if (session.debugStoryFlag == "viewers" || session.debugStoryFlag == "destacar") session.debugStoryFlag = null
-    }
+    // Solo en el modo de ejemplo: abre "Destacar" (la bandera se limpia al cerrar la hoja).
+    LaunchedEffect(Unit) { if (session.debugStoryFlag == "destacar" && mine) highlighting = story }
 
     val player = remember { ExoPlayer.Builder(context).build().apply { repeatMode = Player.REPEAT_MODE_OFF } }
     DisposableEffect(player) {
@@ -399,7 +393,7 @@ fun StoryViewerScreen(session: Session, nav: Nav, start: StorySession, onClose: 
         }
     }
 
-    if (showViewers && story != null) StoryViewersSheet(session, story) { showViewers = false }
+    if (showViewers && story != null) StoryViewersSheet(session, story) { showViewers = false; session.debugStoryFlag = null }
     reporting?.let { s ->
         val who = s.user.username?.let { "@$it" } ?: stringResource(R.string.common_someone)
         ReportSheet(session, ReportTarget.StoryTarget(s.id), stringResource(R.string.story_report_title, who)) { reporting = null }
@@ -426,7 +420,7 @@ fun StoryViewerScreen(session: Session, nav: Nav, start: StorySession, onClose: 
             onDismiss = { confirmDelete = false },
         )
     }
-    highlighting?.let { s -> HighlightPickerSheet(session, s) { highlighting = null } }
+    highlighting?.let { s -> HighlightPickerSheet(session, s) { highlighting = null; session.debugStoryFlag = null } }
     editingHighlight?.let { h ->
         HighlightEditSheet(session, h, onDismiss = { editingHighlight = null }, onDeleted = { close() }, onSaved = { highlight = it })
     }
@@ -554,7 +548,8 @@ fun StoryViewersSheet(session: Session, story: Story, onDismiss: () -> Unit) {
     var count by remember { mutableStateOf<Int?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val time = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(AppLocale.current).withZone(ZoneId.systemDefault()) }
+    // Hora corta como la del sistema (respeta 12/24 h).
+    val time = remember { android.text.format.DateFormat.getTimeFormat(context) }
 
     suspend fun load(more: Boolean = false) {
         if (more && nextBefore == null) return
@@ -589,7 +584,7 @@ fun StoryViewersSheet(session: Session, story: Story, onDismiss: () -> Unit) {
                             Text(v.user.username?.let { "@$it" } ?: stringResource(R.string.common_someone), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.Ink)
                             v.user.displayName?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = Brand.Muted) }
                         }
-                        v.viewedInstant?.let { Text(time.format(it), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted) }
+                        v.viewedInstant?.let { Text(time.format(java.util.Date.from(it)), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted) }
                     }
                     if (v == items.last()) LaunchedEffect(v.user.id) { load(more = true) }
                 }
