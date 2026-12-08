@@ -65,6 +65,8 @@ data class Me(
     val locale: String? = null,
     val commentsEnabled: Boolean = false,
     val superadmin: Boolean = false,
+    /** Contrato v7: conversaciones de la bandeja con mensajes sin leer (badge de Mensajes). */
+    val unreadMessages: Int = 0,
 )
 
 @Serializable
@@ -308,6 +310,8 @@ data class PushPrefs(
     val repost: Boolean = true,
     val friendPost: Boolean = true,
     val claim: Boolean = true,
+    /** Contrato v7: mensajes del chat. */
+    val message: Boolean = true,
 )
 
 /** GET/PATCH /v1/me/settings. */

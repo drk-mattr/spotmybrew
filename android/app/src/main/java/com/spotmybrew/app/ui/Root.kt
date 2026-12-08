@@ -129,6 +129,7 @@ class Nav(val controller: NavHostController, private val onComments: (CommentsTa
             is PushTarget.User -> user(target.username)
             is PushTarget.Cafe -> cafe(target.id)
             is PushTarget.Checkin -> checkin(target.id, comments = target.openComments, cafeId = target.cafeId)
+            is PushTarget.Conversation -> Unit
         }
     }
 

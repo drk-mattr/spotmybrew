@@ -14,6 +14,8 @@ sealed interface PushTarget {
     data class Checkin(val id: Int, val openComments: Boolean = false, val cafeId: Int? = null) : PushTarget
     data class User(val username: String) : PushTarget
     data class Cafe(val id: Int) : PushTarget
+    /** Contrato v7: un mensaje del chat abre la conversación. */
+    data class Conversation(val id: Int) : PushTarget
 }
 
 object Push {
@@ -27,11 +29,16 @@ object Push {
         Channel("social", R.string.push_channel_social),
         Channel("friends", R.string.push_channel_friends),
         Channel("places", R.string.push_channel_places),
+        Channel("messages", R.string.push_channel_messages),
     )
+
+    /** `kind` del push de un mensaje del chat. */
+    const val MESSAGE = "message"
 
     fun channelFor(kind: String?): String = when (kind) {
         Notifications.FRIEND_POST -> "friends"
         Notifications.CLAIM -> "places"
+        MESSAGE -> "messages"
         else -> "social"
     }
 
@@ -45,6 +52,7 @@ object Push {
         Pref("repost", R.string.settings_push_repost),
         Pref("friend_post", R.string.settings_push_friend_post),
         Pref("claim", R.string.settings_push_claim),
+        Pref("message", R.string.settings_push_message),
     )
 
     fun isOn(prefs: PushPrefs, key: String): Boolean = when (key) {
@@ -54,6 +62,7 @@ object Push {
         "repost" -> prefs.repost
         "friend_post" -> prefs.friendPost
         "claim" -> prefs.claim
+        "message" -> prefs.message
         else -> false
     }
 
@@ -64,6 +73,7 @@ object Push {
         "repost" -> prefs.copy(repost = on)
         "friend_post" -> prefs.copy(friendPost = on)
         "claim" -> prefs.copy(claim = on)
+        "message" -> prefs.copy(message = on)
         else -> prefs
     }
 
@@ -82,7 +92,8 @@ object Push {
             "checkin" -> id?.let { PushTarget.Checkin(it, openComments = kind == Notifications.COMMENT, cafeId = cafeId) }
             "user" -> username?.takeIf { it.isNotBlank() }?.let { PushTarget.User(it) }
             "cafe" -> id?.let { PushTarget.Cafe(it) }
-            else -> null
+            "conversation" -> (id ?: data["conversation_id"]?.trim()?.toIntOrNull())?.let { PushTarget.Conversation(it) }
+            else -> if (kind == MESSAGE) data["conversation_id"]?.trim()?.toIntOrNull()?.let { PushTarget.Conversation(it) } else null
         }
     }
 

@@ -60,14 +60,21 @@ class PushTest {
 
     @Test fun prefsToggleEachKind() {
         val all = PushPrefs()
-        assertEquals(listOf("follow", "like", "comment", "repost", "friend_post", "claim"), Push.prefs.map { it.key })
+        assertEquals(listOf("follow", "like", "comment", "repost", "friend_post", "claim", "message"), Push.prefs.map { it.key })
         Push.prefs.forEach { pref ->
             assertTrue(Push.isOn(all, pref.key))
             val off = Push.with(all, pref.key, false)
             assertFalse(Push.isOn(off, pref.key))
             // Solo cambia esa llave.
-            assertEquals(5, Push.prefs.count { Push.isOn(off, it.key) })
+            assertEquals(6, Push.prefs.count { Push.isOn(off, it.key) })
         }
+    }
+
+    @Test fun messagePushOpensConversation() {
+        assertEquals(PushTarget.Conversation(7), Push.target(mapOf("kind" to "message", "target" to """{"type":"conversation","id":7}""")))
+        assertEquals(PushTarget.Conversation(8), Push.target(mapOf("kind" to "message", "target_type" to "conversation", "target_id" to "8")))
+        assertEquals(PushTarget.Conversation(9), Push.target(mapOf("kind" to "message", "conversation_id" to "9", "message_id" to "100")))
+        assertEquals("messages", Push.channelFor("message"))
     }
 
     @Test fun deviceBodyForAndroid() {

@@ -141,6 +141,22 @@ interface SpotMyBrewApi {
     @GET("v1/admin/claims") suspend fun adminClaims(@Query("status") status: String, @Query("before") before: Int?): Page<Claim>
     @POST("v1/admin/claims/{id}/approve") suspend fun adminApproveClaim(@Path("id") id: Int): Claim
     @POST("v1/admin/claims/{id}/reject") suspend fun adminRejectClaim(@Path("id") id: Int, @Body body: JsonObject): Claim
+
+    // Contrato v7 §2: chat (los cuerpos los arma ChatBodies) y compartir posts.
+    @GET("v1/conversations") suspend fun conversations(@Query("folder") folder: String, @Query("cursor") cursor: String? = null): ConversationsPage
+    @GET("v1/conversations/unread_count") suspend fun chatUnread(): UnreadFolders
+    @GET("v1/conversations/{id}") suspend fun conversation(@Path("id") id: Int): Conversation
+    /** 1 id = direct (find-or-create, 200 si ya existía); 2+ = grupo nuevo (201). */
+    @POST("v1/conversations") suspend fun createConversation(@Body body: JsonObject): Conversation
+    @PATCH("v1/conversations/{id}") suspend fun updateConversation(@Path("id") id: Int, @Body body: JsonObject): Conversation
+    @POST("v1/conversations/{id}/members") suspend fun addMembers(@Path("id") id: Int, @Body body: JsonObject): Conversation
+    /** Un admin saca a alguien, o tú te sales (con tu @usuario). */
+    @DELETE("v1/conversations/{id}/members/{username}") suspend fun removeMember(@Path("id") id: Int, @Path("username") username: String): retrofit2.Response<Unit>
+    @GET("v1/conversations/{id}/messages") suspend fun messages(@Path("id") id: Int, @Query("before") before: Int? = null): MessagesPage
+    @POST("v1/conversations/{id}/messages") suspend fun sendMessage(@Path("id") id: Int, @Body body: JsonObject): ChatMessage
+    @DELETE("v1/messages/{id}") suspend fun deleteMessage(@Path("id") id: Int): retrofit2.Response<Unit>
+    @POST("v1/conversations/{id}/read") suspend fun markConversationRead(@Path("id") id: Int, @Body body: JsonObject): ReadResult
+    @POST("v1/checkins/{id}/share") suspend fun shareCheckin(@Path("id") id: Int, @Body body: JsonObject): ShareResult
 }
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -163,6 +179,8 @@ class ApiClient(
     private val onUnauthorized: () -> Unit,
 ) {
     private val http = OkHttpClient.Builder()
+        // Solo en debug y con el modo de ejemplo: respuestas de mentira (ver DebugHooks).
+        .apply { com.spotmybrew.app.DebugHooks.interceptor()?.let { addInterceptor(it) } }
         .addInterceptor { chain ->
             val request = chain.request().newBuilder()
                 .header("Accept", "application/json")
@@ -255,18 +273,22 @@ class ApiClient(
     }
 
     /** Sube la foto directo a R2 (POST /v1/uploads + PUT firmado) y regresa el signed_id. `onProgress` va de 0 a 1. */
-    suspend fun uploadPhoto(jpeg: ByteArray, onProgress: (Float) -> Unit = {}): String = call {
-        val checksum = Base64.encodeToString(MessageDigest.getInstance("MD5").digest(jpeg), Base64.NO_WRAP)
+    suspend fun uploadPhoto(jpeg: ByteArray, onProgress: (Float) -> Unit = {}): String =
+        uploadFile(jpeg, "foto.jpg", "image/jpeg", onProgress)
+
+    /** Cualquier archivo permitido por el API (fotos; videos MP4/MOV ≤ 50 MB solo para chat y stories). */
+    suspend fun uploadFile(bytes: ByteArray, filename: String, contentType: String, onProgress: (Float) -> Unit = {}): String = call {
+        val checksum = Base64.encodeToString(MessageDigest.getInstance("MD5").digest(bytes), Base64.NO_WRAP)
         val res = api.upload(buildJsonObject {
             put("blob", JsonObject(mapOf(
-                "filename" to JsonPrimitive("foto.jpg"),
-                "byte_size" to JsonPrimitive(jpeg.size),
+                "filename" to JsonPrimitive(filename),
+                "byte_size" to JsonPrimitive(bytes.size),
                 "checksum" to JsonPrimitive(checksum),
-                "content_type" to JsonPrimitive("image/jpeg"),
+                "content_type" to JsonPrimitive(contentType),
             )))
         })
         withContext(Dispatchers.IO) {
-            val body = ProgressBody(jpeg, "image/jpeg".toMediaType(), onProgress)
+            val body = ProgressBody(bytes, contentType.toMediaType(), onProgress)
             val put = Request.Builder().url(res.directUpload.url)
                 .put(body)
                 .apply { res.directUpload.headers.forEach { (k, v) -> header(k, v) } }
@@ -276,6 +298,12 @@ class ApiClient(
         onProgress(1f)
         res.signedId
     }
+
+    /** WebSocket del chat (`wss://…/cable?token=…`); null sin sesión. */
+    fun cableUrl(): String? = tokens.token?.let { CableUrl.make(BuildConfig.API_BASE_URL, it) }
+
+    /** Cliente para el WebSocket (sin el interceptor del API: el token va en la URL). */
+    val sockets: OkHttpClient by lazy { OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build() }
 
     // Sin el interceptor del API: el PUT firmado a R2 no lleva bearer token.
     private val uploads = OkHttpClient.Builder()

@@ -24,6 +24,8 @@ enum class ReportReason(val api: String, @StringRes val labelRes: Int) {
 sealed class ReportTarget(val type: String, val id: Int) {
     class CheckinTarget(id: Int) : ReportTarget("checkin", id)
     class UserTarget(id: Int) : ReportTarget("user", id)
+    /** Contrato v7: un mensaje del chat (solo si eres miembro de esa conversación). */
+    class MessageTarget(id: Int) : ReportTarget("message", id)
 }
 
 /** Máximo de caracteres en los detalles de un reporte (igual que el API). */

@@ -150,6 +150,13 @@ class Session(
     /** Solo en el modo de ejemplo (debug): foto de ejemplo para abrir el editor de filtros en Calificar. */
     var debugPhoto: Pair<android.graphics.Bitmap, com.spotmybrew.app.data.PhotoEdit>? = null
 
+    /** Contrato v7: chat (no leídos, tiempo real, quién escribe). */
+    val chat = ChatStore(this)
+
+    /** Solo en el modo de ejemplo (debug): rutas a abrir al entrar y el check-in para "Enviar a…". */
+    var debugRoutes by mutableStateOf<List<String>>(emptyList())
+    var debugShare by mutableStateOf<Checkin?>(null)
+
     init {
         // Abrir en frío (con o sin huella): el usuario ya está desde el primer cuadro y /v1/me lo actualiza.
         if (signedIn) MeCache.decode(tokens.cachedMe)?.let { show(it) }
@@ -164,6 +171,7 @@ class Session(
         admin = me.admin
         unread = me.unreadNotifications
         commentsEnabled = me.commentsEnabled
+        chat.unread = chat.unread.copy(inbox = me.unreadMessages)
     }
 
     fun signedIn(me: Me) {
@@ -248,6 +256,7 @@ class Session(
     suspend fun refreshUnread() {
         if (!signedIn || locked) return
         runCatching { client.api.unreadCount() }.onSuccess { unread = it.unreadCount }
+        chat.refreshUnread()
     }
 
     /**
@@ -436,5 +445,6 @@ class Session(
         settings = null
         offerPush = false
         pendingTarget = null
+        chat.reset()
     }
 }
