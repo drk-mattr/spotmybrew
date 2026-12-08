@@ -33,6 +33,12 @@ class PushService : FirebaseMessagingService() {
         val data = message.data
         val title = message.notification?.title ?: data["title"] ?: getString(R.string.app_name)
         val body = message.notification?.body ?: data["body"] ?: return
+        // Contrato v7: un mensaje de la conversación que estás viendo no se muestra (ya lo ves); el badge se pone al día.
+        if (data["kind"] == Push.MESSAGE) {
+            val target = Push.target(data) as? com.spotmybrew.app.data.PushTarget.Conversation
+            android.os.Handler(mainLooper).post { app.session.chat.scheduleUnreadRefresh(0) }
+            if (target != null && target.id == app.session.chat.openConversation) return
+        }
         app.push.ensureChannels()
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

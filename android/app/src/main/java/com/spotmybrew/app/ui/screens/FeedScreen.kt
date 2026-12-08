@@ -37,6 +37,7 @@ import com.spotmybrew.app.ui.PrimaryButton
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.Avatar
 import com.spotmybrew.app.ui.components.BellButton
+import com.spotmybrew.app.ui.components.MessagesButton
 import com.spotmybrew.app.ui.components.RoundIconButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -98,6 +99,8 @@ fun FeedScreen(session: Session, nav: Nav) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(session.greetingName?.let { stringResource(R.string.feed_greeting, it) }.orEmpty(), fontSize = 14.sp, color = Brand.Muted, modifier = Modifier.weight(1f))
                     RoundIconButton(AppIcons.Search, stringResource(R.string.feed_search)) { nav.search() }
+                    Spacer(Modifier.width(10.dp))
+                    MessagesButton(session.chat.unread.inbox) { nav.inbox() }
                     Spacer(Modifier.width(10.dp))
                     BellButton(session.unread) { nav.notifications() }
                     Spacer(Modifier.width(10.dp))

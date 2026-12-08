@@ -19,7 +19,10 @@ class MainActivity : AppCompatActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
-        if (savedInstanceState == null) openPush(intent)
+        if (savedInstanceState == null) {
+            DebugHooks.configure(this, intent, session)
+            openPush(intent)
+        }
         setContent { SpotMyBrewRoot(session) }
     }
 

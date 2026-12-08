@@ -102,6 +102,11 @@ import com.spotmybrew.app.ui.components.LocalComments
 import com.spotmybrew.app.data.PushTarget
 import com.spotmybrew.app.data.CheckinDetail
 import com.spotmybrew.app.ui.screens.CheckinScreen
+import com.spotmybrew.app.data.ChatFolder
+import com.spotmybrew.app.ui.screens.ChatInfoScreen
+import com.spotmybrew.app.ui.screens.ChatScreen
+import com.spotmybrew.app.ui.screens.InboxScreen
+import com.spotmybrew.app.ui.screens.NewConversationScreen
 import android.Manifest
 import android.os.Build
 import androidx.core.app.ActivityCompat
@@ -115,7 +120,8 @@ private val tabRoutes = setOf("inicio", "explorar", "mapa", "perfil")
 /** Rutas del flujo de calificar: pantalla completa, sin barra. */
 private fun hidesNav(route: String?) =
     route == null || route == "calificar" || route == "buscar" || route == "agregar" || route.startsWith("rate") || route.startsWith("done") ||
-        route.startsWith("checkin/")
+        route.startsWith("checkin/") ||
+        route == "chat/{id}"
 
 /** Navegación entre pantallas, con helpers para no repetir rutas. */
 class Nav(val controller: NavHostController, private val onComments: (CommentsTarget) -> Unit = {}) {
@@ -129,9 +135,23 @@ class Nav(val controller: NavHostController, private val onComments: (CommentsTa
             is PushTarget.User -> user(target.username)
             is PushTarget.Cafe -> cafe(target.id)
             is PushTarget.Checkin -> checkin(target.id, comments = target.openComments, cafeId = target.cafeId)
-            is PushTarget.Conversation -> Unit
+            is PushTarget.Conversation -> { inbox(); chat(target.id) }
         }
     }
+
+    // Contrato v7: chat.
+    fun inbox() = controller.navigate("mensajes") { launchSingleTop = true }
+    fun newConversation() = controller.navigate("mensajes/nuevo")
+    fun chat(id: Int) = controller.navigate("chat/$id")
+    fun chatInfo(id: Int) = controller.navigate("chat/$id/info")
+    /** "Nuevo mensaje" → el chat (sin dejar "Nuevo mensaje" atrás). */
+    fun replaceWithChat(id: Int) = controller.navigate("chat/$id") { popUpTo("mensajes/nuevo") { inclusive = true } }
+    /** Sale del chat y de su info (regresa a la bandeja). */
+    fun popChat(id: Int) {
+        if (!controller.popBackStack("chat/{id}", inclusive = true)) back()
+    }
+    /** Solo modo de ejemplo: abre una ruta tal cual. */
+    fun route(route: String) = controller.navigate(route)
 
     /** Una calificación sola (tarjeta + comentarios). */
     fun checkin(id: Int, comments: Boolean = false, cafeId: Int? = null) =
@@ -228,6 +248,24 @@ private fun MainNav(session: Session) {
         }
     }
 
+    // Solo modo de ejemplo (debug): abre las pantallas pedidas.
+    val debugRoutes = session.debugRoutes
+    LaunchedEffect(debugRoutes) {
+        if (debugRoutes.isNotEmpty()) {
+            session.debugRoutes = emptyList()
+            debugRoutes.forEach { nav.route(it) }
+        }
+    }
+
+    // Chat en tiempo real: conectado mientras la app está visible.
+    val chatLifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(chatLifecycle) {
+        chatLifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            session.chat.start()
+            try { kotlinx.coroutines.awaitCancellation() } finally { session.chat.stop() }
+        }
+    }
+
     // Pantalla previa al permiso de notificaciones: ya dentro (desbloqueada y con la pantalla principal), después
     // de la oferta de huella. Una sola vez, también para quien ya tenía sesión desde 1.2.
     val activity = LocalContext.current.let { Biometric.activity(it) }
@@ -256,6 +294,12 @@ private fun MainNav(session: Session) {
         ) {
         NavHost(controller, startDestination = "inicio", modifier = Modifier.fillMaxSize()) {
             composable("inicio") { FeedScreen(session, nav) }
+            composable("mensajes?folder={folder}", listOf(navArgument("folder") { defaultValue = "inbox" })) {
+                InboxScreen(session, nav, if (it.arguments?.getString("folder") == "strangers") ChatFolder.Strangers else ChatFolder.Inbox)
+            }
+            composable("mensajes/nuevo") { NewConversationScreen(session, nav) }
+            composable("chat/{id}", listOf(navArgument("id") { type = NavType.IntType })) { ChatScreen(session, nav, it.arguments!!.getInt("id")) }
+            composable("chat/{id}/info", listOf(navArgument("id") { type = NavType.IntType })) { ChatInfoScreen(session, nav, it.arguments!!.getInt("id")) }
             composable("ajustes") { SettingsScreen(session, nav) }
             composable("explorar") { ExploreScreen(session, nav) }
             composable("mapa") { MapScreen(session, nav) }
