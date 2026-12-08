@@ -133,6 +133,9 @@ internal object MockPhotos {
 
     fun url(i: Int, beer: Boolean): String = "file://" + File(dir, "${i % 8}${if (beer) "b" else "c"}.jpg").absolutePath
 
+    /** Video de ejemplo: cache/mock/story.mp4 si lo pusiste (adb + run-as); si no, una URL que falla y se ve el póster. */
+    fun videoUrl(): String = File(dir, "story.mp4").takeIf { it.exists() }?.let { "file://" + it.absolutePath } ?: "https://example.invalid/story.mp4"
+
     /** Fotos verticales 9:16 para stories (se generan al pedirlas). */
     fun storyUrl(i: Int, beer: Boolean): String {
         val file = File(dir, "s${i % 8}${if (beer) "b" else "c"}.jpg")
@@ -268,7 +271,7 @@ internal object MockApi {
         val mine = who == "rafa"
         val ids = highlightItems.filterKeys { it !in deletedHighlights }.filterValues { id in it }.keys.sorted()
         return """{"id":$id,"user":${short(who)},"media_type":"${if (video) "video" else "photo"}",
-            "media_url":${if (video) "\"https://example.invalid/story.mp4\"" else q(MockPhotos.storyUrl(image, beer))},
+            "media_url":${if (video) q(MockPhotos.videoUrl()) else q(MockPhotos.storyUrl(image, beer))},
             "poster_url":${if (video) q(MockPhotos.storyUrl(image, beer)) else "null"},"duration_ms":${if (video) 12000 else "null"},
             "caption":${q(caption)},"cafe":${cafe?.let { """{"id":$it,"name":"$cafeName","kind":"$kind"}""" } ?: "null"},"drink":${q(drink)},
             "created_at":"${at(minutesAgo)}","expires_at":"${at(minutesAgo - 24 * 60)}","viewed":$viewed,
@@ -325,6 +328,9 @@ internal object MockApi {
 
     private fun stories(method: String, p: List<String>, body: JsonObject?): Pair<Int, String>? {
         when {
+            // Subidas: POST /v1/uploads y el PUT "a R2".
+            p == listOf("uploads") && method == "POST" -> return 200 to """{"signed_id":"mock-${nextId++}","direct_upload":{"url":"https://r2.example.invalid/put","headers":{}}}"""
+            p == listOf("put") && method == "PUT" -> return 200 to ""
             p == listOf("stories") && method == "GET" -> return 200 to rail()
             p == listOf("stories") && method == "POST" -> return 201 to story(nextId++, "rafa", 0.0, 2, caption = body?.get("caption")?.jsonPrimitive?.contentOrNull)
             p == listOf("me", "stories", "archive") -> return 200 to """{"items":[${archiveStories().joinToString(",")}],"next_before":null}"""

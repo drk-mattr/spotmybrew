@@ -328,6 +328,8 @@ class ApiClient(
 
     // Sin el interceptor del API: el PUT firmado a R2 no lleva bearer token.
     private val uploads = OkHttpClient.Builder()
+        // Solo en debug y con el modo de ejemplo: el PUT a R2 también es de mentira.
+        .apply { com.spotmybrew.app.DebugHooks.interceptor()?.let { addInterceptor(it) } }
         .writeTimeout(60, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()

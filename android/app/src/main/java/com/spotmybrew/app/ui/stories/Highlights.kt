@@ -27,6 +27,9 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -176,10 +179,13 @@ fun HighlightsRow(session: Session, username: String, isMe: Boolean) {
         }
     }
 
+    // Una destacada nueva sale primero: la fila regresa al inicio para que se vea.
+    val rowState = rememberLazyListState()
+    LaunchedEffect(items.firstOrNull()?.id) { if (items.isNotEmpty()) rowState.scrollToItem(0) }
     if (!available || !(isMe || items.isNotEmpty())) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionLabel(stringResource(R.string.highlight_section))
-        LazyRow(Modifier.bleed(20.dp), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        LazyRow(Modifier.bleed(20.dp), state = rowState, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             itemsIndexed(items, key = { _, h -> h.id }) { i, h ->
                 val a11y = stringResource(R.string.highlight_a11y, h.title, pluralStringResource(R.plurals.highlight_stories_count, h.storiesCount, h.storiesCount))
                 Box {
@@ -394,11 +400,13 @@ fun HighlightCreateSheet(session: Session, preselected: Story? = null, onCreated
                 SheetFooter(stringResource(R.string.highlight_next), enabled = selection.isNotEmpty()) { step = CreateStep.Name }
             }
             CreateStep.Name -> {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
                 Column(Modifier.weight(1f).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
                         Box(Modifier.border(2.dp, Brand.Line, CircleShape).padding(6.dp)) { HighlightCover(coverUrl, 96.dp) }
                     }
-                    SheetField(title, { title = it.take(HighlightLogic.MAX_TITLE) }, stringResource(R.string.highlight_name_hint), ImeAction.Next) {
+                    SheetField(title, { title = it.take(HighlightLogic.MAX_TITLE) }, stringResource(R.string.highlight_name_hint), ImeAction.Next, modifier = Modifier.focusRequester(focus)) {
                         if (HighlightLogic.canSave(title)) step = CreateStep.Cover
                     }
                     Text("${title.length}/${HighlightLogic.MAX_TITLE}", fontSize = 12.sp, color = Brand.Faint, modifier = Modifier.align(Alignment.End))
@@ -427,7 +435,7 @@ fun HighlightCreateSheet(session: Session, preselected: Story? = null, onCreated
 
 /** Campo de una línea con el estilo de la app (nombre de la destacada). */
 @Composable
-internal fun SheetField(value: String, onChange: (String) -> Unit, placeholder: String, ime: ImeAction, background: Color = Brand.Card, onIme: () -> Unit) {
+internal fun SheetField(value: String, onChange: (String) -> Unit, placeholder: String, ime: ImeAction, background: Color = Brand.Card, modifier: Modifier = Modifier, onIme: () -> Unit) {
     androidx.compose.foundation.text.BasicTextField(
         value = value,
         onValueChange = onChange,
@@ -436,7 +444,7 @@ internal fun SheetField(value: String, onChange: (String) -> Unit, placeholder: 
         cursorBrush = androidx.compose.ui.graphics.SolidColor(Brand.Accent),
         keyboardOptions = KeyboardOptions(imeAction = ime),
         keyboardActions = KeyboardActions(onAny = { onIme() }),
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder },
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = placeholder },
         decorationBox = { inner ->
             Box(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(background).border(1.dp, Brand.Line, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp),

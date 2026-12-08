@@ -55,6 +55,7 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -149,14 +150,16 @@ fun StoryViewerScreen(session: Session, nav: Nav, start: StorySession, onClose: 
     var menu by remember { mutableStateOf(false) }
     var showViewers by remember { mutableStateOf(session.debugStoryFlag == "viewers") }
     var reporting by remember { mutableStateOf<Story?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf<Story?>(null) }
     var highlighting by remember { mutableStateOf<Story?>(null) }
     var editingHighlight by remember { mutableStateOf<Highlight?>(null) }
 
     val group = groups.getOrNull(pos.group)
     val story = group?.stories?.getOrNull(pos.story)
     val mine = story != null && story.user.id == session.userId
-    val paused = holding || replyFocused || showViewers || reporting != null || confirmDelete || highlighting != null || editingHighlight != null || menu
+    val paused = holding || replyFocused || showViewers || reporting != null || confirmDelete != null || highlighting != null || editingHighlight != null || menu
+    // El reloj corre en una corrutina: lee siempre el valor actual.
+    val pausedNow by rememberUpdatedState(paused)
 
     // Solo en el modo de ejemplo: abre "Destacar" (la bandera se limpia al cerrar la hoja).
     LaunchedEffect(Unit) { if (session.debugStoryFlag == "destacar" && mine) highlighting = story }
@@ -190,8 +193,10 @@ fun StoryViewerScreen(session: Session, nav: Nav, start: StorySession, onClose: 
 
     /** Saca la story del visor y sigue con la que toca (o cierra). */
     fun removeCurrent(s: Story) {
-        val after = StoryLogic.removing(s.id, groups, pos)
-        if (after == null) close() else { groups = after.first; pos = after.second }
+        val g = groups.indexOfFirst { gr -> gr.stories.any { it.id == s.id } }.takeIf { it >= 0 } ?: return
+        val at = StoryLogic.Position(g, groups[g].stories.indexOfFirst { it.id == s.id })
+        val after = StoryLogic.removing(s.id, groups, at)
+        if (after == null) close() else { groups = after.first; if (at == pos) pos = after.second }
     }
 
     // Cada story nueva: reinicia el reloj, prepara el video y marca como vista.
@@ -225,12 +230,12 @@ fun StoryViewerScreen(session: Session, nav: Nav, start: StorySession, onClose: 
             delay((step * 1000).toLong())
             val video = s.isVideo && !videoFailed
             if (video) {
-                if (paused) { if (player.isPlaying) player.pause(); continue }
+                if (pausedNow) { if (player.isPlaying) player.pause(); continue }
                 if (ready && !player.isPlaying && player.playbackState == Player.STATE_READY) player.play()
                 progress = (player.currentPosition / 1000.0 / StoryLogic.seconds(s)).coerceIn(0.0, 1.0)
                 if (player.playbackState == Player.STATE_ENDED) progress = 1.0
             } else {
-                if (!ready || paused) continue
+                if (!ready || pausedNow) continue
                 progress = (progress + step / StoryLogic.seconds(s)).coerceAtMost(1.0)
             }
             if (progress >= 1.0) { advance(); break }
@@ -342,11 +347,11 @@ fun StoryViewerScreen(session: Session, nav: Nav, start: StorySession, onClose: 
                                 mine -> {
                                     item(R.string.story_highlight, false) { highlighting = story }
                                     if (!start.archive) item(R.string.story_archive_title, false) { close(); nav.storyArchive() }
-                                    item(R.string.story_delete, true) { confirmDelete = true }
+                                    item(R.string.story_delete, true) { confirmDelete = story }
                                 }
                                 else -> {
                                     item(R.string.story_report, false) { reporting = story }
-                                    if (session.admin) item(R.string.story_admin_delete, true) { confirmDelete = true }
+                                    if (session.admin) item(R.string.story_admin_delete, true) { confirmDelete = story }
                                 }
                             }
                         }
@@ -398,26 +403,26 @@ fun StoryViewerScreen(session: Session, nav: Nav, start: StorySession, onClose: 
         val who = s.user.username?.let { "@$it" } ?: stringResource(R.string.common_someone)
         ReportSheet(session, ReportTarget.StoryTarget(s.id), stringResource(R.string.story_report_title, who)) { reporting = null }
     }
-    if (confirmDelete && story != null) {
+    confirmDelete?.let { target ->
         ConfirmDialog(
             title = stringResource(R.string.story_delete_title),
             text = stringResource(R.string.story_delete_text),
             confirm = stringResource(R.string.story_delete),
             onConfirm = {
-                confirmDelete = false
+                confirmDelete = null
                 scope.launch {
-                    runCatching { session.client.expectOk { deleteStory(story.id) } }
+                    runCatching { session.client.expectOk { deleteStory(target.id) } }
                         .onSuccess {
                             session.storiesVersion += 1
-                            session.deletedStories[story.id] = true
+                            session.deletedStories[target.id] = true
                             session.highlightsVersion += 1
-                            removeCurrent(story)
+                            removeCurrent(target)
                             context.say(context.getString(R.string.story_deleted))
                         }
                         .onFailure { context.say(it.message ?: context.getString(R.string.story_delete_failed)) }
                 }
             },
-            onDismiss = { confirmDelete = false },
+            onDismiss = { confirmDelete = null },
         )
     }
     highlighting?.let { s -> HighlightPickerSheet(session, s) { highlighting = null; session.debugStoryFlag = null } }
