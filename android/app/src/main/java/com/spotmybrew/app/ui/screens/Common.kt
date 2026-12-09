@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
@@ -27,11 +28,13 @@ fun ScreenList(
     bottom: Dp = NavClearance,
     spacing: Dp = 16.dp,
     state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
+    /** false: la lista empieza debajo de la barra de estado (para encabezados fijos, como las pestañas del perfil). */
+    underStatusBar: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
-    val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val status = if (underStatusBar) WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp
     LazyColumn(
-        modifier = modifier,
+        modifier = if (underStatusBar) modifier else modifier.windowInsetsPadding(WindowInsets.statusBars),
         state = state,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = status + top, bottom = bottom),
         verticalArrangement = Arrangement.spacedBy(spacing),

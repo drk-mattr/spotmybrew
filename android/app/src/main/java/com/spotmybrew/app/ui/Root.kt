@@ -319,6 +319,15 @@ private fun MainNav(session: Session) {
         session.maybeOfferPush(rationale)
     }
 
+    // Contrato v9: con la app al frente, "Lugares cerca de ti" sincroniza la preferencia y refresca (máx. cada 6 h).
+    val nearbyContext = LocalContext.current.applicationContext
+    val nearbyLifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(nearbyLifecycle) {
+        nearbyLifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (!com.spotmybrew.app.DebugHooks.mock) com.spotmybrew.app.nearby.NearbyMonitor.appBecameActive(nearbyContext)
+        }
+    }
+
     // Badge de avisos: al volver a la app y cada minuto mientras está al frente.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {

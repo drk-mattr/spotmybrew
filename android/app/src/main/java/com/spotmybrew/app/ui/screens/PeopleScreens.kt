@@ -26,6 +26,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Page
 import com.spotmybrew.app.data.People
@@ -165,6 +168,13 @@ fun PeopleSearchScreen(session: Session, nav: Nav) {
     val state = rememberPeopleState(session)
     var searched by remember { mutableStateOf<String?>(null) }
     val q = query.trim()
+    // Contrato v8 §2: con la caja vacía, las sugerencias (null = el API todavía no las tiene).
+    var suggestions by remember { mutableStateOf<List<com.spotmybrew.app.data.Suggestion>?>(null) }
+    val location = com.spotmybrew.app.data.rememberCurrentLocation(prompt = false)
+    LaunchedEffect(location == com.spotmybrew.app.data.LocationState.Loading) {
+        if (location == com.spotmybrew.app.data.LocationState.Loading) return@LaunchedEffect
+        suggestions = com.spotmybrew.app.ui.components.loadSuggestions(session, location)
+    }
 
     LaunchedEffect(q) {
         if (q.isEmpty()) { state.users.clear(); searched = null; return@LaunchedEffect }
@@ -183,7 +193,24 @@ fun PeopleSearchScreen(session: Session, nav: Nav) {
         }
         state.error?.let { item { ErrorText(it) } }
         when {
-            q.isEmpty() -> item { MutedText(stringResource(R.string.people_search_help)) }
+            q.isEmpty() -> {
+                item { MutedText(stringResource(R.string.people_search_help)) }
+                val shown = com.spotmybrew.app.data.SuggestionLogic.visible(suggestions.orEmpty(), session.dismissedSuggestions.keys, session.username)
+                if (shown.isNotEmpty()) {
+                    item {
+                        Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            com.spotmybrew.app.ui.components.SectionLabel(stringResource(R.string.suggest_title), Modifier.weight(1f))
+                            androidx.compose.material3.Text(
+                                stringResource(R.string.suggest_see_all), fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                color = com.spotmybrew.app.ui.Brand.Accent,
+                                modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).clickable { nav.suggestions() }.padding(6.dp),
+                            )
+                        }
+                    }
+                    items(shown, key = { "s-${it.user.id}" }) { s -> com.spotmybrew.app.ui.components.SuggestionRow(session, s, onUser = nav::user) }
+                }
+                item { Box(Modifier.padding(top = 16.dp)) { com.spotmybrew.app.ui.components.InviteCard(session) } }
+            }
             searched != q -> item { MutedText(stringResource(R.string.people_searching)) }
             state.users.isEmpty() -> item { MutedText(stringResource(R.string.people_no_match, q)) }
         }
@@ -246,6 +273,8 @@ fun FollowsScreen(session: Session, nav: Nav, username: String, startFollowers: 
                     },
                 )
             }
+            // Contrato v8 §3: tu "Siguiendo" vacío también invita.
+            if (mine && !followers && q.isEmpty()) item { Box(Modifier.padding(top = 12.dp)) { com.spotmybrew.app.ui.components.InviteButton(session) } }
         }
         items(state.users, key = { it.id }) { u ->
             // En MIS seguidores todos te siguen: no repetimos "Te sigue".

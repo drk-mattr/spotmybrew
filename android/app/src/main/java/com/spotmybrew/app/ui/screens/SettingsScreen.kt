@@ -52,6 +52,7 @@ import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.PrimaryButton
 import com.spotmybrew.app.ui.components.AppIcons
+import com.spotmybrew.app.ui.components.ConfirmDialog
 import com.spotmybrew.app.ui.components.LanguageOptions
 import com.spotmybrew.app.ui.components.LinkRow
 import com.spotmybrew.app.ui.components.RoundIconButton
@@ -135,13 +136,18 @@ fun SettingsScreen(session: Session, nav: Nav) {
                     }
                 }
                 if (push?.available != true) Text(stringResource(R.string.settings_push_unavailable), fontSize = 13.sp, color = Brand.Muted)
+                // Contrato v9: solo en el teléfono (geofences); se guarda en `push.nearby`.
+                SettingsCard { NearbyToggleRow(session) }
             }
         }
 
         item {
             val settings = session.settings
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(stringResource(R.string.settings_privacy))
+                SectionLabel(stringResource(R.string.settings_privacy_section))
+                // Contrato v10: cuenta privada y cuentas bloqueadas (viven en /v1/me, no en settings).
+                PrivateAccountSection(session, nav)
+                Text(stringResource(R.string.settings_comments_label), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
                 SettingsCard {
                     SwitchRow(
                         stringResource(R.string.settings_comments_enable),
@@ -224,5 +230,50 @@ fun PushPromptScreen(session: Session) {
                 Text(stringResource(R.string.push_prompt_later), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink)
             }
         }
+    }
+}
+
+/** Contrato v10: "Cuenta privada" (PATCH /v1/me), "Solicitudes (N)" y la fila "Cuentas bloqueadas". */
+@Composable
+private fun PrivateAccountSection(session: Session, nav: Nav) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var saving by remember { mutableStateOf(false) }
+    var confirmingPublic by remember { mutableStateOf(false) }
+
+    fun save(on: Boolean) {
+        saving = true
+        scope.launch {
+            runCatching { session.setPrivate(on) }
+                .onFailure { android.widget.Toast.makeText(context, it.message ?: context.getString(R.string.privacy_save_failed), android.widget.Toast.LENGTH_LONG).show() }
+            saving = false
+        }
+    }
+
+    SettingsCard {
+        SwitchRow(
+            stringResource(R.string.privacy_private_account),
+            stringResource(R.string.privacy_private_detail),
+            checked = session.isPrivate,
+            enabled = !saving,
+        ) { on ->
+            if (com.spotmybrew.app.data.PrivacyRules.confirmMakingPublic(on, session.pendingFollowRequests)) confirmingPublic = true else save(on)
+        }
+    }
+    if (session.isPrivate && com.spotmybrew.app.data.PrivacyRules.showRequestsEntry(session.pendingFollowRequests)) {
+        FollowRequestsEntry(session.pendingFollowRequests) { nav.followRequests() }
+    }
+    SettingsCard {
+        LinkRow(stringResource(R.string.privacy_blocked_accounts)) { nav.blockedAccounts() }
+    }
+    if (confirmingPublic) {
+        ConfirmDialog(
+            title = stringResource(R.string.privacy_make_public_title),
+            text = androidx.compose.ui.res.pluralStringResource(R.plurals.privacy_approve_all, session.pendingFollowRequests, session.pendingFollowRequests),
+            confirm = stringResource(R.string.privacy_make_public),
+            danger = false,
+            onConfirm = { confirmingPublic = false; save(false) },
+            onDismiss = { confirmingPublic = false },
+        )
     }
 }

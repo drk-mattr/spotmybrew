@@ -105,6 +105,19 @@ object DebugHooks {
                 session.debugStoryFlag = extras.getString("screen")
                 session.debugRoutes = listOf("perfil")
             }
+            // 1.5.0 (contratos v8–v10).
+            "profile" -> session.debugRoutes = listOf("perfil")
+            "otherProfile" -> session.debugRoutes = listOf("user/${extras.getString("user") ?: "ana"}")
+            "lockedProfile" -> session.debugRoutes = listOf("user/sofi")
+            "suggestions" -> session.debugRoutes = listOf("sugerencias")
+            "peopleSearch" -> session.debugRoutes = listOf("personas")
+            "notifications" -> session.debugRoutes = listOf("avisos")
+            "requests" -> session.debugRoutes = listOf("avisos", "solicitudes")
+            "blocked" -> session.debugRoutes = listOf("perfil", "ajustes", "bloqueadas")
+            "settings" -> {
+                extras.getString("flag")?.let { session.debugFlags.add(it) }
+                session.debugRoutes = listOf("perfil", "ajustes")
+            }
             "share" -> session.debugShare = apiJson.decodeFromString(Checkin.serializer(), MockApi.checkin(1, "ana", 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 1))
             "filters" -> {
                 val adjust = extras.getBoolean("adjust")
@@ -203,7 +216,8 @@ internal object MockApi {
     fun short(name: String) = """{"id":${userId(name)},"username":"$name","display_name":"${display(name)}","avatar_url":null}"""
 
     val me = """{"id":1,"email":"rafa@example.com","username":"rafa","display_name":"Rafael","needs_username":false,"following_count":12,
-        "unread_notifications":2,"avatar_url":null,"admin":false,"locale":"es","comments_enabled":true,"unread_messages":1}"""
+        "unread_notifications":2,"avatar_url":null,"admin":false,"locale":"es","comments_enabled":true,"unread_messages":1,
+        "invite_url":"https://spotmybrew.com/i/rafa","invited_count":3,"private":true,"pending_follow_requests":2}"""
 
     fun checkin(id: Int, user: String, rating: Double, drink: String?, note: String?, cafe: Int, minutesAgo: Int, photo: Int? = null): String {
         val (name, kind) = cafes[cafe] ?: ("Café" to "coffee")
@@ -322,9 +336,49 @@ internal object MockApi {
         return """{"items":[${list.joinToString(",") { (n, m) -> """{"user":${short(n)},"viewed_at":"${at(m)}"}""" }}],"next_before":null,"views_count":14}"""
     }
 
-    private fun profile(name: String): String =
-        """{"id":${userId(name)},"username":"$name","display_name":"${if (name == "rafa") "Rafael" else display(name)}","avatar_url":null,
-            "checkins_count":42,"cafes_count":18,"following_count":12,"followers_count":31,"following":${name != "rafa"},"blocked":false}"""
+    private val follows = mutableMapOf("ana" to "following", "beto" to "following", "sofi" to "none", "misa" to "none")
+    private val blocked = mutableSetOf("misa", "luis")
+
+    /** Perfil: @sofi es privada y no la sigues (candado); @rafa eres tú. */
+    private fun profile(name: String, extra: String = ""): String {
+        val me = name == "rafa"
+        val status = follows[name] ?: "following"
+        val private = name == "sofi" || me
+        val locked = name == "sofi" && status != "following"
+        val tail = if (me) "" else ""","follow_status":"$status","locked":$locked"""
+        return """{"id":${userId(name)},"username":"$name","display_name":"${if (me) "Rafael" else display(name)}","avatar_url":null,
+            "checkins_count":${if (me) 42 else 27},"cafes_count":${if (me) 18 else 11},"following_count":${if (me) 12 else 40},"followers_count":${if (me) 31 else 58},
+            "following":${!me && status == "following"},"blocked":${name in blocked && !me},"follows_you":${name == "ana"},
+            "private":$private$tail$extra}"""
+    }
+
+    private fun suggestions(): String {
+        val items = listOf(
+            Triple("dani", "friends_of_friends", """"mutuals_count":3,"mutuals":[${short("ana")},${short("beto")}]"""),
+            Triple("pau", "friends_of_friends", """"mutuals_count":1,"mutuals":[${short("caro")}]"""),
+            Triple("sofi", "popular", """"mutuals_count":0,"mutuals":[]"""),
+            Triple("caro", "same_places", """"mutuals_count":0,"mutuals":[]"""),
+            Triple("luis", "nearby", """"mutuals_count":0,"mutuals":[]"""),
+        )
+        return """{"items":[${items.joinToString(",") { (n, r, m) ->
+            if (n !in follows) follows[n] = "none"
+            """{"user":${profile(n)},"reason":"$r",$m}"""
+        }}]}"""
+    }
+
+    private val requests = mutableListOf(12 to "pau", 11 to "dani")
+
+    private fun notifications(): String {
+        val items = mutableListOf<String>()
+        requests.firstOrNull()?.let { (id, n) ->
+            items += """{"id":301,"kind":"follow_request","created_at":"${at(14.0)}","read":false,"actor":${profile(n)},"subject":null,"follow_request_id":$id}"""
+        }
+        items += """{"id":302,"kind":"invite_joined","created_at":"${at(60.0 * 3)}","read":false,"actor":${profile("beto")},"subject":null}"""
+        items += """{"id":303,"kind":"follow_accepted","created_at":"${at(60.0 * 20)}","read":true,"actor":${profile("caro")},"subject":null}"""
+        items += """{"id":304,"kind":"like","created_at":"${at(60.0 * 26)}","read":true,"actor":${profile("ana")},
+            "subject":{"type":"checkin","id":1,"cafe":{"id":2,"name":"Café La Mesa","kind":"coffee"},"drink":"Latte","photo_url":${q(MockPhotos.url(1, false))}}}"""
+        return """{"items":[${items.joinToString(",")}],"next_before":null,"unread_count":2}"""
+    }
 
     private fun stories(method: String, p: List<String>, body: JsonObject?): Pair<Int, String>? {
         when {
@@ -340,8 +394,16 @@ internal object MockApi {
                 return 200 to """{"items":[${ids.joinToString(",") { highlight(it) }}]}"""
             }
             p.size == 2 && p[0] == "users" && p[1] != "search" -> return 200 to profile(p[1])
-            p.size == 3 && p[0] == "users" && p[2] == "checkins" -> return 200 to """{"items":[${checkin(1, p[1], 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 1)},
-                ${checkin(4, p[1], 4.0, "IPA", null, 11, 600, photo = 3)}],"next_cursor":null}"""
+            p.size == 3 && p[0] == "users" && p[2] == "checkins" && p[1] == "sofi" && follows["sofi"] != "following" ->
+                return 403 to """{"error":"Esta cuenta es privada","code":"private_account"}"""
+            p.size == 3 && p[0] == "users" && p[2] == "checkins" -> {
+                // Con un repost (la línea "↻ Reposteaste" / "↻ @x reposteó" va arriba de la tarjeta en el perfil).
+                val repost = checkin(5, "beto", 5.0, "IPA", "La Lupulosa recién salida. Brutal.", 11, 90, photo = 3).dropLast(1) +
+                    ""","reposted_by":${short(p[1])},"feed_id":"r5"}"""
+                val photos = (6..12).joinToString(",") { i -> checkin(i, p[1], 4.0 + (i % 2) * 0.5, if (i % 2 == 0) "Cappuccino" else "Stout", null, if (i % 2 == 0) 1 else 12, 60 * i * 5, photo = i) }
+                return 200 to """{"items":[${checkin(1, p[1], 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 1)},$repost,
+                ${checkin(4, p[1], 4.0, "IPA", null, 11, 600, photo = 3)},$photos],"next_cursor":null}"""
+            }
             p == listOf("me", "favorites") -> return 200 to """{"cafes":[],"drinks":[]}"""
             p.size >= 2 && p[0] == "stories" -> {
                 val id = p[1].toIntOrNull() ?: return null
@@ -424,10 +486,33 @@ internal object MockApi {
     private fun route(method: String, p: List<String>, query: Map<String, String?>, body: JsonObject?): Pair<Int, String>? {
         stories(method, p, body)?.let { return it }
         when {
-            p == listOf("me") -> return 200 to me
-            p == listOf("me", "settings") -> return 200 to """{"locale":"es","comments_enabled":true,"push":{}}"""
+            p == listOf("me") && method == "PATCH" -> return 200 to me
+            p == listOf("me") -> return 200 to me.replace("\"pending_follow_requests\":2", "\"pending_follow_requests\":${requests.size}")
+            p == listOf("me", "settings") -> return 200 to """{"locale":"es","comments_enabled":true,"push":{"nearby":false}}"""
+            p == listOf("suggestions") -> return 200 to suggestions()
+            p.size == 3 && p[0] == "suggestions" && p[2] == "dismiss" -> return 200 to """{"ok":true}"""
+            p == listOf("me", "follow_requests") ->
+                return 200 to """{"items":[${requests.joinToString(",") { (id, n) -> """{"id":$id,"user":${profile(n)},"created_at":"${at(14.0 + id)}"}""" }}],"next_before":null}"""
+            p.size == 4 && p[0] == "me" && p[1] == "follow_requests" -> {
+                val id = p[2].toIntOrNull()
+                val who = requests.firstOrNull { it.first == id }?.second
+                requests.removeAll { it.first == id }
+                return 200 to (if (p[3] == "approve") """{"ok":true,"user":${profile(who ?: "pau")}}""" else """{"ok":true}""")
+            }
+            p == listOf("me", "blocks") ->
+                return 200 to """{"items":[${blocked.joinToString(",") { n -> """{"user":${profile(n)},"blocked_at":"${at(60.0 * 24 * 3)}"}""" }}],"next_before":null}"""
+            p.size == 3 && p[0] == "users" && p[2] == "block" -> {
+                if (method == "DELETE") blocked.remove(p[1]) else blocked.add(p[1])
+                return 200 to profile(p[1])
+            }
+            p.size == 3 && p[0] == "users" && p[2] == "follow" -> {
+                val name = p[1]
+                val status = if (method == "DELETE") "none" else if (name == "sofi") "requested" else "following"
+                follows[name] = status
+                return (if (method == "DELETE") 200 else 201) to profile(name, ""","status":"$status"""")
+            }
             p == listOf("notifications", "unread_count") -> return 200 to """{"unread_count":2}"""
-            p == listOf("notifications") -> return 200 to """{"items":[],"next_before":null,"unread_count":0}"""
+            p == listOf("notifications") -> return 200 to notifications()
             p == listOf("feed") -> return 200 to """{"items":[${checkin(1, "ana", 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 1)},
                 ${checkin(2, "beto", 5.0, "IPA", "La Lupulosa recién salida. Brutal.", 11, 50, photo = 3)},
                 ${checkin(3, "caro", 4.0, "Cold brew", null, 1, 180, photo = 4)}],"next_cursor":null,"area_name":"Tijuana"}"""

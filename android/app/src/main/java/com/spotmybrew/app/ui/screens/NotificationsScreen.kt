@@ -46,7 +46,7 @@ import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Nav
 import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.Avatar
-import com.spotmybrew.app.ui.components.FollowPill
+import com.spotmybrew.app.ui.components.FollowButton
 import com.spotmybrew.app.ui.components.KindTile
 import com.spotmybrew.app.ui.components.RoundIconButton
 import kotlinx.coroutines.launch
@@ -59,8 +59,6 @@ import kotlinx.serialization.json.buildJsonObject
 fun NotificationsScreen(session: Session, nav: Nav) {
     val scope = rememberCoroutineScope()
     val items = remember { mutableStateListOf<AppNotification>() }
-    // Seguir de vuelta: cambio optimista por @usuario.
-    val following = remember { mutableStateMapOf<String, Boolean>() }
     var nextBefore by remember { mutableStateOf<Int?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -72,6 +70,8 @@ fun NotificationsScreen(session: Session, nav: Nav) {
     }
 
     suspend fun load(more: Boolean = false) {
+        // Contrato v10: cuántas solicitudes hay ("Solicitudes (N)"), de /v1/me. Con un API viejo no pasa nada.
+        if (!more) runCatching { session.client.api.me() }.getOrNull()?.pendingFollowRequests?.let { session.pendingFollowRequests = it }
         if (more && nextBefore == null) return
         runCatching { session.client.call { session.client.api.notifications(if (more) nextBefore else null) } }
             .onSuccess { page ->
@@ -105,6 +105,10 @@ fun NotificationsScreen(session: Session, nav: Nav) {
                 }
             }
         }
+        // Contrato v10: "Solicitudes (N)" arriba de la lista.
+        if (com.spotmybrew.app.data.PrivacyRules.showRequestsEntry(session.pendingFollowRequests)) item(key = "requests") {
+            Box(Modifier.padding(bottom = 8.dp)) { FollowRequestsEntry(session.pendingFollowRequests) { nav.followRequests() } }
+        }
         error?.let { item { ErrorText(it) } }
         if (loaded && items.isEmpty() && error == null) {
             item { MutedText(stringResource(R.string.notif_empty)) }
@@ -117,19 +121,10 @@ fun NotificationsScreen(session: Session, nav: Nav) {
             }
             val username = n.actor?.username ?: return@items
             NotificationRow(
+                session = session,
                 n = n,
-                following = following[username] ?: (n.actor.following == true),
                 onActor = { nav.user(username) },
                 onOpen = { Push.target(n)?.let(nav::open) ?: nav.user(username) },
-                onFollow = {
-                    val now = following[username] ?: (n.actor.following == true)
-                    following[username] = !now
-                    scope.launch {
-                        runCatching { session.setFollowing(username, !now) }
-                            .onSuccess { following[username] = it.following == true }
-                            .onFailure { following[username] = now; error = it.message }
-                    }
-                },
             )
             if (n == items.last()) LaunchedEffect(n.id) { load(more = true) }
         }
@@ -172,7 +167,7 @@ private fun rowDescription(n: AppNotification): String = stringResource(
 )
 
 @Composable
-private fun NotificationRow(n: AppNotification, following: Boolean, onActor: () -> Unit, onOpen: () -> Unit, onFollow: () -> Unit) {
+private fun NotificationRow(session: Session, n: AppNotification, onActor: () -> Unit, onOpen: () -> Unit) {
     val actor = n.actor ?: return
     Row(
         Modifier
@@ -205,9 +200,15 @@ private fun NotificationRow(n: AppNotification, following: Boolean, onActor: () 
             }
         }
         when (n.kind) {
-            Notifications.FOLLOW -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                FollowPill(following, label = stringResource(if (following) R.string.people_following else R.string.notif_follow_back), onClick = onFollow)
-                if (!following) Text(stringResource(R.string.notif_to_be_friends), fontSize = 11.sp, color = Brand.Muted)
+            Notifications.FOLLOW, Notifications.INVITE_JOINED -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                FollowButton(session, actor, followBack = true, compact = true)
+                if (session.followStatus(actor) == com.spotmybrew.app.data.FollowStatus.None) Text(stringResource(R.string.notif_to_be_friends), fontSize = 11.sp, color = Brand.Muted)
+            }
+            // Contrato v10: Aceptar / Rechazar mientras la solicitud siga pendiente; ya resuelta, "Seguir también".
+            Notifications.FOLLOW_REQUEST -> {
+                val requestId = Notifications.pendingRequestId(n)
+                if (requestId == null) FollowButton(session, actor, followBack = true, compact = true)
+                else FollowRequestActions(session, requestId, actor)
             }
             Notifications.LIKE, Notifications.COMMENT, Notifications.REPOST, Notifications.FRIEND_POST -> {
                 val subject = n.subject

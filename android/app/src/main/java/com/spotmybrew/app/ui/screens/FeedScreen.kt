@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +60,9 @@ fun FeedScreen(session: Session, nav: Nav) {
     // Lo cercano usa tu ubicación si ya diste permiso (aquí no lo pedimos); sin ella, el API usa la ciudad por defecto.
     val location = rememberCurrentLocation(prompt = false)
     val position = (location as? LocationState.Ready)?.position
+    // Contrato v8 §2: "Sugerencias para ti" (null = el API todavía no las tiene).
+    var suggestions by remember { mutableStateOf<List<com.spotmybrew.app.data.Suggestion>>(emptyList()) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 
     suspend fun load(more: Boolean = false) {
         val after = next
@@ -86,13 +90,23 @@ fun FeedScreen(session: Session, nav: Nav) {
         loaded = true
     }
 
-    LaunchedEffect(position, location == LocationState.Loading) {
+    LaunchedEffect(position, location == LocationState.Loading, session.publishes) {
         // Espera a saber si hay ubicación para no cargar dos veces.
         if (location == LocationState.Loading) return@LaunchedEffect
         load()
+        suggestions = com.spotmybrew.app.ui.components.loadSuggestions(session, location).orEmpty()
+    }
+    // Contrato v10: tocar otra vez "Inicio" en su raíz sube hasta arriba y recarga.
+    ScrollTopOnReselect(session, "inicio", listState) {
+        load()
+        suggestions = com.spotmybrew.app.ui.components.loadSuggestions(session, location).orEmpty()
+    }
+    val carouselAt = com.spotmybrew.app.data.SuggestionLogic.carouselIndex(session.followingCount, checkins.size)
+    val carousel: @Composable () -> Unit = {
+        com.spotmybrew.app.ui.components.SuggestionsCarousel(session, suggestions, onUser = nav::user, onSeeAll = nav::suggestions)
     }
 
-    ScreenList(spacing = 16.dp) {
+    ScreenList(spacing = 16.dp, state = listState) {
         item {
             // Saludo con los botones a la derecha y el título debajo, a todo lo ancho.
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -127,12 +141,20 @@ fun FeedScreen(session: Session, nav: Nav) {
         if (loaded && checkins.isEmpty() && error == null) {
             item { MutedText(stringResource(R.string.feed_empty_for_you)) }
             item { PrimaryButton(stringResource(R.string.feed_rate_place)) { nav.tab("calificar") } }
+            // Contrato v8 §3: invitar también desde el feed vacío.
+            item { com.spotmybrew.app.ui.components.InviteButton(session) }
         }
-        items(checkins, key = { it.rowKey }) { checkin ->
-            CheckinCard(checkin, onUser = nav::user, onCafe = nav::cafe, likes = { CheckinActions(session, checkin, nav::likes) }) {
-                CheckinMenu(session, checkin) { checkins = checkins.filterNot { it.id == checkin.id } }
+        if (carouselAt == 0 && loaded) item(key = "suggestions") { carousel() }
+        itemsIndexed(checkins, key = { _, it -> it.rowKey }) { index, checkin ->
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Después de la 3.ª tarjeta (contrato v8 §2).
+                if (index == carouselAt && index > 0) carousel()
+                CheckinCard(checkin, onUser = nav::user, onCafe = nav::cafe, likes = { CheckinActions(session, checkin, nav::likes) }) {
+                    CheckinMenu(session, checkin) { checkins = checkins.filterNot { it.id == checkin.id } }
+                }
             }
             if (checkin == checkins.last()) LaunchedEffect(checkin.rowKey) { load(more = true) }
         }
+        if (carouselAt > 0 && carouselAt == checkins.size) item(key = "suggestions-end") { carousel() }
     }
 }

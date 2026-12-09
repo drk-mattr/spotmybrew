@@ -109,7 +109,10 @@ fun ExploreScreen(session: Session, nav: Nav) {
         }.onSuccess { (items, area) -> top = items; areaName = area; error = null }.onFailure { error = it.message }
     }
 
-    ScreenList(spacing = 10.dp) {
+    // Contrato v10: tocar otra vez "Explorar" en su raíz sube hasta arriba.
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    ScrollTopOnReselect(session, "explorar", listState)
+    ScreenList(spacing = 10.dp, state = listState) {
         item {
             Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

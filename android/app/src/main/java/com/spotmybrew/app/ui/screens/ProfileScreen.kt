@@ -242,8 +242,8 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
     val locked = u != null && com.spotmybrew.app.data.PrivacyRules.isLocked(u, isMe, lockedByServer)
     val tabs = if (isMe) ProfileTab.entries else listOf(ProfileTab.Posts, ProfileTab.Photos)
 
-    ScreenList(spacing = 20.dp, state = listState) {
-        item(key = "top") { ProfileTopBar(session, nav, pushed = username != null) }
+    ScreenList(spacing = 20.dp, state = listState, underStatusBar = false, top = 0.dp) {
+        item(key = "top") { Box(Modifier.padding(top = 20.dp)) { ProfileTopBar(session, nav, pushed = username != null) } }
         if (u == null) {
             item(key = "skeleton") { if (error != null) ErrorText(error) else ProfileSkeleton() }
             return@ScreenList
@@ -310,10 +310,12 @@ fun ProfileScreen(session: Session, nav: Nav, username: String?) {
                                 LaunchedEffect(historyNext) { u.username?.let { loadMore(it) } }
                             }
                         }
-                        val rows = shots.chunked(3)
-                        items(rows.size, key = { "photos-$it" }) { i ->
-                            PhotoRow(rows[i]) { c -> nav.checkin(c.id, cafeId = c.cafe.id) }
-                            if (i == rows.lastIndex) LaunchedEffect(rows.size, historyNext) { u.username?.let { loadMore(it) } }
+                        if (shots.isNotEmpty()) item(key = "photos") {
+                            // Una sola celda: entre filas también van 2 dp (no el espacio de la lista).
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                shots.chunked(3).forEach { row -> PhotoRow(row) { c -> nav.checkin(c.id, cafeId = c.cafe.id) } }
+                            }
+                            LaunchedEffect(shots.size, historyNext) { u.username?.let { loadMore(it) } }
                         }
                     }
                     ProfileTab.Favorites -> item(key = "favorites") {
@@ -405,7 +407,14 @@ private fun ProfileHeader(
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (isMe) {
             // Tu foto: tocarla abre "Editar perfil", donde se cambia (Tomar foto / Elegir foto / Quitar foto).
-            Box(Modifier.clip(CircleShape).clickable(onClickLabel = stringResource(R.string.profile_change_photo), onClick = onEdit)) {
+            Box(
+                Modifier.clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = stringResource(R.string.profile_change_photo),
+                    onClick = onEdit,
+                ),
+            ) {
                 Avatar(user.displayName ?: user.username, user.avatarUrl ?: session.avatarUrl, size = 92.dp, own = true)
                 Box(
                     Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape).background(Brand.Accent).border(2.5.dp, Brand.Bg, CircleShape),

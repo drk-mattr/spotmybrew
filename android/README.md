@@ -123,6 +123,66 @@ Pantallas: `feed`, `filters` (`--es filter espresso`, `--ez adjust true`), `inbo
 `highlights`, `userHighlights`, `newHighlight`, `openHighlight`, `editHighlight`. El video de ejemplo es
 `cache/mock/story.mp4` si lo copias con `adb push` + `run-as` (si no, se ve el póster). Las subidas también son de mentira.
 
+## 1.5.0 (contratos v8–v10 · versionCode 10)
+
+- **Perfil** (`ui/screens/ProfileScreen.kt`, como iOS 1.5.0): encabezado centrado (foto con cámara solo en el tuyo, nombre,
+  @ con candado si es privada, Calificaciones · Lugares · Seguidores · Siguiendo), acciones (Seguir/Solicitado/Siguiendo +
+  Mensaje + ⋯, o Editar perfil + Invitar), Destacadas, pestañas fijas Posts · Fotos (3 columnas, 2 dp) · Favoritos (solo el
+  tuyo). En Posts del perfil el repost va arriba de la tarjeta ("↻ Reposteaste" / "↻ @x reposteó"); en Inicio, adentro.
+  Esqueleto mientras carga, estados vacíos y botón de regresar en perfiles empujados.
+- **Seguir** (`data/Privacy.kt`, `ui/components/Follow.kt`): estado compartido en `Session.follows`
+  (`follow_status` → `none|requested|following`); "Solicitado" a cuentas privadas, tocarlo cancela.
+- **Cuenta privada**: Configuración › Privacidad (confirma al apagarla si hay solicitudes), "Cuentas bloqueadas",
+  "Solicitudes (N)" en Avisos con Aceptar/Rechazar, kinds `follow_request`/`follow_accepted`/`invite_joined`, perfil con candado
+  (también si el API contesta 403 `private_account`).
+- **Sugerencias e invitaciones** (`data/Discovery.kt`, `ui/components/Suggestions.kt`): carrusel en Inicio después de la 3.ª
+  tarjeta (arriba si sigues a < 3), lista en Buscar personas con la caja vacía y "Gente para seguir"; Invitar abre la hoja de
+  compartir con el texto + `invite_url`.
+- **Volver arriba**: tocar la pestaña activa → si hay pantallas empujadas regresa a la raíz; si no, sube (Inicio y Perfil recargan).
+
+### App Links (`/u/x`, `/i/x`)
+
+El manifiesto declara `autoVerify` para `https://spotmybrew.com` y `www` en `/u/*` y `/i/*`. `/u/x` abre el perfil; `/i/x`
+sin sesión guarda quién invitó (30 días) y lo manda como `ref` al verificar el código ("Te invitó @x" en Entrar); con
+sesión abre su perfil. **Falta la verificación**: cuando exista la llave de firma, la web debe servir
+`https://spotmybrew.com/.well-known/assetlinks.json` (JSON, `Content-Type: application/json`, sin redirecciones, también
+en `www`):
+
+```json
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.spotmybrew.app",
+    "sha256_cert_fingerprints": ["AA:BB:…:FF"]
+  }
+}]
+```
+
+La huella es la SHA-256 del certificado con el que Play **firma la app** (Play Console › Configuración › Integridad de la
+app › Certificado de la llave de firma de apps). Si también instalas builds firmadas con la llave de subida, agrega su
+huella (`keytool -list -v -keystore upload.jks`) a la lista. Probar: `adb shell pm verify-app-links --re-verify
+com.spotmybrew.app` y `adb shell pm get-app-links com.spotmybrew.app`. Sin el archivo, los links abren el navegador
+(o el selector de apps).
+
+### Lugares cerca de ti (contrato v9)
+
+- `nearby/NearbyMonitor.kt`: un solo dueño y un `Mutex` para prender, apagar, refrescar y atender eventos (nada corre a la vez).
+  Con el interruptor apagado nunca se crea ni se toca el `GeofencingClient`. 19 lugares (150 m) + 1 región de 3 km centrada en
+  ti para refrescar, como iOS (Android permite 100). `GET /v1/nearby/watchlist` con lat/lng de 2 decimales.
+- Permisos: ubicación precisa → explicación → "Permitir todo el tiempo" → notificaciones. Si algo falta, se queda apagado y
+  explica con "Abrir ajustes". Se guarda en `push.nearby` (PATCH /v1/me/settings) y se sincroniza al abrir (máx. cada 6 h).
+- Avisos locales (canal "Lugares cerca de ti") con los textos y límites de iOS (`data/Nearby.kt`, probados en `NearbyTest`):
+  1 al día, el mismo lugar no en 7 días; "¿Sigues en…?" a los 15 min con `AlarmManager.setAndAllowWhileIdle` (cuenta aparte,
+  1 al día; se cancela al salir). Tocar abre el lugar o Calificar con el lugar puesto.
+- Reinicio / actualización: `NearbyBootReceiver` vuelve a registrar la lista guardada. Cerrar sesión (o 401) lo apaga.
+- Sin Google Play services el interruptor avisa y no se prende.
+
+### Modo de ejemplo (1.5.0)
+
+`--es screen` `profile`, `otherProfile` (`--es user ana`), `lockedProfile` (@sofi, privada), `suggestions`, `peopleSearch`,
+`notifications`, `requests`, `blocked`, `settings` (`--es flag nearbyRationale|nearbyDenied`).
+
 ## A Play Console (internal testing)
 
 1. Genera tu keystore de subida y configúralo en `app/build.gradle.kts` (no lo subas al repo).

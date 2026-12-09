@@ -179,12 +179,17 @@ class Session(
     var highlightsVersion by mutableIntStateOf(0)
     /** Solo en el modo de ejemplo (debug): qué abrir dentro de stories/destacadas ("viewers", "destacar", "editHighlight"…). */
     var debugStoryFlag by mutableStateOf<String?>(null)
+    /** Solo en el modo de ejemplo (debug): banderas para abrir diálogos en las capturas ("nearbyDenied"…). */
+    val debugFlags = androidx.compose.runtime.mutableStateListOf<String>()
     /** Solo en el modo de ejemplo: imagen en lugar de la cámara y foto para el paso de texto. */
     var debugCameraImage: android.graphics.Bitmap? = null
     var debugStoryPhoto: android.graphics.Bitmap? = null
 
     // Contrato v8: invitar amigos y sugerencias.
     var inviteUrl by mutableStateOf<String?>(null)
+        private set
+    /** A cuántas personas sigues (de /v1/me): el carrusel de sugerencias va arriba si son menos de 3. */
+    var followingCount by mutableStateOf<Int?>(null)
         private set
     var invitedCount by mutableIntStateOf(0)
         private set
@@ -276,6 +281,7 @@ class Session(
         commentsEnabled = me.commentsEnabled
         chat.unread = chat.unread.copy(inbox = me.unreadMessages)
         inviteUrl = me.inviteUrl
+        followingCount = me.followingCount
         me.invitedCount?.let { invitedCount = it }
         isPrivate = me.isPrivate == true
         me.pendingFollowRequests?.let { pendingFollowRequests = it }
@@ -559,6 +565,7 @@ class Session(
         viewedStories.clear()
         deletedStories.clear()
         inviteUrl = null
+        followingCount = null
         invitedCount = 0
         dismissedSuggestions.clear()
         isPrivate = false
