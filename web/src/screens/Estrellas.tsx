@@ -85,7 +85,7 @@ export default function Estrellas({ target, initial, menu = [] }: { target: Rate
           photo: photoId,
         }),
       });
-      go(`/calificar/listo?cafe=${res.checkin.cafe.id}&n=${res.cafes_count}&r=${value}`, { replace: true });
+      go(`/calificar/listo?cafe=${encodeURIComponent(res.checkin.cafe.slug ?? String(res.checkin.cafe.id))}&n=${res.cafes_count}&r=${value}`, { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : t("rate.publishFailed"));
       setBusy(false);

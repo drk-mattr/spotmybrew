@@ -131,6 +131,8 @@ struct Me: Codable {
 /// Un lugar nuestro (cafetería o cervecería). El API lo sigue llamando "cafe".
 struct Cafe: Codable, Identifiable, Hashable {
     let id: Int
+    /// Para la URL pública (`/cafeterias/<slug>`); nil en respuestas viejas.
+    var slug: String? = nil
     let kind: PlaceKind
     let placeId: String?
     let name: String
@@ -229,6 +231,8 @@ struct CheckinUser: Codable, Hashable {
 
 struct CheckinCafe: Codable, Hashable {
     let id: Int
+    /// Para la URL pública (`/cafeterias/<slug>`); nil en respuestas viejas.
+    var slug: String? = nil
     let kind: PlaceKind
     let name: String
     let ratingAvg: Double?
@@ -236,6 +240,8 @@ struct CheckinCafe: Codable, Hashable {
 
 struct Checkin: Codable, Identifiable, Hashable {
     let id: Int
+    /// Id opaco para links públicos (`?checkin=<publicId>`); nil en respuestas viejas.
+    var publicId: String? = nil
     let rating: Double
     let drink: String?
     let note: String?

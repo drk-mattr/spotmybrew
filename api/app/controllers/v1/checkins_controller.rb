@@ -24,7 +24,7 @@ module V1
     # existe, si su autor está baneado, si hay un bloqueo en cualquier dirección con quien lo pide o si es de una
     # cuenta privada que no sigue (v10).
     def show
-      checkin = Checkin.visible_both_ways(current_user).with_includes.find(params[:id])
+      checkin = Checkin.visible_both_ways(current_user).with_includes.find_by_param!(params[:id])
       render json: ApiJson.checkin(checkin, **Checkin.viewer_flags(current_user, [ checkin ]))
     end
 
@@ -42,7 +42,7 @@ module V1
     private
       def find_cafe
         if params[:cafe_id].present?
-          Cafe.find(params[:cafe_id])
+          Cafe.find_by_param!(params[:cafe_id])
         else
           Cafe.from_place!(params.require(:place_id), creator: current_user)
         end

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { Cafe } from "@/lib/types";
+import { cafeHref } from "@/lib/links";
 import { calificaciones, rating } from "@/lib/format";
 import { useT } from "@/i18n/client";
 import { BRAND } from "@/lib/copy";
@@ -68,10 +69,10 @@ export default function Listo({ cafe, count, mine }: { cafe: Cafe | null; count:
 
       {cafe && (
         <div className="listo-btns">
-          <Link className="solid" href={`/cafeterias/${cafe.id}`} replace={modal}>
+          <Link className="solid" href={cafeHref(cafe)} replace={modal}>
             {t("home.see")}
           </Link>
-          <ShareButton className="outline" title={t("rate.shareTitle", { name: cafe.name, brand: BRAND })} path={`/cafeterias/${cafe.id}`} />
+          <ShareButton className="outline" title={t("rate.shareTitle", { name: cafe.name, brand: BRAND })} path={cafeHref(cafe)} />
         </div>
       )}
       {modal ? (

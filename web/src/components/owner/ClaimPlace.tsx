@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { clientApi } from "@/lib/client";
 import { OWNER_ROLES } from "@/lib/copy";
 import { useT } from "@/i18n/client";
-import { loginHref } from "@/lib/links";
+import { cafeHref, loginHref } from "@/lib/links";
 import type { Claim, ClaimStatus } from "@/lib/types";
 import { toast } from "../safety/Toaster";
 import styles from "../safety/Safety.module.css";
@@ -36,7 +36,7 @@ export default function ClaimPlace({ cafe, loggedIn, myClaim }: { cafe: { id: nu
 
   if (!loggedIn) {
     return (
-      <Link href={loginHref(`/cafeterias/${cafe.id}`)} className="claim-link">
+      <Link href={loginHref(cafeHref(cafe))} className="claim-link">
         {t("owner.claimCta")}
       </Link>
     );

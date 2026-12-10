@@ -2,12 +2,12 @@ module V1
   class ConversationMembersController < ApplicationController
     rescue_from Conversation::NotAllowed, with: ->(e) { render json: { error: e.message }, status: :unprocessable_entity }
 
-    # POST /v1/conversations/:conversation_id/members { user_ids } — solo admins del grupo. → la conversación.
+    # POST /v1/conversations/:conversation_id/members { usernames (o user_ids, apps anteriores) } — solo admins
+    # del grupo. → la conversación.
     def create
       conversation = find_member.conversation
-      ids = Array(params[:user_ids]).map(&:to_i).uniq
-      users = User.where(id: ids).to_a
-      if ids.empty? || users.size != ids.size
+      users, requested = users_from_params
+      if requested.zero? || users.size != requested
         return render json: { error: I18n.t("api.conversation_users_required") }, status: :unprocessable_entity
       end
 

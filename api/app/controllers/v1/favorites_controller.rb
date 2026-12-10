@@ -45,7 +45,7 @@ module V1
 
     private
       def favoritable
-        params[:cafe_id] ? Cafe.find(params[:cafe_id]) : Drink.find(params[:drink_id])
+        params[:cafe_id] ? Cafe.find_by_param!(params[:cafe_id]) : Drink.find(params[:drink_id])
       end
 
       def page(type, cursor: true)

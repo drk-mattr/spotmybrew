@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/client";
 import type { FeedItem } from "@/lib/types";
+import { cafeHref, checkinHref } from "@/lib/links";
 import { rating, timeAgo } from "@/lib/format";
 import Avatar from "./Avatar";
 import { ColdBrew, Cup, Repost } from "./Icons";
@@ -26,7 +27,7 @@ function Who({ checkin }: { checkin: FeedItem }) {
     <strong>{t("common.someone")}</strong>
   );
   const place = (
-    <Link href={`/cafeterias/${cafe.id}`} className="cafe">
+    <Link href={cafeHref(cafe)} className="cafe">
       {cafe.name}
     </Link>
   );
@@ -79,7 +80,7 @@ export default function FeedCard({
   const t = useT();
   const loggedIn = viewerId != null;
   const own = loggedIn && checkin.user.id === viewerId;
-  const menu = <CheckinMenu checkinId={checkin.id} cafeId={checkin.cafe.id} authorId={checkin.user.id} viewerId={viewerId} admin={admin} />;
+  const menu = <CheckinMenu checkinId={checkin.id} link={checkinHref(checkin)} authorId={checkin.user.id} viewerId={viewerId} admin={admin} />;
   const viewer = loggedIn ? { id: viewerId, username: null } : null;
   const commentsCount = checkin.comments_count ?? 0;
   const showComments = Boolean(checkin.comments_enabled) || commentsCount > 0;
@@ -141,7 +142,7 @@ export default function FeedCard({
             src: checkin.photo_url,
             alt: t("feed.photoAlt", { place: checkin.cafe.name }),
             caption: `${checkin.user.username ? t("common.at", { user: `@${checkin.user.username}`, place: checkin.cafe.name }) : checkin.cafe.name} · ★ ${rating(checkin.rating)}`,
-            href: `/cafeterias/${checkin.cafe.id}`,
+            href: cafeHref(checkin.cafe),
             like: { checkinId: checkin.id, count: checkin.likes_count, liked: checkin.liked, viewer },
           }}
         />

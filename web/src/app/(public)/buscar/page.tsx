@@ -12,7 +12,7 @@ import { SuggestionsList } from "@/components/people/Suggestions";
 import { PeopleGroup } from "@/components/search/Groups";
 import { isGoogle, mergeById, ourPlaces, type PlaceHit } from "@/lib/places";
 import { calificaciones, rating } from "@/lib/format";
-import { loginHref } from "@/lib/links";
+import { cafeHref, loginHref } from "@/lib/links";
 import KindIcon from "@/components/KindIcon";
 import Distance from "@/components/Distance";
 import MiniMap from "@/components/MiniMap";
@@ -108,7 +108,7 @@ export default async function BuscarPage({ searchParams }: Props) {
               <section className="result-group">
                 <span className="eyebrow">{t("home.groupPlaces")}</span>
                 {places.map((c) => (
-                  <Link key={c.id} href={`/cafeterias/${c.id}`} className="row" style={{ ["--k" as string]: KIND[c.kind].color }}>
+                  <Link key={c.id} href={cafeHref(c)} className="row" style={{ ["--k" as string]: KIND[c.kind].color }}>
                     <div className="row-main">
                       <span className="row-name">{c.name}</span>
                       <span className="row-sub">
@@ -140,7 +140,7 @@ export default async function BuscarPage({ searchParams }: Props) {
                 drinkItems.map(({ drink, cafe }) => {
                   const k = kindOf(cafe.kind);
                   return (
-                    <Link key={drink.id} href={`/cafeterias/${cafe.id}?bebida=${encodeURIComponent(drink.name)}`} className="row drink-card" style={{ ["--k" as string]: KIND[k].color }}>
+                    <Link key={drink.id} href={cafeHref(cafe, { bebida: drink.name })} className="row drink-card" style={{ ["--k" as string]: KIND[k].color }}>
                       <div className="row-main">
                         <span className="row-name">{drink.name}</span>
                         <span className="row-sub">

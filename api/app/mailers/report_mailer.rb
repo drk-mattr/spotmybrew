@@ -6,8 +6,8 @@ class ReportMailer < ApplicationMailer
     host = ENV.fetch("APP_HOST", "spotmybrew.com")
     @link =
       case @target
-      when Checkin then "https://#{host}/cafeterias/#{@target.cafe_id}"
-      when Comment then "https://#{host}/cafeterias/#{@target.checkin.cafe_id}"
+      when Checkin then "https://#{host}/cafeterias/#{@target.cafe.slug}?checkin=#{@target.public_id}"
+      when Comment then "https://#{host}/cafeterias/#{@target.checkin.cafe.slug}?checkin=#{@target.checkin.public_id}"
       when User then "https://#{host}/u/#{@target.username}"
       else "https://#{host}/admin"
       end

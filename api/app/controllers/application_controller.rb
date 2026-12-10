@@ -53,6 +53,16 @@ class ApplicationController < ActionController::API
       km&.finite? ? km.clamp(range) : default
     end
 
+    # Personas pedidas por `usernames` (lo que mandan los clientes nuevos: los ids de usuario no se exponen en
+    # URLs ni links) o por `user_ids` (apps anteriores), sin ti. → [users, cuántas se pidieron]; si alguna no
+    # existe, users.size < pedidas.
+    def users_from_params
+      names = Array(params[:usernames]).map { _1.to_s.strip.delete_prefix("@").downcase }.compact_blank.uniq - [ current_user.username ]
+      ids = Array(params[:user_ids]).map(&:to_i).uniq - [ current_user.id ]
+      users = (names.any? ? User.where(username: names).to_a : []) + (ids.any? ? User.where(id: ids).to_a : [])
+      [ users.uniq.reject { _1.id == current_user.id }, names.size + ids.size ]
+    end
+
     def coords
       lat = Float(params[:lat], exception: false)
       lng = Float(params[:lng], exception: false)

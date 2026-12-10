@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { MapCafe } from "@/lib/types";
+import { cafeHref } from "@/lib/links";
 import { KIND, kindLabel } from "@/lib/kinds";
 import { useT } from "@/i18n/client";
 import { calificaciones, rating } from "@/lib/format";
@@ -22,7 +23,7 @@ export default function TopPlaces({ items, area }: { items: MapCafe[]; area?: st
       <div className="side-list">
         <span className="eyebrow">{title}</span>
         {items.map((c, i) => (
-          <Link key={c.id} href={`/cafeterias/${c.id}`} className="side-row" style={{ ["--k" as string]: KIND[c.kind].color }}>
+          <Link key={c.id} href={cafeHref(c)} className="side-row" style={{ ["--k" as string]: KIND[c.kind].color }}>
             <span className="side-num">{i + 1}</span>
             <span className="side-main">
               <span className="side-name">{c.name}</span>

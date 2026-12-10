@@ -61,4 +61,4 @@ export function listTime(iso: string | null | undefined, t: T) {
   return t.date(d, { day: "numeric", month: "short" });
 }
 
-export const checkinHref = (c: { id: number; cafe: { id: number } }) => `/cafeterias/${c.cafe.id}?checkin=${c.id}`;
+export { checkinHref } from "@/lib/links";

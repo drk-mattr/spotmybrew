@@ -80,7 +80,7 @@ class SafetyTest < ActionDispatch::IntegrationTest
       assert_includes body, "Check-in id: #{@checkin.id}"
       assert_includes body, "Motivo: ofensivo"
       assert_includes body, "Insultos"
-      assert_includes body, "/cafeterias/#{@cafe.id}"
+      assert_includes body, "/cafeterias/#{@cafe.slug}"
     end
   end
 

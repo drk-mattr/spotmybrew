@@ -6,6 +6,7 @@ import { clientApi } from "@/lib/client";
 import { useT } from "@/i18n/client";
 import { OWNER_ROLES } from "@/lib/copy";
 import type { Claim, ClaimStatus } from "@/lib/types";
+import { cafeHref } from "@/lib/links";
 import { toast } from "../safety/Toaster";
 import safety from "../safety/Safety.module.css";
 import { dateTime, ListState, Seg } from "./Common";
@@ -71,7 +72,7 @@ export default function Claims() {
           <article key={c.id} className={styles.item}>
             <div className={styles.main}>
               <span className={styles.line}>
-                <Link href={`/cafeterias/${c.cafe.id}`}>{c.cafe.name}</Link>
+                <Link href={cafeHref(c.cafe)}>{c.cafe.name}</Link>
                 {c.status === "approved" && <span className={`${styles.tag} ${styles.green}`}>{t("admin.approved")}</span>}
                 {c.status === "rejected" && <span className={`${styles.tag} ${styles.red}`}>{t("admin.rejected")}</span>}
               </span>

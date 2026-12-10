@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useT } from "@/i18n/client";
 import { distance } from "@/lib/format";
 import { KIND, kindLabel, kindOf } from "@/lib/kinds";
-import { loginHref } from "@/lib/links";
+import { cafeHref, loginHref } from "@/lib/links";
 import { addFromPlace, type PlaceHit } from "@/lib/search";
 import type { User } from "@/lib/types";
 import Avatar from "../Avatar";
@@ -66,7 +66,7 @@ export function GoogleGroup({ items, loading, loggedIn, onNavigate, addHref }: {
     try {
       const cafe = await addFromPlace(p.place_id);
       onNavigate?.();
-      router.push(`/cafeterias/${cafe.id}`);
+      router.push(cafeHref(cafe));
       toast(t("google.added", { name: cafe.name }));
     } catch (e) {
       toast(e instanceof Error && e.message ? e.message : t("google.failed"));

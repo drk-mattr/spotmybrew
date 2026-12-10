@@ -49,8 +49,9 @@ export default function SendToSheet({ checkinId, path, meId, onClose }: { checki
     try {
       const fromPeople = people.map((u) => directWith(u.id)?.id ?? null);
       const conversation_ids = [...new Set([...convIds, ...fromPeople.filter((x): x is number => x != null)])];
-      const user_ids = people.filter((_, i) => fromPeople[i] == null).map((u) => u.id);
-      await clientApi(`/checkins/${checkinId}/share`, { method: "POST", body: JSON.stringify({ user_ids, conversation_ids, ...(body.trim() ? { body: body.trim() } : {}) }) });
+      // Por @usuario: los ids de usuario no salen del API hacia afuera.
+      const usernames = people.filter((_, i) => fromPeople[i] == null).map((u) => u.username).filter((n): n is string => Boolean(n));
+      await clientApi(`/checkins/${checkinId}/share`, { method: "POST", body: JSON.stringify({ usernames, conversation_ids, ...(body.trim() ? { body: body.trim() } : {}) }) });
       toast(t("chat.sent", { count: total }));
       onClose();
     } catch (e) {

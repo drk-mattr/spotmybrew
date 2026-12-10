@@ -4,18 +4,21 @@ import SwiftUI
 enum PublicLinks {
     static let base = URL(string: "https://spotmybrew.com")!
 
-    /// La calificación dentro de la página del lugar (la web la resalta con `?checkin=`).
+    /// La calificación dentro de la página del lugar (la web la resalta con `?checkin=`). Sin ids de la base:
+    /// el lugar va por su slug y la calificación por su publicId (con respuestas viejas cae al id y la web redirige).
     static func checkin(_ c: Checkin) -> URL {
-        Self.checkin(id: c.id, cafeId: c.cafe.id)
+        Self.checkin(ref: c.publicId ?? String(c.id), cafeRef: c.cafe.slug ?? String(c.cafe.id))
     }
 
-    static func checkin(id: Int, cafeId: Int) -> URL {
-        var c = URLComponents(url: base.appendingPathComponent("cafeterias/\(cafeId)"), resolvingAgainstBaseURL: false)!
-        c.queryItems = [URLQueryItem(name: "checkin", value: String(id))]
+    static func checkin(ref: String, cafeRef: String) -> URL {
+        var c = URLComponents(url: place(cafeRef), resolvingAgainstBaseURL: false)!
+        c.queryItems = [URLQueryItem(name: "checkin", value: ref)]
         return c.url!
     }
 
-    static func place(_ id: Int) -> URL { base.appendingPathComponent("cafeterias/\(id)") }
+    /// `/cafeterias/<slug>` (o el id si el API aún no manda slug).
+    static func place(_ ref: String) -> URL { base.appendingPathComponent("cafeterias/\(ref)") }
+    static func place(_ cafe: Cafe) -> URL { place(cafe.slug ?? String(cafe.id)) }
 }
 
 /// Avión de papel en la tarjeta: abre "Enviar a…".

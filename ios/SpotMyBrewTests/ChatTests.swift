@@ -266,7 +266,7 @@ final class ChatTests: XCTestCase {
         XCTAssertEqual(json["conversation_ids"] as? [Int], [9])
         XCTAssertEqual(json["body"] as? String, "¡ve!")
         XCTAssertNil(try body(APIClient.shareCall(checkin: 1, userIds: [2], conversationIds: [], note: " "))["body"])
-        XCTAssertEqual(PublicLinks.checkin(id: 42, cafeId: 2).absoluteString, "https://spotmybrew.com/cafeterias/2?checkin=42")
+        XCTAssertEqual(PublicLinks.checkin(ref: "aB3dE5fG7h", cafeRef: "praga-cafe-tijuana").absoluteString, "https://spotmybrew.com/cafeterias/praga-cafe-tijuana?checkin=aB3dE5fG7h")
     }
 
     func testPushTargetConversation() {

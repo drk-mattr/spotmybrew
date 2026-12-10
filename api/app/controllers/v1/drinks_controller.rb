@@ -53,13 +53,13 @@ module V1
 
     # GET /v1/cafes/:cafe_id/drinks — el menú del lugar, lo más pedido primero.
     def index
-      cafe = Cafe.find(params[:cafe_id])
+      cafe = Cafe.find_by_param!(params[:cafe_id])
       render json: { items: cafe.drinks.popular.map { ApiJson.drink(_1) } }
     end
 
     # POST /v1/cafes/:cafe_id/drinks { name } — agrega una bebida al menú sin calificarla. Idempotente.
     def create
-      cafe = Cafe.find(params[:cafe_id])
+      cafe = Cafe.find_by_param!(params[:cafe_id])
       name = params.require(:name).to_s.squish
       existing = cafe.drinks.find_by(normalized_name: Drink.normalize_name(name))
       drink = existing || Drink.find_or_add!(cafe, name, user: current_user)

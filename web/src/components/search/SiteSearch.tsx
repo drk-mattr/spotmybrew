@@ -8,6 +8,7 @@ import { calificaciones, rating } from "@/lib/format";
 import { KIND, kindLabel, kindOf } from "@/lib/kinds";
 import { mergeById, usePeopleSearch, usePlaceSearch } from "@/lib/search";
 import type { DrinkResult, MapCafe } from "@/lib/types";
+import { cafeHref } from "@/lib/links";
 import KindIcon from "../KindIcon";
 import { Search } from "../Icons";
 import { GoogleGroup, PeopleGroup } from "./Groups";
@@ -111,7 +112,7 @@ export default function SiteSearch({ initial = "", loggedIn }: { initial?: strin
               <ul className="sr-list">
                 {matches.map((c) => (
                   <li key={c.id}>
-                    <Link href={`/cafeterias/${c.id}`} className="sr-person" onClick={close} style={{ ["--k" as string]: KIND[c.kind].color }}>
+                    <Link href={cafeHref(c)} className="sr-person" onClick={close} style={{ ["--k" as string]: KIND[c.kind].color }}>
                       <span className="sr-icon solid">
                         <KindIcon kind={c.kind} size={18} width={2.2} />
                       </span>
@@ -136,7 +137,7 @@ export default function SiteSearch({ initial = "", loggedIn }: { initial?: strin
                   const kind = kindOf(cafe.kind);
                   return (
                     <li key={drink.id}>
-                      <Link href={`/cafeterias/${cafe.id}?bebida=${encodeURIComponent(drink.name)}`} className="sr-person" onClick={close} style={{ ["--k" as string]: KIND[kind].color }}>
+                      <Link href={cafeHref(cafe, { bebida: drink.name })} className="sr-person" onClick={close} style={{ ["--k" as string]: KIND[kind].color }}>
                         <span className="sr-icon solid">
                           <KindIcon kind={kind} size={18} width={2.2} />
                         </span>

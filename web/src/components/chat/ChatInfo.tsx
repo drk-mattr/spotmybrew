@@ -66,7 +66,7 @@ export default function ChatInfo({ conv, onClose, onChange, onLeft }: { conv: Co
     if (!adding?.length) return;
     setBusy("add");
     try {
-      const res = unwrap(await clientApi<Conversation | { conversation: Conversation }>(`/conversations/${conv.id}/members`, { method: "POST", body: JSON.stringify({ user_ids: adding.map((u) => u.id) }) }));
+      const res = unwrap(await clientApi<Conversation | { conversation: Conversation }>(`/conversations/${conv.id}/members`, { method: "POST", body: JSON.stringify({ usernames: adding.map((u) => u.username).filter(Boolean) }) }));
       onChange(res?.id ? res : { ...conv, members: [...members, ...adding], members_count: count + adding.length });
       setAdding(null);
       toast(t("chat.membersAdded", { count: adding.length }));

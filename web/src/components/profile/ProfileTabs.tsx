@@ -6,6 +6,7 @@ import { useT } from "@/i18n/client";
 import { clientApi } from "@/lib/client";
 import { rating } from "@/lib/format";
 import type { FeedItem, FeedPage } from "@/lib/types";
+import { cafeHref } from "@/lib/links";
 import FeedCard from "../FeedCard";
 import Favoritos from "../Favoritos";
 import Lightbox, { type Photo } from "../Lightbox";
@@ -77,7 +78,7 @@ export default function ProfileTabs({
       src: c.photo_url!,
       alt: t("profile.photoAt", { place: c.cafe.name }),
       caption: `${c.cafe.name} · ★ ${rating(c.rating)}`,
-      href: `/cafeterias/${c.cafe.id}`,
+      href: cafeHref(c.cafe),
       like: { checkinId: c.id, count: c.likes_count, liked: c.liked, viewer },
     }));
 

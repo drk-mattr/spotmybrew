@@ -98,7 +98,7 @@ class ClaimsTest < ActionDispatch::IntegrationTest
     get "/v1/notifications", headers: @headers
     item = response.parsed_body["items"].first
     assert_equal "claim", item["kind"]
-    assert_equal({ "type" => "cafe", "id" => @cafe.id, "name" => "Tostador Norte", "kind" => "coffee", "status" => "approved" }, item["subject"])
+    assert_equal({ "type" => "cafe", "id" => @cafe.id, "slug" => @cafe.slug, "name" => "Tostador Norte", "kind" => "coffee", "status" => "approved" }, item["subject"])
     get "/v1/notifications", headers: sign_in(@ana)
     assert_equal "rejected", response.parsed_body["items"].first["subject"]["status"]
 

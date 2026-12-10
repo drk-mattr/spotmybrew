@@ -106,7 +106,7 @@ module ApiJson
   def notification_subject(notification)
     subject = notification.subject
     if notification.kind == "claim" && subject.is_a?(CafeClaim)
-      return { type: "cafe", id: subject.cafe.id, name: subject.cafe.name, kind: subject.cafe.kind, status: subject.status }
+      return { type: "cafe", id: subject.cafe.id, slug: subject.cafe.slug, name: subject.cafe.name, kind: subject.cafe.kind, status: subject.status }
     end
     if notification.kind == "comment" && subject.is_a?(Comment)
       return checkin_subject(subject.checkin).merge(comment: { id: subject.id, body: subject.body })
@@ -120,7 +120,8 @@ module ApiJson
     {
       type: "checkin",
       id: subject.id,
-      cafe: { id: subject.cafe.id, name: subject.cafe.name, kind: subject.cafe.kind },
+      public_id: subject.public_id,
+      cafe: { id: subject.cafe.id, slug: subject.cafe.slug, name: subject.cafe.name, kind: subject.cafe.kind },
       drink: subject.drink,
       rating: subject.rating.to_f,
       photo_url: attachment_url(subject.photo, :display)
@@ -131,6 +132,7 @@ module ApiJson
   def cafe(cafe, lat: nil, lng: nil, rank: nil, photo: nil)
     {
       id: cafe.id,
+      slug: cafe.slug,
       kind: cafe.kind,
       place_id: cafe.google_place_id,
       name: cafe.name,
@@ -159,6 +161,7 @@ module ApiJson
   def map_cafe(cafe, rank:, photo: nil)
     {
       id: cafe.id,
+      slug: cafe.slug,
       kind: cafe.kind,
       name: cafe.name,
       address: cafe.address,
@@ -175,6 +178,7 @@ module ApiJson
   def place(place, cafe: nil, lat: nil, lng: nil)
     {
       id: cafe&.id,
+      slug: cafe&.slug,
       kind: cafe&.kind || place[:kind] || Cafe::DEFAULT_KIND,
       place_id: place[:place_id],
       name: cafe&.name || place[:name],
@@ -192,6 +196,7 @@ module ApiJson
   def checkin(checkin, liked_ids: nil, reposted_ids: nil)
     {
       id: checkin.id,
+      public_id: checkin.public_id,
       rating: checkin.rating.to_f,
       drink: checkin.drink,
       drink_id: checkin.drink_id,
@@ -199,7 +204,7 @@ module ApiJson
       photo_url: attachment_url(checkin.photo, :display),
       created_at: checkin.created_at.iso8601,
       user: user_summary(checkin.user),
-      cafe: { id: checkin.cafe.id, kind: checkin.cafe.kind, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f },
+      cafe: { id: checkin.cafe.id, slug: checkin.cafe.slug, kind: checkin.cafe.kind, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f },
       likes_count: checkin.likes_count,
       comments_count: checkin.comments_count,
       comments_enabled: checkin.user.comments_enabled,
@@ -248,7 +253,7 @@ module ApiJson
       created_at: claim.created_at.iso8601,
       reviewed_at: claim.reviewed_at&.iso8601,
       reject_reason: claim.reject_reason,
-      cafe: { id: cafe.id, name: cafe.name, kind: cafe.kind, address: cafe.address, city_name: cafe.city_name }
+      cafe: { id: cafe.id, slug: cafe.slug, name: cafe.name, kind: cafe.kind, address: cafe.address, city_name: cafe.city_name }
     }.tap { _1[:user] = admin_user(claim.user) if admin }
   end
 
@@ -346,7 +351,7 @@ module ApiJson
       poster_url: attachment_url(story.poster, :display),
       duration_ms: story.duration_ms,
       caption: story.caption,
-      cafe: story.cafe && { id: story.cafe.id, name: story.cafe.name, kind: story.cafe.kind },
+      cafe: story.cafe && { id: story.cafe.id, slug: story.cafe.slug, name: story.cafe.name, kind: story.cafe.kind },
       drink: story.drink,
       created_at: story.created_at.iso8601(3),
       expires_at: story.expires_at.iso8601(3),

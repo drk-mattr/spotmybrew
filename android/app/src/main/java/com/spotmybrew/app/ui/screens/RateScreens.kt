@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Cafe
+import com.spotmybrew.app.data.PublicLinks
 import com.spotmybrew.app.data.Area
 import com.spotmybrew.app.data.Drink
 import com.spotmybrew.app.data.DrinkSuggestion
@@ -810,7 +811,7 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
                             val name = cafe?.name ?: context.getString(R.string.rate_share_a_place)
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.rate_share_text, name, "https://spotmybrew.com/cafeterias/$cafeId"))
+                                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.rate_share_text, name, PublicLinks.place(cafe?.slug ?: cafeId.toString())))
                             }
                             context.startActivity(Intent.createChooser(send, context.getString(R.string.rate_share)))
                         },

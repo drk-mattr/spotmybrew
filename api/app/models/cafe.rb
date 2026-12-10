@@ -37,6 +37,12 @@ class Cafe < ApplicationRecord
 
   normalizes :description, :website, :instagram, :phone, with: ->(value) { value.strip.presence }
 
+  # URL pública: /cafeterias/<slug> ("praga-cafe-tijuana"). Se fija al crear y no cambia (los links compartidos
+  # siguen sirviendo aunque el dueño le cambie el nombre).
+  SLUG_MAX = 80
+  validates :slug, presence: true, uniqueness: true, on: :update
+  before_validation :assign_slug, on: :create
+
   scope :in_city, ->(city) { where(city: normalize_city(city)) }
   scope :of_kind, ->(kind) { kind.present? ? where(kind: kind) : all }
   # El id desempata para que el orden (y el rank) sea estable.
@@ -55,6 +61,20 @@ class Cafe < ApplicationRecord
     dlat = radius / 111_000.0
     dlng = radius / (111_000.0 * Math.cos(lat * Math::PI / 180)).abs.clamp(1, Float::INFINITY)
     [ (lat - dlat)..(lat + dlat), (lng - dlng)..(lng + dlng) ]
+  end
+
+  # El lugar por su slug o, para apps y links anteriores, por su id numérico. 404 si no existe.
+  def self.find_by_param!(param)
+    param = param.to_s
+    (param.match?(/\A\d+\z/) && find_by(id: param)) || find_by!(slug: param.downcase)
+  end
+
+  # "Praga Café", "Tijuana" → "praga-cafe-tijuana" (sin acentos, solo a-z0-9 y guiones).
+  def self.slug_base(name, city_name = nil)
+    base = [ name, city_name ].compact_blank.join(" ").parameterize.first(SLUG_MAX).delete_suffix("-")
+    base = "lugar" if base.empty?
+    # Un slug que solo son dígitos se confundiría con un id.
+    base.match?(/\A\d+\z/) ? "lugar-#{base}" : base
   end
 
   # Busca la cafetería por place_id o la crea pidiendo los detalles a Google. Con `strict_kind`, si Google
@@ -228,4 +248,16 @@ class Cafe < ApplicationRecord
   def distance_to(lat, lng)
     Geo.distance_m(lat, lng, self.lat, self.lng)
   end
+
+  private
+    # Slug libre: el base y, si ya existe, -2, -3… (el índice único atrapa la carrera al guardar).
+    def assign_slug
+      return if slug.present?
+
+      base = self.class.slug_base(name, city_name)
+      taken = self.class.where("slug = :base OR slug LIKE :like", base: base, like: "#{self.class.sanitize_sql_like(base)}-%").pluck(:slug).to_set
+      self.slug = base
+      n = 1
+      self.slug = "#{base}-#{n += 1}" while taken.include?(slug)
+    end
 end
