@@ -636,6 +636,11 @@
     "updated": "December 7, 2026",
     "spanishOnly": "This document is available in Spanish only. The Spanish version is the one that applies."
   },
+  "getApp": {
+    "title": "Get it on your iPhone",
+    "iphone": "Download for iPhone",
+    "androidSoon": "Android: coming soon"
+  },
   "avatar": {
     "label": "Profile photo",
     "change": "Change photo",
@@ -894,6 +899,46 @@
       "countries": "Countries by check-ins",
       "places": "Places",
       "users": "Users"
+    },
+    "links": "Short links",
+    "linkStats": {
+      "privacy": "Clicks on shared spotmybrew.com/s/… links. Daily totals only: no IPs or individual clicks are stored; uniques are counted per day.",
+      "clicks": "Clicks",
+      "uniques": "Unique visitors",
+      "app_opens": "Opened in the app",
+      "previews": "Previews (bots)",
+      "links_created": "New links",
+      "links": "Total links",
+      "breakdownTitle": "Where they come from",
+      "via": "App or web",
+      "platform": "Platform",
+      "country": "Country",
+      "referrer": "Referring site",
+      "channel": "Channel",
+      "kind": "What was shared",
+      "topTitle": "Most clicked links",
+      "link": "Link",
+      "target": "Target",
+      "by": "Created by",
+      "anonymous": "signed out",
+      "allTime": "Clicks (all time)",
+      "values": {
+        "app": "App",
+        "web": "Web",
+        "ios": "iPhone / iPad",
+        "android": "Android",
+        "desktop": "Desktop",
+        "direct": "Direct (WhatsApp, apps, typed)",
+        "place": "Place",
+        "checkin": "Rating",
+        "profile": "Profile",
+        "invite": "Invite",
+        "share": "Share",
+        "copy": "Copy link",
+        "whatsapp": "WhatsApp",
+        "instagram": "Instagram",
+        "other": "Other"
+      }
     }
   },
   "account": {

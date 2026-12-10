@@ -85,6 +85,7 @@ import androidx.core.view.WindowCompat
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Cafe
 import com.spotmybrew.app.data.PublicLinks
+import com.spotmybrew.app.data.ShortLinks
 import com.spotmybrew.app.data.Area
 import com.spotmybrew.app.data.Drink
 import com.spotmybrew.app.data.DrinkSuggestion
@@ -735,6 +736,7 @@ private fun PhotoErrorBox(message: String, canRetry: Boolean, onRetry: () -> Uni
 /** 5 · Listo: pantalla naranja completa con el sello de lugares. */
 @Composable
 fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Double) {
+    val shareScope = rememberCoroutineScope()
     val context = LocalContext.current
     var cafe by remember { mutableStateOf<Cafe?>(null) }
     LaunchedEffect(cafeId) { cafe = runCatching { session.client.api.cafe(cafeId) }.getOrNull() }
@@ -809,11 +811,15 @@ fun DoneScreen(session: Session, nav: Nav, cafeId: Int, count: Int, myRating: Do
                         .border(2.dp, Brand.OnAccent, RoundedCornerShape(29.dp))
                         .clickable {
                             val name = cafe?.name ?: context.getString(R.string.rate_share_a_place)
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.rate_share_text, name, PublicLinks.place(cafe?.slug ?: cafeId.toString())))
+                            // Link corto (cuenta los clics); si el API tarda, el link largo.
+                            shareScope.launch {
+                                val url = ShortLinks.shorten(session.client.api, PublicLinks.place(cafe?.slug ?: cafeId.toString()))
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, context.getString(R.string.rate_share_text, name, url))
+                                }
+                                context.startActivity(Intent.createChooser(send, context.getString(R.string.rate_share)))
                             }
-                            context.startActivity(Intent.createChooser(send, context.getString(R.string.rate_share)))
                         },
                     contentAlignment = Alignment.Center,
                 ) { Text(stringResource(R.string.rate_share), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Brand.OnAccent) }

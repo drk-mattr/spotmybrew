@@ -188,24 +188,26 @@ struct InviteCard: View {
 
     var body: some View {
         if let url = Invite.url(app.inviteUrl, username: app.username) {
-            ShareLink(item: Invite.text(url), preview: SharePreview(Text(verbatim: "SpotMyBrew"), image: Image("BrandLogo"))) {
-                HStack(spacing: 12) {
-                    BrandLogo(size: 40, decorative: true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Invitar amigos").font(AppFont.text(16, .bold)).foregroundStyle(Theme.ink)
-                        Text(subtitle).font(AppFont.text(13)).foregroundStyle(Theme.muted).lineLimit(2)
+            ShortURLReader(url: url) { url in
+                ShareLink(item: Invite.text(url), preview: SharePreview(Text(verbatim: "SpotMyBrew"), image: Image("BrandLogo"))) {
+                    HStack(spacing: 12) {
+                        BrandLogo(size: 40, decorative: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Invitar amigos").font(AppFont.text(16, .bold)).foregroundStyle(Theme.ink)
+                            Text(subtitle).font(AppFont.text(13)).foregroundStyle(Theme.muted).lineLimit(2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.onAccent)
+                            .frame(width: 36, height: 36).background(Theme.accent, in: Circle())
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.onAccent)
-                        .frame(width: 36, height: 36).background(Theme.accent, in: Circle())
+                    .rowStyle()
+                    .contentShape(Rectangle())
                 }
-                .rowStyle()
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(L("Invitar amigos. \(subtitle)"))
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(L("Invitar amigos. \(subtitle)"))
         }
     }
 
@@ -224,10 +226,12 @@ struct InviteButton: View {
 
     var body: some View {
         if let url = Invite.url(app.inviteUrl, username: app.username) {
-            ShareLink(item: Invite.text(url), preview: SharePreview(Text(verbatim: "SpotMyBrew"), image: Image("BrandLogo"))) {
-                Label("Invitar amigos", systemImage: "square.and.arrow.up")
+            ShortURLReader(url: url) { url in
+                ShareLink(item: Invite.text(url), preview: SharePreview(Text(verbatim: "SpotMyBrew"), image: Image("BrandLogo"))) {
+                    Label("Invitar amigos", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(SecondaryButtonStyle(height: 50, size: 15))
             }
-            .buttonStyle(SecondaryButtonStyle(height: 50, size: 15))
         }
     }
 }
@@ -238,24 +242,26 @@ struct InviteCardSmall: View {
 
     var body: some View {
         if let url = Invite.url(app.inviteUrl, username: app.username) {
-            ShareLink(item: Invite.text(url), preview: SharePreview(Text(verbatim: "SpotMyBrew"), image: Image("BrandLogo"))) {
-                VStack(spacing: 8) {
-                    BrandLogo(size: 64, decorative: true)
-                    Text("¿No ves a tus amigos?").font(AppFont.text(14, .bold)).foregroundStyle(Theme.ink)
-                        .multilineTextAlignment(.center).lineLimit(2)
-                    Text("Invítalos con tu link").font(AppFont.text(12)).foregroundStyle(Theme.muted)
-                        .multilineTextAlignment(.center).lineLimit(2)
-                        .frame(height: 32, alignment: .top)
-                    Text("Invitar").font(AppFont.text(13, .bold)).foregroundStyle(Theme.onAccent)
-                        .padding(.horizontal, 14).frame(minHeight: 34).background(Theme.accent, in: Capsule())
+            ShortURLReader(url: url) { url in
+                ShareLink(item: Invite.text(url), preview: SharePreview(Text(verbatim: "SpotMyBrew"), image: Image("BrandLogo"))) {
+                    VStack(spacing: 8) {
+                        BrandLogo(size: 64, decorative: true)
+                        Text("¿No ves a tus amigos?").font(AppFont.text(14, .bold)).foregroundStyle(Theme.ink)
+                            .multilineTextAlignment(.center).lineLimit(2)
+                        Text("Invítalos con tu link").font(AppFont.text(12)).foregroundStyle(Theme.muted)
+                            .multilineTextAlignment(.center).lineLimit(2)
+                            .frame(height: 32, alignment: .top)
+                        Text("Invitar").font(AppFont.text(13, .bold)).foregroundStyle(Theme.onAccent)
+                            .padding(.horizontal, 14).frame(minHeight: 34).background(Theme.accent, in: Capsule())
+                    }
+                    .padding(.horizontal, 12).padding(.top, 18).padding(.bottom, 14)
+                    .frame(width: 164)
+                    .cardStyle(radius: 22)
+                    .contentShape(Rectangle())
                 }
-                .padding(.horizontal, 12).padding(.top, 18).padding(.bottom, 14)
-                .frame(width: 164)
-                .cardStyle(radius: 22)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityLabel("Invitar amigos")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Invitar amigos")
         }
     }
 }

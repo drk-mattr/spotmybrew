@@ -55,6 +55,7 @@ targets:
         # v8: universal links (spotmybrew.com/u/…, /i/…); la web sirve /.well-known/apple-app-site-association.
         com.apple.developer.associated-domains:
           - applinks:spotmybrew.com
+          - applinks:www.spotmybrew.com
     info:
       path: SpotMyBrew/Info.plist
       properties:

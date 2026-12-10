@@ -7,6 +7,7 @@ en:
     unauthorized: "Unauthorized"
     too_fast: "You're going too fast. Wait a minute."
     too_many_requests: "Too many requests. Try again in a moment."
+    invalid_link: "That link doesn't point to anything on SpotMyBrew."
     too_many_requests_later: "Too many requests. Try again later."
     too_many_attempts: "Too many attempts. Wait a few minutes."
     too_many_searches: "Too many searches. Try again in a moment."

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.spotmybrew.app.R
 import com.spotmybrew.app.Session
 import com.spotmybrew.app.data.Invite
+import com.spotmybrew.app.data.ShortLinks
 import com.spotmybrew.app.data.LocationState
 import com.spotmybrew.app.data.Suggestion
 import com.spotmybrew.app.data.SuggestionLogic
@@ -56,11 +57,16 @@ import kotlinx.coroutines.launch
 @Composable
 fun rememberInviteShare(session: Session): () -> Unit {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     return {
-        Invite.url(session.inviteUrl, session.username)?.let { url ->
-            val text = Invite.text(url).resolve(context.resources)
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-            runCatching { context.startActivity(Intent.createChooser(send, context.getString(R.string.invite_title)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        Invite.url(session.inviteUrl, session.username)?.let { long ->
+            // Link corto (cuenta los clics); si el API tarda, el link largo.
+            scope.launch {
+                val url = ShortLinks.shorten(session.client.api, long)
+                val text = Invite.text(url).resolve(context.resources)
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                runCatching { context.startActivity(Intent.createChooser(send, context.getString(R.string.invite_title)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
         }
     }
 }

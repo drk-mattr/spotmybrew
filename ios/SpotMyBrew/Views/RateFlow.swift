@@ -425,19 +425,21 @@ struct DoneView: View {
                         .frame(maxWidth: .infinity, minHeight: 58)
                         .background(Theme.bg, in: Capsule())
                         .buttonStyle(.plain)
-                    ShareLink(
-                        item: cafe.map { PublicLinks.place($0) } ?? PublicLinks.place(String(info.cafeId)),
-                        subject: Text(cafe?.name ?? info.cafeName),
-                        message: Text("Califiqué \(cafe?.name ?? info.cafeName) en SpotMyBrew")
-                    ) {
-                        Text("Compartir")
-                            .font(AppFont.text(16, .bold))
-                            .foregroundStyle(Theme.onAccent)
-                            .frame(maxWidth: .infinity, minHeight: 58)
-                            .overlay(Capsule().strokeBorder(Theme.onAccent, lineWidth: 2))
-                            .contentShape(Capsule())
+                    ShortURLReader(url: cafe.map { PublicLinks.place($0) } ?? PublicLinks.place(String(info.cafeId))) { url in
+                        ShareLink(
+                            item: url,
+                            subject: Text(cafe?.name ?? info.cafeName),
+                            message: Text("Califiqué \(cafe?.name ?? info.cafeName) en SpotMyBrew")
+                        ) {
+                            Text("Compartir")
+                                .font(AppFont.text(16, .bold))
+                                .foregroundStyle(Theme.onAccent)
+                                .frame(maxWidth: .infinity, minHeight: 58)
+                                .overlay(Capsule().strokeBorder(Theme.onAccent, lineWidth: 2))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
                 Button { app.finishRating(goHome: true) } label: {
                     Text("Volver al inicio").font(AppFont.text(15, .bold)).underline().padding(10)

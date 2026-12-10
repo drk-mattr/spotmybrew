@@ -8,6 +8,7 @@ es:
     unauthorized: "No autorizado"
     too_fast: "Vas muy rápido. Espera un minuto."
     too_many_requests: "Demasiadas solicitudes. Intenta en un momento."
+    invalid_link: "Ese link no lleva a nada de SpotMyBrew."
     too_many_requests_later: "Demasiadas solicitudes. Intenta más tarde."
     too_many_attempts: "Demasiados intentos. Espera unos minutos."
     too_many_searches: "Demasiadas búsquedas. Intenta en un momento."

@@ -94,6 +94,8 @@ final class AppState {
     var pushPrompt = false
     /// Push tocado antes de tener sesión lista (Face ID, cargando): se abre al entrar.
     var pendingTarget: PushTarget?
+    /// Link de spotmybrew.com que falta abrir (llegó sin sesión lista).
+    var pendingLink: DeepLink?
     let social = SocialStore()
     /// v7: chat (no leídos, tiempo real).
     let chat = ChatStore()
@@ -277,6 +279,14 @@ final class AppState {
     /// v8: un link de spotmybrew.com (universal link). `/i/x` sin sesión guarda a quien invitó para mandarlo al
     /// registrarse; con sesión abre su perfil. Lo demás se abre como un push (si no hay sesión, al entrar).
     func handle(url: URL) {
+        // Link corto (/s/<code>): el API cuenta el clic y dice a qué link público lleva; ese se abre igual que siempre.
+        if let code = ShortLinks.code(from: url) {
+            Task {
+                guard let target = await ShortLinks.resolve(code), ShortLinks.code(from: target) == nil else { return }
+                handle(url: target)
+            }
+            return
+        }
         guard let link = DeepLink(url: url) else { return }
         if case .invite(let name) = link {
             guard signedIn else {
@@ -285,7 +295,19 @@ final class AppState {
                 return
             }
         }
-        open(link.target)
+        // Sin sesión lista se abre al entrar (refreshMe).
+        guard sessionReady, !needsUsername else {
+            pendingLink = link
+            return
+        }
+        Task { await openLink(link) }
+    }
+
+    /// Lugar y calificación llegan con slug / public_id: se piden al API y se abre la pantalla con su id.
+    func openLink(_ link: DeepLink) async {
+        pendingLink = nil
+        guard let target = await link.resolve(api: api) else { return }
+        open(target)
     }
 
     /// ¿Es mío este check-in?
@@ -461,6 +483,7 @@ final class AppState {
         await PushManager.shared.upload()
         chat.start(api: api)
         if let pendingTarget { open(pendingTarget) }
+        if let pendingLink { await openLink(pendingLink) }
         await NearbyMonitor.shared.appBecameActive(signedIn: sessionReady)
         await offerPushInside()
     }
@@ -519,6 +542,7 @@ final class AppState {
         comments = nil
         pushPrompt = false
         pendingTarget = nil
+        pendingLink = nil
         social.reset()
         chat.reset()
         navHidden = false
@@ -562,7 +586,7 @@ struct RootView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .overlay(alignment: .top) { NoticeBanner() }
-        // v8: universal links (spotmybrew.com/u/…, /i/…).
+        // Universal links: spotmybrew.com/u/…, /i/…, /cafeterias/<slug> (y ?checkin=<public_id>).
         .onOpenURL { app.handle(url: $0) }
         // Se vuelve a pedir al entrar y al pasar Face ID (vive en RootView, que no se desmonta).
         .task(id: app.sessionReady) { await app.refreshMe() }

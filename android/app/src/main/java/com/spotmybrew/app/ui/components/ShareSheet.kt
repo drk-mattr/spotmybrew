@@ -57,6 +57,7 @@ import com.spotmybrew.app.data.ChatPerson
 import com.spotmybrew.app.data.Checkin
 import com.spotmybrew.app.data.Conversation
 import com.spotmybrew.app.data.PublicLinks
+import com.spotmybrew.app.data.ShortLinks
 import com.spotmybrew.app.data.ShareDestination
 import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Format
@@ -146,7 +147,7 @@ fun ShareSheet(session: Session, checkin: Checkin, onDismiss: () -> Unit) {
                 PillField(query, stringResource(R.string.chat_search_people), leading = true) { query = it }
             }
             LazyColumn(Modifier.weight(1f, fill = false).padding(horizontal = 20.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 12.dp, bottom = 16.dp)) {
-                item { ShareOutsideRow(checkin) }
+                item { ShareOutsideRow(session, checkin) }
                 if (query.isNotBlank()) {
                     val people = results.filter { it.id != session.userId && it.username != null }
                     if (people.isNotEmpty()) item { SectionLabel(stringResource(R.string.chat_people), Modifier.padding(vertical = 6.dp)) }
@@ -193,20 +194,25 @@ fun ShareSheet(session: Session, checkin: Checkin, onDismiss: () -> Unit) {
 
 /** "Compartir fuera": la hoja del sistema con el link público de la calificación. */
 @Composable
-private fun ShareOutsideRow(checkin: Checkin) {
+private fun ShareOutsideRow(session: Session, checkin: Checkin) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val title = stringResource(R.string.share_outside)
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .clickable {
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, checkin.cafe.name)
-                    putExtra(Intent.EXTRA_TEXT, PublicLinks.checkin(checkin))
+                // Link corto (cuenta los clics); si el API tarda, el link largo.
+                scope.launch {
+                    val url = ShortLinks.shorten(session.client.api, PublicLinks.checkin(checkin))
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, checkin.cafe.name)
+                        putExtra(Intent.EXTRA_TEXT, url)
+                    }
+                    context.startActivity(Intent.createChooser(send, title))
                 }
-                context.startActivity(Intent.createChooser(send, title))
             }
             .padding(vertical = 6.dp, horizontal = 2.dp)
             .padding(bottom = 8.dp),

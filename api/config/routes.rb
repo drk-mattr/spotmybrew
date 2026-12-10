@@ -50,6 +50,10 @@ Rails.application.routes.draw do
       post :share, on: :member, to: "shares#create"
     end
     resources :comments, only: :destroy
+
+    # Acortador (spotmybrew.com/s/<code>) con conteo de clics.
+    resources :links, only: :create
+    post "links/:code/open", to: "links#open", constraints: { code: /[A-Za-z0-9]+/ }
     resources :uploads, only: :create
     resources :reports, only: :create
 
@@ -106,6 +110,8 @@ Rails.application.routes.draw do
     # Panel del superadmin (solo web). Todo responde 404 si no eres superadmin.
     namespace :superadmin do
       get "overview", to: "overview#show"
+      get "links", to: "links#index"
+      get "links/:code", to: "links#show", constraints: { code: /[A-Za-z0-9]+/ }
       post "push_test", to: "actions#push_test"
       post "users/:id/admin", to: "actions#grant_admin"
       delete "users/:id/admin", to: "actions#revoke_admin"

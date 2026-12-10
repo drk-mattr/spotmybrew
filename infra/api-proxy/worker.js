@@ -11,6 +11,9 @@ export default {
     headers.set("X-Forwarded-Proto", "https");
     const ip = request.headers.get("CF-Connecting-IP");
     if (ip) headers.set("X-Forwarded-For", ip);
+    // País del visitante (lo da Cloudflare) para las analíticas de links cortos; nunca el que mande el cliente.
+    headers.delete("X-Visitor-Country");
+    if (request.cf?.country) headers.set("X-Visitor-Country", request.cf.country);
 
     return fetch(target, {
       method: request.method,

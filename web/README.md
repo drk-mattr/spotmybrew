@@ -39,4 +39,6 @@ npx wrangler login
 npm run deploy
 ```
 
+Secreto para las analíticas de links cortos (`/s/<code>`), el mismo valor que `SHORT_LINK_SECRET` del API: `npx wrangler secret put SHORT_LINK_SECRET`.
+
 `wrangler.jsonc` ya trae `API_URL=https://api.spotmybrew.com` y los dominios `spotmybrew.com` y `www.spotmybrew.com` como custom domains (la zona ya está en Cloudflare).

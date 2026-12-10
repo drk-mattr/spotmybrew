@@ -229,10 +229,12 @@ struct ProfileView: View {
                 Button(L("Editar perfil")) { editing = true }
                     .buttonStyle(SecondaryButtonStyle(height: 40, size: 14))
                 if let url = Invite.url(app.inviteUrl, username: app.username) {
-                    ShareLink(item: Invite.text(url), preview: SharePreview(Text(verbatim: "SpotMyBrew"), image: Image("BrandLogo"))) {
-                        Text("Invitar")
+                    ShortURLReader(url: url) { url in
+                        ShareLink(item: Invite.text(url), preview: SharePreview(Text(verbatim: "SpotMyBrew"), image: Image("BrandLogo"))) {
+                            Text("Invitar")
+                        }
+                        .buttonStyle(SecondaryButtonStyle(height: 40, size: 14))
                     }
-                    .buttonStyle(SecondaryButtonStyle(height: 40, size: 14))
                 }
             } else if user.blocked == true {
                 Button(L("Desbloquear")) { Task { await setBlocked(false) } }

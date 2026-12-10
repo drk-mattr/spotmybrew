@@ -636,6 +636,11 @@
     "updated": "7 de diciembre de 2026",
     "spanishOnly": ""
   },
+  "getApp": {
+    "title": "Llévalo en tu iPhone",
+    "iphone": "Descargar para iPhone",
+    "androidSoon": "Android: próximamente"
+  },
   "avatar": {
     "label": "Foto de perfil",
     "change": "Cambiar foto",
@@ -894,6 +899,46 @@
       "countries": "Países por check-ins",
       "places": "Lugares",
       "users": "Usuarios"
+    },
+    "links": "Links cortos",
+    "linkStats": {
+      "privacy": "Clics a los links spotmybrew.com/s/… que se comparten. Solo totales por día: no se guardan IPs ni clics individuales; los únicos se cuentan por día.",
+      "clicks": "Clics",
+      "uniques": "Visitantes únicos",
+      "app_opens": "Abiertos en la app",
+      "previews": "Vistas previas (bots)",
+      "links_created": "Links nuevos",
+      "links": "Links en total",
+      "breakdownTitle": "De dónde vienen",
+      "via": "App o web",
+      "platform": "Plataforma",
+      "country": "País",
+      "referrer": "Sitio de origen",
+      "channel": "Canal",
+      "kind": "Qué se compartió",
+      "topTitle": "Links más clicados",
+      "link": "Link",
+      "target": "Destino",
+      "by": "Creado por",
+      "anonymous": "sin sesión",
+      "allTime": "Clics (siempre)",
+      "values": {
+        "app": "App",
+        "web": "Web",
+        "ios": "iPhone / iPad",
+        "android": "Android",
+        "desktop": "Computadora",
+        "direct": "Directo (WhatsApp, apps, escrito)",
+        "place": "Lugar",
+        "checkin": "Calificación",
+        "profile": "Perfil",
+        "invite": "Invitación",
+        "share": "Compartir",
+        "copy": "Copiar link",
+        "whatsapp": "WhatsApp",
+        "instagram": "Instagram",
+        "other": "Otro"
+      }
     }
   },
   "account": {

@@ -396,6 +396,20 @@ final class APIClient {
         Call(method: "GET", path: "/v1/checkins/\(id)")
     }
 
+    /// Links públicos: el API acepta el slug del lugar o el public_id de la calificación (o el id numérico).
+    func cafe(ref: String) async throws -> Cafe {
+        try await request("GET", "/v1/cafes/\(Self.pathSegment(ref))")
+    }
+
+    func checkin(ref: String) async throws -> Checkin {
+        let envelope: CheckinEnvelope = try await request(Call(method: "GET", path: "/v1/checkins/\(Self.pathSegment(ref))"))
+        return envelope.checkin
+    }
+
+    static func pathSegment(_ s: String) -> String {
+        s.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_"))) ?? s
+    }
+
     // MARK: Comentarios y reposts
 
     /// Una página de comentarios (más viejos primero dentro de la página); `before` trae los anteriores.

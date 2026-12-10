@@ -225,15 +225,26 @@ final class ContractV8Tests: XCTestCase {
         XCTAssertEqual(link("https://spotmybrew.com/u/ana"), .user("ana"))
         XCTAssertEqual(link("https://www.spotmybrew.com/u/ana/seguidores"), .user("ana"))
         XCTAssertEqual(link("https://spotmybrew.com/i/beto_1?utm=x"), .invite("beto_1"))
-        XCTAssertEqual(link("https://spotmybrew.com/checkins/42"), .checkin(42))
-        XCTAssertEqual(link("https://spotmybrew.com/cafeterias/7"), .cafe(7))
+        // Links públicos con slug y public_id (sin ids numéricos).
+        XCTAssertEqual(link("https://spotmybrew.com/cafeterias/praga-cafe-tijuana"), .cafe("praga-cafe-tijuana"))
+        XCTAssertEqual(link("https://spotmybrew.com/cafeterias/praga-cafe-tijuana?checkin=a1B2c3D4e5"), .checkin("a1B2c3D4e5"))
+        // Links viejos con número: el API también los acepta.
+        XCTAssertEqual(link("https://spotmybrew.com/checkins/42"), .checkin("42"))
+        XCTAssertEqual(link("https://spotmybrew.com/cafeterias/7"), .cafe("7"))
         XCTAssertNil(link("https://spotmybrew.com/"))
         XCTAssertNil(link("https://spotmybrew.com/u/"))
         XCTAssertNil(link("https://spotmybrew.com/privacidad"))
         XCTAssertNil(link("https://evil.com/u/ana"))
         XCTAssertNil(link("https://spotmybrew.com/u/a%20b"))
-        XCTAssertEqual(DeepLink.invite("ana").target, .user("ana"))
-        XCTAssertEqual(DeepLink.checkin(3).target, .checkin(3))
+        XCTAssertNil(link("https://spotmybrew.com/cafeterias/a%2Fb"))
+    }
+
+    func testDeepLinkResolveWithoutNetwork() async {
+        let api = APIClient.shared
+        let invite = await DeepLink.invite("ana").resolve(api: api)
+        XCTAssertEqual(invite, .user("ana"))
+        let oldCafe = await DeepLink.cafe("7").resolve(api: api)
+        XCTAssertEqual(oldCafe, .cafe(7))
     }
 
     // MARK: Avisos y push

@@ -127,9 +127,12 @@ sealed interface DeepLink {
     data class Checkin(val ref: String) : DeepLink
     /** `ref`: slug del lugar (o el id de un link viejo). */
     data class Cafe(val ref: String) : DeepLink
+    /** Link corto `/s/<code>`: el API cuenta el clic y dice a qué link público lleva. */
+    data class ShortCode(val code: String) : DeepLink
 
     companion object {
         fun parse(url: String?): DeepLink? {
+            ShortLinks.code(url)?.let { return ShortCode(it) }
             val uri = url?.let { runCatching { URI(it.trim()) }.getOrNull() } ?: return null
             val scheme = uri.scheme?.lowercase()
             if (scheme != "https" && scheme != "http") return null
@@ -170,6 +173,10 @@ suspend fun DeepLink.resolve(api: SpotMyBrewApi): PushTarget? = when (this) {
     is DeepLink.Cafe -> ref.toIntOrNull()?.let { PushTarget.Cafe(it) }
         ?: runCatching { PushTarget.Cafe(api.cafeByRef(ref).id) }.getOrNull()
     is DeepLink.Checkin -> runCatching { api.checkinByRef(ref).let { PushTarget.Checkin(it.id, cafeId = it.cafe.id) } }.getOrNull()
+    is DeepLink.ShortCode -> runCatching { api.openShortLink(code, openShortLinkBody()).path }.getOrNull()
+        ?.let { DeepLink.parse(PublicLinks.BASE + it) }
+        ?.takeIf { it !is DeepLink.ShortCode }
+        ?.resolve(api)
 }
 
 /** Qué hacer con un link según haya sesión: `/i/x` sin sesión guarda el ref; lo demás se abre (al entrar si hace falta). */
