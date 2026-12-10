@@ -1,4 +1,4 @@
-# SpotMyBrew — ficha de App Store (iOS 1.5.0)
+# SpotMyBrew — ficha de App Store (iOS 1.5.1)
 
 Todo lo que pide App Store Connect, campo por campo. Los límites de caracteres ya están revisados.
 Las imágenes viven en `store/ios/` (capturas, header) y el ícono va dentro del build.
@@ -129,7 +129,27 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 - **iPad:** no aplica (la app es solo iPhone).
 - **App Preview (video):** opcional, no lo subimos en 1.0.
 
-## What's New in This Version (1.5.0)
+## What's New in This Version (1.5.1)
+
+Build **1.5.1 (18)**.
+
+**Spanish (Mexico):**
+
+```
+• Los links de lugares y calificaciones que compartes ahora abren directo en la app.
+• Links para compartir más cortos, ideales para WhatsApp.
+• Mejoras y correcciones.
+```
+
+**English (U.S.):**
+
+```
+• Links to places and ratings you share now open right in the app.
+• Shorter share links, perfect for WhatsApp.
+• Improvements and fixes.
+```
+
+## What's New — 1.5.0 (historial)
 
 **Spanish (Mexico):**
 
