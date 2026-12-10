@@ -132,4 +132,24 @@ class DiscoveryTest {
         assertTrue(LinkAction.of(invite, signedIn = true) is LinkAction.Open)
         assertTrue(LinkAction.of(DeepLink.User("ana"), signedIn = false) is LinkAction.Open)
     }
+
+    @Test fun parsesShortLinks() {
+        assertEquals(DeepLink.ShortCode("Xk7pQ2a"), DeepLink.parse("https://spotmybrew.com/s/Xk7pQ2a"))
+        assertEquals(DeepLink.ShortCode("Xk7pQ2a"), DeepLink.parse("https://www.spotmybrew.com/s/Xk7pQ2a?utm=x"))
+        assertNull(DeepLink.parse("https://spotmybrew.com/s/"))
+        assertNull(DeepLink.parse("https://spotmybrew.com/s/Xk7pQ2a/extra"))
+        assertNull(DeepLink.parse("https://spotmybrew.com/s/no-vale"))
+        assertNull(DeepLink.parse("https://otro.com/s/Xk7pQ2a"))
+        assertNull(DeepLink.parse("ftp://spotmybrew.com/s/Xk7pQ2a"))
+        // Un link corto sin sesión se abre al entrar (como un lugar).
+        assertTrue(LinkAction.of(DeepLink.ShortCode("Xk7pQ2a"), signedIn = false) is LinkAction.Open)
+    }
+
+    @Test fun shortLinkBodyIsThePathOfThePublicLink() {
+        val body = com.spotmybrew.app.data.shortLinkBody("https://spotmybrew.com/cafeterias/praga-cafe?checkin=AbCdEfGhJk")
+        assertEquals("/cafeterias/praga-cafe?checkin=AbCdEfGhJk", body["path"]?.jsonPrimitive?.content)
+        assertEquals("android", body["channel"]?.jsonPrimitive?.content)
+        val parsed = apiJson.decodeFromString(com.spotmybrew.app.data.ShortLink.serializer(), """{"code":"Xk7pQ2a","url":"https://spotmybrew.com/s/Xk7pQ2a","path":"/u/ana"}""")
+        assertEquals("/u/ana", parsed.path)
+    }
 }

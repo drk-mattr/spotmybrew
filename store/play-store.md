@@ -3,7 +3,29 @@
 Package `com.spotmybrew.app`. Las versiones van a la par de iOS (misma `versionName`; `versionCode` +1 en cada build).
 Gráficos en `store/android/` (ícono 512, feature graphic y capturas).
 
-## Android 1.5.0
+## Android 1.5.1
+
+`versionName` 1.5.1 · `versionCode` 11.
+
+### Notas de la versión
+
+**es-419 / es-MX:**
+
+```
+• Los links de lugares y calificaciones que compartes ahora abren directo en la app.
+• Links para compartir más cortos, ideales para WhatsApp.
+• Mejoras y correcciones.
+```
+
+**en-US:**
+
+```
+• Links to places and ratings you share now open right in the app.
+• Shorter share links, perfect for WhatsApp.
+• Improvements and fixes.
+```
+
+## Android 1.5.0 (historial)
 
 `versionName` 1.5.0 · `versionCode` 10.
 

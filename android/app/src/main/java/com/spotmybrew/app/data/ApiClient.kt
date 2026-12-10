@@ -120,6 +120,9 @@ interface SpotMyBrewApi {
     /** Links públicos: el API acepta el slug del lugar o el public_id de la calificación (o el id numérico). */
     @GET("v1/cafes/{id}") suspend fun cafeByRef(@Path("id") ref: String): Cafe
     @GET("v1/checkins/{id}") suspend fun checkinByRef(@Path("id") ref: String): Checkin
+    /** Links cortos (spotmybrew.com/s/<code>): crear uno al compartir y abrirlo (cuenta el clic). */
+    @POST("v1/links") suspend fun createShortLink(@Body body: JsonObject): ShortLink
+    @POST("v1/links/{code}/open") suspend fun openShortLink(@Path("code") code: String, @Body body: JsonObject): ShortLink
     @GET("v1/checkins/{id}/comments") suspend fun comments(@Path("id") id: Int, @Query("before") before: Int?): CommentsPage
     @POST("v1/checkins/{id}/comments") suspend fun addComment(@Path("id") id: Int, @Body body: JsonObject): Comment
     @DELETE("v1/comments/{id}") suspend fun deleteComment(@Path("id") id: Int): retrofit2.Response<Unit>

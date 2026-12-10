@@ -159,12 +159,17 @@ enum InviteRef {
 
 // MARK: - Universal links
 
-/// Lo que abre un link de spotmybrew.com: `/u/<username>`, `/i/<username>`, una calificación o un lugar.
+/// Lo que abre un link de spotmybrew.com (universal links): `/u/<username>`, `/i/<username>`, un lugar
+/// `/cafeterias/<slug>` o una calificación `/cafeterias/<slug>?checkin=<public_id>`. Los links públicos no llevan
+/// ids numéricos: el slug y el public_id se resuelven con el API (`resolve`), que también acepta los links viejos
+/// con número (`/cafeterias/123`, `/checkins/123`).
 enum DeepLink: Equatable {
     case user(String)
     case invite(String)
-    case checkin(Int)
-    case cafe(Int)
+    /// public_id de la calificación (o el id de un link viejo).
+    case checkin(String)
+    /// slug del lugar (o el id de un link viejo).
+    case cafe(String)
 
     init?(url: URL) {
         guard let host = url.host?.lowercased(), host == Invite.host || host == "www.\(Invite.host)" else { return nil }
@@ -179,11 +184,17 @@ enum DeepLink: Equatable {
             guard Self.validUsername(value) else { return nil }
             self = .invite(value)
         case "checkins", "c":
-            guard let id = Int(value) else { return nil }
-            self = .checkin(id)
+            guard Self.validRef(value) else { return nil }
+            self = .checkin(value)
         case "cafeterias":
-            guard let id = Int(value.split(separator: "-").first ?? "") else { return nil }
-            self = .cafe(id)
+            let checkin = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first { $0.name == "checkin" }?.value
+            if let checkin, Self.validRef(checkin) {
+                self = .checkin(checkin)
+            } else {
+                guard Self.validRef(value) else { return nil }
+                self = .cafe(value)
+            }
         default:
             return nil
         }
@@ -193,12 +204,24 @@ enum DeepLink: Equatable {
         !s.isEmpty && s.count <= 30 && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == ".") }
     }
 
-    /// A dónde lleva con sesión (la invitación abre el perfil de quien invitó).
-    var target: PushTarget {
+    /// Slug, public_id o id: letras, números, `-` y `_` (va tal cual en la ruta del API).
+    static func validRef(_ s: String) -> Bool {
+        !s.isEmpty && s.count <= 120 && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
+    }
+
+    /// A dónde lleva con sesión (la invitación abre el perfil de quien invitó). Lugar y calificación preguntan su
+    /// id al API; nil si ya no existe.
+    func resolve(api: APIClient) async -> PushTarget? {
         switch self {
-        case .user(let name), .invite(let name): .user(name)
-        case .checkin(let id): .checkin(id)
-        case .cafe(let id): .cafe(id)
+        case .user(let name), .invite(let name):
+            return .user(name)
+        case .cafe(let ref):
+            if let id = Int(ref) { return .cafe(id) }
+            guard let cafe = try? await api.cafe(ref: ref) else { return nil }
+            return .cafe(cafe.id)
+        case .checkin(let ref):
+            guard let checkin = try? await api.checkin(ref: ref) else { return nil }
+            return .checkin(checkin.id, cafe: checkin.cafe.id)
         }
     }
 }

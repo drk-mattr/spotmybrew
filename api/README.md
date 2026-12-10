@@ -25,6 +25,7 @@ Requiere Ruby 3.4, PostgreSQL 16 y libvips (para las variantes de fotos).
 | `API_HOST`, `APP_HOST`, `WEB_ORIGINS` | Dominios (`api.spotmybrew.com`, `spotmybrew.com`) |
 | `REPORTS_EMAIL` | Opcional. A dónde llega el aviso de cada reporte nuevo (sin ella no se manda correo; los reportes igual se guardan en `reports`) |
 | `REVIEW_LOGIN_EMAIL`, `REVIEW_LOGIN_CODE` | Opcionales. Cuenta demo para App Review / Google Play (ver abajo) |
+| `SHORT_LINK_SECRET` | Mismo valor que en la web (secreto de Wrangler). Con él, al servir `/s/<code>` la web manda IP, navegador, país y referrer del visitante para las analíticas; sin él los clics de la web se cuentan con los datos del servidor de la web |
 
 ### Cuenta demo para revisión de tiendas
 
@@ -73,6 +74,9 @@ Auth: `Authorization: Bearer <token>`. Paginación por cursor con `?before=<id>`
 | `GET /v1/notifications?before=<id>` | Mis notificaciones, más nuevas primero, de 30 en 30: `{items, next_before, unread_count}`. Kinds `follow` (`subject: null`) y `like` (`subject: {type: "checkin", id, cafe: {id, name, kind}, drink, rating, photo_url}`) |
 | `GET /v1/notifications/unread_count` | `{unread_count}`. Barato, para polling (240/min por usuario) |
 | `POST /v1/notifications/read` `{ids?}` | Marca leídas esas `ids` (solo las mías); sin `ids`, todas. Regresa `{unread_count}` |
+| `POST /v1/links` `{path, channel?}` | Link corto `https://spotmybrew.com/s/<code>` (código opaco de 7). `path`: `/cafeterias/<slug>`, `…?checkin=<public_id>`, `/u/<username>`, `/i/<username>` (o la URL completa de spotmybrew.com); tiene que existir. Uno por (usuario o sin sesión, destino, `channel`: web/ios/android). → `{code, url, path}` (201 nuevo, 200 existente). 30/min |
+| `POST /v1/links/:code/open` `{via: app\|web, platform?}` | Cuenta un clic y regresa `{code, url, path}` para abrir el destino. Las apps lo llaman al abrir `/s/` (`via: app`); la web, al servir `/s/` (con `X-Short-Link-Secret` y los datos del visitante). Robots y vistas previas (WhatsApp, iMessage…) se cuentan aparte como `previews`. Privacidad: no se guardan IPs ni clics sueltos, solo totales por día; los únicos salen de un hash con llave diaria que se borra al día siguiente |
+| `GET /v1/superadmin/links?days=30`, `/v1/superadmin/links/:code` | Superadmin. Totales, serie diaria (clics, únicos, aperturas en app, previews), desglose (app/web, plataforma, país, dominio de origen, canal, tipo de destino) y los 50 links más clicados |
 
 ## Decisiones
 

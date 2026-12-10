@@ -109,24 +109,26 @@ struct ShareToChatSheet: View {
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
-                    ShareLink(item: PublicLinks.checkin(checkin), subject: Text(checkin.cafe.name)) {
-                        HStack(spacing: 12) {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(Theme.ink)
-                                .frame(width: 44, height: 44)
-                                .background(Theme.card, in: Circle())
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Compartir fuera").font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink)
-                                Text("WhatsApp, Instagram, copiar link…").font(AppFont.text(13)).foregroundStyle(Theme.muted)
+                    ShortURLReader(url: PublicLinks.checkin(checkin)) { url in
+                        ShareLink(item: url, subject: Text(checkin.cafe.name)) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "square.and.arrow.up")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundStyle(Theme.ink)
+                                    .frame(width: 44, height: 44)
+                                    .background(Theme.card, in: Circle())
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Compartir fuera").font(AppFont.text(15, .bold)).foregroundStyle(Theme.ink)
+                                    Text("WhatsApp, Instagram, copiar link…").font(AppFont.text(13)).foregroundStyle(Theme.muted)
+                                }
+                                Spacer()
                             }
-                            Spacer()
+                            .padding(.vertical, 6)
+                            .contentShape(Rectangle())
                         }
-                        .padding(.vertical, 6)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .padding(.bottom, 8)
                     }
-                    .buttonStyle(.plain)
-                    .padding(.bottom, 8)
 
                     if searching {
                         if !results.isEmpty { SectionLabel(text: L("PERSONAS")).padding(.vertical, 6) }
