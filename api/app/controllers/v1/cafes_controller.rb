@@ -21,7 +21,7 @@ module V1
     # GET /v1/cafes/:id?lat=&lng=
     def show
       lat, lng = coords
-      cafe = Cafe.find(params[:id])
+      cafe = Cafe.find_by_param!(params[:id])
       render json: ApiJson.cafe(cafe, lat: lat, lng: lng, rank: cafe.rank, photo: cafe.latest_photo)
     end
 
@@ -61,7 +61,7 @@ module V1
       return map_radius if params.key?(:radius_m)
 
       cafes = Cafe.in_city(city).of_kind(kind_param).ranked.where(checkins_count: 1..)
-        .select(:id, :kind, :name, :address, :lat, :lng, :rating_avg, :checkins_count, :score).limit(MAP_LIMIT).to_a
+        .select(:id, :slug, :kind, :name, :address, :lat, :lng, :rating_avg, :checkins_count, :score).limit(MAP_LIMIT).to_a
       photos = Cafe.latest_photos(cafes.map(&:id))
       ranks = Cafe.ranks_by_kind(cafes)
       items = cafes.map { |cafe| ApiJson.map_cafe(cafe, rank: ranks[cafe.id], photo: photos[cafe.id]) }
@@ -70,7 +70,7 @@ module V1
 
     # GET /v1/cafes/:id/checkins?before=<id>
     def checkins
-      cafe = Cafe.find(params[:id])
+      cafe = Cafe.find_by_param!(params[:id])
       render_checkins_page(cafe.checkins.visible_to(current_user).with_includes)
     end
 
@@ -116,7 +116,7 @@ module V1
 
     # PATCH /v1/cafes/:id { name, address, description, website, instagram, phone } — dueño aprobado o admin.
     def update
-      cafe = Cafe.find(params[:id])
+      cafe = Cafe.find_by_param!(params[:id])
       unless cafe.editable_by?(current_user)
         return render json: { error: I18n.t("api.owner_only") }, status: :forbidden
       end
@@ -134,7 +134,7 @@ module V1
     # POST /v1/cafes/:id/claim { role: dueño|gerente|empleado, contact_phone, message } → 201 claim.
     # 422 si el lugar ya tiene dueño o ya tienes una solicitud pendiente. Avisa a REPORTS_EMAIL.
     def claim
-      cafe = Cafe.find(params[:id])
+      cafe = Cafe.find_by_param!(params[:id])
       claim = cafe.claims.create!(user: current_user, role: params[:role].to_s,
         contact_phone: params[:contact_phone].to_s, message: params[:message].to_s)
       render json: ApiJson.claim(claim), status: :created
@@ -154,7 +154,7 @@ module V1
         radius = radius.round.clamp(MAP_RADIUS_M)
 
         candidates = Cafe.of_kind(kind_param).near(lat, lng, radius)
-          .select(:id, :kind, :city, :name, :address, :lat, :lng, :rating_avg, :checkins_count, :score).to_a
+          .select(:id, :slug, :kind, :city, :name, :address, :lat, :lng, :rating_avg, :checkins_count, :score).to_a
         nearby = candidates.filter_map do |cafe|
           distance = cafe.distance_to(lat, lng)
           [ cafe, distance ] if distance <= radius

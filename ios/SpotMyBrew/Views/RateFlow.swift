@@ -426,7 +426,7 @@ struct DoneView: View {
                         .background(Theme.bg, in: Capsule())
                         .buttonStyle(.plain)
                     ShareLink(
-                        item: URL(string: "https://spotmybrew.com/cafeterias/\(info.cafeId)")!,
+                        item: cafe.map { PublicLinks.place($0) } ?? PublicLinks.place(String(info.cafeId)),
                         subject: Text(cafe?.name ?? info.cafeName),
                         message: Text("Califiqué \(cafe?.name ?? info.cafeName) en SpotMyBrew")
                     ) {

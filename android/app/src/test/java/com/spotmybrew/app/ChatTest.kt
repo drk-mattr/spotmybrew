@@ -221,7 +221,7 @@ class ChatTest {
         assertEquals(listOf(2), convs)
         // El direct y la persona son el mismo destino (misma llave).
         assertEquals(ShareDestination.Chat(direct).key, ShareDestination.Person(ChatPerson(5, "ana")).key)
-        assertEquals("https://spotmybrew.com/cafeterias/3?checkin=9", PublicLinks.checkin(9, 3))
+        assertEquals("https://spotmybrew.com/cafeterias/praga-cafe-tijuana?checkin=aB3dE5fG7h", PublicLinks.checkin("aB3dE5fG7h", "praga-cafe-tijuana"))
     }
 
     @Test fun recentsSkipMeAndDuplicates() {

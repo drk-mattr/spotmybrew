@@ -9,7 +9,7 @@ import { useT } from "@/i18n/client";
 import { fetchArea, type Area, type LatLng } from "@/lib/area";
 import { calificaciones, distance, metersBetween, rating } from "@/lib/format";
 import { KIND, type Kind } from "@/lib/kinds";
-import { loginHref } from "@/lib/links";
+import { cafeHref, loginHref } from "@/lib/links";
 import { TIJUANA } from "@/lib/mapkit";
 import RadiusChips from "@/components/RadiusChips";
 import FavButton from "@/components/FavButton";
@@ -143,7 +143,7 @@ export default function Cerca({ kind, loggedIn, children }: { kind: Kind; logged
                   onMouseEnter={() => setHovered(c.id)}
                   onMouseLeave={() => setHovered(null)}
                 >
-                  <Link href={`/cafeterias/${c.id}`} className="area-row-main">
+                  <Link href={cafeHref(c)} className="area-row-main">
                     <span className="hist-tile">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {c.photo_url ? <img src={c.photo_url} alt="" loading="lazy" /> : <KindIcon kind={c.kind} size={22} width={2} />}

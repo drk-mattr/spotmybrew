@@ -7,6 +7,7 @@ import { useT } from "@/i18n/client";
 import { calificaciones, rating } from "@/lib/format";
 import { KIND, kindLabel, kindOf } from "@/lib/kinds";
 import type { Cafe, DrinkResult } from "@/lib/types";
+import { cafeHref } from "@/lib/links";
 import FavButton from "./FavButton";
 import KindIcon from "./KindIcon";
 
@@ -59,7 +60,7 @@ export default function Favoritos({ cafes: firstCafes, drinks: firstDrinks }: { 
               const kind = kindOf(c.kind);
               return (
                 <li key={c.id} className="row fav-row" style={{ ["--k" as string]: KIND[kind].color }}>
-                  <Link href={`/cafeterias/${c.id}`} className="fav-row-main">
+                  <Link href={cafeHref(c)} className="fav-row-main">
                     <span className="hist-tile">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {c.photo_url ? <img src={c.photo_url} alt="" loading="lazy" /> : <KindIcon kind={kind} size={22} width={2} />}
@@ -84,7 +85,7 @@ export default function Favoritos({ cafes: firstCafes, drinks: firstDrinks }: { 
             const kind = kindOf(cafe.kind);
             return (
               <li key={drink.id} className="row fav-row" style={{ ["--k" as string]: KIND[kind].color }}>
-                <Link href={`/cafeterias/${cafe.id}?bebida=${encodeURIComponent(drink.name)}`} className="fav-row-main">
+                <Link href={cafeHref(cafe, { bebida: drink.name })} className="fav-row-main">
                   <span className="hist-tile">
                     <KindIcon kind={kind} size={22} width={2} />
                   </span>

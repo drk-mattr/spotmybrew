@@ -59,7 +59,7 @@ module V1
       story = current_user.stories.create!(
         media_type: params[:media_type], media: params[:media].presence, poster: params[:poster].presence,
         duration_ms: params[:duration_ms].presence&.to_i, caption: params[:caption], drink: params[:drink],
-        cafe: params[:cafe_id].present? ? Cafe.find(params[:cafe_id]) : nil
+        cafe: params[:cafe_id].present? ? Cafe.find_by_param!(params[:cafe_id]) : nil
       )
       render json: ApiJson.story(story, viewer: current_user), status: :created
     end

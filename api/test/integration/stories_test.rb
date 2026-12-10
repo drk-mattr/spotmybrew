@@ -44,7 +44,7 @@ class StoriesTest < ActionDispatch::IntegrationTest
     body = response.parsed_body
     assert_equal "photo", body["media_type"]
     assert_equal "¡Buen día!", body["caption"]
-    assert_equal({ "id" => @cafe.id, "name" => "Café X", "kind" => "coffee" }, body["cafe"])
+    assert_equal({ "id" => @cafe.id, "slug" => @cafe.slug, "name" => "Café X", "kind" => "coffee" }, body["cafe"])
     assert_equal "Latte", body["drink"]
     assert body["media_url"].present?
     assert_equal 0, body["views_count"]

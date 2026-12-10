@@ -5,6 +5,7 @@ import { useT } from "@/i18n/client";
 import type { T } from "@/i18n/translate";
 import { rating, timeAgo } from "@/lib/format";
 import { followStatusOf, type AppNotification, type CheckinSubject, type ClaimSubject, type User } from "@/lib/types";
+import { cafeHref, checkinHref } from "@/lib/links";
 import { KIND, kindOf } from "@/lib/kinds";
 import KindIcon from "./KindIcon";
 import { Check, Close, Comment, Heart, Repost, Star } from "./Icons";
@@ -56,7 +57,7 @@ function CheckinRow({ item, fresh, onNavigate }: { item: AppNotification; fresh:
   const kind = kindOf(subject.cafe.kind);
   const handle = actor.username ? `@${actor.username}` : actor.display_name || t("common.someone");
   const body = item.kind === "comment" ? (subject.comment?.body ?? subject.body ?? null) : null;
-  const href = `/cafeterias/${subject.cafe.id}?checkin=${subject.id}${item.kind === "comment" ? "&comentarios=1" : ""}`;
+  const href = checkinHref(subject, item.kind === "comment" ? { comentarios: "1" } : undefined);
   return (
     <li className={fresh ? "notif fresh" : "notif"}>
       <Link href={href} className="notif-main" onClick={onNavigate}>
@@ -187,7 +188,7 @@ function ClaimRow({ item, fresh, onNavigate }: { item: AppNotification; fresh: b
   const ok = subject.status === "approved";
   return (
     <li className={fresh ? "notif fresh" : "notif"}>
-      <Link href={`/cafeterias/${subject.id}`} className="notif-main" onClick={onNavigate}>
+      <Link href={cafeHref(subject)} className="notif-main" onClick={onNavigate}>
         <span className="notif-avatar">
           <span className="notif-claim-icon" style={{ ["--k" as string]: KIND[kind].color }} aria-hidden="true">
             <KindIcon kind={kind} size={20} width={2} />

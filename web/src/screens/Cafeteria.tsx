@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Cafe, Checkin, Drink, Page } from "@/lib/types";
 import { KIND, kindLabel, kindOf } from "@/lib/kinds";
-import { loginHref, rateHref } from "@/lib/links";
+import { checkinHref, loginHref, rateHref } from "@/lib/links";
 import KindIcon from "@/components/KindIcon";
 import MiniMap from "@/components/MiniMap";
 import PhotoGrid from "@/components/PhotoGrid";
@@ -50,6 +50,8 @@ export default async function Cafeteria({
   const t = await getT();
   const kind = kindOf(cafe.kind);
   const rate = rateHref({ ...cafe, kind });
+  const focused = focus != null ? checkins.items.find((c) => c.id === focus) : undefined;
+  const focusAnchor = focused ? (focused.public_id ?? focused.id) : null;
   const maps = `https://www.google.com/maps/dir/?api=1&destination=${cafe.lat},${cafe.lng}${cafe.place_id ? `&destination_place_id=${cafe.place_id}` : ""}`;
   const photo = cafe.photo_url ?? checkins.items.find((c) => c.photo_url)?.photo_url;
   const viewer = loggedIn && viewerId != null ? { id: viewerId, username: null } : null;
@@ -112,7 +114,7 @@ export default async function Cafeteria({
 
         {(cafe.can_edit || admin) && <EditPlace cafe={cafe} admin={admin} />}
 
-        <DrinkMenu cafeId={cafe.id} drinks={drinks} rateBase={rate} loggedIn={loggedIn} highlight={highlight} />
+        <DrinkMenu cafeRef={cafe.slug ?? String(cafe.id)} drinks={drinks} rateBase={rate} loggedIn={loggedIn} highlight={highlight} />
 
         <div className="cafe-map">
           <MiniMap points={[{ id: cafe.id, kind, name: cafe.name, lat: cafe.lat, lng: cafe.lng, rating_avg: cafe.rating_avg }]} zoom={15} />
@@ -135,7 +137,7 @@ export default async function Cafeteria({
               like: { checkinId: c.id, count: c.likes_count, liked: c.liked, viewer },
             }))}
         />
-        {focus != null && <ScrollTo id={`checkin-${focus}`} />}
+        {focusAnchor && <ScrollTo id={`checkin-${focusAnchor}`} />}
         {openComments && focus != null && !checkins.items.some((c) => c.id === focus) && (
           <CommentsButton bare defaultOpen target={{ checkinId: focus, context: cafe.name }} viewerId={loggedIn ? (viewerId ?? null) : null} />
         )}
@@ -148,7 +150,7 @@ export default async function Cafeteria({
           </p>
         ) : (
           checkins.items.map((c) => (
-            <div key={c.id} id={`checkin-${c.id}`} className="review" data-highlight={c.id === focus || undefined}>
+            <div key={c.id} id={`checkin-${c.public_id ?? c.id}`} className="review" data-highlight={c.id === focus || undefined}>
               <Avatar user={c.user} size={36} />
               <div className="review-main">
                 <span className="review-line">
@@ -161,7 +163,7 @@ export default async function Cafeteria({
                 <ReviewActions checkin={c} place={cafe.name} viewerId={loggedIn ? (viewerId ?? null) : null} open={openComments && c.id === focus} />
               </div>
               <LikeButton checkinId={c.id} count={c.likes_count} liked={c.liked} viewer={viewer} />
-              <CheckinMenu checkinId={c.id} cafeId={cafe.id} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} admin={admin} />
+              <CheckinMenu checkinId={c.id} link={checkinHref({ ...c, cafe })} authorId={c.user.id} viewerId={loggedIn ? viewerId : null} admin={admin} />
             </div>
           ))
         )}

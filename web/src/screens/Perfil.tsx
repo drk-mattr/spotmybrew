@@ -94,7 +94,7 @@ export default async function Perfil({
           ) : (
             <>
               {!blocked && <FollowButton username={user.username!} initial={followStatusOf(user)} isPrivate={Boolean(user.private)} />}
-              {!blocked && <MessageButton userId={user.id} />}
+              {!blocked && user.username && <MessageButton username={user.username} />}
               <ProfileMenu username={user.username!} blocked={blocked} admin={admin} />
             </>
           )}

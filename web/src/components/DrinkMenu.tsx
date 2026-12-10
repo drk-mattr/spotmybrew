@@ -12,21 +12,21 @@ import { Plus } from "./Icons";
 import FavButton from "./FavButton";
 
 // Menú del lugar: bebidas con su calificación. Con sesión se puede agregar una bebida sin calificarla.
-export default function DrinkMenu({ cafeId, drinks, rateBase, loggedIn, highlight }: { cafeId: number; drinks: Drink[]; rateBase: string; loggedIn: boolean; highlight?: string }) {
+export default function DrinkMenu({ cafeRef, drinks, rateBase, loggedIn, highlight }: { cafeRef: string; drinks: Drink[]; rateBase: string; loggedIn: boolean; highlight?: string }) {
   const router = useRouter();
   const t = useT();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const here = `/cafeterias/${cafeId}`;
+  const here = `/cafeterias/${encodeURIComponent(cafeRef)}`;
   const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
   async function add() {
     setBusy(true);
     setError(null);
     try {
-      await clientApi<Drink>(`/cafes/${cafeId}/drinks`, { method: "POST", body: JSON.stringify({ name: name.trim() }) });
+      await clientApi<Drink>(`/cafes/${encodeURIComponent(cafeRef)}/drinks`, { method: "POST", body: JSON.stringify({ name: name.trim() }) });
       setName("");
       setAdding(false);
       router.refresh();

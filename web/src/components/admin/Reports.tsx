@@ -7,6 +7,7 @@ import { useT } from "@/i18n/client";
 import type { T } from "@/i18n/translate";
 import { rating } from "@/lib/format";
 import type { AdminReport, AdminUser, Checkin } from "@/lib/types";
+import { cafeHref, checkinHref } from "@/lib/links";
 import Avatar from "../Avatar";
 import { toast } from "../safety/Toaster";
 import { dateTime, ListState, Seg } from "./Common";
@@ -42,7 +43,7 @@ function Target({ report }: { report: AdminReport }) {
         )}
         <div className={styles.main}>
           <span className={styles.line}>
-            {c.user?.username ? <Link href={`/u/${c.user.username}`}>@{c.user.username}</Link> : <b>{t("common.someone")}</b>} · <Link href={`/cafeterias/${c.cafe.id}?checkin=${c.id}`}>{c.cafe.name}</Link>
+            {c.user?.username ? <Link href={`/u/${c.user.username}`}>@{c.user.username}</Link> : <b>{t("common.someone")}</b>} · <Link href={checkinHref(c)}>{c.cafe.name}</Link>
             <span style={{ color: "var(--star)", fontWeight: 700 }}>★ {rating(c.rating)}</span>
           </span>
           {c.drink && <span className={styles.sub}>{c.drink}</span>}
@@ -63,7 +64,7 @@ function Target({ report }: { report: AdminReport }) {
             {cafe && checkinId != null && (
               <>
                 {" · "}
-                <Link href={`/cafeterias/${cafe.id}?checkin=${checkinId}`}>{cafe.name}</Link>
+                <Link href={cafeHref(cafe, { checkin: String(checkinId) })}>{cafe.name}</Link>
               </>
             )}
           </span>

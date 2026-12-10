@@ -59,11 +59,11 @@ export type Settings = { locale: string; comments_enabled: boolean; push: Partia
 // GET /v1/notifications. actor.following = si yo ya sigo a esa persona. Kinds desconocidos se ignoran.
 export type NotificationKind = "follow" | "follow_request" | "follow_accepted" | "invite_joined" | "like" | "claim" | "comment" | "repost" | "friend_post";
 // subject de una notificación "like": la calificación que le gustó a alguien.
-export type LikeSubject = { type: "checkin"; id: number; cafe: { id: number; name: string; kind?: Kind }; drink: string | null; rating: number; photo_url: string | null };
+export type LikeSubject = { type: "checkin"; id: number; public_id?: string; cafe: { id: number; slug?: string; name: string; kind?: Kind }; drink: string | null; rating: number; photo_url: string | null };
 // subject de comment / repost / friend_post (v6): el check-in. comment trae además el texto (body o comment.body).
 export type CheckinSubject = LikeSubject & { body?: string | null; comment?: { id: number; body: string } | null };
 // subject de una notificación "claim": el lugar que reclamaste y cómo quedó la solicitud.
-export type ClaimSubject = { type: "cafe"; id: number; name: string; kind?: Kind; status: "approved" | "rejected" | (string & {}) };
+export type ClaimSubject = { type: "cafe"; id: number; slug?: string; name: string; kind?: Kind; status: "approved" | "rejected" | (string & {}) };
 export type AppNotification = {
   id: number;
   kind: NotificationKind | (string & {});
@@ -82,6 +82,7 @@ export type Suggestion = { user: User; reason: SuggestionReason | (string & {});
 
 export type Cafe = {
   id: number;
+  slug?: string;
   kind: Kind;
   place_id: string | null;
   name: string;
@@ -117,6 +118,7 @@ export type ClaimStatus = "pending" | "approved" | "rejected";
 // Resultado de /v1/places: puede ser un lugar que aún no está en nuestra base (id null).
 export type Place = {
   id: number | null;
+  slug?: string | null;
   kind: Kind;
   place_id: string | null;
   name: string;
@@ -130,6 +132,7 @@ export type Place = {
 
 export type Checkin = {
   id: number;
+  public_id?: string;
   rating: number;
   drink: string | null;
   drink_id?: number | null;
@@ -137,7 +140,7 @@ export type Checkin = {
   photo_url?: string;
   created_at: string;
   user: { id: number; username: string | null; display_name: string | null; avatar_url?: string };
-  cafe: { id: number; kind?: Kind; name: string; rating_avg: number | null };
+  cafe: { id: number; slug?: string; kind?: Kind; name: string; rating_avg: number | null };
   likes_count?: number;
   // Solo con sesión: si ya le di like.
   liked?: boolean;
@@ -168,6 +171,7 @@ export type TopResult = { items: Cafe[]; area_name?: string | null };
 // GET /v1/cafes/map: versión ligera para el mapa público. rank es la posición dentro de su kind.
 export type MapCafe = {
   id: number;
+  slug?: string;
   kind: Kind;
   name: string;
   address: string | null;
@@ -218,7 +222,7 @@ export type Claim = {
   created_at: string;
   reviewed_at: string | null;
   reject_reason: string | null;
-  cafe: { id: number; name: string; kind?: Kind; address: string | null; city_name?: string | null };
+  cafe: { id: number; slug?: string; name: string; kind?: Kind; address: string | null; city_name?: string | null };
   user?: AdminUser | null;
 };
 

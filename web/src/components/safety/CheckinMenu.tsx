@@ -25,7 +25,8 @@ export function Dots() {
 
 // "⋯" de cada check-in: Enviar a… (chat, con sesión) · Copiar enlace · Reportar (no en los propios; sin sesión
 // lleva a entrar). `viewerId` undefined = sin sesión. `admin`: agrega "Borrar (admin)" (también en los propios).
-export default function CheckinMenu({ checkinId, cafeId, authorId, viewerId, admin = false }: { checkinId: number; cafeId?: number; authorId: number; viewerId?: number | null; admin?: boolean }) {
+// `link`: la URL pública de la calificación (checkinHref), para "Compartir"/"Copiar link".
+export default function CheckinMenu({ checkinId, link = null, authorId, viewerId, admin = false }: { checkinId: number; link?: string | null; authorId: number; viewerId?: number | null; admin?: boolean }) {
   const t = useT();
   const router = useRouter();
   const [ask, confirmDialog] = useAsk();
@@ -64,7 +65,6 @@ export default function CheckinMenu({ checkinId, cafeId, authorId, viewerId, adm
   }
 
   const own = viewerId != null && viewerId === authorId;
-  const link = cafeId != null ? `/cafeterias/${cafeId}?checkin=${checkinId}` : null;
   if (own && !admin && !link) return null;
 
   function remove() {

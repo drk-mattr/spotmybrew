@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Cafe } from "@/lib/types";
+import { cafeHref } from "@/lib/links";
 import { calificaciones, rating } from "@/lib/format";
 import Distance from "@/components/Distance";
 import KindIcon from "@/components/KindIcon";
@@ -54,7 +55,7 @@ export async function TopList({ items }: { items: Cafe[] }) {
 
   return (
     <>
-      <Link href={`/cafeterias/${first.id}`} className="top1">
+      <Link href={cafeHref(first)} className="top1">
         {first.photo_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={first.photo_url} alt="" />
@@ -80,7 +81,7 @@ export async function TopList({ items }: { items: Cafe[] }) {
       </Link>
 
       {rest.map((cafe, i) => (
-        <Link key={cafe.id} href={`/cafeterias/${cafe.id}`} className="row rank-row">
+        <Link key={cafe.id} href={cafeHref(cafe)} className="row rank-row">
           <div className="rank-tile">{cafe.rank ?? i + 2}</div>
           <div className="row-main" style={{ gap: 2 }}>
             <span className="row-name">{cafe.name}</span>

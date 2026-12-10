@@ -204,7 +204,7 @@ private fun ShareOutsideRow(checkin: Checkin) {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_SUBJECT, checkin.cafe.name)
-                    putExtra(Intent.EXTRA_TEXT, PublicLinks.checkin(checkin.id, checkin.cafe.id))
+                    putExtra(Intent.EXTRA_TEXT, PublicLinks.checkin(checkin))
                 }
                 context.startActivity(Intent.createChooser(send, title))
             }

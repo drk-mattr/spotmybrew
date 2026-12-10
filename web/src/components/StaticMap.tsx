@@ -9,7 +9,7 @@ import type { MapCafe } from "@/lib/types";
 import { core, declutter, loadStyle, pinElement } from "@/lib/mapkit";
 import { useT } from "@/i18n/client";
 
-export type MapPoint = Pick<MapCafe, "id" | "kind" | "name" | "lat" | "lng" | "rating_avg">;
+export type MapPoint = Pick<MapCafe, "id" | "slug" | "kind" | "name" | "lat" | "lng" | "rating_avg">;
 
 export default function StaticMap({ points, zoom = 14.5, href }: { points: MapPoint[]; zoom?: number; href?: (p: MapPoint) => string }) {
   const box = useRef<HTMLDivElement>(null);

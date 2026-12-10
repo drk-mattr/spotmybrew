@@ -26,7 +26,7 @@ class MapRadiusTest < ActionDispatch::IntegrationTest
     assert_equal 1200, body["radius_m"]
 
     norte, _ensenada, _cerveza, cerca = body["items"]
-    assert_equal %w[address checkins_count distance_m id kind lat lng name photo_url rank rating_avg], norte.keys.sort
+    assert_equal %w[address checkins_count distance_m id kind lat lng name photo_url rank rating_avg slug], norte.keys.sort
     assert_equal 0, norte["distance_m"]
     assert_equal 1, norte["rank"]
     assert_equal 5.0, norte["rating_avg"]
@@ -71,7 +71,7 @@ class MapRadiusTest < ActionDispatch::IntegrationTest
 
   test "máximo 500" do
     rows = 510.times.map do |i|
-      { name: "Café #{i}", lat: 32.5149 + (i * 0.000005), lng: -117.0382, city: "tijuana", kind: "coffee",
+      { name: "Café #{i}", slug: "cafe-#{i}", lat: 32.5149 + (i * 0.000005), lng: -117.0382, city: "tijuana", kind: "coffee",
         created_at: Time.current, updated_at: Time.current }
     end
     Cafe.insert_all(rows)

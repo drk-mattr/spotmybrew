@@ -17,7 +17,7 @@ type Pos = { lat: number; lng: number };
 
 function rateHref(p: Place) {
   const qs = new URLSearchParams({ name: p.name, kind: kindOf(p.kind) });
-  if (p.id) qs.set("cafe_id", String(p.id));
+  if (p.id) qs.set("lugar", p.slug || String(p.id));
   else if (p.place_id) qs.set("place_id", p.place_id);
   if (p.address) qs.set("address", p.address);
   return `/calificar/estrellas?${qs}`;

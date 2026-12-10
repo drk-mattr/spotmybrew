@@ -33,15 +33,13 @@ module V1
       render_conversation(find_member)
     end
 
-    # POST /v1/conversations { user_ids: [..], title? } — 1 persona = direct (la existente o una nueva);
-    # 2+ = grupo nuevo (tú eres admin). 422 si hay bloqueo, alguien está suspendido o pasan de 50.
+    # POST /v1/conversations { usernames: [..] (o user_ids, apps anteriores), title? } — 1 persona = direct (la
+    # existente o una nueva); 2+ = grupo nuevo (tú eres admin). 422 si hay bloqueo, alguien está suspendido o pasan de 50.
     def create
-      ids = Array(params[:user_ids]).map(&:to_i).uniq - [ current_user.id ]
-      return error(I18n.t("api.conversation_users_required")) if ids.empty?
-      return error(I18n.t("api.too_many_members", count: Conversation::MAX_MEMBERS)) if ids.size + 1 > Conversation::MAX_MEMBERS
-
-      users = User.where(id: ids).to_a
-      return error(I18n.t("api.cannot_message")) if users.size != ids.size
+      users, requested = users_from_params
+      return error(I18n.t("api.conversation_users_required")) if requested.zero?
+      return error(I18n.t("api.too_many_members", count: Conversation::MAX_MEMBERS)) if requested + 1 > Conversation::MAX_MEMBERS
+      return error(I18n.t("api.cannot_message")) if users.size != requested
 
       if users.one?
         existed = Conversation.exists?(direct_key: Conversation.direct_key(current_user, users.first))

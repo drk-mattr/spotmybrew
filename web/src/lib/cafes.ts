@@ -4,6 +4,7 @@ import type { Cafe, MapCafe } from "@/lib/types";
 // Un lugar completo (top, búsquedas) en la forma ligera del mapa.
 export const toMapCafe = (c: Cafe | MapCafe): MapCafe => ({
   id: c.id,
+  slug: c.slug,
   kind: kindOf(c.kind),
   name: c.name,
   address: c.address,

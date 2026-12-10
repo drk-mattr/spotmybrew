@@ -4,7 +4,7 @@ class ClaimMailer < ApplicationMailer
     @claim = claim
     host = ENV.fetch("APP_HOST", "spotmybrew.com")
     @link = "https://#{host}/admin"
-    @cafe_link = "https://#{host}/cafeterias/#{claim.cafe_id}"
+    @cafe_link = "https://#{host}/cafeterias/#{claim.cafe.slug}"
     mail(to: ENV.fetch("REPORTS_EMAIL"), subject: "Reclamo ##{claim.id}: #{claim.cafe.name} (@#{claim.user.username})")
   end
 end

@@ -8,7 +8,7 @@ import { KIND, KINDS, kindLabel, kindOf, type Kind } from "@/lib/kinds";
 import { BRAND, DEFAULT_RADIUS, TAGLINE, radiusLabel } from "@/lib/copy";
 import { useT } from "@/i18n/client";
 import { calificaciones, distance, metersBetween, rating, timeAgo } from "@/lib/format";
-import { loginHref, rateHref } from "@/lib/links";
+import { cafeHref, loginHref, rateHref } from "@/lib/links";
 import { clientApi, getPosition, knownPosition } from "@/lib/client";
 import Avatar from "@/components/Avatar";
 import NotificationBell from "@/components/NotificationBell";
@@ -168,7 +168,7 @@ function Recent({ items, className, area }: { items: Checkin[]; className: strin
         {items.map((c) => {
           const kind = kindOf(c.cafe.kind);
           return (
-            <Link key={c.id} href={`/cafeterias/${c.cafe.id}`} className="recent">
+            <Link key={c.id} href={cafeHref(c.cafe)} className="recent">
               <Photo src={c.photo_url} kind={kind} />
               <span className="recent-main">
                 <span className="recent-line">
@@ -229,7 +229,7 @@ function PlaceCard({ cafe, viewer, me, drink, onClose, rankArea }: { cafe: MapCa
           </span>
         </div>
         <div className="pc-actions">
-          <Link href={`/cafeterias/${cafe.id}${drink ? `?bebida=${encodeURIComponent(drink.name)}` : ""}`} className="pc-btn dark">
+          <Link href={cafeHref(cafe, { bebida: drink?.name })} className="pc-btn dark">
             {t("home.see")}
           </Link>
           <Link href={viewer ? rate : loginHref(rate)} className="pc-btn">

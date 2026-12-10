@@ -8,6 +8,7 @@ import { KIND, KINDS, kindLabel, kindOf, type Kind } from "@/lib/kinds";
 import { rating } from "@/lib/format";
 import { usePlaceSearch } from "@/lib/search";
 import type { Cafe, MapCafe } from "@/lib/types";
+import { cafeHref } from "@/lib/links";
 import KindIcon from "../KindIcon";
 import { toast } from "../safety/Toaster";
 import safety from "../safety/Safety.module.css";
@@ -97,7 +98,7 @@ export default function Places() {
                 </span>
                 <div className={styles.main}>
                   <span className={styles.line}>
-                    <Link href={`/cafeterias/${c.id}`}>{c.name}</Link>
+                    <Link href={cafeHref(c)}>{c.name}</Link>
                     <span className={styles.tag}>{kindLabel(t, kind)}</span>
                   </span>
                   <span className={styles.sub}>

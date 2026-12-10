@@ -25,7 +25,7 @@ export default function NewConversation({ onClose, onCreated }: { onClose: () =>
     try {
       const res = await clientApi<Conversation | { conversation: Conversation }>("/conversations", {
         method: "POST",
-        body: JSON.stringify({ user_ids: selected.map((u) => u.id), ...(group ? { title: title.trim() } : {}) }),
+        body: JSON.stringify({ usernames: selected.map((u) => u.username).filter(Boolean), ...(group ? { title: title.trim() } : {}) }),
       });
       const conv = "conversation" in res && res.conversation ? res.conversation : (res as Conversation);
       if (conv.members) upsert(conv);

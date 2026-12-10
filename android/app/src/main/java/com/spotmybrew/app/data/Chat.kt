@@ -533,6 +533,14 @@ sealed interface ShareDestination {
 object PublicLinks {
     const val BASE = "https://spotmybrew.com"
 
-    /** La calificación dentro de la página del lugar (la web la resalta con `?checkin=`). */
-    fun checkin(id: Int, cafeId: Int): String = "$BASE/cafeterias/$cafeId?checkin=$id"
+    /**
+     * La calificación dentro de la página del lugar (la web la resalta con `?checkin=`). Sin ids de la base: el
+     * lugar va por su slug y la calificación por su publicId (con respuestas viejas cae al id y la web redirige).
+     */
+    fun checkin(c: Checkin): String = checkin(c.publicId ?: c.id.toString(), c.cafe.slug ?: c.cafe.id.toString())
+
+    fun checkin(ref: String, cafeRef: String): String = "${place(cafeRef)}?checkin=$ref"
+
+    /** `/cafeterias/<slug>` (o el id si el API aún no manda slug). */
+    fun place(ref: String): String = "$BASE/cafeterias/$ref"
 }

@@ -29,10 +29,23 @@ class Checkin < ApplicationRecord
   validate :photo_is_an_image
 
   before_create :link_menu_drink
+  before_create { self.public_id ||= self.class.generate_public_id }
   after_create :refresh_stats
   after_destroy :refresh_stats
   # Aviso "friend_post" a los amigos (follow mutuo) del autor, en segundo plano.
   after_create_commit -> { FriendPostJob.perform_later(id) }
+
+  # Id público y opaco para links (?checkin=<public_id>): 10 caracteres base58, no deja adivinar ni contar.
+  PUBLIC_ID_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".chars.freeze
+  def self.generate_public_id
+    Array.new(10) { PUBLIC_ID_ALPHABET[SecureRandom.random_number(PUBLIC_ID_ALPHABET.size)] }.join
+  end
+
+  # Por public_id o, para apps y links anteriores, por id numérico (sobre el scope actual).
+  def self.find_by_param!(param)
+    param = param.to_s
+    (param.match?(/\A\d+\z/) && find_by(id: param)) || find_by!(public_id: param)
+  end
 
   # Al borrar una cuenta se recalculan los lugares y bebidas una sola vez al final.
   attribute :skip_stats, :boolean, default: false
