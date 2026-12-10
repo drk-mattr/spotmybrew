@@ -636,6 +636,11 @@
     "updated": "7 de diciembre de 2026",
     "spanishOnly": ""
   },
+  "getApp": {
+    "title": "Llévalo en tu iPhone",
+    "iphone": "Descargar para iPhone",
+    "androidSoon": "Android: próximamente"
+  },
   "avatar": {
     "label": "Foto de perfil",
     "change": "Cambiar foto",

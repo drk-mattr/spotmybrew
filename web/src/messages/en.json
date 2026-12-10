@@ -636,6 +636,11 @@
     "updated": "December 7, 2026",
     "spanishOnly": "This document is available in Spanish only. The Spanish version is the one that applies."
   },
+  "getApp": {
+    "title": "Get it on your iPhone",
+    "iphone": "Download for iPhone",
+    "androidSoon": "Android: coming soon"
+  },
   "avatar": {
     "label": "Profile photo",
     "change": "Change photo",

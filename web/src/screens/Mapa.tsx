@@ -14,6 +14,7 @@ import Avatar from "@/components/Avatar";
 import NotificationBell from "@/components/NotificationBell";
 import MessagesButton from "@/components/chat/MessagesButton";
 import KindIcon from "@/components/KindIcon";
+import AppDownload from "@/components/AppDownload";
 import BrandLogo from "@/components/BrandLogo";
 import Stars from "@/components/Stars";
 import { Bookmark, Close, Search } from "@/components/Icons";
@@ -715,6 +716,7 @@ export default function Mapa({
                 </Link>
               </div>
             )}
+            <AppDownload card />
           </div>
         </div>
       </div>

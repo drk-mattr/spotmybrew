@@ -8,6 +8,7 @@ import { APP_STORE_URL } from "@/lib/invite";
 import { getT } from "@/i18n/server";
 import Avatar from "@/components/Avatar";
 import { Arrow } from "@/components/Icons";
+import { AppleLogo } from "@/components/AppDownload";
 import SetRef from "./SetRef";
 
 type Props = { params: Promise<{ username: string }> };
@@ -25,12 +26,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // La imagen la pone opengraph-image.tsx de esta ruta (nombre y foto).
   return { title: { absolute: title }, description, robots: { index: false }, alternates: { canonical: `/i/${user.username}` }, openGraph: { title, description, type: "website" }, twitter: { card: "summary_large_image", title, description } };
 }
-
-const AppleLogo = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M16.37 12.62c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.39-.92-2.41-3.66ZM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28Z" />
-  </svg>
-);
 
 // Link de invitación (contrato v8): https://spotmybrew.com/i/<username>. Con la app instalada en iPhone lo abre
 // la app (universal link); si no, esta página: App Store y, fuera de iPhone, "Usar en la web".

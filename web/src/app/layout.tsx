@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { BRAND, TAGLINE } from "@/lib/copy";
+import { APP_STORE_ID } from "@/lib/invite";
 import Toaster from "@/components/safety/Toaster";
 import LocationSync from "@/components/LocationSync";
 import { I18nProvider } from "@/i18n/client";
@@ -32,6 +33,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     // Íconos e imagen para compartir: archivos favicon.ico, icon.png, apple-icon.png y opengraph-image.png en app/.
     twitter: { card: "summary_large_image", title: `${BRAND} · ${TAGLINE}`, description },
+    // Smart App Banner de Safari en iPhone: "Abrir"/"Obtener" SpotMyBrew en el App Store.
+    itunes: { appId: APP_STORE_ID },
   };
 }
 
