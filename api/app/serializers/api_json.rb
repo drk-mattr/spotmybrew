@@ -109,11 +109,26 @@ module ApiJson
       return { type: "cafe", id: subject.cafe.id, slug: subject.cafe.slug, name: subject.cafe.name, kind: subject.cafe.kind, status: subject.status }
     end
     if notification.kind.in?(%w[comment mention]) && subject.is_a?(Comment)
-      return checkin_subject(subject.checkin).merge(comment: { id: subject.id, body: subject.body })
+      return with_mentioned_place(checkin_subject(subject.checkin).merge(comment: { id: subject.id, body: subject.body }), notification)
     end
     return unless notification.kind.in?(%w[like repost friend_post mention]) && subject.is_a?(Checkin)
 
-    checkin_subject(subject)
+    with_mentioned_place(checkin_subject(subject), notification)
+  end
+
+  # mention: `note` de la calificación y, si no mencionaron a quien recibe sino a un lugar suyo,
+  # `mentioned_place: { slug, handle, name }` ("@ana mencionó a Cafe Imelda").
+  def with_mentioned_place(json, notification)
+    return json unless notification.kind == "mention"
+
+    subject = notification.subject
+    json[:note] = subject.note if subject.is_a?(Checkin)
+    mentions = subject.mentions.includes(:mentionable).to_a
+    unless mentions.any? { _1.mentionable_type == "User" && _1.mentionable_id == notification.recipient_id }
+      place = mentions.map(&:mentionable).find { _1.is_a?(Cafe) && _1.owner_id == notification.recipient_id }
+      json[:mentioned_place] = { slug: place.slug, handle: place.handle, name: place.name } if place
+    end
+    json
   end
 
   def checkin_subject(subject)

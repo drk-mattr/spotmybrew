@@ -56,6 +56,7 @@ class MentionsTest < ActionDispatch::IntegrationTest
     assert_equal "mention", item["kind"]
     assert_equal @checkin.public_id, item["subject"]["public_id"]
     assert_equal Comment.last.id, item["subject"]["comment"]["id"]
+    assert_nil item["subject"]["mentioned_place"]
 
     # El link sigue sirviendo si Luis cambia de username.
     @luis.update!(username: "luisito")
@@ -71,6 +72,8 @@ class MentionsTest < ActionDispatch::IntegrationTest
     notification = @luis.notifications.sole
     assert_equal "mention", notification.kind
     assert_equal "@rafa mencionó a Café Imelda: “El mejor: @cafe-imelda”", NotificationCopy.body(notification)
+    get "/v1/notifications", headers: @luis_h
+    assert_equal({ "slug" => @cafe.slug, "handle" => "cafe-imelda", "name" => "Café Imelda" }, response.parsed_body["items"].first["subject"]["mentioned_place"])
   end
 
   test "no avisa con bloqueo ni a quien no puede ver la calificación" do
