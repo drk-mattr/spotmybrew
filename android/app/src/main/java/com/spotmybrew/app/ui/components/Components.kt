@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -65,6 +66,7 @@ import com.spotmybrew.app.ui.Brand
 import com.spotmybrew.app.ui.Format
 import com.spotmybrew.app.ui.color
 import kotlin.math.floor
+import com.spotmybrew.app.ui.Inter
 
 /** Estrellas de solo lectura: se encienden por piso (4.6 → 4). */
 @Composable
@@ -359,9 +361,9 @@ fun CheckinCard(
             RatingPill(checkin.rating)
         }
         checkin.note?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                it, fontSize = 15.sp, lineHeight = 1.45.em, color = Brand.InkSoft,
-                maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 8.dp),
+            MentionText(
+                it, checkin.mentions, TextStyle(fontFamily = Inter, fontSize = 15.sp, lineHeight = 1.45.em, color = Brand.InkSoft),
+                maxLines = 4, modifier = Modifier.padding(end = 8.dp),
             )
         }
         checkin.photoUrl?.let {
@@ -451,7 +453,7 @@ fun ReviewRow(
                 fontSize = 14.sp,
             )
             if (owner) TagPill(stringResource(R.string.card_owner))
-            checkin.note?.let { Text(it, fontSize = 14.sp, lineHeight = 1.4.em, color = Brand.InkSoft) }
+            checkin.note?.let { MentionText(it, checkin.mentions, TextStyle(fontFamily = Inter, fontSize = 14.sp, lineHeight = 1.4.em, color = Brand.InkSoft)) }
             likes?.let { Box(Modifier.offset(x = (-9).dp).height(36.dp)) { it() } }
         }
         menu?.invoke()

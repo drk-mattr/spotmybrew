@@ -118,6 +118,8 @@ data class Cafe(
     val website: String? = null,
     val instagram: String? = null,
     val phone: String? = null,
+    /** Contrato v11: @handle para mencionarlo ("cafe-imelda"). */
+    val handle: String? = null,
 )
 
 /** Resultado de /v1/places. `id` es null si la cafetería todavía no está en nuestra base. */
@@ -147,7 +149,7 @@ data class Place(
 data class CheckinUser(val id: Int, val username: String? = null, val displayName: String? = null, val avatarUrl: String? = null)
 
 @Serializable
-data class CheckinCafe(val id: Int, val name: String, val ratingAvg: Double? = null, val kind: Kind = Kind.Coffee, val slug: String? = null)
+data class CheckinCafe(val id: Int, val name: String, val ratingAvg: Double? = null, val kind: Kind = Kind.Coffee, val slug: String? = null, val handle: String? = null)
 
 @Serializable
 data class Checkin(
@@ -177,6 +179,8 @@ data class Checkin(
     val feedId: String? = null,
     val feedReason: String? = null,
     val repostedBy: CheckinUser? = null,
+    /** Contrato v11: @menciones de la nota. */
+    val mentions: List<Mention> = emptyList(),
 ) {
     /** Llave estable para listas: el mismo check-in puede llegar como post y como repost en otras listas. */
     val rowKey: String get() = feedId ?: repostedBy?.let { "r${it.id}-$id" } ?: "c$id"
@@ -269,7 +273,13 @@ data class NotificationSubject(
     val status: String? = null,
     /** Aviso "comment" (contrato v6): el comentario. */
     val comment: NotificationComment? = null,
+    /** Aviso "mention" (contrato v11): la nota de la calificación y, si mencionaron un lugar tuyo, cuál. */
+    val note: String? = null,
+    val mentionedPlace: MentionedPlace? = null,
 )
+
+@Serializable
+data class MentionedPlace(val slug: String? = null, val handle: String? = null, val name: String? = null)
 
 @Serializable
 data class NotificationComment(val id: Int? = null, val body: String? = null)
@@ -317,6 +327,8 @@ data class Comment(
     val createdAt: String,
     val user: CheckinUser? = null,
     val canDelete: Boolean = false,
+    /** Contrato v11: @menciones del texto. */
+    val mentions: List<Mention> = emptyList(),
 )
 
 @Serializable
@@ -339,6 +351,8 @@ data class PushPrefs(
     val nearby: Boolean = false,
     /** Contrato v10: solicitudes para seguirte y solicitudes aceptadas. */
     val followRequest: Boolean = true,
+    /** Contrato v11: te mencionaron (o a tu lugar). */
+    val mention: Boolean = true,
 )
 
 /** GET/PATCH /v1/me/settings. */

@@ -132,6 +132,7 @@ import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.time.LocalDate
 import java.time.ZoneId
+import com.spotmybrew.app.ui.components.MentionSuggestionsBar
 
 private fun toast(context: Context, text: String?) {
     if (!text.isNullOrBlank()) Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
@@ -627,6 +628,8 @@ fun ChatScreen(session: Session, nav: Nav, conversationId: Int) {
             }
         }
 
+        // Contrato v11: sugerencias al escribir "@…".
+        MentionSuggestionsBar(session, draft, onPick = { draft = it.take(ChatBodies.BODY_MAX) }, modifier = Modifier.padding(horizontal = 12.dp))
         // Caja de texto: adjuntar · mensaje · enviar.
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box {

@@ -64,7 +64,7 @@ enum Mentions {
                   let upper = AttributedString.Index(range.upperBound, within: result) else { continue }
             result[lower..<upper].link = url
             result[lower..<upper].foregroundColor = linkColor
-            if underline { result[lower..<upper].underlineStyle = .single }
+            if underline { result[lower..<upper].underlineStyle = Text.LineStyle.single }
         }
         return result
     }

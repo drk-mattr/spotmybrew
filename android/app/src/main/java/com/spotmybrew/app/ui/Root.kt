@@ -344,6 +344,13 @@ private fun MainNav(session: Session) {
             LocalPhotoViewer provides { photos, index -> viewer = photos to index },
             LocalComments provides { comments = it },
             com.spotmybrew.app.ui.components.LocalShare provides { sharing = it },
+            // Contrato v11: tocar una @mención abre el perfil o el lugar.
+            com.spotmybrew.app.ui.components.LocalMentionOpen provides { m ->
+                when (m.type) {
+                    "user" -> m.username?.let(nav::user)
+                    "cafe" -> m.id?.let(nav::cafe)
+                }
+            },
         ) {
         NavHost(controller, startDestination = "inicio", modifier = Modifier.fillMaxSize()) {
             composable("inicio") { FeedScreen(session, nav) }

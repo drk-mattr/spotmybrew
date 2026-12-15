@@ -210,7 +210,7 @@ private fun NotificationRow(session: Session, n: AppNotification, onActor: () ->
                 if (requestId == null) FollowButton(session, actor, followBack = true, compact = true)
                 else FollowRequestActions(session, requestId, actor)
             }
-            Notifications.LIKE, Notifications.COMMENT, Notifications.REPOST, Notifications.FRIEND_POST -> {
+            Notifications.LIKE, Notifications.COMMENT, Notifications.REPOST, Notifications.FRIEND_POST, Notifications.MENTION -> {
                 val subject = n.subject
                 if (subject?.photoUrl != null) {
                     AsyncImage(
