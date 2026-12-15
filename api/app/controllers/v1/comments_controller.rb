@@ -13,7 +13,7 @@ module V1
       checkin = find_checkin
       scope = checkin.comments.visible_to(current_user)
       scope = scope.where(id: ...params[:before].to_i) if params[:before].present?
-      comments = scope.includes(user: { avatar_attachment: :blob }).order(id: :desc).limit(PAGE_SIZE).to_a
+      comments = scope.includes(user: { avatar_attachment: :blob }).preload(mentions: :mentionable).order(id: :desc).limit(PAGE_SIZE).to_a
       comments.each { _1.checkin = checkin }
 
       render json: {

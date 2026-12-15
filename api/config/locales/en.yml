@@ -87,6 +87,8 @@ en:
     invite_joined: "@%{actor} joined SpotMyBrew with your invite"
     follow_request: "@%{actor} wants to follow you"
     follow_accepted: "@%{actor} accepted your follow request"
+    mention: "@%{actor} mentioned you: “%{text}”"
+    mention_place: "@%{actor} mentioned %{place}: “%{text}”"
 
   chat:
     group: "Group"

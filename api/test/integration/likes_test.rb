@@ -135,7 +135,7 @@ class LikesTest < ActionDispatch::IntegrationTest
     assert_equal %w[cafe drink id photo_url public_id rating type], subject.keys.sort
     assert_equal "checkin", subject["type"]
     assert_equal @checkin.id, subject["id"]
-    assert_equal({ "id" => @cafe.id, "slug" => "cafe-la-mesa-tijuana", "name" => "Café La Mesa", "kind" => "coffee" }, subject["cafe"])
+    assert_equal({ "id" => @cafe.id, "slug" => "cafe-la-mesa-tijuana", "handle" => "cafe-la-mesa", "name" => "Café La Mesa", "kind" => "coffee" }, subject["cafe"])
     assert_equal "Latte", subject["drink"]
     assert_equal 4.5, subject["rating"]
     assert subject["photo_url"].present?

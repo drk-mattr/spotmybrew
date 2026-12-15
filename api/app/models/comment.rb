@@ -1,6 +1,8 @@
 # Comentario en una calificación (check-in). Solo se puede comentar si el autor los habilitó
 # (users.comments_enabled) y no hay bloqueo entre los dos. Avisa al autor (uno por comentario).
 class Comment < ApplicationRecord
+  include Mentionable
+
   BODY_MAX = 500
 
   belongs_to :checkin
@@ -16,6 +18,7 @@ class Comment < ApplicationRecord
 
   after_create :refresh_count
   after_create :notify_author
+  after_create :sync_mentions
   after_destroy :refresh_count
 
   # Sin los de usuarios suspendidos ni (con sesión) los de usuarios con bloqueo de por medio.
@@ -35,6 +38,20 @@ class Comment < ApplicationRecord
 
     def notify_author
       Notification.deliver(recipient: checkin.user, actor: user, kind: "comment", subject: self, dedupe_window: nil)
+    end
+
+    def mention_text = body
+    def mention_author = user
+
+    # A quien mencionaron (o al dueño del lugar mencionado), si puede ver la calificación. El autor del
+    # check-in ya recibe el aviso de "comment".
+    def notify_mentions(mentions)
+      Mention.recipients(mentions).each do |recipient|
+        next if recipient.id == checkin.user_id
+        next unless Checkin.visible_to(recipient).exists?(id: checkin_id)
+
+        Notification.deliver(recipient: recipient, actor: user, kind: "mention", subject: self, dedupe_window: nil)
+      end
     end
 
     def allowed

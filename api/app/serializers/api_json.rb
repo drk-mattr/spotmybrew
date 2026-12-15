@@ -108,10 +108,10 @@ module ApiJson
     if notification.kind == "claim" && subject.is_a?(CafeClaim)
       return { type: "cafe", id: subject.cafe.id, slug: subject.cafe.slug, name: subject.cafe.name, kind: subject.cafe.kind, status: subject.status }
     end
-    if notification.kind == "comment" && subject.is_a?(Comment)
+    if notification.kind.in?(%w[comment mention]) && subject.is_a?(Comment)
       return checkin_subject(subject.checkin).merge(comment: { id: subject.id, body: subject.body })
     end
-    return unless notification.kind.in?(%w[like repost friend_post]) && subject.is_a?(Checkin)
+    return unless notification.kind.in?(%w[like repost friend_post mention]) && subject.is_a?(Checkin)
 
     checkin_subject(subject)
   end
@@ -121,7 +121,7 @@ module ApiJson
       type: "checkin",
       id: subject.id,
       public_id: subject.public_id,
-      cafe: { id: subject.cafe.id, slug: subject.cafe.slug, name: subject.cafe.name, kind: subject.cafe.kind },
+      cafe: { id: subject.cafe.id, slug: subject.cafe.slug, handle: subject.cafe.handle, name: subject.cafe.name, kind: subject.cafe.kind },
       drink: subject.drink,
       rating: subject.rating.to_f,
       photo_url: attachment_url(subject.photo, :display)
@@ -133,6 +133,7 @@ module ApiJson
     {
       id: cafe.id,
       slug: cafe.slug,
+      handle: cafe.handle,
       kind: cafe.kind,
       place_id: cafe.google_place_id,
       name: cafe.name,
@@ -179,6 +180,7 @@ module ApiJson
     {
       id: cafe&.id,
       slug: cafe&.slug,
+      handle: cafe&.handle,
       kind: cafe&.kind || place[:kind] || Cafe::DEFAULT_KIND,
       place_id: place[:place_id],
       name: cafe&.name || place[:name],
@@ -201,10 +203,11 @@ module ApiJson
       drink: checkin.drink,
       drink_id: checkin.drink_id,
       note: checkin.note,
+      mentions: mentions(checkin),
       photo_url: attachment_url(checkin.photo, :display),
       created_at: checkin.created_at.iso8601,
       user: user_summary(checkin.user),
-      cafe: { id: checkin.cafe.id, slug: checkin.cafe.slug, kind: checkin.cafe.kind, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f },
+      cafe: { id: checkin.cafe.id, slug: checkin.cafe.slug, handle: checkin.cafe.handle, kind: checkin.cafe.kind, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f },
       likes_count: checkin.likes_count,
       comments_count: checkin.comments_count,
       comments_enabled: checkin.user.comments_enabled,
@@ -226,9 +229,36 @@ module ApiJson
     {
       id: comment.id,
       body: comment.body,
+      mentions: mentions(comment),
       created_at: comment.created_at.iso8601,
       user: user_summary(comment.user)
     }.tap { _1[:can_delete] = comment.deletable_by?(viewer) if viewer }
+  end
+
+  # @menciones de un texto para pintarlas como link: `handle` es como se escribió (sin la @) y el resto dice a
+  # dónde lleva: persona → `username` actual (/u/<username>); lugar → `slug` (/cafeterias/<slug>).
+  def mentions(record)
+    record.mentions.filter_map do |mention|
+      target = mention.mentionable
+      case target
+      when User
+        next if target.banned?
+
+        { handle: mention.handle, type: "user", username: target.username, display_name: target.display_name }
+      when Cafe then { handle: mention.handle, type: "cafe", slug: target.slug, name: target.name, kind: target.kind }
+      end
+    end
+  end
+
+  # Sugerencia del autocompletado al escribir "@…".
+  def mention_suggestion(target)
+    case target
+    when User
+      { type: "user", handle: target.username, username: target.username, display_name: target.display_name,
+        avatar_url: attachment_url(target.avatar, :thumb) }
+    when Cafe
+      { type: "cafe", handle: target.handle, slug: target.slug, name: target.name, kind: target.kind, city_name: target.city_name }
+    end
   end
 
   def drink(drink)
@@ -278,6 +308,7 @@ module ApiJson
       conversation_id: message.conversation_id,
       kind: message.kind,
       body: message.system? ? system_text(message) : message.body,
+      mentions: message.system? ? [] : mentions(message),
       photo_url: deleted ? nil : attachment_url(message.photo, :display),
       video_url: deleted ? nil : blob_url(message.video),
       poster_url: deleted ? nil : attachment_url(message.poster, :display),

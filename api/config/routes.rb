@@ -121,6 +121,8 @@ Rails.application.routes.draw do
       get ":table", to: "tables#index", constraints: { table: /[a-z_]+/ }
     end
 
+    get "mentions/suggestions", to: "mentions#suggestions"
+
     # Antes de `resources :users` para que "search" no se lea como username.
     get "users/search", to: "users#search"
 

@@ -88,6 +88,8 @@ es:
     invite_joined: "@%{actor} se unió a SpotMyBrew con tu invitación"
     follow_request: "@%{actor} quiere seguirte"
     follow_accepted: "@%{actor} aceptó tu solicitud"
+    mention: "@%{actor} te mencionó: “%{text}”"
+    mention_place: "@%{actor} mencionó a %{place}: “%{text}”"
 
   chat:
     group: "Grupo"

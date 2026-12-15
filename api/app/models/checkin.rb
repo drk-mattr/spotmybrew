@@ -1,4 +1,6 @@
 class Checkin < ApplicationRecord
+  include Mentionable
+
   PHOTO_TYPES = %w[image/jpeg image/png image/heic image/heif image/webp].freeze
   PHOTO_MAX_BYTES = 10.megabytes
   COOLDOWN = 1.hour
@@ -31,6 +33,7 @@ class Checkin < ApplicationRecord
   before_create :link_menu_drink
   before_create { self.public_id ||= self.class.generate_public_id }
   after_create :refresh_stats
+  after_save :sync_mentions, if: :saved_change_to_note?
   after_destroy :refresh_stats
   # Aviso "friend_post" a los amigos (follow mutuo) del autor, en segundo plano.
   after_create_commit -> { FriendPostJob.perform_later(id) }
@@ -61,7 +64,7 @@ class Checkin < ApplicationRecord
     (viewer ? by_active_users.where.not(user_id: viewer.blocked_ids) : by_active_users).shared_with(viewer)
   }
   scope :newest_first, -> { order(id: :desc) }
-  scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, photo_attachment: :blob) }
+  scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, photo_attachment: :blob).preload(mentions: :mentionable) }
   # Sin los de usuarios suspendidos, los de usuarios con bloqueo de por medio (en cualquier dirección) ni los
   # de cuentas privadas que `viewer` no sigue.
   scope :visible_both_ways, ->(viewer) { where(user_id: User.content_visible_to(viewer).select(:id)) }
@@ -102,6 +105,19 @@ class Checkin < ApplicationRecord
   private
     def delete_comment_notifications
       Notification.where(subject_type: "Comment", subject_id: comments.select(:id)).delete_all
+      Mention.where(subject_type: "Comment", subject_id: comments.select(:id)).delete_all
+    end
+
+    def mention_text = note
+    def mention_author = user
+
+    # A quien mencionaron en la nota (o al dueño del lugar mencionado), si puede ver la calificación.
+    def notify_mentions(mentions)
+      Mention.recipients(mentions).each do |recipient|
+        next unless Checkin.visible_to(recipient).exists?(id: id)
+
+        Notification.deliver(recipient: recipient, actor: user, kind: "mention", subject: self, dedupe_window: nil)
+      end
     end
 
     def rating_in_half_steps
