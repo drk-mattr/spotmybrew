@@ -60,7 +60,7 @@ class PushTest {
 
     @Test fun prefsToggleEachKind() {
         val all = PushPrefs()
-        assertEquals(listOf("follow", "invite_joined", "follow_request", "like", "comment", "repost", "friend_post", "claim", "message"), Push.prefs.map { it.key })
+        assertEquals(listOf("follow", "invite_joined", "follow_request", "like", "comment", "mention", "repost", "friend_post", "claim", "message"), Push.prefs.map { it.key })
         Push.prefs.forEach { pref ->
             assertTrue(Push.isOn(all, pref.key))
             val off = Push.with(all, pref.key, false)

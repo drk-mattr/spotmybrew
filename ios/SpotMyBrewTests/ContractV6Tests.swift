@@ -115,7 +115,7 @@ final class ContractV6Tests: XCTestCase {
     }
 
     func testPushKindsCoverContract() {
-        XCTAssertEqual(PushPrefs.Kind.allCases.map(\.rawValue), ["follow", "invite_joined", "follow_request", "like", "comment", "repost", "friend_post", "claim", "message"]) // v7 agrega "message"; v8 "invite_joined"; v10 "follow_request"
+        XCTAssertEqual(PushPrefs.Kind.allCases.map(\.rawValue), ["follow", "invite_joined", "follow_request", "like", "comment", "mention", "repost", "friend_post", "claim", "message"]) // v7 agrega "message"; v8 "invite_joined"; v10 "follow_request"; v11 "mention"
         var prefs = PushPrefs()
         prefs[keyPath: PushPrefs.Kind.repost.keyPath] = false
         XCTAssertFalse(prefs.repost)
@@ -199,7 +199,7 @@ final class ContractV6Tests: XCTestCase {
     func testDebugBuildsRegisterAsSandbox() {
         // Las pruebas corren en Debug: APNs de desarrollo.
         XCTAssertEqual(DeviceRegistration.currentEnvironment, "sandbox")
-        XCTAssertTrue(DeviceRegistration.currentAppVersion.hasPrefix("1.5.0"))
+        XCTAssertTrue(DeviceRegistration.currentAppVersion.hasPrefix("1.5.1"))
     }
 
     func testPushTargetFromPayload() {
