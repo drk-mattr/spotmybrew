@@ -171,6 +171,7 @@ struct NotificationRow: View {
         let (symbol, color): (String, Color) = switch notification.kind {
         case .like: ("heart.fill", Theme.like)
         case .comment: ("bubble.right.fill", Theme.accent)
+        case .mention: ("at", Theme.accent)
         case .repost: ("arrow.2.squarepath", Theme.repost)
         case .friendPost: ("star.fill", Theme.star)
         case .inviteJoined: ("party.popper.fill", Theme.star)

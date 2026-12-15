@@ -322,6 +322,12 @@ final class APIClient {
 
     // MARK: Personas
 
+    /// v11: autocompletado de @menciones (personas y lugares).
+    func mentionSuggestions(_ q: String) async throws -> [MentionSuggestion] {
+        let res: MentionSuggestions = try await request("GET", "/v1/mentions/suggestions", query: ["q": q])
+        return res.items
+    }
+
     func searchUsers(_ q: String, limit: Int = 20) async throws -> [User] {
         let res: Items<User> = try await request("GET", "/v1/users/search", query: ["q": q, "limit": String(limit)])
         return res.items

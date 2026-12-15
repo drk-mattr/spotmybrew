@@ -153,6 +153,8 @@ struct CafeView: View {
                           website: edited.website, instagram: edited.instagram, phone: edited.phone,
                           claimed: edited.claimed ?? old.claimed, owner: edited.owner ?? old.owner,
                           myClaim: edited.myClaim ?? old.myClaim, canEdit: edited.canEdit ?? old.canEdit)
+            merged.slug = edited.slug ?? old.slug
+            merged.handle = edited.handle ?? old.handle
         }
         return merged
     }
@@ -194,6 +196,9 @@ struct CafeView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             KindTag(kind: cafe.kind)
                             TightTitle(text: cafe.name, size: 38, lineHeight: 0.95, tracking: -0.035)
+                            if let handle = cafe.handle {
+                                Text(verbatim: "@\(handle)").font(AppFont.text(14, .semibold)).foregroundStyle(Theme.accent)
+                            }
                         }
                         BookmarkButton(cafe: cafe, isOn: app.social.isFavorite(cafe), size: 20, background: Theme.card)
                     }

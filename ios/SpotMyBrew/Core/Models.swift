@@ -133,6 +133,8 @@ struct Cafe: Codable, Identifiable, Hashable {
     let id: Int
     /// Para la URL pública (`/cafeterias/<slug>`); nil en respuestas viejas.
     var slug: String? = nil
+    /// v11: @handle para mencionarlo ("cafe-imelda").
+    var handle: String? = nil
     let kind: PlaceKind
     let placeId: String?
     let name: String
@@ -233,6 +235,8 @@ struct CheckinCafe: Codable, Hashable {
     let id: Int
     /// Para la URL pública (`/cafeterias/<slug>`); nil en respuestas viejas.
     var slug: String? = nil
+    /// v11: @handle para mencionarlo ("cafe-imelda").
+    var handle: String? = nil
     let kind: PlaceKind
     let name: String
     let ratingAvg: Double?
@@ -245,6 +249,8 @@ struct Checkin: Codable, Identifiable, Hashable {
     let rating: Double
     let drink: String?
     let note: String?
+    /// v11: @menciones de la nota (nil en respuestas viejas).
+    var mentions: [Mention]? = nil
     let photoUrl: URL?
     let createdAt: Date
     let user: CheckinUser
@@ -324,6 +330,8 @@ struct RepostResult: Codable, Hashable {
 struct Comment: Codable, Identifiable, Hashable {
     let id: Int
     let body: String
+    /// v11: @menciones del texto.
+    var mentions: [Mention]? = nil
     let createdAt: Date
     let user: CheckinUser
     /// Con sesión: lo escribiste tú, es tu post o eres admin.
@@ -366,6 +374,8 @@ struct PushPrefs: Codable, Equatable {
     var nearby = false
     /// v10: alguien pidió seguir tu cuenta privada.
     var followRequest = true
+    /// v11: te mencionaron (o a tu lugar) en un comentario o calificación.
+    var mention = true
 
     init() {}
 
@@ -376,12 +386,13 @@ struct PushPrefs: Codable, Equatable {
         repost = on(.repost); friendPost = on(.friendPost); claim = on(.claim); message = on(.message)
         inviteJoined = on(.inviteJoined)
         followRequest = on(.followRequest)
+        mention = on(.mention)
         nearby = (try? c.decodeIfPresent(Bool.self, forKey: .nearby)) ?? false
     }
 
     /// Los switches de Configuración › Notificaciones, en orden, con su llave del API.
     enum Kind: String, CaseIterable, Identifiable {
-        case follow, inviteJoined = "invite_joined", followRequest = "follow_request", like, comment, repost, friendPost = "friend_post", claim, message
+        case follow, inviteJoined = "invite_joined", followRequest = "follow_request", like, comment, mention, repost, friendPost = "friend_post", claim, message
         var id: String { rawValue }
 
         var title: String {
@@ -391,6 +402,7 @@ struct PushPrefs: Codable, Equatable {
             case .inviteJoined: L("Amigos que se unen con tu invitación")
             case .like: L("Likes")
             case .comment: L("Comentarios")
+            case .mention: L("Menciones")
             case .repost: L("Reposts")
             case .friendPost: L("Publicaciones de amigos")
             case .claim: L("Reclamos de lugar")
@@ -405,6 +417,7 @@ struct PushPrefs: Codable, Equatable {
             case .inviteJoined: \.inviteJoined
             case .like: \.like
             case .comment: \.comment
+            case .mention: \.mention
             case .repost: \.repost
             case .friendPost: \.friendPost
             case .claim: \.claim

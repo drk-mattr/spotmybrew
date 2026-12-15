@@ -280,6 +280,7 @@ struct RateView: View {
                         .padding(16)
                         .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                    MentionSuggestionsBar(text: $note)
                 }
 
                 if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
