@@ -475,7 +475,11 @@
     "requestsTitle": "Solicitudes",
     "requestsLead": "Personas que quieren seguir tu cuenta privada. No les avisamos si las rechazas.",
     "requestsEmpty": "No tienes solicitudes pendientes.",
-    "back": "Regresar a notificaciones"
+    "back": "Regresar a notificaciones",
+    "mentionedComment": "te mencionó en un comentario en {place}:",
+    "mentionedCheckin": "te mencionó en su calificación de {place}:",
+    "mentionedPlaceComment": "mencionó a {mentioned} en un comentario en {place}:",
+    "mentionedPlaceCheckin": "mencionó a {mentioned} en su calificación de {place}:"
   },
   "area": {
     "radiusLegend": "Radio de búsqueda",
@@ -1015,6 +1019,7 @@
       "invite_joined": "Amigos que invitaste",
       "like": "Likes",
       "comment": "Comentarios",
+      "mention": "Menciones",
       "repost": "Reposts",
       "friend_post": "Publicaciones de amigos",
       "claim": "Reclamos de lugar"
@@ -1215,5 +1220,9 @@
     "seeProfile": "Ver el perfil de @{user}",
     "note": "Si creas tu cuenta con este link, seguirás a @{user} desde el principio.",
     "invitedBy": "Te invitó @{user}"
+  },
+  "mentions": {
+    "suggestions": "Sugerencias para mencionar",
+    "person": "Persona"
   }
 }

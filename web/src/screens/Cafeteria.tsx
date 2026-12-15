@@ -82,6 +82,7 @@ export default async function Cafeteria({
           <h1 className="h1" style={{ fontSize: 38, lineHeight: 0.95 }}>
             {cafe.name}
           </h1>
+          {cafe.handle && <span style={{ fontSize: 14, fontWeight: 600, color: "var(--accent)" }}>@{cafe.handle}</span>}
           <span style={{ fontSize: 14, color: "var(--muted)" }}>
             {cafe.address}
             <Distance to={{ lat: cafe.lat, lng: cafe.lng }} known={cafe.distance_m} prefix={cafe.address ? ` · ${t("place.distancePrefix")}` : t("place.distancePrefix")} suffix={t("place.distanceSuffix")} />

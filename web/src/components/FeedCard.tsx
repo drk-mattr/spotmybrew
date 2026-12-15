@@ -6,6 +6,7 @@ import { useT } from "@/i18n/client";
 import type { FeedItem } from "@/lib/types";
 import { cafeHref, checkinHref } from "@/lib/links";
 import { rating, timeAgo } from "@/lib/format";
+import MentionText from "./MentionText";
 import Avatar from "./Avatar";
 import { ColdBrew, Cup, Repost } from "./Icons";
 import KindIcon from "./KindIcon";
@@ -127,7 +128,7 @@ export default function FeedCard({
           <span className="post-rate">{rating(checkin.rating)}</span>
           {menu}
         </div>
-        {checkin.note && <p className="post-note">{checkin.note}</p>}
+        {checkin.note && <p className="post-note"><MentionText text={checkin.note} mentions={checkin.mentions} /></p>}
         {actions}
       </article>,
     );
@@ -158,7 +159,7 @@ export default function FeedCard({
           </div>
           {menu}
         </div>
-        {checkin.note && <p className="post-note">{checkin.note}</p>}
+        {checkin.note && <p className="post-note"><MentionText text={checkin.note} mentions={checkin.mentions} /></p>}
         {actions}
       </div>
     </article>,

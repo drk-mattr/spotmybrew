@@ -1,3 +1,4 @@
+import type { Mention } from "@/lib/mentions";
 import type { Checkin } from "@/lib/types";
 
 // Chat (contrato v7 §2). Formas tolerantes: el API puede no mandar algún campo todavía.
@@ -14,6 +15,8 @@ export type Message = {
   conversation_id: number;
   kind: MessageKind | (string & {});
   body: string | null;
+  // Contrato v11: @menciones del texto.
+  mentions?: Mention[];
   photo_url?: string | null;
   video_url?: string | null;
   poster_url?: string | null;

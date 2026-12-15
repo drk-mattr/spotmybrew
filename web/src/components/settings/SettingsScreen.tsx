@@ -13,7 +13,7 @@ import DeleteAccount from "../safety/DeleteAccount";
 import { toast } from "../safety/Toaster";
 import styles from "./Settings.module.css";
 
-export const PUSH_KINDS: PushKind[] = ["message", "follow", "follow_request", "invite_joined", "like", "comment", "repost", "friend_post", "claim"];
+export const PUSH_KINDS: PushKind[] = ["message", "follow", "follow_request", "invite_joined", "like", "comment", "mention", "repost", "friend_post", "claim"];
 
 function Switch({ checked, disabled, onChange, labelledBy, describedBy }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; labelledBy: string; describedBy?: string }) {
   return (

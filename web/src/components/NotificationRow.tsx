@@ -15,7 +15,7 @@ import { useFollow } from "./people/useFollow";
 import { toast } from "./safety/Toaster";
 
 // Kinds que sabemos pintar; los demás se ignoran (contrato: el API puede agregar más).
-export const KNOWN_KINDS = new Set(["follow", "follow_request", "follow_accepted", "invite_joined", "like", "claim", "comment", "repost", "friend_post"]);
+export const KNOWN_KINDS = new Set(["follow", "follow_request", "follow_accepted", "invite_joined", "like", "claim", "comment", "mention", "repost", "friend_post"]);
 
 const COMMENT_PREVIEW = 60;
 const preview = (text: string) => (text.length > COMMENT_PREVIEW ? `${text.slice(0, COMMENT_PREVIEW).trimEnd()}…` : text);
@@ -26,6 +26,11 @@ function checkinText(t: T, kind: string, s: CheckinSubject) {
   switch (kind) {
     case "comment":
       return t("notif.commented", { place });
+    case "mention": {
+      const mentioned = s.mentioned_place?.name;
+      if (s.comment) return mentioned ? t("notif.mentionedPlaceComment", { mentioned, place }) : t("notif.mentionedComment", { place });
+      return mentioned ? t("notif.mentionedPlaceCheckin", { mentioned, place }) : t("notif.mentionedCheckin", { place });
+    }
     case "repost":
       return t("notif.reposted", { place });
     case "friend_post":
@@ -37,7 +42,7 @@ function checkinText(t: T, kind: string, s: CheckinSubject) {
 
 function KindBadge({ kind }: { kind: string }) {
   const icon =
-    kind === "comment" ? <Comment size={11} width={2.6} /> : kind === "repost" ? <Repost size={11} width={2.6} /> : kind === "friend_post" ? <Star size={11} /> : <Heart size={11} width={2.4} filled />;
+    kind === "comment" || kind === "mention" ? <Comment size={11} width={2.6} /> : kind === "repost" ? <Repost size={11} width={2.6} /> : kind === "friend_post" ? <Star size={11} /> : <Heart size={11} width={2.4} filled />;
   return (
     <span className="notif-kind-badge" data-kind={kind} aria-hidden="true">
       {icon}
@@ -56,8 +61,10 @@ function CheckinRow({ item, fresh, onNavigate }: { item: AppNotification; fresh:
   if (!subject?.cafe) return null;
   const kind = kindOf(subject.cafe.kind);
   const handle = actor.username ? `@${actor.username}` : actor.display_name || t("common.someone");
-  const body = item.kind === "comment" ? (subject.comment?.body ?? subject.body ?? null) : null;
-  const href = checkinHref(subject, item.kind === "comment" ? { comentarios: "1" } : undefined);
+  const body =
+    item.kind === "comment" ? (subject.comment?.body ?? subject.body ?? null) : item.kind === "mention" ? (subject.comment?.body ?? subject.note ?? null) : null;
+  const openComments = item.kind === "comment" || (item.kind === "mention" && subject.comment);
+  const href = checkinHref(subject, openComments ? { comentarios: "1" } : undefined);
   return (
     <li className={fresh ? "notif fresh" : "notif"}>
       <Link href={href} className="notif-main" onClick={onNavigate}>

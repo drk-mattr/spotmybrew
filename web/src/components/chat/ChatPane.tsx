@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import MentionField from "../MentionField";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
@@ -502,13 +503,13 @@ export default function ChatPane({ id }: { id: number }) {
         />
         <label className={s.inputWrap}>
           <span className="sr-only">{t("chat.placeholder")}</span>
-          <textarea
-            ref={inputRef}
+          <MentionField
+            inputRef={inputRef}
             rows={1}
             value={text}
             maxLength={MAX_BODY}
             placeholder={t("chat.placeholder")}
-            onChange={(e) => onType(e.target.value)}
+            onValueChange={onType}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();

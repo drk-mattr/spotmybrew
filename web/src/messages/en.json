@@ -475,7 +475,11 @@
     "requestsTitle": "Follow requests",
     "requestsLead": "People who want to follow your private account. We don’t tell them if you decline.",
     "requestsEmpty": "You have no pending requests.",
-    "back": "Back to notifications"
+    "back": "Back to notifications",
+    "mentionedComment": "mentioned you in a comment on {place}:",
+    "mentionedCheckin": "mentioned you in their rating of {place}:",
+    "mentionedPlaceComment": "mentioned {mentioned} in a comment on {place}:",
+    "mentionedPlaceCheckin": "mentioned {mentioned} in their rating of {place}:"
   },
   "area": {
     "radiusLegend": "Search radius",
@@ -1015,6 +1019,7 @@
       "invite_joined": "Friends you invited",
       "like": "Likes",
       "comment": "Comments",
+      "mention": "Mentions",
       "repost": "Reposts",
       "friend_post": "Friends' posts",
       "claim": "Place claims"
@@ -1215,5 +1220,9 @@
     "seeProfile": "See @{user}'s profile",
     "note": "If you create your account with this link, you'll follow @{user} from the start.",
     "invitedBy": "Invited by @{user}"
+  },
+  "mentions": {
+    "suggestions": "Mention suggestions",
+    "person": "Person"
   }
 }

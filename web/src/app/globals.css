@@ -1031,3 +1031,5 @@ button.circle { border: 0; padding: 0; cursor: pointer; }
 .notif-requests-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .notif-requests-text b { font-size: 15px; }
 .notif-requests-text span { font-size: 13px; color: var(--muted); }
+.mention { color: var(--accent); font-weight: 600; text-decoration: none; }
+.mention:hover { text-decoration: underline; }
