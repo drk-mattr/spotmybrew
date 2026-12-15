@@ -44,7 +44,8 @@ class MentionsTest < ActionDispatch::IntegrationTest
     mentions = response.parsed_body["mentions"]
     assert_equal [ %w[ana user], %w[cafe-imelda cafe], %w[luis user] ], mentions.map { [ _1["handle"], _1["type"] ] }.sort
     assert_equal @cafe.slug, mentions.find { _1["type"] == "cafe" }["slug"]
-    assert mentions.none? { _1.key?("id") }
+    assert_equal @cafe.id, mentions.find { _1["type"] == "cafe" }["id"]
+    assert mentions.select { _1["type"] == "user" }.none? { _1.key?("id") }
 
     # Ana es la autora del check-in: le llega "comment", no además "mention". Luis: uno solo aunque lo mencionen
     # a él y a su lugar.

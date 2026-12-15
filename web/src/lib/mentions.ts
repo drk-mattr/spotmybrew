@@ -5,7 +5,7 @@ import { cafeHref } from "@/lib/links";
 // `handle` es como se escribió (sin @, minúsculas); el resto dice a dónde lleva (nunca por id).
 export type Mention =
   | { handle: string; type: "user"; username: string | null; display_name?: string | null }
-  | { handle: string; type: "cafe"; slug: string; name: string; kind?: Kind };
+  | { handle: string; type: "cafe"; id?: number; slug: string; name: string; kind?: Kind };
 
 // GET /v1/mentions/suggestions?q=
 export type MentionSuggestion =

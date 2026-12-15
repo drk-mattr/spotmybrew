@@ -251,7 +251,8 @@ module ApiJson
   end
 
   # @menciones de un texto para pintarlas como link: `handle` es como se escribió (sin la @) y el resto dice a
-  # dónde lleva: persona → `username` actual (/u/<username>); lugar → `slug` (/cafeterias/<slug>).
+  # dónde lleva: persona → `username` actual (/u/<username>); lugar → `slug` (/cafeterias/<slug>; `id` solo para
+  # abrir la pantalla dentro de las apps, nunca en URLs).
   def mentions(record)
     record.mentions.filter_map do |mention|
       target = mention.mentionable
@@ -260,7 +261,7 @@ module ApiJson
         next if target.banned?
 
         { handle: mention.handle, type: "user", username: target.username, display_name: target.display_name }
-      when Cafe then { handle: mention.handle, type: "cafe", slug: target.slug, name: target.name, kind: target.kind }
+      when Cafe then { handle: mention.handle, type: "cafe", id: target.id, slug: target.slug, name: target.name, kind: target.kind }
       end
     end
   end

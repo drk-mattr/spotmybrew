@@ -13,7 +13,7 @@ JSON snake_case, textos es/en. Solo se agrega: apps viejas ignoran `mentions`, `
 - Un @ se reconoce con `(?<![\p{Alnum}_@.-])@([a-z0-9](?:[a-z0-9_-]*[a-z0-9_])?)` (sin mayúsculas; correos no cuentan; un guion final no es parte). Máx 10 por texto.
 - `comment`, `checkin` y `message` JSON traen `mentions: [...]` (vacío si no hay):
   - persona: `{ handle, type: "user", username, display_name }` → link `/u/<username>` (username **actual**, aunque haya cambiado).
-  - lugar: `{ handle, type: "cafe", slug, name, kind }` → link `/cafeterias/<slug>`.
+  - lugar: `{ handle, type: "cafe", id, slug, name, kind }` → link `/cafeterias/<slug>` (`id` solo para abrir la pantalla en las apps).
   - `handle` es como se escribió (sin @, minúsculas): el cliente pinta como link cada `@handle` del texto que esté en `mentions` (comparando sin mayúsculas); los demás `@algo` quedan como texto.
   - No se resuelven personas con bloqueo de por medio con el autor ni suspendidas.
 - `GET /v1/mentions/suggestions?q=caf` (con sesión) → `{ items: [...] }`, hasta 5 personas (las que sigues primero) y luego hasta 5 lugares:
