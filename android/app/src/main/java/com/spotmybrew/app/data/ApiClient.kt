@@ -86,6 +86,8 @@ interface SpotMyBrewApi {
     @DELETE("v1/users/{username}/follow") suspend fun unfollow(@Path("username") username: String): User
     @POST("v1/users/{username}/block") suspend fun block(@Path("username") username: String): User
     @DELETE("v1/users/{username}/block") suspend fun unblock(@Path("username") username: String): User
+    /** Contrato v11: autocompletado de @menciones (personas y lugares). */
+    @GET("v1/mentions/suggestions") suspend fun mentionSuggestions(@Query("q") q: String): Items<MentionSuggestion>
     @GET("v1/users/search") suspend fun searchUsers(@Query("q") q: String, @Query("limit") limit: Int = 20): Items<User>
     @GET("v1/users/{username}/followers") suspend fun followers(@Path("username") username: String, @Query("q") q: String?, @Query("before") before: Int?): Page<User>
     @GET("v1/users/{username}/following") suspend fun followingList(@Path("username") username: String, @Query("q") q: String?, @Query("before") before: Int?): Page<User>

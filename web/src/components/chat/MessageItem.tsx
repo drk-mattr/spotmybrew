@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import MentionText from "../MentionText";
 import { useRef, useState } from "react";
 import { useT } from "@/i18n/client";
 import { rating } from "@/lib/format";
@@ -49,7 +50,7 @@ export default function MessageItem({ m, meId, group, first, last, onDelete, onR
           <img src={m.photo_url} alt="" loading="lazy" />
         </button>
         {zoom && <Lightbox photos={[{ src: m.photo_url, alt: t("chat.photoFrom", { name: nameOf(m.user, t) }) }]} index={0} onIndex={() => {}} onClose={() => setZoom(false)} />}
-        {m.body && <span className={s.caption}>{m.body}</span>}
+        {m.body && <span className={s.caption}><MentionText text={m.body} mentions={m.mentions} /></span>}
       </>
     );
   } else if (m.kind === "video" && m.video_url) {
@@ -60,7 +61,7 @@ export default function MessageItem({ m, meId, group, first, last, onDelete, onR
     content = (
       <>
         {m.checkin ? <SharedCheckin c={m.checkin} /> : <span className={s.goneCard}>{m.checkin_unavailable ? t("chat.checkinUnavailable") : t("chat.checkinGone")}</span>}
-        {m.body && <span className={s.bubbleText}>{m.body}</span>}
+        {m.body && <span className={s.bubbleText}><MentionText text={m.body} mentions={m.mentions} /></span>}
       </>
     );
   } else if (m.kind === "story_reply") {
@@ -74,11 +75,11 @@ export default function MessageItem({ m, meId, group, first, last, onDelete, onR
           )}
           <span>{mine ? t("chat.youRepliedStory") : t("chat.repliedStory")}</span>
         </span>
-        {m.body && <span className={s.bubbleText}>{m.body}</span>}
+        {m.body && <span className={s.bubbleText}><MentionText text={m.body} mentions={m.mentions} /></span>}
       </>
     );
   } else {
-    content = <span className={s.bubbleText}>{m.body}</span>;
+    content = <span className={s.bubbleText}>{m.body && <MentionText text={m.body} mentions={m.mentions} />}</span>;
   }
 
   return (

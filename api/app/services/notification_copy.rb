@@ -36,6 +36,7 @@ module NotificationCopy
     in [ "friend_post", Checkin ]
       key = subject.drink.present? ? "push.friend_post" : "push.friend_post_no_drink"
       I18n.t(key, actor: actor, drink: subject.drink, cafe: subject.cafe.name, rating: rating(subject.rating))
+    in [ "mention", Comment | Checkin ] then mention(notification, actor)
     in [ "claim", CafeClaim ]
       I18n.t(subject.status == "approved" ? "push.claim_approved" : "push.claim_rejected", cafe: subject.cafe.name)
     else nil
@@ -54,6 +55,17 @@ module NotificationCopy
   end
 
   private
+    # "te mencionó" si mencionaron a quien recibe; si no, fue a un lugar suyo: "mencionó a Cafe Imelda".
+    def mention(notification, actor)
+      subject = notification.subject
+      text = (subject.is_a?(Comment) ? subject.body : subject.note).to_s.squish.truncate(COMMENT_PREVIEW, omission: "…")
+      return I18n.t("push.mention", actor: actor, text: text) if subject.mentions.exists?(mentionable: notification.recipient)
+
+      place = subject.mentions.where(mentionable_type: "Cafe").includes(:mentionable).map(&:mentionable)
+        .find { _1.owner_id == notification.recipient_id }
+      place ? I18n.t("push.mention_place", actor: actor, place: place.name, text: text) : I18n.t("push.mention", actor: actor, text: text)
+    end
+
     # Las traducciones ya ponen la "@".
     def handle(user)
       user.username || user.display_name.to_s

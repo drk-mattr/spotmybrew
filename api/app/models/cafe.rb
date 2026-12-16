@@ -20,6 +20,7 @@ class Cafe < ApplicationRecord
   has_many :checkins, dependent: :destroy
   has_many :drinks, dependent: :destroy
   has_many :favorites, as: :favoritable, dependent: :delete_all
+  has_many :mentions_received, class_name: "Mention", as: :mentionable, dependent: :delete_all
 
   normalizes :city, with: ->(city) { normalize_city(city) }
   normalizes :country_code, with: ->(code) { code.strip.upcase.presence }
@@ -42,6 +43,10 @@ class Cafe < ApplicationRecord
   SLUG_MAX = 80
   validates :slug, presence: true, uniqueness: true, on: :update
   before_validation :assign_slug, on: :create
+
+  # @handle para mencionarlo ("@cafe-imelda"): ver Handle. Se fija al crear y no cambia.
+  validates :handle, presence: true, uniqueness: true, on: :update
+  before_validation :assign_handle, on: :create
 
   scope :in_city, ->(city) { where(city: normalize_city(city)) }
   scope :of_kind, ->(kind) { kind.present? ? where(kind: kind) : all }
@@ -250,6 +255,10 @@ class Cafe < ApplicationRecord
   end
 
   private
+    def assign_handle
+      self.handle = handle.presence&.downcase || Handle.free_place_handle(name)
+    end
+
     # Slug libre: el base y, si ya existe, -2, -3… (el índice único atrapa la carrera al guardar).
     def assign_slug
       return if slug.present?

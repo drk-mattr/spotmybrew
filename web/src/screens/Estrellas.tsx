@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import MentionField from "@/components/MentionField";
 import { clientApi, uploadPhoto } from "@/lib/client";
 import { ratingWord } from "@/lib/format";
 import type { Checkin } from "@/lib/types";
@@ -220,7 +221,7 @@ export default function Estrellas({ target, initial, menu = [] }: { target: Rate
         </button>
         <input ref={fileRef} type="file" accept="image/*,.heic,.heif" hidden onChange={(e) => pick(e.target.files?.[0])} />
         {noteOpen && (
-          <textarea className="input" aria-label={t("rate.note")} maxLength={500} autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("rate.notePlaceholder")} />
+          <MentionField className="input" aria-label={t("rate.note")} maxLength={500} autoFocus value={note} onValueChange={setNote} placeholder={t("rate.notePlaceholder")} placement="below" />
         )}
       </div>
 

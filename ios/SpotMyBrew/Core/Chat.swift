@@ -51,6 +51,8 @@ struct ChatMessage: Codable, Identifiable, Hashable {
     let conversationId: Int
     let rawKind: String
     var body: String?
+    /// v11: @menciones del texto.
+    var mentions: [Mention]? = nil
     var photoUrl: URL?
     var videoUrl: URL?
     var posterUrl: URL?
@@ -71,7 +73,7 @@ struct ChatMessage: Codable, Identifiable, Hashable {
     var localImage: Data? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, conversationId, kind, body, photoUrl, videoUrl, posterUrl, durationMs, checkin, checkinUnavailable, story, user, system, createdAt, deleted
+        case id, conversationId, kind, body, mentions, photoUrl, videoUrl, posterUrl, durationMs, checkin, checkinUnavailable, story, user, system, createdAt, deleted
     }
 
     init(id: Int, conversationId: Int, kind: Kind, body: String? = nil, photoUrl: URL? = nil, videoUrl: URL? = nil, posterUrl: URL? = nil,
@@ -89,6 +91,7 @@ struct ChatMessage: Codable, Identifiable, Hashable {
         conversationId = (try? c.decode(Int.self, forKey: .conversationId)) ?? 0
         rawKind = (try? c.decode(String.self, forKey: .kind)) ?? "text"
         body = try? c.decodeIfPresent(String.self, forKey: .body)
+        mentions = try? c.decodeIfPresent([Mention].self, forKey: .mentions)
         photoUrl = try? c.decodeIfPresent(URL.self, forKey: .photoUrl)
         videoUrl = try? c.decodeIfPresent(URL.self, forKey: .videoUrl)
         posterUrl = try? c.decodeIfPresent(URL.self, forKey: .posterUrl)
@@ -109,6 +112,7 @@ struct ChatMessage: Codable, Identifiable, Hashable {
         try c.encode(conversationId, forKey: .conversationId)
         try c.encode(rawKind, forKey: .kind)
         try c.encodeIfPresent(body, forKey: .body)
+        try c.encodeIfPresent(mentions, forKey: .mentions)
         try c.encode(createdAt, forKey: .createdAt)
         try c.encode(deleted, forKey: .deleted)
     }

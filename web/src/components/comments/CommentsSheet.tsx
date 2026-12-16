@@ -12,6 +12,8 @@ import { getToggle, setToggle } from "@/lib/toggles";
 import type { Comment, CommentsPage } from "@/lib/types";
 import { useAsk } from "../admin/useAsk";
 import Avatar from "../Avatar";
+import MentionField from "../MentionField";
+import MentionText from "../MentionText";
 import { Close } from "../Icons";
 import ReportDialog, { type ReportDialogHandle } from "../safety/ReportDialog";
 import { Dots } from "../safety/CheckinMenu";
@@ -221,14 +223,14 @@ export default function CommentsSheet({ target, viewerId, onClose }: { target: C
               <label className="sr-only" htmlFor={`comment-input-${checkinId}`}>
                 {t("comments.placeholder")}
               </label>
-              <textarea
+              <MentionField
                 id={`comment-input-${checkinId}`}
-                ref={input}
+                inputRef={input}
                 className={styles.input}
                 rows={1}
                 value={text}
                 placeholder={t("comments.placeholder")}
-                onChange={(e) => setText(e.target.value)}
+                onValueChange={setText}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
@@ -295,7 +297,9 @@ function CommentItem({
             {timeAgo(comment.created_at, t)}
           </time>
         </div>
-        <p className={styles.text}>{comment.body}</p>
+        <p className={styles.text}>
+          <MentionText text={comment.body} mentions={comment.mentions} onNavigate={onNavigate} />
+        </p>
       </div>
       {(comment.can_delete || canReport) && (
         <details className={safety.menu} ref={menu}>

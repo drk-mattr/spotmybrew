@@ -1,6 +1,8 @@
 # Mensaje del chat: texto, foto, video corto, calificación compartida, respuesta a una story o de sistema
 # ("@ana agregó a @beto"). Borrar es suave: queda la fila con `deleted_at` y sin contenido.
 class Message < ApplicationRecord
+  include Mentionable
+
   KINDS = %w[text photo video checkin story_reply system].freeze
   SYSTEM_EVENTS = %w[created added removed left renamed avatar].freeze
   BODY_MAX = 2000
@@ -36,6 +38,8 @@ class Message < ApplicationRecord
   validate :repliable_story, on: :create
 
   after_create :touch_conversation
+  # En el chat las menciones solo son links: el aviso ya es el del mensaje.
+  after_create :sync_mentions, unless: -> { system? || body.blank? }
   after_create_commit :deliver
 
   scope :live, -> { where(deleted_at: nil) }
@@ -51,7 +55,7 @@ class Message < ApplicationRecord
       .where("messages.user_id IS NULL OR messages.user_id NOT IN (#{hidden_senders_sql(member.user)})")
   }
   scope :with_includes, -> {
-    includes(:target_user, user: { avatar_attachment: :blob }, photo_attachment: :blob, video_attachment: :blob,
+    preload(mentions: :mentionable).includes(:target_user, user: { avatar_attachment: :blob }, photo_attachment: :blob, video_attachment: :blob,
       poster_attachment: :blob, checkin: [ :cafe, { user: { avatar_attachment: :blob } }, { photo_attachment: :blob } ],
       story: [ { media_attachment: :blob }, { poster_attachment: :blob }, :user ])
   }
@@ -64,6 +68,7 @@ class Message < ApplicationRecord
     return if deleted?
 
     transaction do
+      mentions.delete_all
       update_columns(body: nil, checkin_id: nil, story_id: nil, duration_ms: nil, deleted_at: Time.current, updated_at: Time.current)
       [ photo, video, poster ].each { _1.purge_later if _1.attached? }
     end
@@ -71,6 +76,9 @@ class Message < ApplicationRecord
   end
 
   private
+    def mention_text = body
+    def mention_author = user
+
     def touch_conversation
       conversation.update_columns(last_message_at: created_at, updated_at: created_at)
       return if system? || user_id.nil?

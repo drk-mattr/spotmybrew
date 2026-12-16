@@ -278,7 +278,7 @@ struct CommentRow: View {
                     Text(Format.shortAgo(comment.createdAt)).font(AppFont.text(12)).foregroundStyle(Theme.muted)
                         .lineLimit(1).fixedSize()
                 }
-                Text(comment.body)
+                MentionText(text: comment.body, mentions: comment.mentions)
                     .font(AppFont.text(15)).lineSpacing(15 * 0.15).foregroundStyle(Theme.body)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
@@ -356,6 +356,7 @@ struct CommentFooter: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 6) {
+            MentionSuggestionsBar(text: $thread.draft)
             if let sendError = thread.sendError {
                 Text(sendError).font(AppFont.text(13)).foregroundStyle(Theme.danger)
             }

@@ -59,6 +59,7 @@ object Push {
         Pref("follow_request", R.string.settings_push_follow_request),
         Pref("like", R.string.settings_push_like),
         Pref("comment", R.string.settings_push_comment),
+        Pref("mention", R.string.settings_push_mention),
         Pref("repost", R.string.settings_push_repost),
         Pref("friend_post", R.string.settings_push_friend_post),
         Pref("claim", R.string.settings_push_claim),
@@ -69,6 +70,7 @@ object Push {
         "follow" -> prefs.follow
         "like" -> prefs.like
         "comment" -> prefs.comment
+        "mention" -> prefs.mention
         "repost" -> prefs.repost
         "friend_post" -> prefs.friendPost
         "claim" -> prefs.claim
@@ -83,6 +85,7 @@ object Push {
         "follow" -> prefs.copy(follow = on)
         "like" -> prefs.copy(like = on)
         "comment" -> prefs.copy(comment = on)
+        "mention" -> prefs.copy(mention = on)
         "repost" -> prefs.copy(repost = on)
         "friend_post" -> prefs.copy(friendPost = on)
         "claim" -> prefs.copy(claim = on)
@@ -107,7 +110,10 @@ object Push {
         val username = json.str("username") ?: data["target_username"]
         val cafeId = json.int("cafe_id") ?: data["cafe_id"]?.trim()?.toIntOrNull()
         return when (type) {
-            "checkin" -> id?.let { PushTarget.Checkin(it, openComments = kind == Notifications.COMMENT, cafeId = cafeId) }
+            "checkin" -> id?.let {
+                val commentId = json.int("comment_id")
+                PushTarget.Checkin(it, openComments = kind == Notifications.COMMENT || (kind == Notifications.MENTION && commentId != null), cafeId = cafeId)
+            }
             "user" -> username?.takeIf { it.isNotBlank() }?.let { PushTarget.User(it) }
             "cafe" -> id?.let { PushTarget.Cafe(it) }
             "conversation" -> (id ?: data["conversation_id"]?.trim()?.toIntOrNull())?.let { PushTarget.Conversation(it) }
@@ -125,6 +131,7 @@ object Push {
             n.actor?.username?.let { PushTarget.User(it) }
         Notifications.CLAIM -> n.subject?.id?.let { PushTarget.Cafe(it) }
         Notifications.COMMENT -> n.subject?.id?.let { PushTarget.Checkin(it, openComments = true, cafeId = n.subject.cafe?.id) }
+        Notifications.MENTION -> n.subject?.id?.let { PushTarget.Checkin(it, openComments = n.subject.comment != null, cafeId = n.subject.cafe?.id) }
         Notifications.LIKE, Notifications.REPOST, Notifications.FRIEND_POST ->
             n.subject?.id?.let { PushTarget.Checkin(it, cafeId = n.subject.cafe?.id) } ?: n.subject?.cafe?.id?.let { PushTarget.Cafe(it) }
         else -> null

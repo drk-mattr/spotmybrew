@@ -242,6 +242,15 @@ struct ChatView: View {
     // MARK: Caja de texto
 
     private var composer: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            MentionSuggestionsBar(text: $draft)
+                .padding(.horizontal, 12)
+            composerRow
+        }
+        .background(Theme.bg)
+    }
+
+    private var composerRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             Menu {
                 if attach.hasCamera {
@@ -596,7 +605,7 @@ struct MessageRow: View {
             case .video: media(url: message.posterUrl, video: true)
             case .checkin: sharedCheckin
             case .storyReply: storyReply
-            default: bubble { Text(message.body ?? "") }
+            default: bubble { MentionText(text: message.body ?? "", mentions: message.mentions, onAccent: mine) }
             }
         }
     }
@@ -613,7 +622,7 @@ struct MessageRow: View {
     private func caption() -> some View {
         Group {
             if let body = message.body?.trimmingCharacters(in: .whitespacesAndNewlines), !body.isEmpty {
-                bubble { Text(body) }
+                bubble { MentionText(text: body, mentions: message.mentions, onAccent: mine) }
             }
         }
     }

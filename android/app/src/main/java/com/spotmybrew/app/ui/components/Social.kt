@@ -30,6 +30,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -327,12 +328,15 @@ fun CommentsSheet(session: Session, target: CommentsTarget, onUser: (String) -> 
         if (thread.loaded && thread.comments.isNotEmpty()) list.scrollToItem(thread.comments.size)
     }
 
+    // Una @mención cierra la hoja y abre el perfil o el lugar.
+    val openMention = LocalMentionOpen.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Brand.Card,
         contentColor = Brand.Ink,
     ) {
+        CompositionLocalProvider(LocalMentionOpen provides { m -> onDismiss(); openMention(m) }) {
         Column(
             Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp).navigationBarsPadding().imePadding(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -347,6 +351,7 @@ fun CommentsSheet(session: Session, target: CommentsTarget, onUser: (String) -> 
             }
             thread.error?.let { Text(it, color = Brand.Error, fontSize = 14.sp) }
             CommentInput(session, thread, target.enabled) { list.animateScrollToItem(thread.comments.size) }
+        }
         }
     }
     CommentDialogs(session, thread)
@@ -387,7 +392,10 @@ fun LazyListScope.commentItems(session: Session, thread: CommentThread, enabled:
 @Composable
 fun CommentInput(session: Session, thread: CommentThread, enabled: Boolean?, onSent: suspend () -> Unit) {
     if (Comments.canWrite(session.signedIn, enabled)) {
-        Composer(thread.text, thread.sending, onChange = { thread.text = it.take(COMMENT_MAX) }, onSend = { thread.send(onSent) })
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MentionSuggestionsBar(session, thread.text, onPick = { thread.text = it.take(COMMENT_MAX) })
+            Composer(thread.text, thread.sending, onChange = { thread.text = it.take(COMMENT_MAX) }, onSend = { thread.send(onSent) })
+        }
     } else if (enabled == false) {
         Text(
             stringResource(R.string.comments_disabled),
@@ -437,7 +445,7 @@ private fun CommentRow(session: Session, c: Comment, onUser: (String) -> Unit, o
                 val ago = Format.timeAgo(c.createdAt)
                 if (ago.isNotEmpty()) Text("· $ago", fontSize = 12.sp, color = Brand.Muted, maxLines = 1, softWrap = false)
             }
-            Text(c.body, fontSize = 15.sp, lineHeight = 1.4.em, color = Brand.InkSoft)
+            MentionText(c.body, c.mentions, TextStyle(fontFamily = Inter, fontSize = 15.sp, lineHeight = 1.4.em, color = Brand.InkSoft))
         }
         val mine = username != null && username == session.username
         val actions = buildList {

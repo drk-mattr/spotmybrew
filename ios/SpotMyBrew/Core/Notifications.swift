@@ -6,6 +6,8 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         case follow, like, claim, comment, repost, friendPost = "friend_post", inviteJoined = "invite_joined"
         /// v10: alguien pidió seguir tu cuenta privada / aceptó tu solicitud.
         case followRequest = "follow_request", followAccepted = "follow_accepted"
+        /// v11: te mencionaron (o a un lugar tuyo) en un comentario o en la nota de una calificación.
+        case mention
     }
 
     /// Lo que originó el aviso. En `like`, la calificación; en `claim`, el lugar (`name`, `kind`, `status`).
@@ -21,6 +23,15 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         var status: String? = nil
         /// En `comment`: `{ id, body }` del comentario.
         var comment: CommentRef? = nil
+        /// v11, en `mention`: la nota de la calificación y, si mencionaron un lugar tuyo, cuál.
+        var note: String? = nil
+        var mentionedPlace: PlaceRef? = nil
+
+        struct PlaceRef: Decodable, Hashable {
+            var slug: String? = nil
+            var handle: String? = nil
+            var name: String? = nil
+        }
 
         struct CommentRef: Decodable, Hashable {
             var id: Int? = nil
@@ -64,7 +75,7 @@ struct AppNotification: Decodable, Identifiable, Hashable {
         guard let kind else { return false }
         switch kind {
         case .follow, .inviteJoined, .followRequest, .followAccepted: return actor?.username != nil
-        case .like, .comment, .repost, .friendPost: return actor?.username != nil && subject?.cafe != nil
+        case .like, .comment, .repost, .friendPost, .mention: return actor?.username != nil && subject?.cafe != nil
         // El de reclamo no trae quién: es del equipo de SpotMyBrew.
         case .claim: return subject?.type == "cafe" && subject?.name != nil && claimApproved != nil
         }
@@ -97,6 +108,16 @@ struct AppNotification: Decodable, Identifiable, Hashable {
                 return L("comentó tu calificación en \(place): “\(short)”")
             }
             return L("comentó tu calificación en \(place)")
+        case .mention:
+            let text = (subject?.comment?.body ?? subject?.note)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let short = text.count > 60 ? String(text.prefix(60)) + "…" : text
+            let lead: String
+            if let mentioned = subject?.mentionedPlace?.name {
+                lead = subject?.comment != nil ? L("mencionó a \(mentioned) en un comentario en \(place)") : L("mencionó a \(mentioned) en su calificación de \(place)")
+            } else {
+                lead = subject?.comment != nil ? L("te mencionó en un comentario en \(place)") : L("te mencionó en su calificación de \(place)")
+            }
+            return short.isEmpty ? lead : "\(lead): “\(short)”"
         case .repost:
             return L("reposteó tu calificación en \(place)")
         case .friendPost:
@@ -118,6 +139,7 @@ struct AppNotification: Decodable, Identifiable, Hashable {
     var target: PushTarget? {
         switch kind {
         case .comment: return subject.map { .checkin($0.id, comments: true, cafe: $0.cafe?.id) }
+        case .mention: return subject.map { .checkin($0.id, comments: $0.comment != nil, cafe: $0.cafe?.id) }
         case .like, .repost, .friendPost: return subject.map { .checkin($0.id, cafe: $0.cafe?.id) }
         case .follow, .inviteJoined, .followRequest, .followAccepted: return actor?.username.map { .user($0) }
         case .claim: return subject.map { .cafe($0.id) }

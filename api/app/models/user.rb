@@ -5,7 +5,7 @@ class User < ApplicationRecord
   INVITE_BASE_URL = "https://spotmybrew.com/i"
   # Avisos push que se pueden apagar (uno por kind de notificación). Default: todos prendidos.
   # `follow_request` (v10) también controla el push de `follow_accepted`.
-  PUSH_KINDS = %w[follow follow_request like comment repost friend_post claim message invite_joined nearby].freeze
+  PUSH_KINDS = %w[follow follow_request like comment repost friend_post claim message invite_joined nearby mention].freeze
   # Los que vienen apagados si el usuario no los ha tocado. `nearby` (v9) no es un push del servidor: es la
   # preferencia de los avisos locales de lugares cerca de iOS, guardada aquí para sincronizarla entre dispositivos.
   PUSH_OFF_BY_DEFAULT = %w[nearby].freeze
@@ -40,6 +40,7 @@ class User < ApplicationRecord
   has_many :received_follow_requests, class_name: "FollowRequest", foreign_key: :target_id, dependent: :delete_all, inverse_of: :target
   belongs_to :invited_by, class_name: "User", optional: true
   has_many :invitees, class_name: "User", foreign_key: :invited_by_id, dependent: nil, inverse_of: :invited_by # FK nullify
+  has_many :mentions_received, class_name: "Mention", as: :mentionable, dependent: :delete_all
   has_many :owned_cafes, class_name: "Cafe", foreign_key: :owner_id, dependent: :nullify, inverse_of: :owner
 
   # Cuadrada 400×400 en JPEG (también convierte HEIC/WEBP).
@@ -53,6 +54,8 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :username, uniqueness: true, format: { with: USERNAME_FORMAT, message: :username_format }, allow_nil: true
   validates :username, exclusion: { in: RESERVED_USERNAMES, message: :not_available }, allow_nil: true
+  # Un solo espacio de nombres con los @ de los lugares (Handle).
+  validate :username_not_a_place, if: -> { username.present? && will_save_change_to_username? }
   validates :display_name, length: { maximum: 60 }
   validates :locale, inclusion: { in: ->(_) { Locales.codes }, message: :not_available }, allow_nil: true
   validate :avatar_is_an_image
@@ -262,6 +265,10 @@ class User < ApplicationRecord
   end
 
   private
+    def username_not_a_place
+      errors.add(:username, :not_available) if Cafe.exists?(handle: username.downcase)
+    end
+
     # Cada quien recibe un solo aviso `follow_accepted` (con push si lo tiene prendido).
     def approve_pending_follow_requests
       received_follow_requests.includes(:requester, :target).find_each(&:approve!)

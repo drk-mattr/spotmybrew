@@ -71,7 +71,7 @@ class MapRadiusTest < ActionDispatch::IntegrationTest
 
   test "máximo 500" do
     rows = 510.times.map do |i|
-      { name: "Café #{i}", slug: "cafe-#{i}", lat: 32.5149 + (i * 0.000005), lng: -117.0382, city: "tijuana", kind: "coffee",
+      { name: "Café #{i}", slug: "cafe-#{i}", handle: "cafe-#{i}", lat: 32.5149 + (i * 0.000005), lng: -117.0382, city: "tijuana", kind: "coffee",
         created_at: Time.current, updated_at: Time.current }
     end
     Cafe.insert_all(rows)

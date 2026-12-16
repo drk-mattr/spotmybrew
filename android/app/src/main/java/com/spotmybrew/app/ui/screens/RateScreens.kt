@@ -122,6 +122,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
+import com.spotmybrew.app.ui.components.MentionSuggestionsBar
 
 /** 3 · ¿Dónde estás? (paso 1 de 2) */
 @Composable
@@ -598,6 +599,7 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                         }
                     },
                 )
+                MentionSuggestionsBar(session, note, onPick = { note = it.take(500) })
             }
 
             ErrorText(error)

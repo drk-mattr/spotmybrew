@@ -132,6 +132,8 @@ data class ChatMessage(
     @Transient val failed: Boolean = false,
     /** Solo en el cliente: la foto (o el póster del video) mientras sube. */
     @Transient val localImage: ByteArray? = null,
+    /** Contrato v11: @menciones del texto. */
+    val mentions: List<Mention> = emptyList(),
 ) {
     val kind: String get() = rawKind
     val isSystem: Boolean get() = rawKind == KIND_SYSTEM

@@ -12880,6 +12880,86 @@
           }
         }
       }
+    },
+    "Menciones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menciones"
+          }
+        }
+      }
+    },
+    "mencionó a %@ en un comentario en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mentioned %1$@ in a comment on %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mencionó a %1$@ en un comentario en %2$@"
+          }
+        }
+      }
+    },
+    "mencionó a %@ en su calificación de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mentioned %1$@ in their rating of %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mencionó a %1$@ en su calificación de %2$@"
+          }
+        }
+      }
+    },
+    "te mencionó en un comentario en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mentioned you in a comment on %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "te mencionó en un comentario en %@"
+          }
+        }
+      }
+    },
+    "te mencionó en su calificación de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mentioned you in their rating of %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "te mencionó en su calificación de %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -1,6 +1,6 @@
 # Aviso para un usuario: alguien (actor) hizo algo (kind) que le importa.
 class Notification < ApplicationRecord
-  KINDS = %w[follow like claim comment repost friend_post invite_joined follow_request follow_accepted].freeze
+  KINDS = %w[follow like claim comment repost friend_post invite_joined follow_request follow_accepted mention].freeze
   # Kind cuyo push depende de otro setting (User::PUSH_KINDS).
   PUSH_SETTING = { "follow_accepted" => "follow_request" }.freeze
   # Seguir → dejar de seguir → seguir no vuelve a avisar dentro de esta ventana.

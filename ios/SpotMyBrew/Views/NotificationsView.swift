@@ -171,6 +171,7 @@ struct NotificationRow: View {
         let (symbol, color): (String, Color) = switch notification.kind {
         case .like: ("heart.fill", Theme.like)
         case .comment: ("bubble.right.fill", Theme.accent)
+        case .mention: ("at", Theme.accent)
         case .repost: ("arrow.2.squarepath", Theme.repost)
         case .friendPost: ("star.fill", Theme.star)
         case .inviteJoined: ("party.popper.fill", Theme.star)
@@ -201,7 +202,7 @@ struct NotificationRow: View {
             }
         case .followAccepted:
             EmptyView()
-        case .like, .comment, .repost, .friendPost:
+        case .like, .comment, .repost, .friendPost, .mention:
             if let subject = notification.subject, let cafe = subject.cafe {
                 Button { openSubject() } label: {
                     PhotoBlock(url: subject.photoUrl, kind: cafe.kind, iconSize: 22)

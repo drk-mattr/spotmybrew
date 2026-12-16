@@ -182,6 +182,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     KindBadge(c.kind, Modifier.padding(bottom = 4.dp))
                     Text(c.name, style = Brand.display(38, tracking = -0.035))
+                    c.handle?.let { Text("@$it", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Accent) }
                     val away = c.distanceM?.let { stringResource(R.string.cafe_distance_away, Format.distance(it)) }
                     val meta = listOfNotNull(c.address, away).joinToString(" · ")
                     if (meta.isNotEmpty()) Text(meta, fontSize = 14.sp, color = Brand.Muted)

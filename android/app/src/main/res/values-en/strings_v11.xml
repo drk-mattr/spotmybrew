@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Contract v11: @mentions of people and places. -->
+<resources>
+    <string name="settings_push_mention">Mentions</string>
+    <string name="notif_mention_comment">" mentioned you in a comment on %1$s"</string>
+    <string name="notif_mention_checkin">" mentioned you in their rating of %1$s"</string>
+    <string name="notif_mention_place_comment">" mentioned %1$s in a comment on %2$s"</string>
+    <string name="notif_mention_place_checkin">" mentioned %1$s in their rating of %2$s"</string>
+    <string name="notif_mention_excerpt">%1$s: “%2$s”</string>
+</resources>

@@ -42,6 +42,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.spotmybrew.app.data.Mention
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -94,6 +96,7 @@ import kotlinx.coroutines.delay
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.spotmybrew.app.ui.Inter
 
 /** Íconos de trazo del chat (mismo estilo que [AppIcons]). */
 object ChatIcons {
@@ -445,13 +448,15 @@ private fun Bubble(mine: Boolean, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BubbleText(text: String, mine: Boolean) {
-    Bubble(mine) { Text(text, fontSize = 16.sp, color = if (mine) Brand.OnAccent else Brand.Ink) }
+private fun BubbleText(text: String, mine: Boolean, mentions: List<Mention> = emptyList()) {
+    Bubble(mine) {
+        MentionText(text, mentions, TextStyle(fontFamily = Inter, fontSize = 16.sp, color = if (mine) Brand.OnAccent else Brand.Ink), onAccent = mine)
+    }
 }
 
 @Composable
 private fun Caption(message: ChatMessage, mine: Boolean) {
-    message.body?.trim()?.takeIf { it.isNotEmpty() }?.let { BubbleText(it, mine) }
+    message.body?.trim()?.takeIf { it.isNotEmpty() }?.let { BubbleText(it, mine, message.mentions) }
 }
 
 @Composable
@@ -496,7 +501,7 @@ private fun MessageContent(message: ChatMessage, mine: Boolean, actions: Message
             }
             Caption(message, mine)
         }
-        else -> BubbleText(message.body.orEmpty(), mine)
+        else -> BubbleText(message.body.orEmpty(), mine, message.mentions)
     }
 }
 

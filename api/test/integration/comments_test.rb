@@ -23,7 +23,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
     post "/v1/checkins/#{@checkin.id}/comments", params: { body: "  ¡Qué buen latte!  " }, headers: @headers, as: :json
     assert_response :created
     body = response.parsed_body
-    assert_equal %w[body can_delete created_at id user], body.keys.sort
+    assert_equal %w[body can_delete created_at id mentions user], body.keys.sort
     assert_equal "¡Qué buen latte!", body["body"]
     assert_equal "rafa", body["user"]["username"]
     assert_equal true, body["can_delete"]

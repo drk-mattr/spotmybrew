@@ -1,4 +1,5 @@
 import type { Kind } from "@/lib/kinds";
+import type { Mention } from "@/lib/mentions";
 
 export type User = {
   id: number;
@@ -53,15 +54,21 @@ export type BlockedEntry = { user: User; blocked_at: string };
 export type BlocksPage = { items: BlockedEntry[]; next_before: number | null };
 
 // GET/PATCH /v1/me/settings (contrato v6; v8 agrega invite_joined).
-export type PushKind = "message" | "follow" | "follow_request" | "invite_joined" | "like" | "comment" | "repost" | "friend_post" | "claim";
+export type PushKind = "message" | "follow" | "follow_request" | "invite_joined" | "like" | "comment" | "mention" | "repost" | "friend_post" | "claim";
 export type Settings = { locale: string; comments_enabled: boolean; push: Partial<Record<PushKind, boolean>> };
 
 // GET /v1/notifications. actor.following = si yo ya sigo a esa persona. Kinds desconocidos se ignoran.
-export type NotificationKind = "follow" | "follow_request" | "follow_accepted" | "invite_joined" | "like" | "claim" | "comment" | "repost" | "friend_post";
+export type NotificationKind = "follow" | "follow_request" | "follow_accepted" | "invite_joined" | "like" | "claim" | "comment" | "mention" | "repost" | "friend_post";
 // subject de una notificación "like": la calificación que le gustó a alguien.
 export type LikeSubject = { type: "checkin"; id: number; public_id?: string; cafe: { id: number; slug?: string; name: string; kind?: Kind }; drink: string | null; rating: number; photo_url: string | null };
 // subject de comment / repost / friend_post (v6): el check-in. comment trae además el texto (body o comment.body).
-export type CheckinSubject = LikeSubject & { body?: string | null; comment?: { id: number; body: string } | null };
+// mention (v11): `note` si fue en la calificación; `mentioned_place` si mencionaron un lugar tuyo y no a ti.
+export type CheckinSubject = LikeSubject & {
+  body?: string | null;
+  comment?: { id: number; body: string } | null;
+  note?: string | null;
+  mentioned_place?: { slug: string; handle: string; name: string } | null;
+};
 // subject de una notificación "claim": el lugar que reclamaste y cómo quedó la solicitud.
 export type ClaimSubject = { type: "cafe"; id: number; slug?: string; name: string; kind?: Kind; status: "approved" | "rejected" | (string & {}) };
 export type AppNotification = {
@@ -83,6 +90,8 @@ export type Suggestion = { user: User; reason: SuggestionReason | (string & {});
 export type Cafe = {
   id: number;
   slug?: string;
+  // Contrato v11: @handle para mencionarlo ("cafe-imelda").
+  handle?: string;
   kind: Kind;
   place_id: string | null;
   name: string;
@@ -137,10 +146,12 @@ export type Checkin = {
   drink: string | null;
   drink_id?: number | null;
   note: string | null;
+  // Contrato v11: @menciones de la nota.
+  mentions?: Mention[];
   photo_url?: string;
   created_at: string;
   user: { id: number; username: string | null; display_name: string | null; avatar_url?: string };
-  cafe: { id: number; slug?: string; kind?: Kind; name: string; rating_avg: number | null };
+  cafe: { id: number; slug?: string; handle?: string; kind?: Kind; name: string; rating_avg: number | null };
   likes_count?: number;
   // Solo con sesión: si ya le di like.
   liked?: boolean;
@@ -161,7 +172,7 @@ export type FeedItem = Checkin & { feed_id?: string | number; feed_reason?: Feed
 export type FeedPage = { items: FeedItem[]; next_cursor?: string | null; next_before?: number | null; area_name?: string | null };
 
 // GET /v1/checkins/:id/comments (más viejos primero dentro de la página; next_before = página anterior).
-export type Comment = { id: number; body: string; created_at: string; user: Checkin["user"]; can_delete?: boolean };
+export type Comment = { id: number; body: string; mentions?: Mention[]; created_at: string; user: Checkin["user"]; can_delete?: boolean };
 export type CommentsPage = { items: Comment[]; next_before: number | string | null };
 
 export type Page<T> = { items: T[]; next_before: number | null; area_name?: string | null };

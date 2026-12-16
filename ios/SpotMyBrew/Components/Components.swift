@@ -415,7 +415,7 @@ struct CheckinCard: View {
                 ratingPill
             }
             if let note = checkin.note, !note.isEmpty {
-                Text(note)
+                MentionText(text: note, mentions: checkin.mentions)
                     .font(AppFont.text(15))
                     .lineSpacing(15 * 0.2)
                     .foregroundStyle(Theme.body)
@@ -472,7 +472,7 @@ struct ReviewRow: View {
                     }
                 }
                 if let note = checkin.note {
-                    Text(note).font(AppFont.text(14)).lineSpacing(14 * 0.15).foregroundStyle(Theme.body)
+                    MentionText(text: note, mentions: checkin.mentions).font(AppFont.text(14)).lineSpacing(14 * 0.15).foregroundStyle(Theme.body)
                 }
                 LikeButton(checkin: checkin, size: 15)
                     .padding(.leading, -9).padding(.vertical, -6)
@@ -539,39 +539,48 @@ enum Route: Hashable {
     case blockedAccounts
 }
 
+/// La pantalla de cada `Route`. Cada una abre los links de @menciones en su propio stack.
+struct RouteView: View {
+    let route: Route
+
+    var body: some View {
+        Group {
+            switch route {
+            case .cafe(let id): CafeView(cafeId: id)
+            case .checkin(let link): CheckinDetailView(link: link)
+            case .user(let username): ProfileView(username: username)
+            case .rate(let target): RateView(target: target)
+            case .done(let info): DoneView(info: info)
+            case .search: SearchView()
+            case .addPlace: AddPlaceView()
+            case .notifications: NotificationsView()
+            case .people(let q): PeopleSearchView(initial: q)
+            case .follows(let username, let list): FollowListView(username: username, list: list)
+            case .likes(let id): LikesListView(checkinId: id)
+            case .admin: AdminView()
+            case .adminSection(let section): AdminSectionView(section: section)
+            case .settings: SettingsView()
+            case .inbox: InboxView()
+            case .conversation(let id): ChatView(conversationId: id)
+            case .chatInfo(let id): ChatInfoView(conversationId: id)
+            case .newConversation: NewConversationView()
+            case .storyArchive: StoryArchiveView()
+            case .suggestions: SuggestionsListView()
+            case .followRequests: FollowRequestsView()
+            case .blockedAccounts: BlockedAccountsView()
+            }
+        }
+        .modifier(MentionLinks())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
 extension View {
     /// Destinos comunes a todos los NavigationStack. Sin barra del sistema: cada pantalla trae su encabezado.
     func appDestinations() -> some View {
-        navigationDestination(for: Route.self) { route in
-            Group {
-                switch route {
-                case .cafe(let id): CafeView(cafeId: id)
-                case .checkin(let link): CheckinDetailView(link: link)
-                case .user(let username): ProfileView(username: username)
-                case .rate(let target): RateView(target: target)
-                case .done(let info): DoneView(info: info)
-                case .search: SearchView()
-                case .addPlace: AddPlaceView()
-                case .notifications: NotificationsView()
-                case .people(let q): PeopleSearchView(initial: q)
-                case .follows(let username, let list): FollowListView(username: username, list: list)
-                case .likes(let id): LikesListView(checkinId: id)
-                case .admin: AdminView()
-                case .adminSection(let section): AdminSectionView(section: section)
-                case .settings: SettingsView()
-                case .inbox: InboxView()
-                case .conversation(let id): ChatView(conversationId: id)
-                case .chatInfo(let id): ChatInfoView(conversationId: id)
-                case .newConversation: NewConversationView()
-                case .storyArchive: StoryArchiveView()
-                case .suggestions: SuggestionsListView()
-                case .followRequests: FollowRequestsView()
-                case .blockedAccounts: BlockedAccountsView()
-                }
-            }
+        navigationDestination(for: Route.self) { RouteView(route: $0) }
+            .modifier(MentionLinks())
             .toolbar(.hidden, for: .navigationBar)
-        }
-        .toolbar(.hidden, for: .navigationBar)
     }
 
     func screenBackground() -> some View {
