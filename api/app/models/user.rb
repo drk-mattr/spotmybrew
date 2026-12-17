@@ -61,10 +61,12 @@ class User < ApplicationRecord
   validate :avatar_is_an_image
 
   before_save :set_normalized_display_name, if: :display_name_changed?
+  # Nadie se queda sin @usuario: al crear la cuenta se le pone uno automático (UsernameGenerator).
+  before_validation :assign_generated_username, on: :create, if: -> { username.nil? }
   # Invitación (v8): al elegir su username por primera vez sigue a quien lo invitó y a él le llega el aviso.
   # Cuenta privada → pública (v10): se aprueban todas las solicitudes pendientes.
   after_update :approve_pending_follow_requests, if: -> { saved_change_to_private?(from: true, to: false) }
-  after_update_commit :welcome_from_invite, if: -> { invited_by_id && saved_change_to_username? && username_before_last_save.nil? }
+  after_update_commit :welcome_from_invite, if: -> { invited_by_id && chose_first_username? }
 
   # Amigos = follow mutuo. Una consulta: los que me siguen y a quienes yo también sigo.
   scope :friends_of, ->(user) {
@@ -195,14 +197,14 @@ class User < ApplicationRecord
     active_blocks.select(:blocked_id)
   end
 
-  # Link para invitar amigos (null mientras no tenga username).
+  # Link para invitar amigos (null mientras no elija su username: el automático puede cambiar).
   def invite_url
-    username && "#{INVITE_BASE_URL}/#{username}"
+    "#{INVITE_BASE_URL}/#{username}" unless needs_username?
   end
 
-  # Cuántos crearon su cuenta con tu link (y ya eligieron username; sin suspendidos).
+  # Cuántos crearon su cuenta con tu link (y ya eligieron username, no el automático; sin suspendidos).
   def invited_count
-    invitees.not_banned.where.not(username: nil).count
+    invitees.not_banned.where.not(username: nil).where(username_generated: false).count
   end
 
   # `ref` (username) de quien invitó a esta cuenta recién creada. Inválido, suspendido o sin username → se ignora.
@@ -264,7 +266,23 @@ class User < ApplicationRecord
     Drink.where(id: checkins.where.not(drink_id: nil).select(:drink_id)).find_each(&:recalculate_stats!)
   end
 
+  # Todavía no elige su @usuario (no tiene, o tiene el automático): las apps le piden "Elige tu @usuario".
+  def needs_username?
+    username.nil? || username_generated?
+  end
+
   private
+    def assign_generated_username
+      self.username = UsernameGenerator.generate
+      self.username_generated = true
+    end
+
+    # Primera vez que elige su @usuario: deja el automático (o, en cuentas viejas, pasa de no tener a tener).
+    def chose_first_username?
+      saved_change_to_username_generated?(from: true, to: false) ||
+        (saved_change_to_username? && username_before_last_save.nil?)
+    end
+
     def username_not_a_place
       errors.add(:username, :not_available) if Cafe.exists?(handle: username.downcase)
     end

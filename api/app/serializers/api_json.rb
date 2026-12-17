@@ -65,7 +65,7 @@ module ApiJson
   end
 
   def me(user)
-    self.user(user).merge(email: user.email, needs_username: user.username.nil?, admin: user.admin?,
+    self.user(user).merge(email: user.email, needs_username: user.needs_username?, admin: user.admin?,
       superadmin: user.superadmin?, locale: Locales.normalize(user.locale) || I18n.locale.to_s,
       comments_enabled: user.comments_enabled, unread_notifications: user.notifications.visible_to(user).unread.count,
       unread_messages: Chat.unread_folders(user)["inbox"], invite_url: user.invite_url, invited_count: user.invited_count,

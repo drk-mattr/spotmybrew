@@ -280,7 +280,8 @@ private fun LatteHero(modifier: Modifier = Modifier, size: Dp = 440.dp) {
 @Composable
 fun UsernameScreen(session: Session) {
     val scope = rememberCoroutineScope()
-    var username by remember { mutableStateOf("") }
+    // Sugerencia: el @usuario automático que el API le puso al crear la cuenta.
+    var username by remember { mutableStateOf(session.username ?: "") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
