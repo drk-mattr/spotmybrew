@@ -7,7 +7,7 @@ import SiteHeader from "@/components/SiteHeader";
 export default async function CalificarLayout({ children }: { children: React.ReactNode }) {
   if (!(await getToken())) redirect("/entrar?next=/calificar");
   const viewer = await getViewer();
-  if (viewer && !viewer.username) redirect("/entrar?next=/calificar");
+  if (viewer?.needs_username) redirect("/entrar?next=/calificar");
   return (
     <div className="flow-page">
       <SiteHeader />

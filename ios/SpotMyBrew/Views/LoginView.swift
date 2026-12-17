@@ -172,6 +172,8 @@ struct UsernameView: View {
             Text("Elige tu @usuario").display(40, tracking: -0.035, lineHeight: 1)
             Text("Así te van a encontrar tus amigos.").font(AppFont.text(16)).foregroundStyle(Theme.muted)
             UsernameField(username: $username)
+                // Sugerencia: el @usuario automático que el API le puso al crear la cuenta.
+                .onAppear { if username.isEmpty { username = app.username ?? "" } }
             if let error { Text(error).font(AppFont.text(13)).foregroundStyle(.red) }
             Spacer()
             Button(busy ? L("Guardando…") : L("Listo")) {

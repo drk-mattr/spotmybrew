@@ -6,11 +6,11 @@ import Entrar from "@/screens/Entrar";
 
 // ?next=/ruta para regresar después de entrar (p. ej. desde "Calificar aquí" o "Seguir").
 // Si llegó por un link de invitación (cookie smb_ref), se muestra "Te invitó @x" (contrato v8).
-// Con sesión pero sin @usuario (cerró en ese paso), abre directo en "elige tu usuario".
+// Con sesión pero sin @usuario elegido (cerró en ese paso), abre directo en "elige tu usuario" con el automático de sugerencia.
 export default async function EntrarPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const { next } = await searchParams;
   const ref = (await cookies()).get(REF_COOKIE)?.value;
   const viewer = await getViewer();
-  const initial = viewer && !viewer.username ? { step: "username" as const } : undefined;
+  const initial = viewer?.needs_username ? { step: "username" as const, username: viewer.username ?? undefined } : undefined;
   return <Entrar initial={initial} next={safeNext(next) ?? undefined} invitedBy={validRef(ref) ? ref : undefined} />;
 }

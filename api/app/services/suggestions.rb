@@ -55,7 +55,7 @@ class Suggestions
     end
 
     def eligible
-      @eligible ||= User.without_blocks_with(@user).where.not(username: nil).where.not(id: @user.id)
+      @eligible ||= User.without_blocks_with(@user).where.not(username: nil).where(username_generated: false).where.not(id: @user.id)
         .where.not(id: Follow.where(follower_id: @user.id).select(:followed_id))
         .where.not(id: SuggestionDismissal.active.where(user_id: @user.id).select(:dismissed_user_id))
     end
