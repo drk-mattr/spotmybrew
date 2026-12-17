@@ -14,7 +14,8 @@ import { useT } from "@/i18n/client";
 type Step = "email" | "code" | "username";
 const EMPTY = ["", "", "", "", "", ""];
 
-// Email → código de 6 dígitos → @usuario la primera vez. `initial` solo lo usa la ruta de desarrollo.
+// Email → código de 6 dígitos → @usuario la primera vez. `initial`: la ruta de desarrollo, y /entrar
+// con sesión sin @usuario (empieza en el paso "username").
 // `next`: ruta interna a la que regresar al terminar (ya validada en el servidor).
 // `invitedBy`: @usuario del link de invitación (cookie smb_ref) para mostrar "Te invitó @x".
 export default function Entrar({ initial, next = "/inicio", invitedBy }: { initial?: { step: Step; email?: string; code?: string }; next?: string; invitedBy?: string }) {
