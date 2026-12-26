@@ -5,3 +5,4 @@ build/
 *.xcuserstate
 .DS_Store
 SpotMyBrew/Info.plist
+SpotMyBrewWidget/Info.plist

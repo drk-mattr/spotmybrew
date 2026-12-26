@@ -21,6 +21,10 @@ targets:
     platform: iOS
     sources:
       - path: SpotMyBrew
+      # Lógica del widget, compilada también aquí para probarla.
+      - path: SpotMyBrewWidget/NearestCafe.swift
+    dependencies:
+      - target: SpotMyBrewWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.spotmybrew.app
@@ -77,6 +81,43 @@ targets:
         UILaunchScreen:
           UIImageName: BrandLogo
           UIColorName: LaunchBackground
+  # Cafetería más cercana (pantalla de inicio y CarPlay con iOS 26). Usa el permiso de ubicación de la app.
+  SpotMyBrewWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SpotMyBrewWidget
+      - path: SpotMyBrew/Resources/Fonts/BricolageGrotesque24pt-ExtraBold.ttf
+      - path: SpotMyBrew/Resources/Fonts/Inter-SemiBold.ttf
+      - path: SpotMyBrew/Resources/Fonts/Inter-Bold.ttf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.spotmybrew.app.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+      configs:
+        Debug:
+          API_BASE_URL: "http:/$()/localhost:3000"
+        Release:
+          API_BASE_URL: "https:/$()/api.spotmybrew.com"
+    info:
+      path: SpotMyBrewWidget/Info.plist
+      properties:
+        API_BASE_URL: $(API_BASE_URL)
+        CFBundleDisplayName: SpotMyBrew
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
+        NSWidgetWantsLocation: true
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIAppFonts:
+          - BricolageGrotesque24pt-ExtraBold.ttf
+          - Inter-SemiBold.ttf
+          - Inter-Bold.ttf
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   SpotMyBrewTests:
     type: bundle.unit-test
     platform: iOS

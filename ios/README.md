@@ -22,6 +22,7 @@ Antes de correr en un iPhone, pon tu Team ID en `DEVELOPMENT_TEAM` dentro de `pr
 
 | Carpeta | Qué hay |
 | --- | --- |
+| `../SpotMyBrewWidget/` | Widget de la cafetería más cercana (inicio del iPhone y CarPlay con iOS 26). No pide sesión y no muestra cervecerías |
 | `App/` | Entrada, `AppState` (sesión, pestañas y navegación) |
 | `Core/` | `APIClient` (/v1, bearer token en Keychain, subida directa de fotos a R2 con progreso), modelos, `PlaceKind` (café/cerveza), `Geo` (distancias y el pin de 150 m), `MapRadius` (radios del mapa), `SocialStore` (seguir, likes y favoritos al instante), avisos, `Biometrics` (Face ID y el token protegido), ubicación, formato y tema |
 | `Components/` | Estrellas, selector de estrellas con medias, tarjetas, filas |

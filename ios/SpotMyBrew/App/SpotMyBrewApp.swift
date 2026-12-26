@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 @main
 struct SpotMyBrewApp: App {
@@ -591,7 +592,11 @@ struct RootView: View {
         // Se vuelve a pedir al entrar y al pasar Face ID (vive en RootView, que no se desmonta).
         .task(id: app.sessionReady) { await app.refreshMe() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { app.sceneChanged(active: false) }
+            if phase == .background {
+                app.sceneChanged(active: false)
+                // El widget usa el permiso de ubicación que se dio en la app: que lo note sin esperar 15 min.
+                WidgetCenter.shared.reloadAllTimelines()
+            }
             if phase == .active {
                 app.sceneChanged(active: true)
                 // v9: refresca la lista de lugares cerca (como mucho cada 6 h).
