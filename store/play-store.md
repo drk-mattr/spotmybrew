@@ -5,7 +5,7 @@ Gráficos en `store/android/` (ícono 512, feature graphic y capturas).
 
 ## Android 1.5.1
 
-`versionName` 1.5.1 · `versionCode` 11.
+`versionName` 1.5.1 · `versionCode` 12 (el 11 se subió como borrador; el 12 explica mejor la ubicación en segundo plano).
 
 ### Notas de la versión
 
