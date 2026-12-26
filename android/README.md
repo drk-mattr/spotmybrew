@@ -185,5 +185,7 @@ com.spotmybrew.app` y `adb shell pm get-app-links com.spotmybrew.app`. Sin el ar
 
 ## A Play Console (internal testing)
 
-1. Genera tu keystore de subida y configúralo en `app/build.gradle.kts` (no lo subas al repo).
+1. Copia `keystore.properties` (llaves: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`) a `android/keystore.properties`.
+   La llave de subida y una copia de ese archivo viven fuera del repo, en `~/keystores/spotmybrew/`; ninguno se sube a git.
+   Sin el archivo el build funciona, pero el AAB sale sin firmar.
 2. `./gradlew bundleRelease` y sube el `.aab` al track de internal testing.

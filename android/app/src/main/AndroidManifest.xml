@@ -45,6 +45,11 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.SpotMyBrew.Launch"
             android:windowSoftInputMode="adjustResize">
+            <!-- Con targetSdk 36, Android 16 ignora screenOrientation en pantallas de 600 dp o más. Esta salida temporal
+                 mantiene la app en vertical en tablets; deja de funcionar con targetSdk 37. -->
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
