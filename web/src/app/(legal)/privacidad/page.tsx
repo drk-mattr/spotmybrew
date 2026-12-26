@@ -40,7 +40,7 @@ export default async function PrivacidadPage() {
       eyebrow="PRIVACIDAD"
       title="Aviso de privacidad"
       lead="SpotMyBrew es una red social para calificar cafés y cervezas. Aquí explicamos, sin letra chiquita, qué datos usamos, para qué y cómo puedes borrarlos."
-      updated={(await getT())("legal.updated")}
+      updated={(await getT())("legal.privacyUpdated")}
       spanishOnly
       toc={TOC}
     >
@@ -51,7 +51,7 @@ export default async function PrivacidadPage() {
             <li>Tus calificaciones, notas, fotos, comentarios, reposts, @usuario y nombre son públicos: esa es la idea de la app. Si prefieres, haz tu cuenta privada y solo tus seguidores aprobados verán tus posts.</li>
             <li>Tus mensajes solo los ven las personas de esa conversación. Nuestro equipo no los lee, salvo un mensaje que alguien nos reporte.</li>
             <li>Tus stories las ven las personas con cuenta durante 24 horas; después pasan a tu Archivo, que solo ves tú, salvo las que guardes en una Destacada de tu perfil.</li>
-            <li>Usamos tu ubicación solo si nos das permiso, para mostrarte lugares y contenido cerca, para verificar que estás en un lugar que das de alta y, si tú los prendes en iOS, para avisarte de lugares cerca. No guardamos un historial de dónde has estado.</li>
+            <li>Usamos tu ubicación solo si nos das permiso, para mostrarte lugares y contenido cerca, para verificar que estás en un lugar que das de alta y, si tú los prendes, para avisarte de lugares cerca. No guardamos un historial de dónde has estado.</li>
             <li>No mostramos anuncios, no vendemos tus datos y no te rastreamos en otras apps o sitios.</li>
             <li>Puedes borrar tu cuenta y todo lo tuyo desde la app en cualquier momento.</li>
           </ul>
@@ -149,11 +149,11 @@ export default async function PrivacidadPage() {
             <strong>Dar de alta un lugar:</strong> verificamos que estés a menos de 300 metros del lugar que agregas, para evitar lugares falsos.
           </li>
           <li>
-            <strong>Avisos de lugares cerca (solo iOS, opcional):</strong> si prendes «Lugares cerca de ti» en <strong>Configuración → Notificaciones</strong> (viene apagado), la app te pide permiso de ubicación «Siempre» y usa tu ubicación en segundo plano <strong>en tu teléfono</strong> para avisarte cuando pases cerca de tus favoritos, de lugares donde calificaron personas que sigues o de lo mejor calificado de la zona (máximo un aviso al día). Ese cálculo se hace en el teléfono: a nuestro servidor solo llega una ubicación aproximada (redondeada a ~1 km) para bajar la lista de lugares cercanos, y no la guardamos. Lo apagas cuando quieras en el mismo interruptor o quitando el permiso en los Ajustes del teléfono.
+            <strong>Avisos de lugares cerca (opcional):</strong> si prendes «Lugares cerca de ti» en <strong>Configuración → Notificaciones</strong> (viene apagado), la app te pide permiso de ubicación «Siempre» (en iPhone) o «Permitir todo el tiempo» (en Android) y usa tu ubicación en segundo plano <strong>en tu teléfono</strong>, aunque la app esté cerrada, para avisarte cuando pases cerca de tus favoritos, de lugares donde calificaron personas que sigues o de lo mejor calificado de la zona (máximo un aviso al día). Ese cálculo se hace en el teléfono: a nuestro servidor solo llega una ubicación aproximada (redondeada a ~1 km) para bajar la lista de lugares cercanos, y no la guardamos. Lo apagas cuando quieras en el mismo interruptor o quitando el permiso en los Ajustes del teléfono.
           </li>
         </ul>
         <p>
-          No guardamos tu ubicación ni un historial de dónde has estado. Lo único que se guarda son las coordenadas de los lugares que das de alta, que son públicas en el mapa. En la web, tu ubicación aproximada (redondeada a ~1 km) se queda en una cookie de tu navegador para mostrarte lo cercano, no en nuestra base de datos. Solo usamos tu ubicación en segundo plano si prendes los avisos de lugares cerca en la app de iOS, como se explica arriba.
+          No guardamos tu ubicación ni un historial de dónde has estado. Lo único que se guarda son las coordenadas de los lugares que das de alta, que son públicas en el mapa. En la web, tu ubicación aproximada (redondeada a ~1 km) se queda en una cookie de tu navegador para mostrarte lo cercano, no en nuestra base de datos. Solo usamos tu ubicación en segundo plano si prendes los avisos de lugares cerca en la app, como se explica arriba.
         </p>
       </Section>
 
@@ -248,13 +248,13 @@ export default async function PrivacidadPage() {
 
       <Section id="notificaciones" title="Notificaciones">
         <p>
-          Si permites las notificaciones en tu teléfono, guardamos el identificador (token) que Apple le da a tu dispositivo (en Android, el de Google, cuando esté disponible), la plataforma, la versión de la app y tu idioma, para mandarte los avisos que tengas activados. Puedes elegir cada tipo (seguidores, solicitudes para seguirte, amigos que se unen con tu invitación, likes, comentarios, reposts, publicaciones de amigos, mensajes y reclamos de lugar) en <strong>Configuración → Notificaciones</strong>, o apagarlas todas desde los ajustes de tu teléfono.
+          Si permites las notificaciones en tu teléfono, guardamos el identificador (token) que Apple (en iPhone) o Google (en Android) le da a tu dispositivo, la plataforma, la versión de la app y tu idioma, para mandarte los avisos que tengas activados. Puedes elegir cada tipo (seguidores, solicitudes para seguirte, amigos que se unen con tu invitación, likes, comentarios, reposts, publicaciones de amigos, mensajes y reclamos de lugar) en <strong>Configuración → Notificaciones</strong>, o apagarlas todas desde los ajustes de tu teléfono.
         </p>
         <p>
           El token se borra al cerrar sesión en ese dispositivo, al borrar tu cuenta o cuando Apple o Google nos dicen que ya no es válido. Guardamos una bitácora de envíos (cuándo, a qué dispositivo y si falló, sin el texto del aviso) para encontrar y corregir fallas; cada registro se borra a los 90 días.
         </p>
         <p>
-          Los avisos de <strong>lugares cerca de ti</strong> (iOS) son distintos: los genera tu propio teléfono, no nuestro servidor, así que no pasan por esa bitácora. Vienen apagados y llega como máximo uno al día.
+          Los avisos de <strong>lugares cerca de ti</strong> son distintos: los genera tu propio teléfono, no nuestro servidor, así que no pasan por esa bitácora. Vienen apagados y llega como máximo uno al día.
         </p>
       </Section>
 
@@ -315,8 +315,8 @@ export default async function PrivacidadPage() {
                 <td>Sirve el sitio web y guarda las fotos y videos de calificaciones, mensajes y stories (Cloudflare R2).</td>
               </tr>
               <tr>
-                <td>Apple (APNs)</td>
-                <td>Entrega las notificaciones push en iPhone (recibe el token del dispositivo y el texto del aviso). En Android, cuando las activemos, lo hará Google (Firebase Cloud Messaging).</td>
+                <td>Apple (APNs) y Google (Firebase Cloud Messaging)</td>
+                <td>Entregan las notificaciones push en iPhone y en Android, respectivamente (reciben el token del dispositivo y el texto del aviso).</td>
               </tr>
               <tr>
                 <td>Google Places</td>
