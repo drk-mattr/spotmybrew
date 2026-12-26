@@ -2,7 +2,6 @@ package com.spotmybrew.app.car
 
 import com.spotmybrew.app.data.Cafe
 import com.spotmybrew.app.data.Kind
-import java.net.URLEncoder
 
 /** Qué lugares se ven en el coche y cómo se abre la ruta (sin Android, para poder probarlo). */
 object CarPlaces {
@@ -16,9 +15,6 @@ object CarPlaces {
     /** Calificación solo si alguien ya lo calificó. */
     fun rating(cafe: Cafe): Double? = cafe.ratingAvg?.takeIf { cafe.checkinsCount > 0 }
 
-    /** Destino para la app de mapas que el conductor use en el coche. */
-    fun navigationUri(cafe: Cafe): String {
-        val name = URLEncoder.encode(cafe.name, "UTF-8").replace("+", "%20")
-        return "geo:${cafe.lat},${cafe.lng}?q=${cafe.lat},${cafe.lng}($name)"
-    }
+    /** Destino para la app de mapas que el conductor use en el coche. Solo coordenadas: es el formato que documenta ACTION_NAVIGATE. */
+    fun navigationUri(cafe: Cafe): String = "geo:${cafe.lat},${cafe.lng}"
 }

@@ -21,10 +21,7 @@ class CarPlacesTest {
         assertNull(CarPlaces.rating(cafe(1, 1, rating = 0.0, count = 0)))
     }
 
-    @Test fun navigationUriEscapesTheName() {
-        assertEquals(
-            "geo:33.45,-112.07?q=33.45,-112.07(Caf%C3%A9%20%26%20Pan)",
-            CarPlaces.navigationUri(cafe(1, 1, name = "Café & Pan")),
-        )
+    @Test fun navigationUriIsJustTheCoordinates() {
+        assertEquals("geo:33.45,-112.07", CarPlaces.navigationUri(cafe(1, 1, name = "Café & Pan")))
     }
 }
