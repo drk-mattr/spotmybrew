@@ -21,6 +21,7 @@ Si prefieres terminal, genera el wrapper una vez con `gradle wrapper` y luego:
 | Carpeta | Qué hay |
 | --- | --- |
 | `data/` | `ApiClient` (Retrofit + kotlinx.serialization, bearer token, subida directa de fotos con progreso), modelos (`Kind` café/cerveza, bebidas), `TokenStore` (token cifrado con Android Keystore), ubicación, `Geo` (recorte a 150 m), `Photos` (2000 px, JPEG q80, EXIF) |
+| `car/` | Android Auto: cafeterías cerca en mapa y lista, y ruta en la app de mapas del coche. Sin cervecerías |
 | `ui/` | Tema, navegación con barra inferior, formato |
 | `ui/components/` | Estrellas, selector de estrellas con medias, tarjetas, filas, badges de tipo, cuadrícula y visor de fotos, mapa con pin (`PinMap`) |
 | `ui/screens/` | Entrar, Bloqueo, Inicio, ¿Dónde estás?, Estrellas, Listo, Lugar, Explorar, Mapa, Avisos, Personas, Seguidores, Les gustó, Perfil, Buscar lugar o bebida y Agregar lugar |

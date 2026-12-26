@@ -378,4 +378,14 @@
         <item quantity="one">%1$d day ago</item>
         <item quantity="other">%1$d days ago</item>
     </plurals>
+
+    <!-- Android Auto -->
+    <string name="car_nearby_title">Coffee shops nearby</string>
+    <string name="car_nearby_empty">No coffee shops nearby</string>
+    <string name="car_no_position">We couldn’t find your location</string>
+    <string name="car_need_location">Turn on location to see coffee shops nearby. Only look at your phone when it’s safe.</string>
+    <string name="car_allow_location">Allow</string>
+    <string name="car_directions">Directions</string>
+    <string name="car_no_maps">We couldn’t find a maps app</string>
+    <string name="car_unrated">Not rated</string>
 </resources>

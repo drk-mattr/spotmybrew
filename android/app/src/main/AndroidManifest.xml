@@ -26,6 +26,9 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.location.network" android:required="false" />
 
+    <!-- Android Auto: mapa con lista de lugares. -->
+    <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
+
     <queries>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
@@ -77,6 +80,22 @@
                 <data android:pathPrefix="/s/" />
             </intent-filter>
         </activity>
+
+        <!-- Android Auto (categoría de lugares de interés): cafeterías cerca, ver car/. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="1" />
+        <service
+            android:name=".car.SpotCarService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.POI" />
+            </intent-filter>
+        </service>
 
         <!-- Push (FCM). Sin google-services.json Firebase no arranca y este servicio nunca recibe nada. -->
         <service

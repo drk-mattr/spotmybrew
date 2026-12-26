@@ -110,5 +110,8 @@ dependencies {
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.video)
     implementation(libs.camerax.view)
+    // Android Auto.
+    implementation(libs.car.app)
+    implementation(libs.car.app.projected)
     testImplementation(libs.junit)
 }
