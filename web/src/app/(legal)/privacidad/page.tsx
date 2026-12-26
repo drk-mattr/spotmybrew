@@ -40,7 +40,7 @@ export default async function PrivacidadPage() {
       eyebrow="PRIVACIDAD"
       title="Aviso de privacidad"
       lead="SpotMyBrew es una red social para calificar cafés y cervezas. Aquí explicamos, sin letra chiquita, qué datos usamos, para qué y cómo puedes borrarlos."
-      updated={(await getT())("legal.updated")}
+      updated={(await getT())("legal.privacyUpdated")}
       spanishOnly
       toc={TOC}
     >
