@@ -6,7 +6,8 @@
 // directo), agrega también esa huella.
 const PACKAGE = "com.spotmybrew.app";
 const SHA256_CERT_FINGERPRINTS: string[] = [
-  // "AA:BB:CC:…" (32 bytes en hex separados por ":")
+  // Clave de firma de Google Play (Play Console, 26 dic 2026).
+  "8B:BB:86:AE:74:82:09:CB:F7:C0:83:57:9C:08:B9:5E:08:06:16:10:87:9F:F0:DF:AF:74:C2:B5:0E:60:12:E8",
 ];
 
 export const dynamic = "force-static";
