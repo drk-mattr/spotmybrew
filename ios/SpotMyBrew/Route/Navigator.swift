@@ -53,6 +53,8 @@ final class Navigator: NSObject {
     /// CarPlay escucha aquí; el iPhone observa las propiedades.
     @ObservationIgnored var onEvent: ((Event) -> Void)?
     var inCar: Bool { onEvent != nil }
+    /// El mapa de la ruta está abierto en el iPhone.
+    @ObservationIgnored var onPhone = false
 
     @ObservationIgnored let voice = Voice()
     @ObservationIgnored private let manager = CLLocationManager()

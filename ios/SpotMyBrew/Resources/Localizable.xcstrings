@@ -13264,6 +13264,22 @@
           }
         }
       }
+    },
+    "No uses el teléfono. Si vas a tomar, no manejes. Úsala bajo tu propio riesgo: la ubicación puede no ser exacta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't use your phone. If you drink, don't drive. Use at your own risk: location data may not be accurate."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No uses el teléfono. Si vas a tomar, no manejes. Úsala bajo tu propio riesgo: la ubicación puede no ser exacta."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

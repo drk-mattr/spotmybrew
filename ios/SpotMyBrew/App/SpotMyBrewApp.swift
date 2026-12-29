@@ -695,7 +695,8 @@ struct MainTabs: View {
                 .preferredColorScheme(.dark)
         }
         // La ruta también puede empezar en CarPlay: el iPhone la enseña si no hay otra pantalla encima.
-        .onChange(of: Navigator.shared.phase) { _, phase in
+        // `initial`: también si abres o desbloqueas la app con la ruta ya en marcha.
+        .onChange(of: Navigator.shared.phase, initial: true) { _, phase in
             guard phase == .guiding, !app.rating, !app.composingStory, app.storyViewer == nil, app.sharing == nil,
                   app.comments == nil, app.reporting == nil, !app.pushPrompt else { return }
             app.driving = true

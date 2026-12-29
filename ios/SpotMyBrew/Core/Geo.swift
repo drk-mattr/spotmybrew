@@ -34,8 +34,10 @@ extension Geo {
 /// Navegación: cuentas en metros con aproximación plana alrededor de un punto (sobra para tramos de calle).
 extension Geo {
     static func offset(_ origin: CLLocationCoordinate2D, _ p: CLLocationCoordinate2D) -> (x: Double, y: Double) {
-        ((p.longitude - origin.longitude) * 111_320 * cos(origin.latitude * .pi / 180),
-         (p.latitude - origin.latitude) * 110_540)
+        // El mismo radio que `distance`, para que las dos cuentas coincidan.
+        let degree = earthRadius * .pi / 180
+        return ((p.longitude - origin.longitude) * degree * cos(origin.latitude * .pi / 180),
+                (p.latitude - origin.latitude) * degree)
     }
 
     /// Rumbo de a hacia b en grados: 0 norte, 90 este.

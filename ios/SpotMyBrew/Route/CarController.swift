@@ -40,7 +40,7 @@ final class CarController: NSObject {
         // La ruta sigue en el iPhone.
         session?.cancelTrip()
         session = nil
-        if UIApplication.shared.applicationState == .background { nav.pauseIfIdle() }
+        if !nav.onPhone || UIApplication.shared.applicationState == .background { nav.pauseIfIdle() }
     }
 
     private func handle(_ event: Navigator.Event) {
@@ -166,10 +166,8 @@ final class CarController: NSObject {
         }
         let sheet = CPActionSheetTemplate(
             title: routeText("Antes de manejar"),
-            message: [
-                routeText("Respeta las señales y no uses el teléfono mientras manejas. Si vas a tomar alcohol, no manejes."),
-                routeText("El uso de esta app de ruta en tiempo real es bajo tu propio riesgo. Los datos de ubicación pueden no ser exactos.")
-            ].joined(separator: " "),
+            // Short enough to fit without scrolling; the iPhone shows the full text.
+            message: routeText("No uses el teléfono. Si vas a tomar, no manejes. Úsala bajo tu propio riesgo: la ubicación puede no ser exacta."),
             actions: [accept, cancel]
         )
         interface.presentTemplate(sheet, animated: true) { _, _ in }

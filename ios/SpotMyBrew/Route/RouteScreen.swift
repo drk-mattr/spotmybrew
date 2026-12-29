@@ -17,8 +17,10 @@ struct RouteScreen: View {
             if phase == .active { nav.start() }
             if phase == .background { nav.pauseIfIdle() }
         }
+        .onAppear { nav.onPhone = true }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
+            nav.onPhone = false
             nav.closed()
         }
     }

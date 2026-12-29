@@ -7,8 +7,9 @@ final class RouteTests: XCTestCase {
 
     /// Metros al este y al norte del inicio.
     private func p(_ east: Double, _ north: Double) -> CLLocationCoordinate2D {
-        CLLocationCoordinate2D(latitude: start.latitude + north / 110_540,
-                               longitude: start.longitude + east / (111_320 * cos(start.latitude * .pi / 180)))
+        let degree = Geo.earthRadius * .pi / 180
+        return CLLocationCoordinate2D(latitude: start.latitude + north / degree,
+                                      longitude: start.longitude + east / (degree * cos(start.latitude * .pi / 180)))
     }
 
     /// 1 km al norte, derecha, 500 m al este, izquierda, 300 m al norte.
