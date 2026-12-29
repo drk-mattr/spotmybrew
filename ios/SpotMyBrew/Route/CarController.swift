@@ -2,6 +2,7 @@ import CarPlay
 import MapKit
 
 /// CarPlay: el mapa de fondo y, encima, las plantillas del sistema (botones, lista, vista previa e indicaciones).
+/// Solo navegación: ni feed, ni perfiles, ni chat (Apple prohíbe lo social en el coche). No pide sesión.
 @MainActor
 final class CarController: NSObject {
     private let nav = Navigator.shared
@@ -39,6 +40,7 @@ final class CarController: NSObject {
         // La ruta sigue en el iPhone.
         session?.cancelTrip()
         session = nil
+        if UIApplication.shared.applicationState == .background { nav.pauseIfIdle() }
     }
 
     private func handle(_ event: Navigator.Event) {
@@ -66,15 +68,15 @@ final class CarController: NSObject {
         let guiding = nav.phase == .guiding
         if guiding {
             template.leadingNavigationBarButtons = [
-                CPBarButton(title: String(localized: "Terminar")) { [weak self] _ in self?.nav.end() },
+                CPBarButton(title: routeText("Terminar")) { [weak self] _ in self?.nav.end() },
             ]
         } else if nav.phase == .preview || nav.phase == .loading {
             template.leadingNavigationBarButtons = [
-                CPBarButton(title: String(localized: "Cancelar")) { [weak self] _ in self?.nav.end() },
+                CPBarButton(title: routeText("Cancelar")) { [weak self] _ in self?.nav.end() },
             ]
         } else {
             template.leadingNavigationBarButtons = [
-                CPBarButton(title: String(localized: "Cerca")) { [weak self] _ in self?.showList() },
+                CPBarButton(title: routeText("Cerca")) { [weak self] _ in self?.showList() },
             ]
         }
         template.trailingNavigationBarButtons = guiding ? [muteButton()] : []
@@ -105,7 +107,7 @@ final class CarController: NSObject {
     private func showPanning() {
         template.showPanningInterface(animated: true)
         template.leadingNavigationBarButtons = [
-            CPBarButton(title: String(localized: "Listo")) { [weak self] _ in
+            CPBarButton(title: routeText("Listo")) { [weak self] _ in
                 self?.template.dismissPanningInterface(animated: true)
                 self?.refreshButtons()
             },
@@ -129,12 +131,12 @@ final class CarController: NSObject {
             }
             return item
         }
-        let list = CPListTemplate(title: String(localized: "Cerca de ti"), sections: [CPListSection(items: items)])
+        let list = CPListTemplate(title: routeText("Cerca de ti"), sections: [CPListSection(items: items)])
         let denied = nav.authorization == .denied || nav.authorization == .restricted
         list.emptyViewTitleVariants = [denied
-            ? String(localized: "Activa tu ubicación")
-            : String(localized: "No hay lugares cerca")]
-        if denied { list.emptyViewSubtitleVariants = [String(localized: "Activa tu ubicación para ver lugares cerca y calcular la ruta.")] }
+            ? routeText("Activa tu ubicación")
+            : routeText("No hay lugares cerca")]
+        if denied { list.emptyViewSubtitleVariants = [routeText("Activa tu ubicación para ver lugares cerca y calcular la ruta.")] }
         // Sin bloque de respuesta, CarPlay cierra la app si no la puede mostrar.
         interface.pushTemplate(list, animated: true) { _, _ in }
     }
@@ -147,7 +149,7 @@ final class CarController: NSObject {
     }
 
     private func alert(_ message: String) {
-        let ok = CPAlertAction(title: String(localized: "Cerrar"), style: .cancel) { [weak self] _ in
+        let ok = CPAlertAction(title: routeText("Cerrar"), style: .cancel) { [weak self] _ in
             self?.interface.dismissTemplate(animated: true) { _, _ in }
         }
         interface.presentTemplate(CPAlertTemplate(titleVariants: [message], actions: [ok]), animated: true) { _, _ in }
@@ -155,18 +157,18 @@ final class CarController: NSObject {
 
     /// El mismo aviso del iPhone, para quien abre la app por primera vez en el coche.
     private func showNotice(then accepted: @escaping () -> Void) {
-        let accept = CPAlertAction(title: String(localized: "Entendido"), style: .default) { [weak self] _ in
+        let accept = CPAlertAction(title: routeText("Entendido"), style: .default) { [weak self] _ in
             self?.nav.acceptedNotice = true
             self?.interface.dismissTemplate(animated: true) { _, _ in accepted() }
         }
-        let cancel = CPAlertAction(title: String(localized: "Cancelar"), style: .cancel) { [weak self] _ in
+        let cancel = CPAlertAction(title: routeText("Cancelar"), style: .cancel) { [weak self] _ in
             self?.interface.dismissTemplate(animated: true) { _, _ in }
         }
         let sheet = CPActionSheetTemplate(
-            title: String(localized: "Antes de manejar"),
+            title: routeText("Antes de manejar"),
             message: [
-                String(localized: "Respeta las señales y no uses el teléfono mientras manejas. Si vas a tomar alcohol, no manejes."),
-                String(localized: "El uso de esta app de ruta en tiempo real es bajo tu propio riesgo. Los datos de ubicación pueden no ser exactos.")
+                routeText("Respeta las señales y no uses el teléfono mientras manejas. Si vas a tomar alcohol, no manejes."),
+                routeText("El uso de esta app de ruta en tiempo real es bajo tu propio riesgo. Los datos de ubicación pueden no ser exactos.")
             ].joined(separator: " "),
             actions: [accept, cancel]
         )
@@ -188,7 +190,7 @@ final class CarController: NSObject {
             guard let trip = makeTrip() else { return }
             self.trip = trip
             template.showTripPreviews([trip], textConfiguration: CPTripPreviewTextConfiguration(
-                startButtonTitle: String(localized: "Ir"), additionalRoutesButtonTitle: nil, overviewButtonTitle: nil
+                startButtonTitle: routeText("Ir"), additionalRoutesButtonTitle: nil, overviewButtonTitle: nil
             ))
             if let estimates = tripEstimates() { template.updateEstimates(estimates, for: trip) }
         case .guiding:
@@ -199,7 +201,7 @@ final class CarController: NSObject {
             clearSession()
             let name = nav.destination?.name ?? ""
             nav.finishArrival()
-            alert(String(localized: "Llegaste a \(name)"))
+            alert(routeText("Llegaste a \(name)"))
         }
     }
 

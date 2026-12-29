@@ -54,13 +54,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We use your location to show you nearby places and to confirm you're at the place you're adding."
+            "value" : "We use your location to show you nearby places, guide you to the one you choose and confirm you're at the place you're adding."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usamos tu ubicación para mostrarte los lugares que tienes cerca y para confirmar que estás en el lugar que das de alta."
+            "value" : "Usamos tu ubicación para mostrarte los lugares que tienes cerca, guiarte hasta el que elijas y confirmar que estás en el lugar que das de alta."
           }
         }
       }

@@ -78,6 +78,8 @@ final class AppState {
     var calificarPath = NavigationPath()
     /// Sube cada vez que se publica algo, para que el feed y el perfil se recarguen.
     var publishes = 0
+    /// Navegación a pantalla completa.
+    var driving = false
     /// Hoja de "Reportar" abierta (check-in o persona).
     var reporting: ReportTarget?
     /// Aviso flotante de un momento ("Gracias. Revisamos…").
@@ -239,6 +241,7 @@ final class AppState {
         }
         pendingTarget = nil
         rating = false
+        driving = false
         reporting = nil
         sharing = nil
         storyViewer = nil
@@ -322,6 +325,12 @@ final class AppState {
         if let target { path.append(Route.rate(target)) }
         calificarPath = path
         rating = true
+    }
+
+    /// Abre la navegación; con `cafe` calcula la ruta a ese lugar.
+    func drive(to cafe: Cafe? = nil) {
+        if let cafe { Navigator.shared.go(to: Spot(cafe)) }
+        driving = true
     }
 
     /// Cierra el flujo de calificar. Con `cafe` abre esa cafetería en la pestaña actual.
@@ -550,6 +559,7 @@ final class AppState {
         storyViewer = nil
         composingStory = false
         rating = false
+        driving = false
         reporting = nil
         tab = .inicio
         inicioPath = NavigationPath()
@@ -677,6 +687,18 @@ struct MainTabs: View {
                 .presentationDetents([.height(500)])
                 .presentationBackground(Theme.bg)
                 .presentationCornerRadius(32)
+        }
+        .fullScreenCover(isPresented: $app.driving) {
+            RouteScreen { app.driving = false }
+                .environment(\.locale, LanguageStore.shared.locale)
+                .tint(Theme.accent)
+                .preferredColorScheme(.dark)
+        }
+        // La ruta también puede empezar en CarPlay: el iPhone la enseña si no hay otra pantalla encima.
+        .onChange(of: Navigator.shared.phase) { _, phase in
+            guard phase == .guiding, !app.rating, !app.composingStory, app.storyViewer == nil, app.sharing == nil,
+                  app.comments == nil, app.reporting == nil, !app.pushPrompt else { return }
+            app.driving = true
         }
         .fullScreenCover(isPresented: $app.rating) {
             NavigationStack(path: $app.calificarPath) {

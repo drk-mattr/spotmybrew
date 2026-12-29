@@ -5,7 +5,9 @@ import OSLog
 @MainActor
 final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
-    private let log = Logger(subsystem: "com.spotmybrew.ruta", category: "voz")
+    /// La sesión de audio la activamos nosotros (y nos toca soltarla).
+    private var speaking = false
+    private let log = Logger(subsystem: "com.spotmybrew.app", category: "voz")
     var muted = UserDefaults.standard.bool(forKey: "voiceMuted") {
         didSet {
             UserDefaults.standard.set(muted, forKey: "voiceMuted")
@@ -16,10 +18,6 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     override init() {
         super.init()
         synthesizer.delegate = self
-        // Baja la música y se mezcla con lo demás; interrumpe podcasts y audiolibros.
-        try? AVAudioSession.sharedInstance().setCategory(
-            .playback, mode: .voicePrompt, options: [.interruptSpokenAudioAndMixWithOthers, .duckOthers]
-        )
     }
 
     func say(_ text: String) {
@@ -27,10 +25,14 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         log.info("\(text, privacy: .private)")
         // Una indicación nueva hace vieja a la anterior.
         synthesizer.stopSpeaking(at: .immediate)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        let session = AVAudioSession.sharedInstance()
+        // Al hablar y no antes, para no cambiarle el audio a los videos de la app. Baja la música y se mezcla con
+        // lo demás; interrumpe podcasts y audiolibros.
+        try? session.setCategory(.playback, mode: .voicePrompt, options: [.interruptSpokenAudioAndMixWithOthers, .duckOthers])
+        try? session.setActive(true)
         let utterance = AVSpeechUtterance(string: text)
-        let language = Bundle.main.preferredLocalizations.first ?? "es"
-        utterance.voice = AVSpeechSynthesisVoice(language: language.hasPrefix("en") ? "en-US" : "es-MX")
+        utterance.voice = AVSpeechSynthesisVoice(language: routeLanguage == .en ? "en-US" : "es-MX")
+        speaking = true
         synthesizer.speak(utterance)
     }
 
@@ -40,7 +42,8 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     private func release() {
-        guard !synthesizer.isSpeaking else { return }
+        guard speaking, !synthesizer.isSpeaking else { return }
+        speaking = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 

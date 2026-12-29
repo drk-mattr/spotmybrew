@@ -1,6 +1,6 @@
 import CoreLocation
 import XCTest
-@testable import SpotMyBrewRuta
+@testable import SpotMyBrew
 
 final class SpotTests: XCTestCase {
     private let here = CLLocationCoordinate2D(latitude: 32.5149, longitude: -117.0382)

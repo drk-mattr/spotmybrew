@@ -1,6 +1,6 @@
 import CoreLocation
 
-/// Un lugar de Spot My Brew en el mapa: solo lo que hace falta para verlo y llegar a él.
+/// Un lugar en el mapa de navegación: solo lo que hace falta para verlo y llegar a él. Nada social (CarPlay lo prohíbe).
 struct Spot: Decodable, Identifiable, Hashable {
     enum Kind: String {
         case coffee, beer
@@ -31,7 +31,7 @@ struct Spot: Decodable, Identifiable, Hashable {
         address = try c.decodeIfPresent(String.self, forKey: .address)
         lat = try c.decode(Double.self, forKey: .lat)
         lng = try c.decode(Double.self, forKey: .lng)
-        // Un tipo desconocido se lee como café, igual que en la app principal.
+        // Un tipo desconocido se lee como café, igual que en `PlaceKind`.
         kind = Kind(rawValue: try c.decodeIfPresent(String.self, forKey: .kind) ?? "") ?? .coffee
         ratingAvg = try c.decodeIfPresent(Double.self, forKey: .ratingAvg)
         checkinsCount = try c.decodeIfPresent(Int.self, forKey: .checkinsCount) ?? 0
@@ -43,7 +43,7 @@ struct Spot: Decodable, Identifiable, Hashable {
 
     /// "★ 4.6" o "Sin calificar".
     var ratingLabel: String {
-        guard checkinsCount > 0, let ratingAvg else { return String(localized: "Sin calificar") }
+        guard checkinsCount > 0, let ratingAvg else { return routeText("Sin calificar") }
         return "★ " + String(format: "%.1f", ratingAvg)
     }
 }
@@ -93,5 +93,12 @@ struct SpotAPI {
         let (data, response) = try await session.data(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return try Self.decode(data)
+    }
+}
+
+extension Spot {
+    init(_ cafe: Cafe) {
+        self.init(id: cafe.id, name: cafe.name, address: cafe.address, lat: cafe.lat, lng: cafe.lng,
+                  kind: cafe.kind == .beer ? .beer : .coffee, ratingAvg: cafe.ratingAvg, checkinsCount: cafe.checkinsCount)
     }
 }

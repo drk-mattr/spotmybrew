@@ -4,5 +4,12 @@
 <dict>
 	<key>com.apple.developer.carplay-maps</key>
 	<true/>
+	<key>aps-environment</key>
+	<string>$(APS_ENVIRONMENT)</string>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:spotmybrew.com</string>
+		<string>applinks:www.spotmybrew.com</string>
+	</array>
 </dict>
 </plist>

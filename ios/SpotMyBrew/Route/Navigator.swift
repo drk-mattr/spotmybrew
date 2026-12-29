@@ -2,7 +2,13 @@ import CoreLocation
 import MapKit
 import Observation
 
-/// El estado de la app, uno solo para el iPhone y CarPlay: dónde vas, qué lugares hay cerca y la ruta.
+/// Textos de la ruta y de CarPlay: van en el idioma con el que corre la app, no en el elegido en Configuración,
+/// porque en ese llegan las indicaciones de MapKit ("En 300 metros, turn right…" no se entiende).
+func routeText(_ key: String.LocalizationValue) -> String { L(key, language: routeLanguage) }
+
+let routeLanguage = AppLanguage.preferred(from: Bundle.main.preferredLocalizations)
+
+/// El estado de la navegación, uno solo para el iPhone y CarPlay: dónde vas, qué lugares hay cerca y la ruta.
 @MainActor
 @Observable
 final class Navigator: NSObject {
@@ -38,7 +44,7 @@ final class Navigator: NSObject {
     var errorMessage: String?
 
     /// "Antes de manejar": sin aceptarlo, en el iPhone o en el coche, no se inicia ninguna ruta.
-    static let noticeKey = "acceptedNotice"
+    static let noticeKey = "routeNoticeAccepted"
     var acceptedNotice: Bool {
         get { UserDefaults.standard.bool(forKey: Self.noticeKey) }
         set { UserDefaults.standard.set(newValue, forKey: Self.noticeKey) }
@@ -46,10 +52,13 @@ final class Navigator: NSObject {
 
     /// CarPlay escucha aquí; el iPhone observa las propiedades.
     @ObservationIgnored var onEvent: ((Event) -> Void)?
+    var inCar: Bool { onEvent != nil }
 
     @ObservationIgnored let voice = Voice()
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private let api = SpotAPI()
+    /// Destino elegido antes de tener la primera ubicación.
+    @ObservationIgnored private var waiting: Spot?
     @ObservationIgnored private var spotsCenter: CLLocationCoordinate2D?
     @ObservationIgnored private var spotsTask: Task<Void, Never>?
     @ObservationIgnored private var spotsRetryAt = Date.distantPast
@@ -74,9 +83,26 @@ final class Navigator: NSObject {
         manager.startUpdatingLocation()
     }
 
-    /// Sin ruta y sin nadie viendo el mapa no se gasta batería.
+    /// Sin ruta y sin nadie viendo el mapa (ni en el iPhone ni en el coche) no se gasta batería.
     func pauseIfIdle() {
-        if phase != .guiding { manager.stopUpdatingLocation() }
+        guard phase != .guiding, !inCar else { return }
+        manager.stopUpdatingLocation()
+        // Al regresar puedes estar en otro lado: se espera una ubicación nueva.
+        here = nil
+    }
+
+    /// Cerraron el mapa del iPhone. Una ruta en curso sigue, con voz, hasta llegar o tocar "Terminar".
+    func closed() {
+        guard phase != .guiding, !inCar else { return }
+        end()
+        pauseIfIdle()
+    }
+
+    /// "Ir" desde la pantalla de un lugar: la ruta sale en cuanto se sabe dónde estás.
+    func go(to spot: Spot) {
+        guard phase != .guiding else { return }
+        if here == nil { waiting = spot } else { preview(spot) }
+        start()
     }
 
     var nearest: [Spot] {
@@ -88,7 +114,7 @@ final class Navigator: NSObject {
 
     func preview(_ spot: Spot) {
         guard phase != .guiding else { return }
-        guard let here else { return fail(String(localized: "Todavía no sabemos dónde estás")) }
+        guard let here else { return fail(routeText("Todavía no sabemos dónde estás")) }
         destination = spot
         plan = nil
         progress = nil
@@ -104,7 +130,7 @@ final class Navigator: NSObject {
             } catch {
                 guard !Task.isCancelled else { return }
                 end()
-                fail(String(localized: "No encontramos una ruta a este lugar"))
+                fail(routeText("No encontramos una ruta a este lugar"))
             }
         }
     }
@@ -124,6 +150,7 @@ final class Navigator: NSObject {
     /// Cancela la ruta (o la vista previa) y regresa al mapa.
     func end() {
         routeTask?.cancel()
+        waiting = nil
         voice.stop()
         manager.allowsBackgroundLocationUpdates = false
         destination = nil
@@ -151,7 +178,7 @@ final class Navigator: NSObject {
         case .ahead(let meters, let i):
             let text = plan.maneuvers[i].instruction
             let instruction = text.prefix(1).lowercased() + text.dropFirst()
-            voice.say(String(localized: "En \(Self.spoken(meters)), \(instruction)"))
+            voice.say(routeText("En \(Self.spoken(meters)), \(instruction)"))
         case .now(let i):
             // La llegada la dice `arrive()`, no dos veces.
             guard plan.maneuvers[i].turn != .arrive else { break }
@@ -163,7 +190,7 @@ final class Navigator: NSObject {
 
     private func arrive() {
         manager.allowsBackgroundLocationUpdates = false
-        voice.say(String(localized: "Llegaste a \(destination?.name ?? "")"))
+        voice.say(routeText("Llegaste a \(destination?.name ?? "")"))
         set(.arrived)
     }
 
@@ -204,7 +231,7 @@ final class Navigator: NSObject {
               let plan = RoutePlan(
                 steps: route.steps.map { ($0.instructions, $0.polyline.coordinates) },
                 travelTime: route.expectedTravelTime,
-                arrival: String(localized: "Llega a \(spot.name)")
+                arrival: routeText("Llega a \(spot.name)")
               )
         else { throw MKError(.directionsNotFound) }
         return plan
@@ -257,6 +284,10 @@ final class Navigator: NSObject {
         guard location.horizontalAccuracy >= 0, location.horizontalAccuracy < 200 else { return }
         here = location
         onEvent?(.location)
+        if let spot = waiting {
+            waiting = nil
+            preview(spot)
+        }
         loadSpotsIfNeeded()
         advance()
     }

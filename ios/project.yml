@@ -30,8 +30,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: SpotMyBrew
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Usamos tu ubicación para mostrarte los lugares que tienes cerca y para confirmar que estás en el lugar que das de alta."
-        # v9: "Lugares cerca de ti" (opcional, apagado por defecto): regiones con permiso "Siempre". Sin UIBackgroundModes.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Usamos tu ubicación para mostrarte los lugares que tienes cerca, guiarte hasta el que elijas y confirmar que estás en el lugar que das de alta."
+        # v9: "Lugares cerca de ti" (opcional, apagado por defecto): regiones con permiso "Siempre".
         INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "SpotMyBrew usa tu ubicación, aunque la app esté cerrada, solo para avisarte cuando pases cerca de lugares que te pueden gustar. Tu ubicación no se guarda."
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Para que entres a SpotMyBrew sin escribir el código."
         INFOPLIST_KEY_NSCameraUsageDescription: "Para tomar fotos y videos de tu bebida para tus calificaciones, stories y mensajes."
@@ -41,6 +41,9 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         CODE_SIGN_ENTITLEMENTS: SpotMyBrew/SpotMyBrew.entitlements
+        # CarPlay (carplay-maps) lo tiene que aprobar Apple. Mientras tanto solo va en el simulador, para poder seguir
+        # firmando y subiendo la app. Al aprobarlo: pasar la llave a `entitlements` y borrar esta línea y el archivo.
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": SpotMyBrew/SpotMyBrewCarPlay.entitlements
       configs:
         Debug:
           API_BASE_URL: "http:/$()/localhost:3000"
@@ -73,6 +76,15 @@ targets:
           - Inter-ExtraBold.ttf
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # Navegación: ubicación y voz con el iPhone bloqueado, solo durante una ruta.
+        UIBackgroundModes: [location, audio]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationScene
+                UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarSceneDelegate
         # Pantalla de arranque: logo oficial al centro sobre el fondo Night Roast (Assets › BrandLogo, LaunchBackground).
         UILaunchScreen:
           UIImageName: BrandLogo
@@ -87,69 +99,6 @@ targets:
         INFOPLIST_KEY_NSPrincipalClass: TestSetup
     dependencies:
       - target: SpotMyBrew
-  # App de navegación para CarPlay e iPhone: cafeterías y cervecerías en el mapa y ruta giro por giro.
-  # Nombre y bundle provisionales. Para instalarla en un iPhone hace falta que Apple apruebe carplay-maps; en el simulador no.
-  SpotMyBrewRuta:
-    type: application
-    platform: iOS
-    sources:
-      - path: SpotMyBrewRuta
-      - path: SpotMyBrew/Resources/Assets.xcassets
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.spotmybrew.ruta
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
-        TARGETED_DEVICE_FAMILY: "1"
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        SWIFT_EMIT_LOC_STRINGS: YES
-        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
-        CODE_SIGN_ENTITLEMENTS: SpotMyBrewRuta/SpotMyBrewRuta.entitlements
-      configs:
-        Debug:
-          API_BASE_URL: "http:/$()/localhost:3000"
-        Release:
-          API_BASE_URL: "https:/$()/api.spotmybrew.com"
-    entitlements:
-      path: SpotMyBrewRuta/SpotMyBrewRuta.entitlements
-      properties:
-        com.apple.developer.carplay-maps: true
-    info:
-      path: SpotMyBrewRuta/Info.plist
-      properties:
-        API_BASE_URL: $(API_BASE_URL)
-        CFBundleDisplayName: SpotMyBrew Ruta
-        CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        CFBundleDevelopmentRegion: es
-        CFBundleLocalizations: [es, en]
-        ITSAppUsesNonExemptEncryption: false
-        NSLocationWhenInUseUsageDescription: "Usamos tu ubicación para mostrarte cafeterías y cervecerías conforme avanzas y para guiarte hasta la que elijas."
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        # Ubicación y voz con el iPhone bloqueado, solo durante una ruta.
-        UIBackgroundModes: [location, audio]
-        UILaunchScreen:
-          UIImageName: BrandLogo
-          UIColorName: LaunchBackground
-        UIApplicationSceneManifest:
-          UIApplicationSupportsMultipleScenes: true
-          UISceneConfigurations:
-            CPTemplateApplicationSceneSessionRoleApplication:
-              - UISceneClassName: CPTemplateApplicationScene
-                UISceneConfigurationName: CarPlay
-                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarSceneDelegate
-  SpotMyBrewRutaTests:
-    type: bundle.unit-test
-    platform: iOS
-    sources: [SpotMyBrewRutaTests]
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-    dependencies:
-      - target: SpotMyBrewRuta
 schemes:
   SpotMyBrew:
     build:
@@ -158,13 +107,5 @@ schemes:
     test:
       targets: [SpotMyBrewTests]
       # Las pruebas esperan los textos en español (idioma fuente).
-      language: es
-      region: MX
-  SpotMyBrewRuta:
-    build:
-      targets:
-        SpotMyBrewRuta: all
-    test:
-      targets: [SpotMyBrewRutaTests]
       language: es
       region: MX

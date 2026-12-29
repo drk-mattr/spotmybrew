@@ -1,36 +1,55 @@
+import MapKit
 import SwiftUI
 
-struct RootView: View {
+/// Navegación a pantalla completa: el mapa va contigo, salen cafeterías y cervecerías, y te lleva a la que elijas.
+struct RouteScreen: View {
     @AppStorage(Navigator.noticeKey) private var accepted = false
+    @Environment(\.scenePhase) private var scenePhase
+    let close: () -> Void
     private let nav = Navigator.shared
 
     var body: some View {
-        if accepted { MapScreen(nav: nav) } else { NoticeView { accepted = true } }
+        Group {
+            if accepted { RouteMapView(nav: nav, close: close) } else { NoticeView(accept: { accepted = true }, close: close) }
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { nav.start() }
+            if phase == .background { nav.pauseIfIdle() }
+        }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            nav.closed()
+        }
     }
 }
 
 /// Aviso que Apple exige a toda app con ruta en tiempo real (contrato de desarrollador, 3.3.3 F iii).
 struct NoticeView: View {
     let accept: () -> Void
+    let close: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
+            CircleIconButton(icon: .close, label: L("Cerrar el mapa"), action: close)
             Spacer()
-            Image(systemName: "location.north.circle.fill").font(.system(size: 56)).foregroundStyle(Color(Palette.coffee))
-            Text("Antes de manejar").font(.largeTitle.bold())
-            Text("El uso de esta app de ruta en tiempo real es bajo tu propio riesgo. Los datos de ubicación pueden no ser exactos.")
-            Text("Respeta las señales y no uses el teléfono mientras manejas. Si vas a tomar alcohol, no manejes.")
+            Image(systemName: "location.north.circle.fill").font(.system(size: 56)).foregroundStyle(Theme.accent)
+            Text("Antes de manejar").font(AppFont.display(34)).foregroundStyle(Theme.ink)
+            Group {
+                Text("El uso de esta app de ruta en tiempo real es bajo tu propio riesgo. Los datos de ubicación pueden no ser exactos.")
+                Text("Respeta las señales y no uses el teléfono mientras manejas. Si vas a tomar alcohol, no manejes.")
+            }
+            .font(AppFont.text(17)).foregroundStyle(Theme.body)
             Spacer()
-            Button(action: accept) { Text("Entendido").bold().frame(maxWidth: .infinity).padding(.vertical, 8) }
-                .buttonStyle(.borderedProminent)
-                .tint(Color(Palette.coffee))
+            Button("Entendido", action: accept).buttonStyle(PrimaryButtonStyle())
         }
         .padding(24)
     }
 }
 
-struct MapScreen: View {
+private struct RouteMapView: View {
     @Bindable var nav: Navigator
+    let close: () -> Void
     @Environment(\.openURL) private var openURL
     @State private var following = true
     @State private var recenter = 0
@@ -39,12 +58,17 @@ struct MapScreen: View {
         MapRepresentable(nav: nav, following: $following, recenter: recenter)
             .ignoresSafeArea()
             .overlay(alignment: .top) { if nav.phase == .guiding { instruction } }
+            .overlay(alignment: .topLeading) {
+                if nav.phase != .guiding {
+                    CircleIconButton(icon: .close, label: L("Cerrar el mapa"), background: Theme.bg, action: close).padding(16)
+                }
+            }
             .safeAreaInset(edge: .bottom) { panel }
             .task { nav.start() }
             .alert(nav.errorMessage ?? "", isPresented: Binding(get: { nav.errorMessage != nil }, set: { if !$0 { nav.errorMessage = nil } })) {
                 Button("Cerrar") {}
             }
-            .onChange(of: nav.phase) { _, phase in
+            .onChange(of: nav.phase, initial: true) { _, phase in
                 // En ruta la pantalla no se apaga.
                 UIApplication.shared.isIdleTimerDisabled = phase == .guiding
             }
@@ -125,6 +149,11 @@ struct MapScreen: View {
                         .tint(Color(Palette.route))
                 }
                 .controlSize(.large)
+                Button { spot.mapItem.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDefault]) } label: {
+                    Text("Abrir en Mapas").font(AppFont.text(14, .semibold)).frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.muted)
             }
         }
     }
