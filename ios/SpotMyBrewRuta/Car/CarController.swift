@@ -21,7 +21,7 @@ final class CarController: NSObject {
         window.rootViewController = mapController
         template.mapDelegate = self
         template.automaticallyHidesNavigationBar = true
-        interface.setRootTemplate(template, animated: false, completion: nil)
+        interface.setRootTemplate(template, animated: false) { _, _ in }
         nav.onEvent = { [weak self] in self?.handle($0) }
         nav.start()
         refreshButtons()
@@ -63,6 +63,10 @@ final class CarController: NSObject {
         if guiding {
             template.leadingNavigationBarButtons = [
                 CPBarButton(title: String(localized: "Terminar")) { [weak self] _ in self?.nav.end() },
+            ]
+        } else if nav.phase == .preview || nav.phase == .loading {
+            template.leadingNavigationBarButtons = [
+                CPBarButton(title: String(localized: "Cancelar")) { [weak self] _ in self?.nav.end() },
             ]
         } else {
             template.leadingNavigationBarButtons = [
@@ -123,14 +127,15 @@ final class CarController: NSObject {
         }
         let list = CPListTemplate(title: String(localized: "Cerca de ti"), sections: [CPListSection(items: items)])
         list.emptyViewTitleVariants = [String(localized: "No hay lugares cerca")]
-        interface.pushTemplate(list, animated: true, completion: nil)
+        // Sin bloque de respuesta, CarPlay cierra la app si no la puede mostrar.
+        interface.pushTemplate(list, animated: true) { _, _ in }
     }
 
     private func alert(_ message: String) {
         let ok = CPAlertAction(title: String(localized: "Cerrar"), style: .cancel) { [weak self] _ in
-            self?.interface.dismissTemplate(animated: true, completion: nil)
+            self?.interface.dismissTemplate(animated: true) { _, _ in }
         }
-        interface.presentTemplate(CPAlertTemplate(titleVariants: [message], actions: [ok]), animated: true, completion: nil)
+        interface.presentTemplate(CPAlertTemplate(titleVariants: [message], actions: [ok]), animated: true) { _, _ in }
     }
 
     // MARK: Ruta

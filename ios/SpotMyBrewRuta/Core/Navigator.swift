@@ -48,6 +48,8 @@ final class Navigator: NSObject {
     @ObservationIgnored private var spotsRetryAt = Date.distantPast
     @ObservationIgnored private var routeTask: Task<Void, Never>?
     @ObservationIgnored private var lastReroute = Date.distantPast
+    /// Se salió de la ruta y todavía no hay otra.
+    @ObservationIgnored private var rerouting = false
     @ObservationIgnored private var announcer = Announcer()
     @ObservationIgnored private var offRoute = OffRouteDetector()
 
@@ -104,6 +106,7 @@ final class Navigator: NSObject {
         guard phase == .preview, plan != nil else { return }
         announcer = Announcer()
         offRoute.reset()
+        rerouting = false
         // Solo durante la ruta, para seguir dando indicaciones con el iPhone bloqueado.
         manager.allowsBackgroundLocationUpdates = true
         manager.showsBackgroundLocationIndicator = true
@@ -128,12 +131,20 @@ final class Navigator: NSObject {
         progress = now
         if now.remaining < RoutePlan.arrivalDistance, now.offset < 60 { return arrive() }
         if offRoute.update(offset: now.offset, accuracy: here.horizontalAccuracy) { return reroute() }
+        if rerouting, now.offset < 40 {
+            // Regresó solo a la ruta de antes: ya no hace falta otra.
+            routeTask?.cancel()
+            rerouting = false
+            onEvent?(.rerouted)
+        }
         onEvent?(.progress)
         // Lejos de la ruta la siguiente vuelta ya no es cierta: mejor callado.
         guard now.offset < 40 else { return }
         switch announcer.prompt(next: now.next, toNext: now.toNext, speed: max(0, here.speed)) {
         case .ahead(let meters, let i):
-            voice.say(String(localized: "En \(Self.spoken(meters)), \(plan.maneuvers[i].instruction)"))
+            let text = plan.maneuvers[i].instruction
+            let instruction = text.prefix(1).lowercased() + text.dropFirst()
+            voice.say(String(localized: "En \(Self.spoken(meters)), \(instruction)"))
         case .now(let i):
             voice.say(plan.maneuvers[i].instruction)
         case nil:
@@ -160,12 +171,14 @@ final class Navigator: NSObject {
         // MapKit limita cuántas rutas se piden por minuto.
         guard let here, let destination, lastReroute.timeIntervalSinceNow < -10 else { return }
         lastReroute = .now
+        rerouting = true
         onEvent?(.rerouting)
         routeTask?.cancel()
         routeTask = Task {
             guard let fresh = try? await route(from: here, to: destination), !Task.isCancelled, phase == .guiding else { return }
             plan = fresh
             progress = nil
+            rerouting = false
             announcer = Announcer()
             offRoute.reset()
             onEvent?(.rerouted)
@@ -225,9 +238,10 @@ final class Navigator: NSObject {
         formatter.unitStyle = .long
         formatter.unitOptions = .providedUnit
         formatter.numberFormatter.maximumFractionDigits = 1
-        return meters < 1_000
-            ? formatter.string(from: Measurement(value: Double(meters), unit: UnitLength.meters))
-            : formatter.string(from: Measurement(value: Double(meters) / 1_000, unit: UnitLength.kilometers))
+        let distance: Measurement<UnitLength> = meters < 1_000
+            ? Measurement(value: Double(meters), unit: .meters)
+            : Measurement(value: Double(meters) / 1_000, unit: .kilometers)
+        return formatter.string(from: distance)
     }
 
     private func moved(to location: CLLocation) {

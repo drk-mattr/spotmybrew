@@ -57,28 +57,28 @@ struct RoutePlan {
 
     var length: Double { marks.last ?? 0 }
 
-    /// Cada paso trae la indicación que se hace al empezar su tramo (así los entrega MKRoute). nil si no hay camino.
+    /// Cada paso trae la indicación que se hace al terminar su tramo (así los entrega MKRoute). nil si no hay camino.
     init?(steps: [(instruction: String, coordinates: [CLLocationCoordinate2D])], travelTime: TimeInterval, arrival: String) {
         var coordinates: [CLLocationCoordinate2D] = []
         var marks: [Double] = []
-        var starts: [(String, Double)] = []
+        var turns: [(String, Double)] = []
         for step in steps {
-            for (i, c) in step.coordinates.enumerated() {
+            for c in step.coordinates {
                 if let last = coordinates.last {
                     let d = Geo.distance(last, c)
                     if d > 0.5 { coordinates.append(c); marks.append(marks.last! + d) }
                 } else {
                     coordinates.append(c); marks.append(0)
                 }
-                if i == 0, !step.instruction.isEmpty { starts.append((step.instruction, marks.last!)) }
             }
+            if !step.instruction.isEmpty, let end = marks.last { turns.append((step.instruction, end)) }
         }
         guard coordinates.count > 1, let length = marks.last else { return nil }
         self.coordinates = coordinates
         self.marks = marks
         self.travelTime = travelTime
         // Lo que se indica en el punto de salida ya está hecho, y lo del final lo dice la llegada.
-        maneuvers = starts.filter { $0.1 > 1 && $0.1 < length - 1 }.map { text, at in
+        maneuvers = turns.filter { $0.1 > 1 && $0.1 < length - 1 }.map { text, at in
             Maneuver(instruction: text, at: at, turn: Self.turn(at: at, coordinates, marks))
         } + [Maneuver(instruction: arrival, at: length, turn: .arrive)]
     }

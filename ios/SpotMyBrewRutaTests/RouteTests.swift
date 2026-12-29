@@ -14,13 +14,14 @@ final class RouteTests: XCTestCase {
     /// 1 km al norte, derecha, 500 m al este, izquierda, 300 m al norte.
     private func plan() throws -> RoutePlan {
         try XCTUnwrap(RoutePlan(steps: [
-            ("", [p(0, 0), p(0, 1000)]),
-            ("Gira a la derecha", [p(0, 1000), p(500, 1000)]),
-            ("Gira a la izquierda", [p(500, 1000), p(500, 1300)]),
-            ("Llega a tu destino", [p(500, 1300)]),
+            ("", [p(0, 0)]),
+            ("Gira a la derecha", [p(0, 0), p(0, 1000)]),
+            ("Gira a la izquierda", [p(0, 1000), p(500, 1000)]),
+            ("Tu destino está a la derecha", [p(500, 1000), p(500, 1300)]),
         ], travelTime: 180, arrival: "Llega a Uno"))
     }
 
+    /// Los pasos van como los entrega MapKit: el primero vacío y cada indicación al final de su tramo.
     func testManeuversComeFromTheShapeOfTheRoute() throws {
         let plan = try plan()
         XCTAssertEqual(plan.length, 1800, accuracy: 2)
@@ -55,7 +56,7 @@ final class RouteTests: XCTestCase {
 
     func testDoesNotJumpToALaterPassOnTheSameStreet() throws {
         // Va 3 km al norte y regresa por la misma calle.
-        let plan = try XCTUnwrap(RoutePlan(steps: [("", [p(0, 0), p(0, 3000)]), ("Da vuelta en U", [p(0, 3000), p(0, 0)])], travelTime: 600, arrival: "Fin"))
+        let plan = try XCTUnwrap(RoutePlan(steps: [("Da vuelta en U", [p(0, 0), p(0, 3000)]), ("Tu destino", [p(0, 3000), p(0, 0)])], travelTime: 600, arrival: "Fin"))
         XCTAssertEqual(plan.progress(at: p(0, 500)).along, 500, accuracy: 2)
         XCTAssertEqual(plan.progress(at: p(0, 500), after: 5400).along, 5500, accuracy: 2)
         XCTAssertEqual(plan.maneuvers[0].turn, .uTurn)
