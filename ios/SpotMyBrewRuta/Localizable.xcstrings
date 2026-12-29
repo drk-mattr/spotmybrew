@@ -17,6 +17,22 @@
         }
       }
     },
+    "Activa tu ubicación" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on location"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa tu ubicación"
+          }
+        }
+      }
+    },
     "Activa tu ubicación para ver lugares cerca y calcular la ruta." : {
       "localizations" : {
         "en" : {

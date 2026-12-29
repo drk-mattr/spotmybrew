@@ -31,6 +31,13 @@ final class RouteTests: XCTestCase {
         XCTAssertNil(RoutePlan(steps: [("", [p(0, 0)])], travelTime: 1, arrival: ""))
     }
 
+    func testRoadNameForSmallScreens() {
+        func road(_ text: String) -> String? { RoutePlan.Maneuver(instruction: text, at: 0, turn: .left).road }
+        XCTAssertEqual(road("Gira a la derecha por Avenida Jalisco"), "Avenida Jalisco")
+        XCTAssertEqual(road("Turn right onto Avenida Jalisco"), "Avenida Jalisco")
+        XCTAssertNil(road("Gira a la izquierda"))
+    }
+
     func testTurnAngles() {
         XCTAssertEqual(Turn(angle: 5), .straight)
         XCTAssertEqual(Turn(angle: -35), .slightLeft)

@@ -130,7 +130,11 @@ final class CarController: NSObject {
             return item
         }
         let list = CPListTemplate(title: String(localized: "Cerca de ti"), sections: [CPListSection(items: items)])
-        list.emptyViewTitleVariants = [String(localized: "No hay lugares cerca")]
+        let denied = nav.authorization == .denied || nav.authorization == .restricted
+        list.emptyViewTitleVariants = [denied
+            ? String(localized: "Activa tu ubicación")
+            : String(localized: "No hay lugares cerca")]
+        if denied { list.emptyViewSubtitleVariants = [String(localized: "Activa tu ubicación para ver lugares cerca y calcular la ruta.")] }
         // Sin bloque de respuesta, CarPlay cierra la app si no la puede mostrar.
         interface.pushTemplate(list, animated: true) { _, _ in }
     }
