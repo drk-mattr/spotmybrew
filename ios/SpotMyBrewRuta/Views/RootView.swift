@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct RootView: View {
-    @AppStorage("acceptedNotice") private var accepted = false
+    @AppStorage(Navigator.noticeKey) private var accepted = false
     private let nav = Navigator.shared
 
     var body: some View {

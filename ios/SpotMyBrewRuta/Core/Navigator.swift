@@ -37,6 +37,13 @@ final class Navigator: NSObject {
     private(set) var progress: RoutePlan.Progress?
     var errorMessage: String?
 
+    /// "Antes de manejar": sin aceptarlo, en el iPhone o en el coche, no se inicia ninguna ruta.
+    static let noticeKey = "acceptedNotice"
+    var acceptedNotice: Bool {
+        get { UserDefaults.standard.bool(forKey: Self.noticeKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.noticeKey) }
+    }
+
     /// CarPlay escucha aquí; el iPhone observa las propiedades.
     @ObservationIgnored var onEvent: ((Event) -> Void)?
 
@@ -103,7 +110,7 @@ final class Navigator: NSObject {
     }
 
     func begin() {
-        guard phase == .preview, plan != nil else { return }
+        guard acceptedNotice, phase == .preview, plan != nil else { return }
         announcer = Announcer()
         offRoute.reset()
         rerouting = false
@@ -146,6 +153,8 @@ final class Navigator: NSObject {
             let instruction = text.prefix(1).lowercased() + text.dropFirst()
             voice.say(String(localized: "En \(Self.spoken(meters)), \(instruction)"))
         case .now(let i):
+            // La llegada la dice `arrive()`, no dos veces.
+            guard plan.maneuvers[i].turn != .arrive else { break }
             voice.say(plan.maneuvers[i].instruction)
         case nil:
             break

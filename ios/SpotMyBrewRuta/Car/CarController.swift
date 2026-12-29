@@ -20,7 +20,10 @@ final class CarController: NSObject {
         super.init()
         window.rootViewController = mapController
         template.mapDelegate = self
-        template.automaticallyHidesNavigationBar = true
+        // Siempre a la vista: nadie debe buscar "Cerca" o "Terminar" mientras maneja.
+        template.automaticallyHidesNavigationBar = false
+        // Sin color propio, iOS 26.4 pinta de rojo el panel de indicaciones.
+        template.guidanceBackgroundColor = Palette.guidance
         interface.setRootTemplate(template, animated: false) { _, _ in }
         nav.onEvent = { [weak self] in self?.handle($0) }
         nav.start()
@@ -28,6 +31,7 @@ final class CarController: NSObject {
         mapController.update(nav)
         // La ruta pudo empezar en el iPhone antes de conectar el coche.
         syncPhase()
+        if !nav.acceptedNotice { showNotice {} }
     }
 
     func disconnect() {
@@ -117,7 +121,7 @@ final class CarController: NSObject {
             let detail = [here.map { distanceLabel(spot.distance(from: $0)) }, spot.ratingLabel].compactMap { $0 }.joined(separator: " · ")
             let item = CPListItem(
                 text: spot.name, detailText: detail,
-                image: UIImage(systemName: spot.kind.symbol)?.withTintColor(Palette.color(spot.kind), renderingMode: .alwaysOriginal)
+                image: icon(spot.kind)
             )
             item.handler = { [weak self] _, done in
                 self?.interface.popToRootTemplate(animated: true) { _, _ in self?.nav.preview(spot) }
@@ -131,11 +135,35 @@ final class CarController: NSObject {
         interface.pushTemplate(list, animated: true) { _, _ in }
     }
 
+    /// Dibujado: CarPlay ignora el color de un símbolo del sistema y lo pinta de negro.
+    private func icon(_ kind: Spot.Kind) -> UIImage? {
+        guard let symbol = UIImage(systemName: kind.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 28))?
+            .withTintColor(Palette.color(kind), renderingMode: .alwaysOriginal) else { return nil }
+        return UIGraphicsImageRenderer(size: symbol.size).image { _ in symbol.draw(at: .zero) }
+    }
+
     private func alert(_ message: String) {
         let ok = CPAlertAction(title: String(localized: "Cerrar"), style: .cancel) { [weak self] _ in
             self?.interface.dismissTemplate(animated: true) { _, _ in }
         }
         interface.presentTemplate(CPAlertTemplate(titleVariants: [message], actions: [ok]), animated: true) { _, _ in }
+    }
+
+    /// El mismo aviso del iPhone, para quien abre la app por primera vez en el coche.
+    private func showNotice(then accepted: @escaping () -> Void) {
+        let accept = CPAlertAction(title: String(localized: "Entendido"), style: .default) { [weak self] _ in
+            self?.nav.acceptedNotice = true
+            self?.interface.dismissTemplate(animated: true) { _, _ in accepted() }
+        }
+        let cancel = CPAlertAction(title: String(localized: "Cancelar"), style: .cancel) { [weak self] _ in
+            self?.interface.dismissTemplate(animated: true) { _, _ in }
+        }
+        let sheet = CPActionSheetTemplate(
+            title: String(localized: "Antes de manejar"),
+            message: String(localized: "El uso de esta app de ruta en tiempo real es bajo tu propio riesgo. Los datos de ubicación pueden no ser exactos."),
+            actions: [accept, cancel]
+        )
+        interface.presentTemplate(sheet, animated: true) { _, _ in }
     }
 
     // MARK: Ruta
@@ -196,7 +224,8 @@ final class CarController: NSObject {
         }
         maneuvers = plan.maneuvers.map { m in
             let maneuver = CPManeuver()
-            maneuver.instructionVariants = [m.instruction]
+            // De la más larga a la más corta: en pantallas chicas solo cabe el nombre de la calle.
+            maneuver.instructionVariants = [m.instruction] + (m.road.map { [$0] } ?? [])
             maneuver.symbolImage = UIImage(systemName: m.turn.symbol)
             return maneuver
         }
@@ -206,12 +235,14 @@ final class CarController: NSObject {
 
     private func syncProgress() {
         guard let session, let progress = nav.progress, maneuvers.indices.contains(progress.next) else { return }
+        let share = progress.remaining > 0 ? progress.toNext / progress.remaining : 0
+        let next = estimates(progress.toNext, progress.timeRemaining * share)
         if shownNext != progress.next {
             shownNext = progress.next
+            maneuvers[progress.next].initialTravelEstimates = next
             session.upcomingManeuvers = Array(maneuvers[progress.next...])
         }
-        let share = progress.remaining > 0 ? progress.toNext / progress.remaining : 0
-        session.updateEstimates(estimates(progress.toNext, progress.timeRemaining * share), for: maneuvers[progress.next])
+        session.updateEstimates(next, for: maneuvers[progress.next])
         if let trip, let estimates = tripEstimates() { template.updateEstimates(estimates, for: trip) }
     }
 
@@ -231,6 +262,7 @@ final class CarController: NSObject {
 
 extension CarController: CPMapTemplateDelegate {
     func mapTemplate(_ mapTemplate: CPMapTemplate, startedTrip trip: CPTrip, using routeChoice: CPRouteChoice) {
+        guard nav.acceptedNotice else { return showNotice { [weak self] in self?.nav.begin() } }
         nav.begin()
     }
 

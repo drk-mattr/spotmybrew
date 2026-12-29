@@ -34,6 +34,14 @@ struct RoutePlan {
         /// Metros desde el inicio de la ruta hasta donde se hace.
         let at: Double
         let turn: Turn
+
+        /// "Gira a la derecha por Avenida Jalisco" da "Avenida Jalisco". nil si no menciona una calle.
+        var road: String? {
+            for word in [" por ", " onto "] {
+                if let range = instruction.range(of: word) { return String(instruction[range.upperBound...]) }
+            }
+            return nil
+        }
     }
 
     struct Progress: Equatable {
