@@ -57,6 +57,15 @@ Pantallas: `login`, `feed`, `map`, `explore`, `profile`, `where`, `addplace`, `r
 | `-screen storyViewer\|storyOwn\|storyViewers\|storyCamera\|storyEditor\|storyArchive` / `-myStory YES` | v7: visor de stories (de otra persona o la tuya con "Visto por"), lista de quién la vio, cámara, editor, archivo; tu story en el rail |
 | `-biometry faceID\|touchID\|none` / `-lockIdle YES` / `-lockFail YES` / `-faceIDOn YES` | Finge la biometría; `lock` sin pedir Face ID o fallando; interruptor encendido en Editar |
 
+## SpotMyBrew Ruta (navegación y CarPlay)
+
+App aparte, esquema `SpotMyBrewRuta`: cafeterías y cervecerías que aparecen conforme avanzas y ruta giro por giro con voz, en el iPhone y en CarPlay. Usa solo `GET /v1/cafes/map`, sin sesión.
+
+- `Core/RoutePlan.swift`: avance sobre la ruta, vueltas, desvíos y cuándo hablar (sin red ni pantalla, con pruebas).
+- `Core/Navigator.swift`: el estado único que comparten el iPhone y CarPlay.
+- `Car/`: plantillas de CarPlay. `Views/MapController.swift`: el mapa de las dos pantallas.
+- Usa la capability `com.apple.developer.carplay-maps`, que Apple tiene que aprobar en [developer.apple.com/carplay](https://developer.apple.com/carplay). Sin ella solo corre en el simulador (I/O › External Displays › CarPlay).
+
 ## A TestFlight
 
 1. En App Store Connect crea la app con el bundle `com.spotmybrew.app`.
