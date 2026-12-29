@@ -164,7 +164,10 @@ final class CarController: NSObject {
         }
         let sheet = CPActionSheetTemplate(
             title: String(localized: "Antes de manejar"),
-            message: String(localized: "El uso de esta app de ruta en tiempo real es bajo tu propio riesgo. Los datos de ubicación pueden no ser exactos."),
+            message: [
+                String(localized: "Respeta las señales y no uses el teléfono mientras manejas. Si vas a tomar alcohol, no manejes."),
+                String(localized: "El uso de esta app de ruta en tiempo real es bajo tu propio riesgo. Los datos de ubicación pueden no ser exactos.")
+            ].joined(separator: " "),
             actions: [accept, cancel]
         )
         interface.presentTemplate(sheet, animated: true) { _, _ in }
