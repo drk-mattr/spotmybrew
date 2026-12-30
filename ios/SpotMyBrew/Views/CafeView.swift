@@ -1,4 +1,3 @@
-import MapKit
 import SwiftUI
 
 /// 6 · Lugar (cafetería o cervecería)
@@ -235,7 +234,7 @@ if cafe.ratingAvg == nil {
                         Button("Calificar aquí") { app.startRating(RateTarget(cafe: cafe)) }
                             .buttonStyle(PrimaryButtonStyle(height: 56, size: 16))
                             .frame(width: unit * 3)
-                        Button { openMaps(cafe) } label: {
+                        Button { app.drive(to: cafe) } label: {
                             HStack(spacing: 6) {
                                 Icon(name: .pin, size: 18)
                                 Text("Ir")
@@ -243,7 +242,7 @@ if cafe.ratingAvg == nil {
                         }
                         .buttonStyle(SecondaryButtonStyle())
                         .frame(width: unit * 2)
-                        .accessibilityLabel("Ir: abrir en Mapas")
+                        .accessibilityLabel("Ir: ver la ruta")
                     }
                 }
                 .frame(height: 56)
@@ -321,11 +320,5 @@ if cafe.ratingAvg == nil {
         } catch {
             self.error = error.localizedDescription
         }
-    }
-
-    private func openMaps(_ cafe: Cafe) {
-        let item = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: cafe.lat, longitude: cafe.lng)))
-        item.name = cafe.name
-        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDefault])
     }
 }

@@ -153,6 +153,7 @@ struct MapScreen: View {
 
     private var bottomPanel: some View {
         VStack(alignment: .trailing, spacing: 10) {
+            driveButton
             locateButton
             Group {
                 if let cafe = selectedCafe {
@@ -168,6 +169,19 @@ struct MapScreen: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 108)
         .ignoresSafeArea(edges: .bottom)
+    }
+
+    /// Abre la navegación: el mapa te sigue y van saliendo lugares.
+    private var driveButton: some View {
+        Button { app.drive() } label: {
+            Image(systemName: "car.fill")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.onAccent)
+                .frame(width: 46, height: 46)
+                .background(Theme.accent, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Manejar con el mapa")
     }
 
     private var locateButton: some View {

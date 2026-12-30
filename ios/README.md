@@ -57,6 +57,15 @@ Pantallas: `login`, `feed`, `map`, `explore`, `profile`, `where`, `addplace`, `r
 | `-screen storyViewer\|storyOwn\|storyViewers\|storyCamera\|storyEditor\|storyArchive` / `-myStory YES` | v7: visor de stories (de otra persona o la tuya con "Visto por"), lista de quién la vio, cámara, editor, archivo; tu story en el rail |
 | `-biometry faceID\|touchID\|none` / `-lockIdle YES` / `-lockFail YES` / `-faceIDOn YES` | Finge la biometría; `lock` sin pedir Face ID o fallando; interruptor encendido en Editar |
 
+## Navegación y CarPlay
+
+"Ir" en un lugar o el botón del coche en Mapa abren la navegación: cafeterías y cervecerías que aparecen conforme avanzas y ruta giro por giro con voz, en el iPhone y en CarPlay. Usa solo `GET /v1/cafes/map`, sin sesión. En CarPlay no va nada social: Apple lo prohíbe.
+
+- `Route/RoutePlan.swift`: avance sobre la ruta, vueltas, desvíos y cuándo hablar (sin red ni pantalla, con pruebas).
+- `Route/Navigator.swift`: el estado único que comparten el iPhone y CarPlay.
+- `Route/CarController.swift`: plantillas de CarPlay. `Route/MapController.swift`: el mapa de las dos pantallas. `Route/RouteScreen.swift`: iPhone.
+- `com.apple.developer.carplay-maps` lo tiene que aprobar Apple en [developer.apple.com/carplay](https://developer.apple.com/carplay). Mientras tanto solo está en `SpotMyBrewCarPlay.entitlements`, que usa el simulador (I/O › External Displays › CarPlay); en un iPhone la navegación funciona, pero la app no sale en CarPlay.
+
 ## A TestFlight
 
 1. En App Store Connect crea la app con el bundle `com.spotmybrew.app`.
