@@ -4,7 +4,7 @@ module V1
 
     allow_public_access only: :index
     public_rate_limit to: 300, only: :index
-    rate_limit to: 30, within: 10.minutes, only: :create, by: -> { Current.user&.id || request.remote_ip },
+    rate_limit to: 30, within: 10.minutes, only: %i[create update], by: -> { Current.user&.id || request.remote_ip },
       with: -> { render json: { error: I18n.t("api.too_many_comments") }, status: :too_many_requests }
 
     # GET /v1/checkins/:checkin_id/comments?before=<id> — de 30 en 30; dentro de la página, más viejos
@@ -28,6 +28,15 @@ module V1
       checkin = find_checkin
       comment = checkin.comments.create!(user: current_user, body: params[:body].to_s)
       render json: ApiJson.comment(comment, viewer: current_user), status: :created
+    end
+
+    # PATCH /v1/comments/:id { body } — solo su autor. Las menciones nuevas avisan; las que ya estaban, no.
+    def update
+      comment = Comment.where(checkin_id: Checkin.visible_both_ways(current_user).select(:id)).find(params[:id])
+      return render json: { error: I18n.t("api.cannot_edit_comment") }, status: :forbidden unless comment.editable_by?(current_user)
+
+      comment.update!(body: params[:body].to_s)
+      render json: ApiJson.comment(comment.reload, viewer: current_user)
     end
 
     # DELETE /v1/comments/:id — el autor del comentario, el autor del check-in o un admin.

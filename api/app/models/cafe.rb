@@ -243,11 +243,17 @@ class Cafe < ApplicationRecord
     end
   end
 
-  # Puede editar los datos del lugar: su dueño o un admin.
+  # Puede editar los datos del lugar: su dueño, un admin o, mientras no tenga dueño, quien lo dio de alta a mano.
+  # Los que vienen de Google no: `created_by` ahí es solo la primera persona que lo calificó o lo agregó.
   def editable_by?(user)
     return false unless user
+    return true if user.admin?
 
-    user.admin? || (owner_id.present? && owner_id == user.id)
+    owner_id.present? ? owner_id == user.id : added_by_hand_by?(user)
+  end
+
+  def added_by_hand_by?(user)
+    google_place_id.nil? && created_by_id.present? && created_by_id == user.id
   end
 
   def distance_to(lat, lng)

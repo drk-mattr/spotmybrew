@@ -46,6 +46,8 @@ class User < ApplicationRecord
   # Cuadrada 400×400 en JPEG (también convierte HEIC/WEBP).
   has_one_attached :avatar do |attachable|
     attachable.variant :thumb, resize_to_fill: [ 400, 400 ], format: :jpeg, saver: { quality: 85 }
+    # Para verla en grande (v12).
+    attachable.variant :display, resize_to_limit: [ 1200, 1200 ], format: :jpeg, saver: { quality: 85 }
   end
 
   normalizes :email, with: ->(email) { email.strip.downcase }

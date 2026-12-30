@@ -5,7 +5,7 @@ module V1
     # unread_count se consulta seguido (la campana hace polling): límite generoso por usuario.
     rate_limit to: 240, within: 1.minute, only: :unread_count, by: -> { Current.user&.id || request.remote_ip },
       with: -> { render json: { error: I18n.t("api.too_many_requests") }, status: :too_many_requests }
-    rate_limit to: 120, within: 1.minute, only: %i[index mark_read], by: -> { Current.user&.id || request.remote_ip },
+    rate_limit to: 120, within: 1.minute, only: %i[index mark_read destroy destroy_all], by: -> { Current.user&.id || request.remote_ip },
       with: -> { render json: { error: I18n.t("api.too_many_requests") }, status: :too_many_requests }
 
     # GET /v1/notifications?before=<id>
@@ -32,6 +32,21 @@ module V1
     def mark_read
       ids = params.key?(:ids) ? Array(params[:ids]).map(&:to_i) : nil
       current_user.notifications.mark_read(ids)
+      render json: { unread_count: unread_count_value }
+    end
+
+    # DELETE /v1/notifications/:id — borra un aviso mío. Una solicitud de seguir sigue pendiente aunque se borre.
+    def destroy
+      current_user.notifications.find(params[:id]).delete
+      render json: { unread_count: unread_count_value }
+    end
+
+    # DELETE /v1/notifications — borra todos mis avisos. Con `up_to` (id), solo hasta ese, para no llevarse
+    # los que llegaron después de abrir la lista.
+    def destroy_all
+      scope = current_user.notifications
+      scope = scope.where(id: ..params[:up_to].to_i) if params[:up_to].present?
+      scope.delete_all
       render json: { unread_count: unread_count_value }
     end
 

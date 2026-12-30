@@ -114,7 +114,8 @@ module V1
       render json: { error: I18n.t("api.place_not_found") }, status: :bad_gateway
     end
 
-    # PATCH /v1/cafes/:id { name, address, description, website, instagram, phone } — dueño aprobado o admin.
+    # PATCH /v1/cafes/:id { name, address, description, website, instagram, phone } — dueño aprobado, admin o quien lo dio de
+    # alta a mano mientras no tenga dueño.
     def update
       cafe = Cafe.find_by_param!(params[:id])
       unless cafe.editable_by?(current_user)
@@ -124,7 +125,7 @@ module V1
       attrs = params.permit(:name, :address, :description, :website, :instagram, :phone)
       Cafe.transaction do
         cafe.update!(attrs)
-        if cafe.owner_id != current_user.id
+        if current_user.admin? && cafe.owner_id != current_user.id
           AdminAction.log!(current_user, "update_cafe", cafe, changes: cafe.saved_changes.except("updated_at").transform_values { _1.map(&:to_s) })
         end
       end
