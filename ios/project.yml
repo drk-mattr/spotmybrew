@@ -30,8 +30,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: SpotMyBrew
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Usamos tu ubicación para mostrarte los lugares que tienes cerca y para confirmar que estás en el lugar que das de alta."
-        # v9: "Lugares cerca de ti" (opcional, apagado por defecto): regiones con permiso "Siempre". Sin UIBackgroundModes.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Usamos tu ubicación para mostrarte los lugares que tienes cerca, guiarte hasta el que elijas y confirmar que estás en el lugar que das de alta."
+        # v9: "Lugares cerca de ti" (opcional, apagado por defecto): regiones con permiso "Siempre".
         INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "SpotMyBrew usa tu ubicación, aunque la app esté cerrada, solo para avisarte cuando pases cerca de lugares que te pueden gustar. Tu ubicación no se guarda."
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Para que entres a SpotMyBrew sin escribir el código."
         INFOPLIST_KEY_NSCameraUsageDescription: "Para tomar fotos y videos de tu bebida para tus calificaciones, stories y mensajes."
@@ -41,6 +41,9 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         CODE_SIGN_ENTITLEMENTS: SpotMyBrew/SpotMyBrew.entitlements
+        # CarPlay (carplay-maps) lo tiene que aprobar Apple. Mientras tanto solo va en el simulador, para poder seguir
+        # firmando y subiendo la app. Al aprobarlo: pasar la llave a `entitlements` y borrar esta línea y el archivo.
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": SpotMyBrew/SpotMyBrewCarPlay.entitlements
       configs:
         Debug:
           API_BASE_URL: "http:/$()/localhost:3000"
@@ -73,6 +76,15 @@ targets:
           - Inter-ExtraBold.ttf
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # Navegación: ubicación y voz con el iPhone bloqueado, solo durante una ruta.
+        UIBackgroundModes: [location, audio]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationScene
+                UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarSceneDelegate
         # Pantalla de arranque: logo oficial al centro sobre el fondo Night Roast (Assets › BrandLogo, LaunchBackground).
         UILaunchScreen:
           UIImageName: BrandLogo
