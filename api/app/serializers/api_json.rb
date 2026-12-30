@@ -18,6 +18,7 @@ module ApiJson
       username: user.username,
       display_name: user.display_name,
       avatar_url: attachment_url(user.avatar, :thumb),
+      avatar_full_url: attachment_url(user.avatar, :display),
       checkins_count: user.checkins_count,
       cafes_count: user.cafes_count,
       following_count: following_count || user.active_follows.size,
@@ -220,7 +221,9 @@ module ApiJson
       note: checkin.note,
       mentions: mentions(checkin),
       photo_url: attachment_url(checkin.photo, :display),
+      photos: checkin.photo_attachments.map { { id: _1.id.to_s, url: attachment_url(_1, :display) } },
       created_at: checkin.created_at.iso8601,
+      edited_at: checkin.edited_at&.iso8601,
       user: user_summary(checkin.user),
       cafe: { id: checkin.cafe.id, slug: checkin.cafe.slug, handle: checkin.cafe.handle, kind: checkin.cafe.kind, name: checkin.cafe.name, rating_avg: checkin.cafe.rating_avg&.to_f },
       likes_count: checkin.likes_count,
@@ -239,15 +242,17 @@ module ApiJson
     { id: user.id, username: user.username, display_name: user.display_name, avatar_url: attachment_url(user.avatar, :thumb) }
   end
 
-  # `can_delete` solo con sesión (`viewer`): autor del comentario, autor del check-in o admin.
+  # Solo con sesión (`viewer`): `can_delete` (autor del comentario, autor del check-in o admin) y `can_edit`
+  # (autor del comentario).
   def comment(comment, viewer: nil)
     {
       id: comment.id,
       body: comment.body,
       mentions: mentions(comment),
       created_at: comment.created_at.iso8601,
+      edited_at: comment.edited_at&.iso8601,
       user: user_summary(comment.user)
-    }.tap { _1[:can_delete] = comment.deletable_by?(viewer) if viewer }
+    }.tap { _1.merge!(can_delete: comment.deletable_by?(viewer), can_edit: comment.editable_by?(viewer)) if viewer }
   end
 
   # @menciones de un texto para pintarlas como link: `handle` es como se escribió (sin la @) y el resto dice a
@@ -451,7 +456,7 @@ module ApiJson
       owner && !owner.banned? ? user(owner) : nil
     end
 
-    # Con sesión, `my_claim` (status del último reclamo o null) y `can_edit` (dueño o admin).
+    # Con sesión, `my_claim` (status del último reclamo o null) y `can_edit` (ver Cafe#editable_by?).
     def with_claim(hash, cafe)
       statuses = Current.claim_statuses
       return unless statuses
@@ -505,7 +510,7 @@ module ApiJson
     end
 
     def attachment_url(attachment, variant)
-      return unless attachment.attached?
+      return if attachment.respond_to?(:attached?) && !attachment.attached?
 
       Rails.application.routes.url_helpers.rails_representation_url(attachment.variant(variant))
     end

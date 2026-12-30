@@ -129,7 +129,33 @@ coffee,cafe,brewery,craft,beer,latte,ipa,cold,brew,rating,reviews,tijuana,tj,bar
 - **iPad:** no aplica (la app es solo iPhone).
 - **App Preview (video):** opcional, no lo subimos en 1.0.
 
-## What's New in This Version (1.5.1)
+## What's New in This Version (1.7.0)
+
+Build **1.7.0 (21)**. El API de esta versión tiene que estar en producción antes de subirla.
+
+**Spanish (Mexico):**
+
+```
+• Edita tus comentarios y calificaciones: estrellas, fotos, bebida y nota.
+• Sube hasta 6 fotos en cada calificación y elige la portada.
+• Traduce comentarios y notas que están en otro idioma.
+• Borra avisos, uno por uno o todos.
+• Toca la foto de un perfil para verla en grande.
+• El botón "Listo" ya no queda debajo del notch al elegir una foto del carrete.
+```
+
+**English (U.S.):**
+
+```
+• Edit your comments and ratings: stars, photos, drink and note.
+• Add up to 6 photos to each rating and pick the cover.
+• Translate comments and notes written in another language.
+• Delete notifications, one by one or all at once.
+• Tap a profile photo to see it full size.
+• The "Done" button no longer hides under the notch when you pick a photo from your library.
+```
+
+## What's New — 1.5.1 (historial)
 
 Build **1.5.1 (18)**.
 

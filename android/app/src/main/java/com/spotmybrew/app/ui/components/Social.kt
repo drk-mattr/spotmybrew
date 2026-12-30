@@ -41,6 +41,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -58,8 +60,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -249,6 +253,39 @@ class CommentThread(private val session: Session, val checkinId: Int, private va
     var reporting by mutableStateOf<Comment?>(null)
     var deleting by mutableStateOf<Comment?>(null)
 
+    /** Contrato v12: el comentario tuyo que se corrige en la caja; lo que ibas a escribir se guarda y regresa al terminar. */
+    var editing by mutableStateOf<Comment?>(null)
+        private set
+    private var draft = ""
+
+    fun startEditing(c: Comment) {
+        if (editing == null) draft = text
+        editing = c
+        text = c.body
+        error = null
+    }
+
+    fun cancelEditing() {
+        editing = null
+        text = draft
+        draft = ""
+    }
+
+    private fun save(c: Comment) {
+        if (text.trim() == c.body) return cancelEditing()
+        scope.launch {
+            sending = true
+            error = null
+            runCatching { session.editComment(c.id, text) }
+                .onSuccess {
+                    comments = Comments.replace(comments, it)
+                    cancelEditing()
+                }
+                .onFailure { error = it.message }
+            sending = false
+        }
+    }
+
     suspend fun load() {
         runCatching { session.client.call { session.client.api.comments(checkinId, null) } }
             .onSuccess { page ->
@@ -278,6 +315,7 @@ class CommentThread(private val session: Session, val checkinId: Int, private va
     /** Publica lo escrito; `onSent` corre ya con el comentario en la lista (p. ej. para bajar al final). */
     fun send(onSent: suspend () -> Unit = {}) {
         if (!Comments.canSend(text) || sending) return
+        editing?.let { return save(it) }
         scope.launch {
             sending = true
             error = null
@@ -297,6 +335,7 @@ class CommentThread(private val session: Session, val checkinId: Int, private va
             runCatching { session.deleteComment(checkinId, c.id, count) }
                 .onSuccess {
                     comments = comments.filterNot { it.id == c.id }
+                    if (editing?.id == c.id) cancelEditing()
                     onDeleted()
                 }
                 .onFailure { error = it.message }
@@ -384,6 +423,7 @@ fun LazyListScope.commentItems(session: Session, thread: CommentThread, enabled:
             session, c, onUser,
             onReport = { thread.reporting = c },
             onDelete = { thread.deleting = c },
+            onEdit = { thread.startEditing(c) },
         )
     }
 }
@@ -391,10 +431,17 @@ fun LazyListScope.commentItems(session: Session, thread: CommentThread, enabled:
 /** Caja para escribir si el autor acepta comentarios; si no, "Los comentarios están desactivados". */
 @Composable
 fun CommentInput(session: Session, thread: CommentThread, enabled: Boolean?, onSent: suspend () -> Unit) {
-    if (Comments.canWrite(session.signedIn, enabled)) {
+    if (Comments.canWrite(session.signedIn, enabled) || thread.editing != null) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (thread.editing != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.comments_editing), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted, modifier = Modifier.weight(1f))
+                Text(
+                    stringResource(R.string.common_cancel), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Brand.Accent,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = !thread.sending) { thread.cancelEditing() }.padding(horizontal = 8.dp, vertical = 8.dp),
+                )
+            }
             MentionSuggestionsBar(session, thread.text, onPick = { thread.text = it.take(COMMENT_MAX) })
-            Composer(thread.text, thread.sending, onChange = { thread.text = it.take(COMMENT_MAX) }, onSend = { thread.send(onSent) })
+            Composer(thread.text, thread.sending, onChange = { thread.text = it.take(COMMENT_MAX) }, onSend = { thread.send(onSent) }, focusOn = thread.editing?.id)
         }
     } else if (enabled == false) {
         Text(
@@ -429,8 +476,9 @@ fun CommentDialogs(session: Session, thread: CommentThread) {
 }
 
 @Composable
-private fun CommentRow(session: Session, c: Comment, onUser: (String) -> Unit, onReport: () -> Unit, onDelete: () -> Unit) {
+private fun CommentRow(session: Session, c: Comment, onUser: (String) -> Unit, onReport: () -> Unit, onDelete: () -> Unit, onEdit: () -> Unit) {
     val username = c.user?.username
+    val mine = username != null && username == session.username
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
         Box(Modifier.clip(CircleShape).clickable(enabled = username != null) { username?.let(onUser) }) {
             Avatar(c.user?.displayName ?: username, c.user?.avatarUrl, size = 34.dp)
@@ -444,12 +492,13 @@ private fun CommentRow(session: Session, c: Comment, onUser: (String) -> Unit, o
                 )
                 val ago = Format.timeAgo(c.createdAt)
                 if (ago.isNotEmpty()) Text("· $ago", fontSize = 12.sp, color = Brand.Muted, maxLines = 1, softWrap = false)
+                EditedLabel(c.editedAt, 12)
             }
-            MentionText(c.body, c.mentions, TextStyle(fontFamily = Inter, fontSize = 15.sp, lineHeight = 1.4.em, color = Brand.InkSoft))
+            TranslatableText(c.body, c.mentions, TextStyle(fontFamily = Inter, fontSize = 15.sp, lineHeight = 1.4.em, color = Brand.InkSoft), author = username)
         }
-        val mine = username != null && username == session.username
         val actions = buildList {
             if (session.signedIn && !mine) add(MenuAction(stringResource(R.string.comments_report)) { onReport() })
+            if (c.canEdit) add(MenuAction(stringResource(R.string.common_edit)) { onEdit() })
             if (c.canDelete) add(MenuAction(stringResource(R.string.common_delete), danger = true) { onDelete() })
         }
         if (actions.isNotEmpty()) OverflowMenu(stringResource(R.string.comments_options), actions, size = 32.dp)
@@ -458,7 +507,13 @@ private fun CommentRow(session: Session, c: Comment, onUser: (String) -> Unit, o
 }
 
 @Composable
-private fun Composer(text: String, sending: Boolean, onChange: (String) -> Unit, onSend: () -> Unit) {
+private fun Composer(text: String, sending: Boolean, onChange: (String) -> Unit, onSend: () -> Unit, focusOn: Int? = null) {
+    // Al tocar "Editar": el teclado abierto en la caja.
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focusOn) { if (focusOn != null) runCatching { focus.requestFocus() } }
+    // Si el texto cambia por fuera (editar, elegir una @mención), el cursor queda al final.
+    var field by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    if (field.text != text) field = TextFieldValue(text, TextRange(text.length))
     val placeholder = stringResource(R.string.comments_placeholder)
     val canSend = Comments.canSend(text) && !sending
     Row(
@@ -471,13 +526,13 @@ private fun Composer(text: String, sending: Boolean, onChange: (String) -> Unit,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicTextField(
-            value = text,
-            onValueChange = onChange,
+            value = field,
+            onValueChange = { field = it; if (it.text != text) onChange(it.text) },
             enabled = !sending,
             maxLines = 4,
             textStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Brand.Ink),
             cursorBrush = SolidColor(Brand.Accent),
-            modifier = Modifier.weight(1f).padding(vertical = 8.dp).semantics { contentDescription = placeholder },
+            modifier = Modifier.weight(1f).padding(vertical = 8.dp).focusRequester(focus).semantics { contentDescription = placeholder },
             decorationBox = { inner ->
                 Box {
                     if (text.isEmpty()) Text(placeholder, fontSize = 15.sp, color = Brand.Faint)

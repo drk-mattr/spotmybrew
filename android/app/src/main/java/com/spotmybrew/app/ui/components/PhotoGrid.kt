@@ -114,7 +114,7 @@ fun PhotoViewer(photos: List<PhotoItem>, start: Int, onClose: () -> Unit, footer
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.photo_position, pager.currentPage + 1, photos.size), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink, modifier = Modifier.weight(1f))
+            Text(if (photos.size > 1) stringResource(R.string.photo_position, pager.currentPage + 1, photos.size) else "", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink, modifier = Modifier.weight(1f))
             RoundIconButton(AppIcons.Close, stringResource(R.string.common_close), background = Brand.Card, onClick = onClose)
         }
         HorizontalPager(pager, modifier = Modifier.fillMaxWidth().weight(1f), key = { photos[it].url + it }) { page ->

@@ -343,6 +343,7 @@ private fun MainNav(session: Session) {
         CompositionLocalProvider(
             LocalPhotoViewer provides { photos, index -> viewer = photos to index },
             LocalComments provides { comments = it },
+            com.spotmybrew.app.ui.components.LocalMyUsername provides session.username,
             com.spotmybrew.app.ui.components.LocalShare provides { sharing = it },
             // Contrato v11: tocar una @mención abre el perfil o el lugar.
             com.spotmybrew.app.ui.components.LocalMentionOpen provides { m ->
@@ -439,6 +440,7 @@ private fun MainNav(session: Session) {
         sharing?.let { ck -> com.spotmybrew.app.ui.components.ShareSheet(session, ck) { sharing = null } }
         // Contrato v7 §3: cámara de stories y visor (pantalla completa, encima de todo).
         if (session.composingStory) com.spotmybrew.app.ui.stories.StoryComposerScreen(session) { session.composingStory = false }
+        session.editingCheckin?.let { c -> com.spotmybrew.app.ui.screens.EditCheckinScreen(session, c) { session.editingCheckin = null } }
         session.storyViewer?.let { s -> com.spotmybrew.app.ui.stories.StoryViewerScreen(session, nav, s) { session.storyViewer = null } }
         if (session.offerBiometric) BiometricOffer(session)
         comments?.let { target -> CommentsSheet(session, target, onUser = { comments = null; nav.user(it) }) { comments = null } }

@@ -3,6 +3,8 @@ class Checkin < ApplicationRecord
 
   PHOTO_TYPES = %w[image/jpeg image/png image/heic image/heif image/webp].freeze
   PHOTO_MAX_BYTES = 10.megabytes
+  # Fotos por calificación, contando la portada (`photo`).
+  MAX_PHOTOS = 6
   COOLDOWN = 1.hour
 
   belongs_to :user
@@ -23,16 +25,25 @@ class Checkin < ApplicationRecord
     attachable.variant :display, resize_to_limit: [ 1200, 1200 ], format: :jpeg, saver: { quality: 82 }
   end
 
+  # Las demás fotos (v12). `photo` sigue siendo la portada, que es la única que ven las apps anteriores.
+  has_many_attached :extra_photos do |attachable|
+    attachable.variant :display, resize_to_limit: [ 1200, 1200 ], format: :jpeg, saver: { quality: 82 }
+  end
+
+  normalizes :note, :drink, with: ->(value) { value.presence }
+
   validates :rating, presence: true
   validate :rating_in_half_steps
   validates :drink, length: { maximum: 60 }
   validates :note, length: { maximum: 500 }
   validate :one_per_cafe_per_cooldown, on: :create
-  validate :photo_is_an_image
+  validate :photos_are_images
 
   before_create :link_menu_drink
   before_create { self.public_id ||= self.class.generate_public_id }
+  before_update :relink_menu_drink, if: :drink_changed?
   after_create :refresh_stats
+  after_update :refresh_stats_after_edit, if: -> { saved_change_to_rating? || saved_change_to_drink_id? }
   after_save :sync_mentions, if: :saved_change_to_note?
   after_destroy :refresh_stats
   # Aviso "friend_post" a los amigos (follow mutuo) del autor, en segundo plano.
@@ -64,10 +75,38 @@ class Checkin < ApplicationRecord
     (viewer ? by_active_users.where.not(user_id: viewer.blocked_ids) : by_active_users).shared_with(viewer)
   }
   scope :newest_first, -> { order(id: :desc) }
-  scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, photo_attachment: :blob).preload(mentions: :mentionable) }
+  scope :with_includes, -> { includes(:cafe, user: { avatar_attachment: :blob }, photo_attachment: :blob, extra_photos_attachments: :blob).preload(mentions: :mentionable) }
   # Sin los de usuarios suspendidos, los de usuarios con bloqueo de por medio (en cualquier dirección) ni los
   # de cuentas privadas que `viewer` no sigue.
   scope :visible_both_ways, ->(viewer) { where(user_id: User.content_visible_to(viewer).select(:id)) }
+
+  # Todas las fotos: la portada y luego las demás, como se fueron subiendo.
+  def photo_attachments
+    extras = extra_photos.attachments.to_a
+    extras = extras.sort_by(&:id) if extras.all?(&:persisted?)
+    [ photo.attachment, *extras ].compact
+  end
+
+  # Deja exactamente estas fotos; la primera es la portada. Cada elemento es el `id` de una
+  # foto que ya tiene la calificación o el `signed_id` de una subida nueva. Lista vacía = sin fotos.
+  def assign_photos(refs)
+    current = photo_attachments.to_h { [ _1.id.to_s, _1.blob ] }
+    blobs = refs.map(&:to_s).compact_blank.uniq.map { |ref| current[ref] || ActiveStorage::Blob.find_signed!(ref) }.uniq
+    self.photo = blobs.first
+    self.extra_photos = blobs.drop(1)
+  end
+
+  # Edita la calificación (`refs` nil = no tocar las fotos). `edited_at` solo se mueve si algo cambió.
+  def edit!(attrs, photo_refs: nil)
+    before = photo_attachments.map(&:blob_id)
+    transaction do
+      assign_attributes(attrs)
+      assign_photos(photo_refs) unless photo_refs.nil?
+      changed_photos = !photo_refs.nil? && photo_attachments.map(&:blob_id) != before
+      self.edited_at = Time.current if changed? || changed_photos
+      save!
+    end
+  end
 
   def refresh_likes_count!
     update_columns(likes_count: likes.count)
@@ -145,11 +184,24 @@ class Checkin < ApplicationRecord
       end
     end
 
-    def photo_is_an_image
-      return unless photo.attached?
+    def photos_are_images
+      blobs = photo_attachments.map(&:blob)
+      errors.add(:photo, :image_type) unless blobs.all? { _1.content_type.in?(PHOTO_TYPES) }
+      errors.add(:photo, :too_heavy) if blobs.any? { _1.byte_size > PHOTO_MAX_BYTES }
+      errors.add(:base, :too_many_photos, count: MAX_PHOTOS) if blobs.size > MAX_PHOTOS
+    end
 
-      errors.add(:photo, :image_type) unless photo.blob.content_type.in?(PHOTO_TYPES)
-      errors.add(:photo, :too_heavy) if photo.blob.byte_size > PHOTO_MAX_BYTES
+    # Al editar el texto de la bebida se vuelve a ligar con el menú (o se desliga si quedó vacía).
+    def relink_menu_drink
+      self.menu_drink = nil
+      link_menu_drink
+    end
+
+    # Promedios del lugar y de las dos bebidas (la de antes y la de ahora).
+    def refresh_stats_after_edit
+      refresh_stats
+      previous = drink_id_before_last_save
+      Drink.find_by(id: previous)&.recalculate_stats! if previous && previous != drink_id
     end
 
     def link_menu_drink

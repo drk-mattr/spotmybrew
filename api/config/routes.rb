@@ -42,14 +42,14 @@ Rails.application.routes.draw do
       resource :favorite, only: %i[create destroy]
     end
 
-    resources :checkins, only: %i[show create destroy] do
+    resources :checkins, only: %i[show create update destroy] do
       resource :like, only: %i[create destroy]
       get :likes, on: :member, to: "likes#index"
       resource :repost, only: %i[create destroy]
       resources :comments, only: %i[index create]
       post :share, on: :member, to: "shares#create"
     end
-    resources :comments, only: :destroy
+    resources :comments, only: %i[update destroy]
 
     # Acortador (spotmybrew.com/s/<code>) con conteo de clics.
     resources :links, only: :create
@@ -89,6 +89,8 @@ Rails.application.routes.draw do
     get "notifications", to: "notifications#index"
     get "notifications/unread_count", to: "notifications#unread_count"
     post "notifications/read", to: "notifications#mark_read"
+    delete "notifications", to: "notifications#destroy_all"
+    resources :notifications, only: :destroy
 
     namespace :admin do
       get "summary", to: "summary#show"

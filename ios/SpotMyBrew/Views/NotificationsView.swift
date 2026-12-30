@@ -7,34 +7,63 @@ struct NotificationsView: View {
     @State private var nextBefore: Int?
     @State private var loaded = false
     @State private var error: String?
+    /// El aviso más nuevo que ya cargamos: "Borrar todos" llega hasta ahí.
+    @State private var newest: Int?
+    @State private var confirmingDeleteAll = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+        // List (y no ScrollView) para poder deslizar un aviso y borrarlo.
+        List {
+            Group {
                 ScreenHeader(title: L("Avisos")) {
                     if items.contains(where: { !$0.read }) {
                         Button("Marcar todo como leído") { Task { await markAll() } }
                             .font(AppFont.text(13, .semibold))
                             .foregroundStyle(Theme.accent)
+                            .buttonStyle(.borderless)
                             .lineLimit(2).multilineTextAlignment(.trailing)
                             .frame(maxWidth: 110, alignment: .trailing)
                     }
                 }
+                    .padding(.top, Theme.top(56))
+                    .padding(.bottom, 10)
                 // v10: "Solicitudes (N)" arriba de la lista.
-                if app.pendingFollowRequests > 0 { FollowRequestsEntry(count: app.pendingFollowRequests) }
-                LazyVStack(spacing: 4) {
-                    if let error { Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger) }
-                    if loaded && items.isEmpty && error == nil { empty }
-                    if !loaded && error == nil { ProgressView().frame(maxWidth: .infinity).padding(.top, 60) }
-                    ForEach(items) { n in
-                        NotificationRow(notification: n, requestId: n.followRequestId)
-                            .onAppear { if n == items.last { Task { await load(more: true) } } }
-                    }
+                if app.pendingFollowRequests > 0 { FollowRequestsEntry(count: app.pendingFollowRequests).padding(.bottom, 10) }
+                if !items.isEmpty {
+                    Button("Borrar todos") { confirmingDeleteAll = true }
+                        .font(AppFont.text(13, .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .buttonStyle(.borderless)
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .trailing)
                 }
+                if let error { Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger) }
+                if loaded && items.isEmpty && error == nil { empty }
+                if !loaded && error == nil { ProgressView().frame(maxWidth: .infinity).padding(.top, 60) }
+                ForEach(items) { n in
+                    NotificationRow(notification: n, requestId: n.followRequestId)
+                        .contextMenu {
+                            Button("Borrar aviso", systemImage: "trash", role: .destructive) { Task { await delete(n) } }
+                        }
+                        .swipeActions(edge: .trailing) {
+                            Button("Borrar", systemImage: "trash", role: .destructive) { Task { await delete(n) } }
+                                .tint(Theme.danger)
+                        }
+                        .onAppear { if n == items.last { Task { await load(more: true) } } }
+                }
+                Color.clear.frame(height: Theme.navClearance).accessibilityHidden(true)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, Theme.top(56))
-            .padding(.bottom, Theme.navClearance)
+            .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 20))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+        }
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 1)
+        .scrollContentBackground(.hidden)
+        .confirmationDialog("¿Borrar todos tus avisos?", isPresented: $confirmingDeleteAll, titleVisibility: .visible) {
+            Button("Borrar todos", role: .destructive) { Task { await deleteAll() } }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("No se puede deshacer.")
         }
         .screenBackground()
         .task { if !loaded { await load() } }
@@ -70,6 +99,7 @@ struct NotificationsView: View {
             let shown = page.items.filter(\.isDisplayable)
             items = more ? items + shown : shown
             nextBefore = page.nextBefore
+            if !more { newest = page.items.first?.id }
             if let unread = page.unreadCount { app.unreadCount = unread }
             loaded = true
             error = nil
@@ -79,6 +109,32 @@ struct NotificationsView: View {
         } catch {
             loaded = true
             if !more { self.error = L("No pudimos cargar tus avisos.") }
+        }
+    }
+
+    /// Lo quita de una vez; si el API falla, regresa a su lugar.
+    private func delete(_ n: AppNotification) async {
+        guard let i = items.firstIndex(where: { $0.id == n.id }) else { return }
+        withAnimation { _ = items.remove(at: i) }
+        do {
+            app.unreadCount = try await app.api.deleteNotification(n.id)
+            if items.isEmpty { await load(more: true) }
+        } catch {
+            // Ya no existía: está bien que no salga.
+            if (error as? APIError)?.status == 404 && (error as? APIError)?.routeMissing != true { return }
+            withAnimation { items.insert(n, at: min(i, items.count)) }
+            app.notice = L("No se pudo borrar el aviso.")
+        }
+    }
+
+    private func deleteAll() async {
+        guard let newest else { return }
+        do {
+            app.unreadCount = try await app.api.deleteNotifications(upTo: newest)
+            withAnimation { items = [] }
+            await load()
+        } catch {
+            app.notice = L("No se pudieron borrar tus avisos.")
         }
     }
 

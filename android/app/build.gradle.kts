@@ -18,8 +18,8 @@ android {
         applicationId = "com.spotmybrew.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.5.1"
+        versionCode = 13
+        versionName = "1.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "PUSH_ENABLED", hasGoogleServices.toString())
     }
@@ -87,5 +87,8 @@ dependencies {
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.video)
     implementation(libs.camerax.view)
+    // Contrato v12: "Traducir" en el teléfono (detectar idioma y traducir).
+    implementation(libs.mlkit.language.id)
+    implementation(libs.mlkit.translate)
     testImplementation(libs.junit)
 }

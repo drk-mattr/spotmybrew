@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,6 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +65,10 @@ fun NotificationsScreen(session: Session, nav: Nav) {
     var nextBefore by remember { mutableStateOf<Int?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // El aviso más nuevo que ya cargamos: "Borrar todos" llega hasta ahí.
+    var newest by remember { mutableStateOf<Int?>(null) }
+    var confirmingDeleteAll by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     suspend fun markRead(ids: List<Int>?) {
         if (ids != null && ids.isEmpty()) return
@@ -79,12 +86,42 @@ fun NotificationsScreen(session: Session, nav: Nav) {
                 val shown = Notifications.visible(page.items)
                 items.addAll(shown)
                 nextBefore = page.nextBefore
+                if (!more) newest = page.items.maxOfOrNull { it.id }
                 session.unread = page.unreadCount
                 error = null
                 markRead(Notifications.unreadIds(shown))
             }
             .onFailure { error = it.message }
         loaded = true
+    }
+
+    fun notice(message: Int) = android.widget.Toast.makeText(context, context.getString(message), android.widget.Toast.LENGTH_SHORT).show()
+
+    /** Contrato v12: lo quita de una vez; si el API falla, regresa a su lugar. */
+    fun delete(n: AppNotification) {
+        val index = items.indexOfFirst { it.id == n.id }
+        if (index < 0) return
+        items.removeAt(index)
+        scope.launch {
+            runCatching { session.client.call { session.client.api.deleteNotification(n.id) } }
+                .onSuccess {
+                    session.unread = it.unreadCount
+                    if (items.isEmpty()) load(more = true)
+                }
+                .onFailure {
+                    if (items.none { i -> i.id == n.id }) items.add(index.coerceAtMost(items.size), n)
+                    notice(R.string.notif_delete_failed)
+                }
+        }
+    }
+
+    fun deleteAll() {
+        val upTo = newest ?: return
+        scope.launch {
+            runCatching { session.client.call { session.client.api.deleteNotifications(upTo) } }
+                .onSuccess { session.unread = it.unreadCount; items.clear(); nextBefore = null; load() }
+                .onFailure { notice(R.string.notif_delete_all_failed) }
+        }
     }
 
     LaunchedEffect(Unit) { load() }
@@ -109,26 +146,76 @@ fun NotificationsScreen(session: Session, nav: Nav) {
         if (com.spotmybrew.app.data.PrivacyRules.showRequestsEntry(session.pendingFollowRequests)) item(key = "requests") {
             Box(Modifier.padding(bottom = 8.dp)) { FollowRequestsEntry(session.pendingFollowRequests) { nav.followRequests() } }
         }
+        if (items.isNotEmpty()) item(key = "delete-all") {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                Text(
+                    stringResource(R.string.notif_delete_all),
+                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { confirmingDeleteAll = true }.padding(horizontal = 6.dp, vertical = 8.dp),
+                )
+            }
+        }
         error?.let { item { ErrorText(it) } }
         if (loaded && items.isEmpty() && error == null) {
             item { MutedText(stringResource(R.string.notif_empty)) }
         }
         items(items, key = { it.id }) { n ->
             if (n.kind == Notifications.CLAIM) {
-                ClaimNotificationRow(n) { n.subject?.id?.let(nav::cafe) }
+                Deletable(onDelete = { delete(n) }) { ClaimNotificationRow(n) { n.subject?.id?.let(nav::cafe) } }
                 if (n == items.last()) LaunchedEffect(n.id) { load(more = true) }
                 return@items
             }
             val username = n.actor?.username ?: return@items
-            NotificationRow(
-                session = session,
-                n = n,
-                onActor = { nav.user(username) },
-                onOpen = { Push.target(n)?.let(nav::open) ?: nav.user(username) },
-            )
+            Deletable(onDelete = { delete(n) }) {
+                NotificationRow(
+                    session = session,
+                    n = n,
+                    onActor = { nav.user(username) },
+                    onOpen = { Push.target(n)?.let(nav::open) ?: nav.user(username) },
+                )
+            }
             if (n == items.last()) LaunchedEffect(n.id) { load(more = true) }
         }
     }
+
+    if (confirmingDeleteAll) {
+        com.spotmybrew.app.ui.components.ConfirmDialog(
+            title = stringResource(R.string.notif_delete_all_title),
+            text = stringResource(R.string.notif_delete_all_text),
+            confirm = stringResource(R.string.notif_delete_all),
+            onConfirm = { confirmingDeleteAll = false; deleteAll() },
+            onDismiss = { confirmingDeleteAll = false },
+        )
+    }
+}
+
+/** Deslizar a la izquierda borra el aviso; con lector de pantalla, la acción "Borrar aviso". */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun Deletable(onDelete: () -> Unit, content: @Composable () -> Unit) {
+    val current by androidx.compose.runtime.rememberUpdatedState(onDelete)
+    val state = androidx.compose.material3.rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            // Regresa false: la fila la quita la lista, y si el API falla vuelve a salir en su lugar.
+            if (value == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) current()
+            false
+        },
+    )
+    val label = stringResource(R.string.notif_delete)
+    androidx.compose.material3.SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            if (state.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(Brand.Error).padding(end = 20.dp), contentAlignment = Alignment.CenterEnd) {
+                    Text(stringResource(R.string.common_delete), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Brand.Bg)
+                }
+            }
+        },
+        modifier = Modifier.semantics {
+            customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction(label) { current(); true })
+        },
+    ) { content() }
 }
 
 /** "Ya eres dueño de {lugar}" / "No pudimos confirmar que {lugar} es tuyo": sin actor, con el ícono del lugar. */

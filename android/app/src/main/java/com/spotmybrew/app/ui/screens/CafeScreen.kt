@@ -127,7 +127,7 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
         runCatching { session.client.api.cafeDrinks(cafeId).items }.onSuccess { drinks = it }
     }
     // Carga de inmediato; cuando llega la ubicación, recarga con la distancia.
-    LaunchedEffect(cafeId, position) {
+    LaunchedEffect(cafeId, position, session.publishes) {
         runCatching {
             session.client.call {
                 cafe = session.client.api.cafe(cafeId, position?.lat, position?.lng)
@@ -214,14 +214,11 @@ fun CafeScreen(session: Session, nav: Nav, cafeId: Int) {
                 val someone = stringResource(R.string.cafe_someone_lower)
                 PhotoGrid(
                     stringResource(R.string.cafe_photos),
-                    checkins.filter { it.photoUrl != null }.map { ck ->
+                    checkins.flatMap { ck ->
                         val who = ck.user.username?.let { "@$it" } ?: someone
-                        PhotoItem(
-                            url = ck.photoUrl!!,
-                            description = stringResource(R.string.cafe_photo_description, who, c.name),
-                            caption = listOfNotNull(who, "★ ${Format.rating(ck.rating)}", ck.drink).joinToString(" · "),
-                            checkin = ck,
-                        )
+                        val description = stringResource(R.string.cafe_photo_description, who, c.name)
+                        val caption = listOfNotNull(who, "★ ${Format.rating(ck.rating)}", ck.drink).joinToString(" · ")
+                        ck.allPhotoUrls.map { PhotoItem(url = it, description = description, caption = caption, checkin = ck) }
                     },
                     modifier = Modifier.padding(top = 4.dp),
                 )

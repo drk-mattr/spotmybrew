@@ -435,6 +435,15 @@ final class APIClient {
         Call(method: "POST", path: "/v1/checkins/\(checkinId)/comments", json: ["body": String(body.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))])
     }
 
+    /// v12: cambiar el texto de un comentario tuyo.
+    func editComment(_ id: Int, body: String) async throws -> Comment {
+        try await request(Self.editCommentCall(id, body: body))
+    }
+
+    static func editCommentCall(_ id: Int, body: String) -> Call {
+        Call(method: "PATCH", path: "/v1/comments/\(id)", json: ["body": String(body.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))])
+    }
+
     func deleteComment(_ id: Int) async throws {
         try await perform("DELETE", "/v1/comments/\(id)")
     }
@@ -520,14 +529,41 @@ final class APIClient {
         Call(method: "POST", path: "/v1/notifications/read", json: ids.map { ["ids": $0] })
     }
 
-    /// `photoId` es el signed_id de una foto ya subida con `upload(jpeg:progress:)`.
-    func createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photoId: String?) async throws -> CheckinResult {
+    /// v12: borra un aviso tuyo. Regresa cuántos quedan sin leer.
+    func deleteNotification(_ id: Int) async throws -> Int {
+        struct Response: Decodable { let unreadCount: Int }
+        let res: Response = try await request("DELETE", "/v1/notifications/\(id)")
+        return res.unreadCount
+    }
+
+    /// v12: borra todos tus avisos hasta `upTo` (los que lleguen mientras tanto se quedan).
+    func deleteNotifications(upTo id: Int) async throws -> Int {
+        struct Response: Decodable { let unreadCount: Int }
+        let res: Response = try await request("DELETE", "/v1/notifications", query: ["up_to": String(id)])
+        return res.unreadCount
+    }
+
+    /// `photoIds`: los signed_id de fotos ya subidas con `upload(jpeg:progress:)`; la primera es la portada.
+    func createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photoIds: [String]) async throws -> CheckinResult {
         var body: [String: Any] = ["rating": rating]
         if let id = target.cafeId { body["cafe_id"] = id } else if let place = target.placeId { body["place_id"] = place }
         if let drink { body["drink"] = drink }
         if let note, !note.isEmpty { body["note"] = note }
-        if let photoId { body["photo"] = photoId }
+        // `photo` es para un API que todavía no conoce `photos`.
+        if let cover = photoIds.first { body["photo"] = cover; body["photos"] = photoIds }
         return try await request("POST", "/v1/checkins", json: body)
+    }
+
+    /// v12: edita una calificación tuya. `photos`: `id` de las que se quedan y signed_id de las nuevas; nil = no tocarlas.
+    func updateCheckin(_ id: Int, rating: Double, drink: String, note: String, photos: [String]?) async throws -> Checkin {
+        let envelope: CheckinEnvelope = try await request(Self.updateCheckinCall(id, rating: rating, drink: drink, note: note, photos: photos))
+        return envelope.checkin
+    }
+
+    static func updateCheckinCall(_ id: Int, rating: Double, drink: String, note: String, photos: [String]?) -> Call {
+        var json: [String: Any] = ["rating": rating, "drink": drink, "note": note]
+        if let photos { json["photos"] = photos }
+        return Call(method: "PATCH", path: "/v1/checkins/\(id)", json: json)
     }
 
     /// Sube la foto directo a R2 (direct upload de Active Storage) y regresa el signed_id.
@@ -603,7 +639,7 @@ final class APIClient {
         Call(method: "POST", path: "/v1/cafes/\(id)/claim", json: form.json)
     }
 
-    /// Dueño o admin: nombre, dirección, descripción, web, Instagram y teléfono.
+    /// Quien puede editar el lugar (`can_edit`): nombre, dirección, descripción, web, Instagram y teléfono.
     func updateCafe(_ id: Int, _ edit: CafeEdit) async throws -> Cafe {
         try await request(Self.updateCafeCall(id, edit))
     }

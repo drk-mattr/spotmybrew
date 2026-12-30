@@ -193,7 +193,7 @@ struct ChatView: View {
                                 group: conversation?.isGroup == true,
                                 firstInRun: !sameRun(prev, message),
                                 lastInRun: !sameRun(message, next),
-                                onOpenPhoto: { url in photoOpen = PhotoItem(id: message.id, url: url, caption: "") },
+                                onOpenPhoto: { url in photoOpen = PhotoItem(id: String(message.id), url: url, caption: "") },
                                 onOpenVideo: { url in videoOpen = VideoItem(url: url) },
                                 onDelete: { deleting = message },
                                 onReport: { app.reporting = .message(message) },

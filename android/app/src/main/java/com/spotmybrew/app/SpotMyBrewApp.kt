@@ -205,6 +205,9 @@ class Session(
     val follows = mutableStateMapOf<String, com.spotmybrew.app.data.FollowStatus>()
     /** Sube al bloquear/desbloquear o cambiar la privacidad: feeds y perfiles se recargan. */
     var publishes by mutableIntStateOf(0)
+
+    /** Contrato v12: la calificación tuya que se está editando (la pinta Root encima de todo). */
+    var editingCheckin by mutableStateOf<Checkin?>(null)
     /** Contrato v10: pestaña → veces que se volvió a tocar estando en su raíz (sube y, en Inicio/Perfil, recarga). */
     val scrollTop = mutableStateMapOf<String, Int>()
 
@@ -515,6 +518,9 @@ class Session(
         commentCounts[checkinId] = (commentCounts[checkinId] ?: countBefore) + 1
         return comment
     }
+
+    suspend fun editComment(commentId: Int, body: String): Comment =
+        client.call { client.api.editComment(commentId, com.spotmybrew.app.data.commentBody(body)) }
 
     suspend fun deleteComment(checkinId: Int, commentId: Int, countBefore: Int) {
         client.expectOk { deleteComment(commentId) }

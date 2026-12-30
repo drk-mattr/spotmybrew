@@ -34,6 +34,9 @@ final class CommentThread {
     var sendError: String?
     /// nil = no sabemos (llegó de un push): se muestra la caja y el API decide.
     var enabled: Bool?
+    /// v12: comentario tuyo que estás editando; la caja trae su texto y `unsent` guarda lo que ibas escribiendo.
+    private(set) var editing: Comment?
+    @ObservationIgnored private var unsent = ""
     /// Comentario por borrar (confirmación).
     var deleting: Comment?
     /// La ruta de este check-in no existe (404 del API): ya no está disponible.
@@ -76,7 +79,22 @@ final class CommentThread {
         }
     }
 
-    /// true si se publicó.
+    func startEditing(_ comment: Comment) {
+        if editing == nil { unsent = draft }
+        editing = comment
+        draft = comment.body
+        sendError = nil
+    }
+
+    func cancelEditing() {
+        guard editing != nil else { return }
+        editing = nil
+        draft = unsent
+        unsent = ""
+        sendError = nil
+    }
+
+    /// true si se publicó (o se guardó el que estabas editando).
     @discardableResult
     func send(_ app: AppState) async -> Bool {
         let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -84,6 +102,7 @@ final class CommentThread {
         sending = true
         sendError = nil
         defer { sending = false }
+        if let editing { return await save(editing, body: body, app) }
         do {
             let comment = try await app.api.addComment(checkinId, body: body)
             draft = ""
@@ -101,8 +120,21 @@ final class CommentThread {
         return false
     }
 
+    private func save(_ comment: Comment, body: String, _ app: AppState) async -> Bool {
+        do {
+            let saved = body == comment.body ? comment : try await app.api.editComment(comment.id, body: body)
+            if let i = items.firstIndex(where: { $0.id == comment.id }) { items[i] = saved }
+            cancelEditing()
+            return true
+        } catch {
+            sendError = (error as? APIError)?.message ?? L("No se pudo guardar tu comentario.")
+            return false
+        }
+    }
+
     func delete(_ comment: Comment, _ app: AppState) async {
         deleting = nil
+        if editing?.id == comment.id { cancelEditing() }
         do {
             try await app.api.deleteComment(comment.id)
             withAnimation { items.removeAll { $0.id == comment.id } }
@@ -250,7 +282,7 @@ struct CommentList: View {
                 .padding(.top, 32)
         }
         ForEach(thread.items) { comment in
-            CommentRow(comment: comment, report: { report(comment) }, delete: { thread.deleting = comment })
+            CommentRow(comment: comment, report: { report(comment) }, edit: { thread.startEditing(comment) }, delete: { thread.deleting = comment })
                 .id(comment.id)
         }
     }
@@ -261,6 +293,7 @@ struct CommentRow: View {
     @Environment(AppState.self) private var app
     let comment: Comment
     let report: () -> Void
+    let edit: () -> Void
     let delete: () -> Void
 
     var body: some View {
@@ -277,17 +310,21 @@ struct CommentRow: View {
                     }
                     Text(Format.shortAgo(comment.createdAt)).font(AppFont.text(12)).foregroundStyle(Theme.muted)
                         .lineLimit(1).fixedSize()
+                    if comment.editedAt != nil { EditedLabel() }
                 }
-                MentionText(text: comment.body, mentions: comment.mentions)
-                    .font(AppFont.text(15)).lineSpacing(15 * 0.15).foregroundStyle(Theme.body)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+                TranslatableText(text: comment.body, mentions: comment.mentions, enabled: !mine) {
+                    $0.font(AppFont.text(15)).lineSpacing(15 * 0.15).foregroundStyle(Theme.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             menu
         }
         .accessibilityElement(children: .combine)
     }
+
+    private var mine: Bool { comment.user.id == app.userId || (comment.user.username != nil && comment.user.username == app.username) }
 
     @ViewBuilder
     private func userLink<Label: View>(@ViewBuilder _ label: () -> Label) -> some View {
@@ -300,12 +337,14 @@ struct CommentRow: View {
 
     @ViewBuilder
     private var menu: some View {
-        let mine = comment.user.id == app.userId || (comment.user.username != nil && comment.user.username == app.username)
         let canReport = app.signedIn && !mine
-        if canReport || comment.canDelete == true {
+        if canReport || comment.canDelete == true || comment.canEdit == true {
             Menu {
                 if canReport {
                     Button("Reportar", systemImage: "flag") { report() }
+                }
+                if comment.canEdit == true {
+                    Button("Editar", systemImage: "pencil") { edit() }
                 }
                 if comment.canDelete == true {
                     Button("Borrar", systemImage: "trash", role: .destructive) { delete() }
@@ -331,11 +370,13 @@ struct CommentFooter: View {
     var mine = false
     var focused: FocusState<Bool>.Binding? = nil
     var onSent: () -> Void = {}
+    @FocusState private var ownFocus: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             Rectangle().fill(Theme.line).frame(height: 1)
-            if thread.enabled == false {
+            // Lo tuyo se puede corregir aunque ya no se acepten comentarios nuevos.
+            if thread.enabled == false, thread.editing == nil {
                 VStack(spacing: 4) {
                     Text("Los comentarios están desactivados")
                         .font(AppFont.text(14, .semibold)).foregroundStyle(Theme.muted)
@@ -357,6 +398,17 @@ struct CommentFooter: View {
     private var composer: some View {
         VStack(alignment: .leading, spacing: 6) {
             MentionSuggestionsBar(text: $thread.draft)
+            if thread.editing != nil {
+                HStack(spacing: 8) {
+                    Image(systemName: "pencil").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.accent)
+                    Text("Editando tu comentario").font(AppFont.text(13, .semibold)).foregroundStyle(Theme.muted)
+                    Spacer(minLength: 0)
+                    Button("Cancelar") { thread.cancelEditing() }
+                        .font(AppFont.text(13, .bold)).foregroundStyle(Theme.accent)
+                        .buttonStyle(.plain)
+                        .frame(minHeight: 32)
+                }
+            }
             if let sendError = thread.sendError {
                 Text(sendError).font(AppFont.text(13)).foregroundStyle(Theme.danger)
             }
@@ -364,7 +416,7 @@ struct CommentFooter: View {
                 field
                 Button { Task { if await thread.send(app) { onSent() } } } label: {
                     Group {
-                        if thread.sending { ProgressView().tint(Theme.onAccent) } else { Image(systemName: "arrow.up").font(.system(size: 17, weight: .bold)) }
+                        if thread.sending { ProgressView().tint(Theme.onAccent) } else { Image(systemName: thread.editing == nil ? "arrow.up" : "checkmark").font(.system(size: 17, weight: .bold)) }
                     }
                     .foregroundStyle(Theme.onAccent)
                     .frame(width: 46, height: 46)
@@ -372,7 +424,7 @@ struct CommentFooter: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!thread.canSend)
-                .accessibilityLabel("Publicar comentario")
+                .accessibilityLabel(thread.editing == nil ? "Publicar comentario" : "Guardar comentario")
             }
             if thread.draft.count > CommentThread.limit - 50 {
                 Text("\(thread.draft.count)/\(CommentThread.limit)").font(AppFont.text(12)).foregroundStyle(Theme.faint)
@@ -387,8 +439,10 @@ struct CommentFooter: View {
         let base = TextField("", text: $thread.draft, prompt: Text("Escribe un comentario…").foregroundStyle(Theme.faint), axis: .vertical)
             .lineLimit(1...5)
         Group {
-            if let focused { base.focused(focused) } else { base }
+            base.focused(focused ?? $ownFocus)
         }
+        // Al tocar "Editar": el teclado abierto en la caja.
+        .onChange(of: thread.editing?.id, initial: true) { _, id in if id != nil { (focused ?? $ownFocus).wrappedValue = true } }
         .font(AppFont.text(16))
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 16).padding(.vertical, 12)

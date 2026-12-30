@@ -101,6 +101,8 @@ final class AppState {
     let chat = ChatStore()
     /// Hoja "Enviar a…" de una calificación.
     var sharing: Checkin?
+    /// v12: hoja para editar una calificación tuya.
+    var editingCheckin: Checkin?
     /// Visor de stories abierto (pantalla completa).
     var storyViewer: StorySession?
     /// Cámara/editor para publicar una story.
@@ -241,6 +243,7 @@ final class AppState {
         rating = false
         reporting = nil
         sharing = nil
+        editingCheckin = nil
         storyViewer = nil
         composingStory = false
         switch target {
@@ -547,6 +550,7 @@ final class AppState {
         chat.reset()
         navHidden = false
         sharing = nil
+        editingCheckin = nil
         storyViewer = nil
         composingStory = false
         rating = false
@@ -638,6 +642,13 @@ struct MainTabs: View {
         }
         .sheet(item: $app.sharing) { checkin in
             ShareToChatSheet(checkin: checkin)
+                .environment(app)
+                .presentationDetents([.large])
+                .presentationBackground(Theme.bg)
+                .presentationCornerRadius(32)
+        }
+        .sheet(item: $app.editingCheckin) { checkin in
+            EditCheckinSheet(checkin: checkin)
                 .environment(app)
                 .presentationDetents([.large])
                 .presentationBackground(Theme.bg)

@@ -18,7 +18,8 @@ class Comment < ApplicationRecord
 
   after_create :refresh_count
   after_create :notify_author
-  after_create :sync_mentions
+  before_update { self.edited_at = Time.current if body_changed? }
+  after_save :sync_mentions, if: :saved_change_to_body?
   after_destroy :refresh_count
 
   # Sin los de usuarios suspendidos ni (con sesión) los de usuarios con bloqueo de por medio.
@@ -29,6 +30,11 @@ class Comment < ApplicationRecord
     return false unless user
 
     user_id == user.id || checkin.user_id == user.id || user.admin?
+  end
+
+  # Solo su autor puede cambiar el texto.
+  def editable_by?(user)
+    user.present? && user_id == user.id
   end
 
   private
