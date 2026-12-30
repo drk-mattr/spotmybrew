@@ -370,11 +370,13 @@ struct CommentFooter: View {
     var mine = false
     var focused: FocusState<Bool>.Binding? = nil
     var onSent: () -> Void = {}
+    @FocusState private var ownFocus: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             Rectangle().fill(Theme.line).frame(height: 1)
-            if thread.enabled == false {
+            // Lo tuyo se puede corregir aunque ya no se acepten comentarios nuevos.
+            if thread.enabled == false, thread.editing == nil {
                 VStack(spacing: 4) {
                     Text("Los comentarios están desactivados")
                         .font(AppFont.text(14, .semibold)).foregroundStyle(Theme.muted)
@@ -437,8 +439,10 @@ struct CommentFooter: View {
         let base = TextField("", text: $thread.draft, prompt: Text("Escribe un comentario…").foregroundStyle(Theme.faint), axis: .vertical)
             .lineLimit(1...5)
         Group {
-            if let focused { base.focused(focused) } else { base }
+            base.focused(focused ?? $ownFocus)
         }
+        // Al tocar "Editar": el teclado abierto en la caja.
+        .onChange(of: thread.editing?.id, initial: true) { _, id in if id != nil { (focused ?? $ownFocus).wrappedValue = true } }
         .font(AppFont.text(16))
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 16).padding(.vertical, 12)

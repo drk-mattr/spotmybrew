@@ -19,6 +19,8 @@ firebaseBom = "33.7.0"
 googleServices = "4.4.2"
 media3 = "1.6.0"
 camerax = "1.4.1"
+mlkitLanguageId = "17.0.6"
+mlkitTranslate = "17.0.3"
 
 [libraries]
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -52,6 +54,8 @@ camerax-camera2 = { group = "androidx.camera", name = "camera-camera2", version.
 camerax-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
 camerax-video = { group = "androidx.camera", name = "camera-video", version.ref = "camerax" }
 camerax-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
+mlkit-language-id = { group = "com.google.mlkit", name = "language-id", version.ref = "mlkitLanguageId" }
+mlkit-translate = { group = "com.google.mlkit", name = "translate", version.ref = "mlkitTranslate" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]

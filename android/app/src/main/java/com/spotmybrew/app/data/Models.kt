@@ -33,6 +33,8 @@ data class User(
     val username: String? = null,
     val displayName: String? = null,
     val avatarUrl: String? = null,
+    /** Contrato v12: la foto de perfil en grande. */
+    val avatarFullUrl: String? = null,
     val checkinsCount: Int = 0,
     val cafesCount: Int = 0,
     val followingCount: Int = 0,
@@ -161,6 +163,9 @@ data class Checkin(
     val drinkId: Int? = null,
     val note: String? = null,
     val photoUrl: String? = null,
+    /** Contrato v12: todas sus fotos (la primera es la portada, `photo_url`) y cuándo se editó. */
+    val photos: List<CheckinPhoto> = emptyList(),
+    val editedAt: String? = null,
     val createdAt: String,
     val user: CheckinUser,
     val cafe: CheckinCafe,
@@ -184,7 +189,18 @@ data class Checkin(
 ) {
     /** Llave estable para listas: el mismo check-in puede llegar como post y como repost en otras listas. */
     val rowKey: String get() = feedId ?: repostedBy?.let { "r${it.id}-$id" } ?: "c$id"
+
+    /** Todas las fotos; con un API anterior, solo la portada. */
+    val allPhotoUrls: List<String> get() = photos.map { it.url }.ifEmpty { listOfNotNull(photoUrl) }
 }
+
+/** Contrato v12: una foto de una calificación. El `id` se manda al editar para conservarla. */
+@Serializable
+data class CheckinPhoto(val id: String, val url: String)
+
+/** PATCH /v1/checkins/:id */
+@Serializable
+data class CheckinEnvelope(val checkin: Checkin)
 
 @Serializable
 data class MapCenter(val lat: Double, val lng: Double)
@@ -327,6 +343,9 @@ data class Comment(
     val createdAt: String,
     val user: CheckinUser? = null,
     val canDelete: Boolean = false,
+    /** Contrato v12: es tuyo y se puede corregir; cuándo se editó. */
+    val canEdit: Boolean = false,
+    val editedAt: String? = null,
     /** Contrato v11: @menciones del texto. */
     val mentions: List<Mention> = emptyList(),
 )

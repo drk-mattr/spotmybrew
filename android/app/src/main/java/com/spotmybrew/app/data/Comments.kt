@@ -18,6 +18,9 @@ object Comments {
     /** Se puede escribir: hay sesión y el autor los acepta (null = no sabemos; el API decide). */
     fun canWrite(signedIn: Boolean, enabled: Boolean?): Boolean = signedIn && enabled != false
 
+    /** Cambia un comentario ya editado en su lugar. */
+    fun replace(current: List<Comment>, comment: Comment): List<Comment> = current.map { if (it.id == comment.id) comment else it }
+
     /** Se puede publicar: texto con algo y dentro del máximo. */
     fun canSend(text: String): Boolean = text.isNotBlank() && text.trim().length <= COMMENT_MAX
 }

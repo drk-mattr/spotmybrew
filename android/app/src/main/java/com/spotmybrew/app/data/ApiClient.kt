@@ -1,5 +1,6 @@
 package com.spotmybrew.app.data
 
+import kotlinx.serialization.json.JsonArray
 import android.util.Base64
 import com.spotmybrew.app.BuildConfig
 import com.spotmybrew.app.R
@@ -106,11 +107,15 @@ interface SpotMyBrewApi {
     @GET("v1/notifications/unread_count") suspend fun unreadCount(): UnreadCount
     /** Sin `ids` marca todas. */
     @POST("v1/notifications/read") suspend fun markRead(@Body body: JsonObject): UnreadCount
+    /** Contrato v12: borrar un aviso, o todos hasta `up_to` (los que lleguen mientras tanto se quedan). */
+    @DELETE("v1/notifications/{id}") suspend fun deleteNotification(@Path("id") id: Int): UnreadCount
+    @DELETE("v1/notifications") suspend fun deleteNotifications(@Query("up_to") upTo: Int): UnreadCount
     @POST("v1/reports") suspend fun report(@Body body: JsonObject): ReportResult
     /** Elimina la cuenta; el API pide {"confirm":"ELIMINAR"} en el cuerpo del DELETE. */
     @HTTP(method = "DELETE", path = "v1/me", hasBody = true) suspend fun deleteMe(@Body body: JsonObject): retrofit2.Response<Unit>
     @POST("v1/uploads") suspend fun upload(@Body body: JsonObject): UploadResponse
     @POST("v1/checkins") suspend fun createCheckin(@Body body: JsonObject): CheckinResult
+    @PATCH("v1/checkins/{id}") suspend fun updateCheckin(@Path("id") id: Int, @Body body: JsonObject): CheckinEnvelope
 
     // Contrato v6: configuración, dispositivos para push, comentarios y reposts.
     @GET("v1/me/settings") suspend fun settings(): UserSettings
@@ -127,6 +132,7 @@ interface SpotMyBrewApi {
     @POST("v1/links/{code}/open") suspend fun openShortLink(@Path("code") code: String, @Body body: JsonObject): ShortLink
     @GET("v1/checkins/{id}/comments") suspend fun comments(@Path("id") id: Int, @Query("before") before: Int?): CommentsPage
     @POST("v1/checkins/{id}/comments") suspend fun addComment(@Path("id") id: Int, @Body body: JsonObject): Comment
+    @PATCH("v1/comments/{id}") suspend fun editComment(@Path("id") id: Int, @Body body: JsonObject): Comment
     @DELETE("v1/comments/{id}") suspend fun deleteComment(@Path("id") id: Int): retrofit2.Response<Unit>
     @POST("v1/checkins/{id}/repost") suspend fun repost(@Path("id") id: Int): RepostResult
     @DELETE("v1/checkins/{id}/repost") suspend fun unrepost(@Path("id") id: Int): RepostResult
@@ -281,16 +287,21 @@ class ApiClient(
         api.report(reportBody(target, reason, details))
     }
 
-    /** Publica el check-in. `photo` es el signed_id de [uploadPhoto] (se sube antes para poder reintentar). */
-    suspend fun createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photo: String?): CheckinResult = call {
+    /** Publica el check-in. `photos`: los signed_id de [uploadPhoto] (se suben antes para poder reintentar); la primera es la portada. */
+    suspend fun createCheckin(target: RateTarget, rating: Double, drink: String?, note: String?, photos: List<String>): CheckinResult = call {
         api.createCheckin(buildJsonObject {
             if (target.cafeId != null) put("cafe_id", target.cafeId) else put("place_id", target.placeId)
             put("rating", rating)
             drink?.let { put("drink", it) }
             note?.takeIf { it.isNotBlank() }?.let { put("note", it) }
-            photo?.let { put("photo", it) }
+            // `photo` es para un API que todavía no conoce `photos`.
+            photos.firstOrNull()?.let { put("photo", it); put("photos", JsonArray(photos.map(::JsonPrimitive))) }
         })
     }
+
+    /** Contrato v12: edita una calificación tuya. */
+    suspend fun updateCheckin(id: Int, rating: Double, drink: String, note: String, photos: List<String>?): Checkin =
+        call { api.updateCheckin(id, checkinEditBody(rating, drink, note, photos)).checkin }
 
     /** Cambia la foto de perfil (signed_id de [uploadPhoto]) o la quita con null. */
     suspend fun setAvatar(signedId: String?): Me = call { api.updateMe(avatarBody(signedId)) }
@@ -437,5 +448,13 @@ fun deviceBody(token: String, appVersion: String, locale: String): JsonObject = 
 
 /** POST /v1/checkins/:id/comments (recortado a [COMMENT_MAX]). */
 fun commentBody(body: String): JsonObject = buildJsonObject { put("body", body.trim().take(COMMENT_MAX)) }
+
+/** PATCH /v1/checkins/:id. Vacío borra bebida o nota; `photos`: ids de las que se quedan y signed_id de las nuevas (null = no tocarlas). */
+fun checkinEditBody(rating: Double, drink: String, note: String, photos: List<String>?): JsonObject = buildJsonObject {
+    put("rating", rating)
+    put("drink", drink.trim())
+    put("note", note.trim())
+    photos?.let { put("photos", JsonArray(it.map(::JsonPrimitive))) }
+}
 
 const val COMMENT_MAX = 500

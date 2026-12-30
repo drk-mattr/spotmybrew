@@ -3,7 +3,37 @@
 Package `com.spotmybrew.app`. Las versiones van a la par de iOS (misma `versionName`; `versionCode` +1 en cada build).
 Gráficos en `store/android/` (ícono 512, feature graphic y capturas).
 
-## Android 1.5.1
+## Android 1.7.0
+
+`versionName` 1.7.0 · `versionCode` 13.
+
+### Notas de la versión
+
+**es-419 / es-MX:**
+
+```
+• Edita tus comentarios y calificaciones: estrellas, fotos, bebida y nota.
+• Sube hasta 6 fotos en cada calificación y elige la portada.
+• Traduce comentarios y notas que están en otro idioma.
+• Borra avisos, uno por uno o todos.
+• Toca la foto de un perfil para verla en grande.
+```
+
+**en-US:**
+
+```
+• Edit your comments and ratings: stars, photos, drink and note.
+• Add up to 6 photos to each rating and pick the cover.
+• Translate comments and notes written in another language.
+• Delete notifications, one by one or all at once.
+• Tap a profile photo to see it full size.
+```
+
+Seguridad de los datos: "Traducir" usa ML Kit de Google en el teléfono. El texto no sale del teléfono, pero ML Kit
+manda a Google datos de diagnóstico y uso; revisa la sección "Data safety" antes de publicar
+(https://developers.google.com/ml-kit/android-data-disclosure).
+
+## Android 1.5.1 (historial)
 
 `versionName` 1.5.1 · `versionCode` 11.
 

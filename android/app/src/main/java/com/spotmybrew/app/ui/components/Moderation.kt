@@ -111,19 +111,19 @@ fun OverflowMenu(label: String, actions: List<MenuAction>, size: Dp = 36.dp, bac
 }
 
 /**
- * Menú "⋯" de un check-in con "Reportar" (no en los tuyos). Si eres admin agrega "Borrar (admin)",
+ * Menú "⋯" de un check-in: "Editar" en los tuyos, "Reportar" en los demás. Si eres admin agrega "Borrar (admin)",
  * con confirmación; `onDeleted` quita el check-in de la lista de quien llama.
  */
 @Composable
 fun CheckinMenu(session: Session, checkin: Checkin, onDeleted: (() -> Unit)? = null) {
     if (!session.signedIn || checkin.user.username == null) return
     val mine = checkin.user.username == session.username
-    if (mine && !session.admin) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var reporting by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val actions = buildList {
+        if (mine) add(MenuAction(context.getString(R.string.common_edit)) { session.editingCheckin = checkin })
         if (!mine) add(MenuAction(context.getString(R.string.mod_report)) { reporting = true })
         if (session.admin) add(MenuAction(context.getString(R.string.mod_admin_delete), danger = true) { deleting = true })
     }

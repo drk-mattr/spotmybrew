@@ -63,7 +63,6 @@
     <string name="rate_which_coffee">¿Cuál? Ej. Honey Cinnamon Latte</string>
     <string name="rate_preparing">Preparando…</string>
     <string name="rate_take_photo">Tomar foto</string>
-    <string name="rate_choose_photo">Elegir foto</string>
     <string name="rate_note_added">Nota agregada</string>
     <string name="rate_add_note">Agregar nota</string>
     <string name="rate_note">Nota</string>
@@ -72,7 +71,6 @@
     <string name="rate_publishing">Publicando…</string>
     <string name="rate_publish">Publicar calificación</string>
     <string name="rate_your_photo">Tu foto</string>
-    <string name="rate_change">Cambiar</string>
     <string name="rate_remove">Quitar</string>
     <string name="rate_publish_without_photo">Publicar sin foto</string>
     <plurals name="rate_done_places_stamp">

@@ -121,7 +121,7 @@ export default async function Cafeteria({
           <MiniMap points={[{ id: cafe.id, kind, name: cafe.name, lat: cafe.lat, lng: cafe.lng, rating_avg: cafe.rating_avg }]} zoom={15} />
         </div>
 
-        {!cafe.claimed && !cafe.owner && !cafe.can_edit && <ClaimPlace cafe={cafe} loggedIn={loggedIn} myClaim={cafe.my_claim} />}
+        {!cafe.claimed && !cafe.owner && !admin && <ClaimPlace cafe={cafe} loggedIn={loggedIn} myClaim={cafe.my_claim} />}
         </section>
 
         <section className="cafe-reviews">

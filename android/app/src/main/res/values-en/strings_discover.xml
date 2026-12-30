@@ -63,7 +63,6 @@
     <string name="rate_which_coffee">Which one? E.g. Honey Cinnamon Latte</string>
     <string name="rate_preparing">Preparing…</string>
     <string name="rate_take_photo">Take photo</string>
-    <string name="rate_choose_photo">Choose photo</string>
     <string name="rate_note_added">Note added</string>
     <string name="rate_add_note">Add note</string>
     <string name="rate_note">Note</string>
@@ -72,7 +71,6 @@
     <string name="rate_publishing">Posting…</string>
     <string name="rate_publish">Post rating</string>
     <string name="rate_your_photo">Your photo</string>
-    <string name="rate_change">Change</string>
     <string name="rate_remove">Remove</string>
     <string name="rate_publish_without_photo">Post without photo</string>
     <plurals name="rate_done_places_stamp">

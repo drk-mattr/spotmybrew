@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Contrato v12: editar, varias fotos, borrar avisos y traducir. -->
+    <string name="common_edit">Editar</string>
+    <string name="edited_label">· editado</string>
+    <string name="translate_action">Traducir</string>
+    <string name="translate_working">Traduciendo…</string>
+    <string name="translate_original">Ver original</string>
+    <string name="translate_failed">No se pudo traducir. Reintentar</string>
+    <string name="comments_editing">Editando tu comentario</string>
+    <string name="edit_checkin_title">Editar calificación</string>
+    <string name="edit_checkin_saved">Guardamos tu calificación.</string>
+    <string name="rate_choose_photos">Elegir fotos</string>
+    <string name="rate_more_photos">Agregar más fotos</string>
+    <string name="rate_make_cover">Hacer portada</string>
+    <string name="rate_photo_number">Foto %1$d</string>
+    <string name="profile_photo_of">Foto de perfil de %1$s</string>
+    <string name="notif_options">Más opciones</string>
+    <string name="notif_delete">Borrar aviso</string>
+    <string name="notif_delete_all">Borrar todos</string>
+    <string name="notif_delete_all_title">¿Borrar todos tus avisos?</string>
+    <string name="notif_delete_all_text">No se puede deshacer.</string>
+    <string name="notif_delete_failed">No se pudo borrar el aviso.</string>
+    <string name="notif_delete_all_failed">No se pudieron borrar tus avisos.</string>
+</resources>

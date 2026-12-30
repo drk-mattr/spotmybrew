@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Contrato v12: editar, varias fotos, borrar avisos y traducir. -->
+    <string name="common_edit">Edit</string>
+    <string name="edited_label">· edited</string>
+    <string name="translate_action">Translate</string>
+    <string name="translate_working">Translating…</string>
+    <string name="translate_original">See original</string>
+    <string name="translate_failed">Couldn\'t translate. Try again</string>
+    <string name="comments_editing">Editing your comment</string>
+    <string name="edit_checkin_title">Edit rating</string>
+    <string name="edit_checkin_saved">We saved your rating.</string>
+    <string name="rate_choose_photos">Choose photos</string>
+    <string name="rate_more_photos">Add more photos</string>
+    <string name="rate_make_cover">Make cover</string>
+    <string name="rate_photo_number">Photo %1$d</string>
+    <string name="profile_photo_of">%1$s profile photo</string>
+    <string name="notif_options">More options</string>
+    <string name="notif_delete">Delete notification</string>
+    <string name="notif_delete_all">Delete all</string>
+    <string name="notif_delete_all_title">Delete all your notifications?</string>
+    <string name="notif_delete_all_text">This can\'t be undone.</string>
+    <string name="notif_delete_failed">Couldn\'t delete the notification.</string>
+    <string name="notif_delete_all_failed">Couldn\'t delete your notifications.</string>
+</resources>

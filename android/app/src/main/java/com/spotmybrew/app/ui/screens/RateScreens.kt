@@ -362,102 +362,46 @@ internal fun menuChips(kind: Kind, menu: List<Drink>, max: Int = 8): List<String
 private const val OTHER = "Otro"
 
 /** 4 · Estrellas (paso 2 de 2) */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var value by remember { mutableDoubleStateOf(0.0) }
-    var drink by remember { mutableStateOf<String?>(null) }
-    var customDrink by remember { mutableStateOf("") }
-    var suggestions by remember { mutableStateOf<List<DrinkSuggestion>>(emptyList()) }
-    var menu by remember { mutableStateOf<List<String>>(emptyList()) }
+    val drinks = rememberDrinkState(session, target.kind, target.cafeId)
+    val photos = remember { PhotoSet() }
     var showNote by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
-    var photo by remember { mutableStateOf<ByteArray?>(null) }
-    // Contrato v7: el original y el filtro elegido (para volver a abrir el editor) y la sesión abierta.
-    var original by remember { mutableStateOf<FilterSession?>(null) }
-    var editing by remember { mutableStateOf<FilterSession?>(null) }
-    var preparing by remember { mutableStateOf(false) }
-    // signed_id de la foto ya subida: si falla el check-in no se vuelve a subir.
-    var uploaded by remember { mutableStateOf<String?>(null) }
-    var progress by remember { mutableStateOf<Float?>(null) }
-    var photoError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val scroll = rememberScrollState()
     // Al abrir "Otro" o al llegar sugerencias, que el campo y la lista queden a la vista (arriba del teclado).
     // Foto nueva o error al subirla: bajar para que se vea (están debajo de las bebidas).
-    LaunchedEffect(photo, photoError) {
-        if (photo != null || photoError != null) {
+    LaunchedEffect(photos.items.size, photos.error) {
+        if (photos.items.isNotEmpty() || photos.error != null) {
             delay(120)
             scroll.animateScrollTo(scroll.maxValue)
         }
     }
-    LaunchedEffect(drink == OTHER, suggestions.size) {
-        if (drink == OTHER) {
+    LaunchedEffect(drinks.writing, drinks.suggestions.size) {
+        if (drinks.writing) {
             delay(120)
             scroll.animateScrollTo(scroll.maxValue)
         }
     }
 
-    // Menú del lugar (si ya está en nuestra base): chips extra.
-    LaunchedEffect(target.cafeId) {
-        val id = target.cafeId ?: return@LaunchedEffect
-        runCatching { session.client.api.cafeDrinks(id).items }.onSuccess { menu = menuChips(target.kind, it) }
-    }
-    // Autocompletar con debounce mientras escribes en "Otro".
-    LaunchedEffect(customDrink, drink) {
-        val q = customDrink.trim()
-        if (drink != OTHER || q.length < 2) {
-            suggestions = emptyList()
-            return@LaunchedEffect
-        }
-        delay(250)
-        runCatching { session.client.api.drinkSuggest(q, target.kind.api).items }
-            .onSuccess { found -> suggestions = found.filter { normalizeDrink(it.name) != normalizeDrink(q) }.take(5) }
-    }
-
-    // La foto elegida se abre en el editor de filtros; lo que se sube ya lleva el filtro.
-    fun usePhoto(uri: Uri) = scope.launch {
-        preparing = true
-        photoError = null
-        val bitmap = Photos.decode(context, uri)
-        if (bitmap == null) photoError = context.getString(R.string.rate_photo_unreadable) else editing = FilterSession(bitmap)
-        preparing = false
-    }
     // Solo en el modo de ejemplo (debug): el editor abierto sobre una foto de ejemplo.
-    LaunchedEffect(Unit) { session.debugPhoto?.let { session.debugPhoto = null; editing = FilterSession(it.first, it.second) } }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) usePhoto(uri) }
-    var cameraUri by remember { mutableStateOf<Uri?>(null) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> cameraUri?.takeIf { ok }?.let { usePhoto(it) } }
-    val cameraGate = com.spotmybrew.app.ui.components.rememberCameraGate()
-    fun openCamera() = cameraGate({
-        val uri = Photos.cameraUri(context).also { cameraUri = it }
-        runCatching { camera.launch(uri) }.onFailure { photoError = context.getString(R.string.rate_no_camera) }
-    }, { photoError = context.getString(R.string.rate_no_camera) })
-    fun openGallery() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    LaunchedEffect(Unit) { session.debugPhoto?.let { session.debugPhoto = null; photos.edit(null, FilterSession(it.first, it.second)) } }
 
     fun publish(withPhoto: Boolean) = scope.launch {
         busy = true
         error = null
-        photoError = null
-        val jpeg = photo
-        var photoId = uploaded
-        if (withPhoto && jpeg != null && photoId == null) {
-            progress = 0f
-            val result = runCatching { session.client.uploadPhoto(jpeg) { progress = it } }
-            progress = null
-            photoId = result.getOrElse {
-                photoError = it.message ?: context.getString(R.string.rate_photo_upload_failed)
-                busy = false
-                return@launch
-            }
-            uploaded = photoId
+        val ids = if (withPhoto) photos.upload(session, context.getString(R.string.rate_photo_upload_failed)) else emptyList()
+        if (ids == null) {
+            busy = false
+            return@launch
         }
-        val chosenDrink = if (drink == OTHER) customDrink.trim().ifBlank { null } else drink
-        runCatching { session.client.createCheckin(target, value, chosenDrink, note.takeIf { showNote }, photoId.takeIf { withPhoto }) }
+        runCatching { session.client.createCheckin(target, value, drinks.value, note.takeIf { showNote }, ids) }
             .onSuccess { nav.done(it.checkin.cafe.id, it.cafesCount, it.checkin.rating) }
             .onFailure { error = it.message }
         busy = false
@@ -500,75 +444,13 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
                 Text(stringResource(R.string.rate_star_hint), fontSize = 12.sp, color = Brand.Muted, modifier = Modifier.padding(top = 4.dp))
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row {
-                    Text(stringResource(R.string.rate_what_drink) + " ", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.rate_optional), fontSize = 14.sp, color = Brand.Muted)
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    target.kind.drinks.forEach { option ->
-                        DrinkChip(option, on = drink == option) { drink = if (drink == option) null else option }
-                    }
-                }
-                if (menu.isNotEmpty()) {
-                    Text(stringResource(R.string.rate_on_menu), fontSize = 12.sp, color = Brand.Muted, modifier = Modifier.padding(top = 4.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        menu.forEach { option ->
-                            DrinkChip(option, on = drink == option) { drink = if (drink == option) null else option }
-                        }
-                    }
-                }
-                if (drink == OTHER) {
-                    PillField(
-                        customDrink,
-                        stringResource(if (target.kind == Kind.Beer) R.string.rate_which_beer else R.string.rate_which_coffee),
-                        autoFocus = true,
-                    ) { customDrink = it.take(60) }
-                    if (suggestions.isNotEmpty()) {
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.Card)) {
-                            suggestions.forEach { s ->
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clickable { customDrink = s.name; suggestions = emptyList() }
-                                        .padding(horizontal = 18.dp, vertical = 13.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(s.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(pluralStringResource(R.plurals.place_count, s.placesCount, s.placesCount), fontSize = 12.sp, color = Brand.Muted)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            DrinkSection(drinks, target.kind)
 
-            val jpeg = photo
-            if (jpeg != null) {
-                PhotoPreview(
-                    jpeg, progress, busy,
-                    filterLabel = original?.edit?.let { e ->
-                        if (e.isIdentity) stringResource(R.string.filter_tab_filters)
-                        else if (e.filter.isOriginal) stringResource(R.string.filter_tab_adjust) else e.filter.name
-                    },
-                    onFilters = { editing = original },
-                    onChange = ::openGallery,
-                    onRemove = { photo = null; original = null; uploaded = null; photoError = null },
-                )
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ExtraButton(stringResource(if (preparing) R.string.rate_preparing else R.string.rate_take_photo), AppIcons.Camera, active = false, modifier = Modifier.weight(1f)) {
-                        if (!preparing) openCamera()
-                    }
-                    ExtraButton(stringResource(R.string.rate_choose_photo), AppIcons.Image, active = false, modifier = Modifier.weight(1f)) {
-                        if (!preparing) openGallery()
-                    }
-                }
-            }
-            photoError?.let { message ->
+            RatePhotos(photos, busy)
+            photos.error?.let { message ->
                 PhotoErrorBox(
                     message,
-                    canRetry = photo != null && !busy,
+                    canRetry = photos.uploadFailed && !busy,
                     onRetry = { publish(withPhoto = true) },
                     onWithout = { publish(withPhoto = false) },
                 )
@@ -605,24 +487,96 @@ fun RateScreen(session: Session, nav: Nav, target: RateTarget) {
             ErrorText(error)
         }
 
-        val uploading = progress
+        val uploading = photos.progress
         PrimaryButton(
             when {
                 uploading != null -> stringResource(R.string.rate_uploading, (uploading * 100).roundToInt())
                 busy -> stringResource(R.string.rate_publishing)
                 else -> stringResource(R.string.rate_publish)
             },
-            enabled = value > 0 && !busy && !preparing,
+            enabled = value > 0 && !busy && !photos.preparing,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
         ) { publish(withPhoto = true) }
     }
+}
 
-    editing?.let { open ->
-        PhotoFilterEditor(open, onCancel = { editing = null }) { jpeg, edit ->
-            editing = null
-            original = open.copy(edit = edit)
-            photo = jpeg
-            uploaded = null
+/** Qué tomaste: un chip del tipo de lugar o del menú, u "Otro" escrito a mano con sugerencias. */
+class DrinkState(initial: String?, kind: Kind) {
+    var drink by mutableStateOf(initial?.let { d -> kind.drinks.firstOrNull { it != OTHER && normalizeDrink(it) == normalizeDrink(d) } ?: OTHER })
+    var custom by mutableStateOf(if (drink == OTHER) initial.orEmpty() else "")
+    var suggestions by mutableStateOf<List<DrinkSuggestion>>(emptyList())
+    var menu by mutableStateOf<List<String>>(emptyList())
+    /** Abrir el teclado solo si tú tocaste "Otro" (no al abrir Editar). */
+    var focus by mutableStateOf(false)
+    val writing: Boolean get() = drink == OTHER
+    val value: String? get() = if (writing) custom.trim().ifBlank { null } else drink
+}
+
+@Composable
+internal fun rememberDrinkState(session: Session, kind: Kind, cafeId: Int?, initial: String? = null): DrinkState {
+    val state = remember { DrinkState(initial?.takeIf { it.isNotBlank() }, kind) }
+    // Menú del lugar (si ya está en nuestra base): chips extra.
+    LaunchedEffect(cafeId) {
+        val id = cafeId ?: return@LaunchedEffect
+        runCatching { session.client.api.cafeDrinks(id).items }.onSuccess { state.menu = menuChips(kind, it) }
+    }
+    // Autocompletar con debounce mientras escribes en "Otro".
+    LaunchedEffect(state.custom, state.drink) {
+        val q = state.custom.trim()
+        if (!state.writing || !state.focus || q.length < 2) {
+            state.suggestions = emptyList()
+            return@LaunchedEffect
+        }
+        delay(250)
+        runCatching { session.client.api.drinkSuggest(q, kind.api).items }
+            .onSuccess { found -> state.suggestions = found.filter { normalizeDrink(it.name) != normalizeDrink(q) }.take(5) }
+    }
+    return state
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DrinkSection(state: DrinkState, kind: Kind) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row {
+            Text(stringResource(R.string.rate_what_drink) + " ", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.rate_optional), fontSize = 14.sp, color = Brand.Muted)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            kind.drinks.forEach { option ->
+                DrinkChip(option, on = state.drink == option) { state.drink = if (state.drink == option) null else option; state.focus = true }
+            }
+        }
+        if (state.menu.isNotEmpty()) {
+            Text(stringResource(R.string.rate_on_menu), fontSize = 12.sp, color = Brand.Muted, modifier = Modifier.padding(top = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.menu.forEach { option ->
+                    DrinkChip(option, on = state.drink == option) { state.drink = if (state.drink == option) null else option; state.focus = true }
+                }
+            }
+        }
+        if (state.writing) {
+            PillField(
+                state.custom,
+                stringResource(if (kind == Kind.Beer) R.string.rate_which_beer else R.string.rate_which_coffee),
+                autoFocus = state.focus,
+            ) { state.focus = true; state.custom = it.take(60) }
+            if (state.suggestions.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.Card)) {
+                    state.suggestions.forEach { s ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { state.custom = s.name; state.suggestions = emptyList() }
+                                .padding(horizontal = 18.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(s.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(pluralStringResource(R.plurals.place_count, s.placesCount, s.placesCount), fontSize = 12.sp, color = Brand.Muted)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -645,7 +599,7 @@ private fun DrinkChip(text: String, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ExtraButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun ExtraButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Row(
         modifier
             .height(56.dp)
@@ -659,58 +613,6 @@ private fun ExtraButton(text: String, icon: androidx.compose.ui.graphics.vector.
         Icon(icon, null, tint = Brand.Ink, modifier = Modifier.size(20.dp))
         Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
-}
-
-/** Vista previa de la foto con barra de progreso mientras sube y "Cambiar" / "Quitar". */
-@Composable
-private fun PhotoPreview(
-    jpeg: ByteArray,
-    progress: Float?,
-    busy: Boolean,
-    filterLabel: String?,
-    onFilters: () -> Unit,
-    onChange: () -> Unit,
-    onRemove: () -> Unit,
-) {
-    Box(Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(24.dp)).background(Brand.Tint)) {
-        AsyncImage(model = jpeg, contentDescription = stringResource(R.string.rate_your_photo), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        if (!busy) {
-            Row(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OverlayPill(stringResource(R.string.rate_change), onChange)
-                OverlayPill(stringResource(R.string.rate_remove), onRemove)
-            }
-            // Volver a abrir el editor con el filtro que ya tenía.
-            if (filterLabel != null && progress == null) {
-                Box(Modifier.align(Alignment.BottomStart).padding(12.dp)) { OverlayPill(filterLabel, onFilters) }
-            }
-        }
-        if (progress != null) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(14.dp)
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Brand.Bg.copy(alpha = 0.7f))
-                    .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) },
-            ) {
-                Box(Modifier.fillMaxWidth(progress.coerceIn(0.04f, 1f)).height(8.dp).background(Brand.Accent))
-            }
-        }
-    }
-}
-
-@Composable
-private fun OverlayPill(text: String, onClick: () -> Unit) {
-    Text(
-        text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Ink,
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brand.Bg.copy(alpha = 0.8f))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-    )
 }
 
 /** Error al subir la foto: reintentar o publicar sin ella. */

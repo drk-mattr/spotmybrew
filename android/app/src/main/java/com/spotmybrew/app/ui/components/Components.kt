@@ -361,17 +361,12 @@ fun CheckinCard(
             RatingPill(checkin.rating)
         }
         checkin.note?.takeIf { it.isNotBlank() }?.let {
-            MentionText(
+            TranslatableText(
                 it, checkin.mentions, TextStyle(fontFamily = Inter, fontSize = 15.sp, lineHeight = 1.45.em, color = Brand.InkSoft),
-                maxLines = 4, modifier = Modifier.padding(end = 8.dp),
+                maxLines = 4, modifier = Modifier.padding(end = 8.dp), author = checkin.user.username,
             )
         }
-        checkin.photoUrl?.let {
-            AsyncImage(
-                model = it, contentDescription = stringResource(R.string.card_photo_at, cafe.name), contentScale = ContentScale.Crop,
-                modifier = Modifier.padding(end = 8.dp).fillMaxWidth().height(220.dp).clip(RoundedCornerShape(20.dp)).background(Brand.Tint),
-            )
-        }
+        CheckinPhotos(checkin.allPhotoUrls, stringResource(R.string.card_photo_at, cafe.name), Modifier.padding(end = 8.dp))
         if (likes != null || checkin.byOwner == true) {
             Row(Modifier.fillMaxWidth().padding(end = 8.dp).offset(x = (-10).dp), verticalAlignment = Alignment.CenterVertically) {
                 likes?.let { Box(Modifier.height(44.dp), contentAlignment = Alignment.Center) { it() } }
@@ -379,6 +374,28 @@ fun CheckinCard(
                 if (checkin.byOwner == true) TagPill(stringResource(R.string.card_owner), modifier = Modifier.offset(x = 10.dp))
             }
         }
+    }
+}
+
+/** Fotos de la calificación: una sola, o varias para deslizar con "1 / 3" en la esquina (contrato v12). */
+@Composable
+private fun CheckinPhotos(urls: List<String>, description: String, modifier: Modifier = Modifier) {
+    if (urls.isEmpty()) return
+    val box = modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(20.dp)).background(Brand.Tint)
+    if (urls.size == 1) {
+        AsyncImage(model = urls[0], contentDescription = description, contentScale = ContentScale.Crop, modifier = box)
+        return
+    }
+    val pager = androidx.compose.foundation.pager.rememberPagerState { urls.size }
+    Box(box) {
+        androidx.compose.foundation.pager.HorizontalPager(pager, modifier = Modifier.fillMaxSize()) { page ->
+            AsyncImage(model = urls[page], contentDescription = description, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+        Text(
+            stringResource(R.string.photo_position, pager.currentPage + 1, urls.size),
+            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Brand.Ink,
+            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(12.dp)).background(Brand.Bg.copy(alpha = 0.75f)).padding(horizontal = 10.dp, vertical = 5.dp),
+        )
     }
 }
 
@@ -404,6 +421,7 @@ private fun CheckinAuthor(checkin: Checkin, onUser: (String) -> Unit, menu: (@Co
                 )
                 val ago = Format.timeAgo(checkin.createdAt)
                 if (ago.isNotEmpty()) Text("· $ago", fontSize = 13.sp, color = Brand.Muted, maxLines = 1, softWrap = false)
+                EditedLabel(checkin.editedAt, 13)
             }
         }
         menu?.invoke()
@@ -453,7 +471,7 @@ fun ReviewRow(
                 fontSize = 14.sp,
             )
             if (owner) TagPill(stringResource(R.string.card_owner))
-            checkin.note?.let { MentionText(it, checkin.mentions, TextStyle(fontFamily = Inter, fontSize = 14.sp, lineHeight = 1.4.em, color = Brand.InkSoft)) }
+            checkin.note?.let { TranslatableText(it, checkin.mentions, TextStyle(fontFamily = Inter, fontSize = 14.sp, lineHeight = 1.4.em, color = Brand.InkSoft), author = checkin.user.username) }
             likes?.let { Box(Modifier.offset(x = (-9).dp).height(36.dp)) { it() } }
         }
         menu?.invoke()

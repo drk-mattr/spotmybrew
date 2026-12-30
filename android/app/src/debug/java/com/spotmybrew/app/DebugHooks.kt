@@ -112,6 +112,14 @@ object DebugHooks {
             "suggestions" -> session.debugRoutes = listOf("sugerencias")
             "peopleSearch" -> session.debugRoutes = listOf("personas")
             "notifications" -> session.debugRoutes = listOf("avisos")
+            // 1.7.0 (contrato v12): `--ei checkin 5` es tuya.
+            "checkin", "editCheckin" -> {
+                val id = extras.getInt("checkin", 5)
+                session.debugRoutes = listOf("checkin/$id?comments=false&cafeId=2")
+                if (extras.getString("screen") == "editCheckin") session.editingCheckin = apiJson.decodeFromString(
+                    Checkin.serializer(), MockApi.checkin(5, "rafa", 4.0, "Flat white de la casa", "Muy buen lugar para trabajar.", 2, 30, photo = 2),
+                )
+            }
             "requests" -> session.debugRoutes = listOf("avisos", "solicitudes")
             "blocked" -> session.debugRoutes = listOf("perfil", "ajustes", "bloqueadas")
             "settings" -> {
@@ -222,6 +230,8 @@ internal object MockApi {
     fun checkin(id: Int, user: String, rating: Double, drink: String?, note: String?, cafe: Int, minutesAgo: Int, photo: Int? = null): String {
         val (name, kind) = cafes[cafe] ?: ("Café" to "coffee")
         return """{"id":$id,"rating":$rating,"drink":${q(drink)},"note":${q(note)},"photo_url":${photo?.let { q(MockPhotos.url(it, kind == "beer")) } ?: "null"},
+            "photos":[${photo?.let { n -> (0 until if (id == 1) 3 else 1).joinToString(",") { """{"id":"${id * 10 + it}","url":${q(MockPhotos.url((n + it - 1) % 4 + 1, kind == "beer"))}}""" } }.orEmpty()}],
+            "edited_at":${if (id == 5) "\"${at(3.0)}\"" else "null"},
             "created_at":"${at(minutesAgo.toDouble())}","user":${short(user)},"cafe":{"id":$cafe,"name":"$name","kind":"$kind","rating_avg":4.4},
             "likes_count":${3 + id},"liked":false,"comments_count":2,"comments_enabled":true,"reposts_count":1,"reposted":false}"""
     }
@@ -346,7 +356,7 @@ internal object MockApi {
         val private = name == "sofi" || me
         val locked = name == "sofi" && status != "following"
         val tail = if (me) "" else ""","follow_status":"$status","locked":$locked"""
-        return """{"id":${userId(name)},"username":"$name","display_name":"${if (me) "Rafael" else display(name)}","avatar_url":null,
+        return """{"id":${userId(name)},"username":"$name","display_name":"${if (me) "Rafael" else display(name)}","avatar_url":${if (name == "ana") q(MockPhotos.url(1, false)) else "null"},
             "checkins_count":${if (me) 42 else 27},"cafes_count":${if (me) 18 else 11},"following_count":${if (me) 12 else 40},"followers_count":${if (me) 31 else 58},
             "following":${!me && status == "following"},"blocked":${name in blocked && !me},"follows_you":${name == "ana"},
             "private":$private$tail$extra}"""
@@ -368,6 +378,22 @@ internal object MockApi {
 
     private val requests = mutableListOf(12 to "pau", 11 to "dani")
 
+    /** Contrato v12: avisos borrados, comentarios corregidos y la calificación editada. */
+    private val deletedNotifications = mutableSetOf<Int>()
+    private val editedComments = mutableMapOf<Int, String>()
+    private val deletedComments = mutableSetOf<Int>()
+    private var editedCheckin: String? = null
+
+    private fun comments(): List<String> = listOf(
+        Triple(71, "beto", "The coffee here is really good and the staff is very friendly"),
+        Triple(72, "caro", "Yo pedí el cortado y también muy bien."),
+        Triple(73, "rafa", "Vamos el sábado, yo invito."),
+    ).filter { it.first !in deletedComments }.map { (id, who, text) -> comment(id, who, text) }
+
+    private fun comment(id: Int, who: String, text: String) =
+        """{"id":$id,"body":${q(editedComments[id] ?: text)},"created_at":"${at(40.0 - id % 70)}","edited_at":${if (id in editedComments) "\"${at(0.0)}\"" else "null"},
+            "can_edit":${who == "rafa"},"can_delete":${who == "rafa"},"mentions":[],"user":${short(who)}}"""
+
     private fun notifications(): String {
         val items = mutableListOf<String>()
         requests.firstOrNull()?.let { (id, n) ->
@@ -377,7 +403,8 @@ internal object MockApi {
         items += """{"id":303,"kind":"follow_accepted","created_at":"${at(60.0 * 20)}","read":true,"actor":${profile("caro")},"subject":null}"""
         items += """{"id":304,"kind":"like","created_at":"${at(60.0 * 26)}","read":true,"actor":${profile("ana")},
             "subject":{"type":"checkin","id":1,"cafe":{"id":2,"name":"Café La Mesa","kind":"coffee"},"drink":"Latte","photo_url":${q(MockPhotos.url(1, false))}}}"""
-        return """{"items":[${items.joinToString(",")}],"next_before":null,"unread_count":2}"""
+        val left = items.filterNot { json -> deletedNotifications.any { json.startsWith("{\"id\":$it,") } }
+        return """{"items":[${left.joinToString(",")}],"next_before":null,"unread_count":0}"""
     }
 
     private fun stories(method: String, p: List<String>, body: JsonObject?): Pair<Int, String>? {
@@ -512,11 +539,34 @@ internal object MockApi {
                 return (if (method == "DELETE") 200 else 201) to profile(name, ""","status":"$status"""")
             }
             p == listOf("notifications", "unread_count") -> return 200 to """{"unread_count":2}"""
+            p.firstOrNull() == "notifications" && method == "DELETE" -> {
+                if (p.size == 2) p[1].toIntOrNull()?.let { deletedNotifications += it } else deletedNotifications += 301..304
+                return 200 to """{"unread_count":0}"""
+            }
             p == listOf("notifications") -> return 200 to notifications()
             p == listOf("feed") -> return 200 to """{"items":[${checkin(1, "ana", 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 1)},
                 ${checkin(2, "beto", 5.0, "IPA", "La Lupulosa recién salida. Brutal.", 11, 50, photo = 3)},
                 ${checkin(3, "caro", 4.0, "Cold brew", null, 1, 180, photo = 4)}],"next_cursor":null,"area_name":"Tijuana"}"""
             p == listOf("users", "search") -> return 200 to users(query["q"])
+            p.size == 3 && p[0] == "checkins" && p[2] == "comments" -> {
+                if (method == "POST") return 201 to comment(++nextId, "rafa", body?.get("body")?.jsonPrimitive?.contentOrNull.orEmpty())
+                return 200 to """{"items":[${comments().joinToString(",")}],"next_before":null}"""
+            }
+            p.size == 2 && p[0] == "comments" -> {
+                val id = p[1].toIntOrNull() ?: 0
+                if (method == "DELETE") { deletedComments += id; return 204 to "" }
+                editedComments[id] = body?.get("body")?.jsonPrimitive?.contentOrNull.orEmpty()
+                return 200 to comment(id, "rafa", "")
+            }
+            // `-checkin 5`: una calificación tuya, para probar "Editar".
+            p == listOf("checkins", "5") -> {
+                if (method == "PATCH") editedCheckin = checkin(
+                    5, "rafa", body?.get("rating")?.jsonPrimitive?.contentOrNull?.toDoubleOrNull() ?: 4.0, body?.get("drink")?.jsonPrimitive?.contentOrNull?.ifEmpty { null },
+                    body?.get("note")?.jsonPrimitive?.contentOrNull?.ifEmpty { null }, 2, 30, photo = 2,
+                )
+                val mine = editedCheckin ?: checkin(5, "rafa", 4.0, "Flat white de la casa", "Muy buen lugar para trabajar.", 2, 30, photo = 2)
+                return 200 to if (method == "PATCH") """{"checkin":$mine}""" else mine
+            }
             p.size == 2 && p[0] == "checkins" -> return 200 to checkin(p[1].toIntOrNull() ?: 1, "ana", 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 1)
             p.size == 3 && p[0] == "checkins" && p[2] == "share" -> return 201 to """{"conversation_ids":[1]}"""
             p.size == 3 && p[0] == "cafes" && p[2] == "drinks" -> return 200 to """{"items":[]}"""

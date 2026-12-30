@@ -65,9 +65,12 @@ import kotlinx.coroutines.launch
 fun CheckinScreen(session: Session, nav: Nav, checkinId: Int, scrollToComments: Boolean, cafeId: Int?) {
     var state by remember(checkinId) { mutableStateOf<CheckinLoad>(CheckinLoad.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(checkinId, attempt) {
-        if (state !is CheckinLoad.Ready) state = CheckinLoad.Loading
-        state = session.client.loadCheckin(checkinId)
+    // También al editarla: se vuelve a pedir sin quitar lo que se ve (y si falla la red, se queda).
+    LaunchedEffect(checkinId, attempt, session.publishes) {
+        val shown = state as? CheckinLoad.Ready
+        if (shown == null) state = CheckinLoad.Loading
+        val next = session.client.loadCheckin(checkinId)
+        state = if (shown != null && next is CheckinLoad.Failed) shown else next
     }
 
     Box(Modifier.fillMaxSize().background(Brand.Bg)) {
