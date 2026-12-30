@@ -239,7 +239,7 @@ struct RateView: View {
     @State private var drink = ""
     @State private var writing = false
     @State private var note = ""
-    @State private var photo = PhotoDraft()
+    @State private var photos = PhotoSet()
     @State private var busy = false
     @State private var error: String?
     @FocusState private var noteFocused: Bool
@@ -260,7 +260,7 @@ struct RateView: View {
 
                 ratingCard
 
-                PhotoPickerSection(draft: photo, busy: busy)
+                PhotoPickerSection(photos: photos, busy: busy)
 
                 DrinkPicker(kind: target.kind, cafeId: target.cafeId, text: $drink)
 
@@ -292,7 +292,7 @@ struct RateView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) {
-                if let message = photo.error, photo.image != nil, !busy {
+                if let message = photos.uploadError, !busy {
                     PhotoUploadError(message: message) { withPhoto in Task { await publish(withPhoto: withPhoto) } }
                 } else {
                     Button(publishTitle) { Task { await publish(withPhoto: true) } }
@@ -308,10 +308,10 @@ struct RateView: View {
         #if DEBUG
         .onAppear {
             if value == 0, let preset = DebugLaunch.presetRating { value = preset; drink = target.kind == .beer ? "IPA" : "Latte" }
-            if photo.image == nil, UserDefaults.standard.bool(forKey: "photo") {
+            if photos.isEmpty, UserDefaults.standard.bool(forKey: "photo") {
                 let mock = MockPhotos.image(target.kind == .beer ? 4 : 1, beer: target.kind == .beer, size: CGSize(width: 1600, height: 1200))
                 let edit = PhotoEdit(filterId: UserDefaults.standard.string(forKey: "filter") ?? PhotoFilter.original.id)
-                photo.set(PhotoFilterRenderer.export(mock, edit: edit) ?? mock, original: mock, edit: edit)
+                photos.add(PhotoFilterRenderer.export(mock, edit: edit) ?? mock, original: mock, edit: edit)
             }
             if DebugLaunch.enabled, UserDefaults.standard.bool(forKey: "autopublish"), !busy { Task { await publish(withPhoto: true) } }
         }
@@ -357,27 +357,27 @@ struct RateView: View {
     }
 
     private var publishTitle: String {
-        if let progress = photo.progress { return L("Subiendo foto… \(Int(progress * 100))%") }
+        if let progress = photos.progress { return L("Subiendo foto… \(Int(progress * 100))%") }
         return busy ? L("Publicando…") : L("Publicar calificación")
     }
 
-    /// Sube la foto (si hay y no se ha subido) y publica. Si la foto falla, se puede reintentar o publicar sin ella.
+    /// Sube las fotos (las que falten) y publica. Si alguna falla, se puede reintentar o publicar sin ella.
     private func publish(withPhoto: Bool) async {
         busy = true
         error = nil
-        photo.error = nil
-        var photoId: String?
-        if withPhoto, photo.image != nil {
-            photoId = await photo.upload(with: app.api)
-            if photoId == nil {
+        photos.clearErrors()
+        var photoIds: [String] = []
+        if withPhoto {
+            guard let ids = await photos.upload(with: app.api) else {
                 busy = false
                 return
             }
+            photoIds = ids
         }
         do {
             let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
             let typed = String(drink.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
-            let result = try await app.api.createCheckin(target: target, rating: value, drink: typed.isEmpty ? nil : typed, note: trimmed.isEmpty ? nil : trimmed, photoId: photoId)
+            let result = try await app.api.createCheckin(target: target, rating: value, drink: typed.isEmpty ? nil : typed, note: trimmed.isEmpty ? nil : trimmed, photoIds: photoIds)
             app.publishes += 1
             app.calificarPath.append(Route.done(DoneInfo(result: result)))
         } catch {

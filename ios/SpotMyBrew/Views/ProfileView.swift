@@ -34,6 +34,8 @@ struct ProfileView: View {
     @State private var confirmingBan = false
     @State private var error: String?
     @State private var editing = false
+    /// Foto de perfil abierta en grande.
+    @State private var avatarOpen: PhotoItem?
     @State private var confirmingBlock = false
     @State private var tab: ProfileTab = .posts
     @State private var openingChat = false
@@ -105,6 +107,9 @@ struct ProfileView: View {
             if DebugLaunch.flag("photosTab") { tab = .photos }
         }
         #endif
+        .fullScreenCover(item: $avatarOpen) { photo in
+            PhotoViewer(photos: [photo], start: photo).environment(app)
+        }
         .sheet(isPresented: $editing) {
             EditProfileSheet { await load() }
                 .presentationDetents([.large])
@@ -168,22 +173,39 @@ struct ProfileView: View {
 
     @ViewBuilder private func avatar(_ user: User) -> some View {
         if isMe {
-            // Tu foto: tocarla abre "Editar perfil", donde se cambia (Tomar foto / Fototeca / Quitar).
-            Button { editing = true } label: {
-                AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl ?? app.avatarUrl, size: 92, style: .me)
-                    .overlay(alignment: .bottomTrailing) {
+            // Tocar tu foto la abre en grande; la cámara abre "Editar perfil", donde se cambia.
+            bigAvatarButton(user, url: user.avatarUrl ?? app.avatarUrl) { editing = true }
+                .overlay(alignment: .bottomTrailing) {
+                    Button { editing = true } label: {
                         Image(systemName: "camera.fill")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(Theme.onAccent)
                             .frame(width: 28, height: 28)
                             .background(Theme.accent, in: Circle())
                             .overlay(Circle().stroke(Theme.bg, lineWidth: 2.5))
+                            .padding(8)
+                            .contentShape(Circle())
                     }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Cambiar foto de perfil")
+                    .buttonStyle(.plain)
+                    .offset(x: 8, y: 8)
+                    .accessibilityLabel("Cambiar foto de perfil")
+                }
         } else {
-            AvatarView(name: user.displayName ?? user.username, url: user.avatarUrl, size: 92, style: .me)
+            bigAvatarButton(user, url: user.avatarUrl)
+        }
+    }
+
+    /// Tocar la foto la abre en grande. Sin foto hace `otherwise` (en tu perfil, editarlo) o nada.
+    @ViewBuilder private func bigAvatarButton(_ user: User, url: URL?, otherwise: (() -> Void)? = nil) -> some View {
+        let avatar = AvatarView(name: user.displayName ?? user.username, url: url, size: 92, style: .me)
+        if let url {
+            Button { avatarOpen = PhotoItem(id: "avatar-\(user.id)", url: user.avatarFullUrl ?? url, caption: user.handle) } label: { avatar }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ver foto de perfil")
+        } else if let otherwise {
+            Button(action: otherwise) { avatar }.buttonStyle(.plain).accessibilityHidden(true)
+        } else {
+            avatar
         }
     }
 

@@ -54,6 +54,8 @@ struct CheckinDetailView: View {
             }
         }
         .task { if state == .loading { await load() } }
+        // Se editó (o se publicó algo): vuelve a pedirla sin quitar lo que se ve.
+        .onChange(of: app.publishes) { Task { await refresh() } }
     }
 
     private func content(_ checkin: Checkin?) -> some View {
@@ -169,6 +171,12 @@ struct CheckinDetailView: View {
     private func showsFooter(_ checkin: Checkin?) -> Bool {
         guard showsComments(checkin), !thread.gone else { return false }
         return thread.enabled != false || !thread.items.isEmpty
+    }
+
+    private func refresh() async {
+        guard case .loaded = state, let checkin = try? await app.api.checkin(link.id) else { return }
+        thread.checkin = checkin
+        state = .loaded(checkin)
     }
 
     private func load() async {

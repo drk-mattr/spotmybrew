@@ -88,7 +88,7 @@ struct CafeView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Dueño o admin: "Editar lugar". Si tu solicitud está en revisión, lo dice.
+    /// Quien puede editarlo (`can_edit`): "Editar lugar". Si tu solicitud está en revisión, lo dice.
     @ViewBuilder
     private func ownerActions(_ cafe: Cafe) -> some View {
         if cafe.canEdit == true {
@@ -114,7 +114,8 @@ struct CafeView: View {
     /// Botón discreto "¿Es tu lugar? Reclámalo" (sin dueño y sin solicitud tuya en curso).
     @ViewBuilder
     private func claimFooter(_ cafe: Cafe) -> some View {
-        if app.signedIn, cafe.claimed == false, cafe.canEdit != true,
+        // Quien lo dio de alta puede editarlo y también reclamarlo; un admin no lo necesita.
+        if app.signedIn, cafe.claimed == false, !app.isAdmin,
            cafe.myClaim == nil || cafe.myClaim == ClaimStatus.rejected.rawValue {
             Button { claiming = true } label: {
                 HStack(spacing: 6) {

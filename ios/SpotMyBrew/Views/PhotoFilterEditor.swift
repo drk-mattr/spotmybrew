@@ -46,6 +46,7 @@ struct PhotoFilterEditor: View {
             .frame(height: 190, alignment: .top)
             .padding(.top, 14)
         }
+        .topInsetGuard()
         .background(Theme.bg.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .task {

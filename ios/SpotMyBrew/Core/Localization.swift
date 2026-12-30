@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// Idiomas de la app: la única lista. Agregar un idioma = traducir `Localizable.xcstrings` y agregar un caso aquí.
-/// El contenido de los usuarios (notas, nombres, comentarios) no se traduce.
+/// El contenido de los usuarios (notas, nombres, comentarios) va como lo escribieron; ver `TranslatableText`.
 enum AppLanguage: String, CaseIterable, Identifiable, Codable {
     case es, en
 

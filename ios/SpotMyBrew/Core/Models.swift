@@ -22,6 +22,8 @@ struct User: Codable, Identifiable, Hashable {
     var followStatus: String? = nil
     /// v10: es privada y no la sigues: solo se ve el encabezado (sin posts, fotos, stories ni listas).
     var locked: Bool? = nil
+    /// v12: la foto de perfil sin recortar a miniatura, para verla en grande.
+    var avatarFullUrl: URL? = nil
 
     var handle: String { username.map { "@\($0)" } ?? L("Alguien") }
     var isPrivate: Bool { self.private == true }
@@ -162,7 +164,7 @@ struct Cafe: Codable, Identifiable, Hashable {
     var owner: CheckinUser? = nil
     /// Con sesión: mi solicitud para este lugar ("pending", "approved", "rejected") o nil.
     var myClaim: String? = nil
-    /// Con sesión: dueño o admin.
+    /// Con sesión: dueño, admin o (v12) quien lo dio de alta a mano mientras no tenga dueño.
     var canEdit: Bool? = nil
 
     /// "#2 EN PHOENIX" (sin ciudad conocida: "#2 EN LA ZONA").
@@ -273,12 +275,28 @@ struct Checkin: Codable, Identifiable, Hashable {
     /// En el feed "Para ti": id del evento (check-in o repost) y por qué salió.
     var feedId: FlexibleID? = nil
     var feedReason: String? = nil
+    /// v12: todas las fotos, primero la portada (`photoUrl`); nil en respuestas viejas.
+    var photos: [CheckinPhoto]? = nil
+    /// v12: cuándo se editó (nil = nunca).
+    var editedAt: Date? = nil
+
+    /// Las fotos aunque el API sea viejo (solo la portada).
+    var allPhotoUrls: [URL] {
+        if let photos, !photos.isEmpty { return photos.map(\.url) }
+        return photoUrl.map { [$0] } ?? []
+    }
 
     /// Llave estable en listas: el mismo check-in puede salir como post y como repost.
     var listId: String { feedId?.value ?? (repostedBy.map { "r\($0.id)-\(id)" } ?? "c\(id)") }
 
     /// El botón de comentar sale si el autor los habilitó o si ya hay comentarios que leer.
     var showsComments: Bool { commentsEnabled == true || (commentsCount ?? 0) > 0 }
+}
+
+/// v12: una foto de una calificación. El `id` sirve para conservarla al editar.
+struct CheckinPhoto: Codable, Hashable, Identifiable {
+    let id: String
+    let url: URL
 }
 
 /// Un id que el API puede mandar como número o como texto (`feed_id`).
@@ -336,6 +354,9 @@ struct Comment: Codable, Identifiable, Hashable {
     let user: CheckinUser
     /// Con sesión: lo escribiste tú, es tu post o eres admin.
     var canDelete: Bool? = nil
+    /// v12: con sesión, si lo escribiste tú; y cuándo se editó (nil = nunca).
+    var canEdit: Bool? = nil
+    var editedAt: Date? = nil
 }
 
 /// Configuración del usuario (GET/PATCH /v1/me/settings).

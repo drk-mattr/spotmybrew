@@ -60,7 +60,13 @@ enum PhotoPrep {
 /// La foto de la calificación: vista previa, JPEG listo, progreso de subida y error para reintentar.
 @Observable
 @MainActor
-final class PhotoDraft {
+final class PhotoDraft: Identifiable {
+    let id = UUID()
+    /// v12: foto que la calificación ya tenía (al editarla): no se vuelve a subir.
+    private(set) var remote: CheckinPhoto?
+
+    init(remote: CheckinPhoto? = nil) { self.remote = remote }
+
     /// La foto con el filtro ya aplicado (la que se ve y se sube).
     var image: UIImage?
     /// La foto tal como se eligió y el filtro elegido, para volver a abrir el editor sin acumular filtros.
@@ -76,6 +82,7 @@ final class PhotoDraft {
     func set(_ picked: UIImage?, original: UIImage? = nil, edit: PhotoEdit = PhotoEdit()) {
         self.original = original ?? picked
         self.edit = edit
+        remote = nil
         signedId = nil
         error = nil
         image = picked
@@ -93,23 +100,9 @@ final class PhotoDraft {
         }
     }
 
-    /// Abre la foto de la galería (para pasarla por el editor de filtros). Nil y `error` si no se pudo.
-    func load(_ item: PhotosPickerItem?) async -> UIImage? {
-        guard let item else { return nil }
-        preparing = true
-        defer { preparing = false }
-        guard let raw = try? await item.loadTransferable(type: Data.self), let picked = UIImage(data: raw) else {
-            error = L("No pudimos abrir esa foto. Prueba con otra.")
-            return nil
-        }
-        error = nil
-        return picked
-    }
-
-    func clear() { set(nil) }
-
-    /// Sube a R2 con progreso. Regresa nil (y deja `error`) si falla.
+    /// Sube a R2 con progreso. Regresa nil (y deja `error`) si falla. La que ya estaba regresa su `id`.
     func upload(with api: APIClient) async -> String? {
+        if let remote { return remote.id }
         if let signedId { return signedId }
         while preparing { try? await Task.sleep(for: .milliseconds(50)) }
         guard let data else { return nil }
@@ -128,41 +121,130 @@ final class PhotoDraft {
     }
 }
 
+/// v12: las fotos de una calificación, hasta `max`; la primera es la portada.
+@Observable
+@MainActor
+final class PhotoSet {
+    static let max = 6
+
+    private(set) var drafts: [PhotoDraft]
+    /// La que se ve en grande.
+    var selectedId: UUID?
+    var error: String?
+    var loading = false
+
+    init(_ photos: [CheckinPhoto] = []) {
+        drafts = photos.map { PhotoDraft(remote: $0) }
+        selectedId = drafts.first?.id
+    }
+
+    var isEmpty: Bool { drafts.isEmpty }
+    var room: Int { Swift.max(0, Self.max - drafts.count) }
+    var selected: PhotoDraft? { drafts.first { $0.id == selectedId } ?? drafts.first }
+    /// Ids de las que ya tenía la calificación, para saber si algo cambió.
+    var remoteIds: [String]? { drafts.contains { $0.remote == nil } ? nil : drafts.compactMap { $0.remote?.id } }
+    var uploadError: String? { drafts.compactMap(\.error).first }
+    /// Avance de todas juntas, de 0 a 1; nil si no se está subiendo.
+    var progress: Double? {
+        guard let i = drafts.firstIndex(where: { $0.progress != nil }) else { return nil }
+        return (Double(i) + (drafts[i].progress ?? 0)) / Double(drafts.count)
+    }
+
+    func add(_ image: UIImage, original: UIImage? = nil, edit: PhotoEdit = PhotoEdit()) {
+        guard room > 0 else { return }
+        let draft = PhotoDraft()
+        draft.set(image, original: original, edit: edit)
+        drafts.append(draft)
+        selectedId = draft.id
+    }
+
+    func remove(_ draft: PhotoDraft) {
+        guard let i = drafts.firstIndex(where: { $0.id == draft.id }) else { return }
+        drafts.remove(at: i)
+        selectedId = drafts.isEmpty ? nil : drafts[min(i, drafts.count - 1)].id
+    }
+
+    /// La pasa al principio: es la que sale en el mapa, la lista y el chat.
+    func makeCover(_ draft: PhotoDraft) {
+        guard let i = drafts.firstIndex(where: { $0.id == draft.id }), i > 0 else { return }
+        drafts.insert(drafts.remove(at: i), at: 0)
+    }
+
+    /// Las fotos elegidas en la galería que se pudieron abrir.
+    func load(_ items: [PhotosPickerItem]) async -> [UIImage] {
+        loading = true
+        error = nil
+        defer { loading = false }
+        var images: [UIImage] = []
+        for item in items.prefix(room) {
+            if let raw = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: raw) { images.append(image) }
+        }
+        if images.count < min(items.count, room) { error = L("No pudimos abrir esa foto. Prueba con otra.") }
+        return images
+    }
+
+    func clearErrors() {
+        error = nil
+        drafts.forEach { $0.error = nil }
+    }
+
+    /// Sube las que falten, una por una. Nil si alguna falló (las que sí subieron no se repiten al reintentar).
+    func upload(with api: APIClient) async -> [String]? {
+        var ids: [String] = []
+        for draft in drafts {
+            guard let id = await draft.upload(with: api) else { return nil }
+            ids.append(id)
+        }
+        return ids
+    }
+}
+
 // MARK: - Elegir o tomar
 
-/// Bloque de foto del paso 2: grande y primero. Cámara o galería; vista previa con progreso; reintentar si falla.
+/// Bloque de fotos al calificar y al editar: la elegida en grande, las demás en tira con "+" hasta llegar al máximo.
+/// Una foto (de la cámara o la galería) pasa por el editor de filtros; si eliges varias entran directo y cada una
+/// se edita con su botón "Filtros".
 struct PhotoPickerSection: View {
-    let draft: PhotoDraft
+    let photos: PhotoSet
     let busy: Bool
 
-    @State private var item: PhotosPickerItem?
+    @State private var items: [PhotosPickerItem] = []
     @State private var camera = false
     /// Foto recién tomada: el editor se abre cuando la cámara termina de cerrarse.
     @State private var captured: UIImage?
     @State private var editing: FilterSession?
+    /// La que se está editando; nil = foto nueva.
+    @State private var editingDraft: PhotoDraft?
     private let hasCamera = UIImagePickerController.isSourceTypeAvailable(.camera)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let image = draft.image {
-                preview(image)
+            if let draft = photos.selected {
+                preview(draft)
+                strip
             } else {
                 empty
             }
             // Si la subida falla, el aviso con Reintentar vive junto al botón de publicar (PhotoUploadError).
-            if let error = draft.error, draft.image == nil {
+            if let error = photos.error {
                 Text(error).font(AppFont.text(14, .semibold)).foregroundStyle(Color(hex: 0xFF8A6B))
             }
         }
-        .onChange(of: item) { _, picked in
-            guard picked != nil else { return }
+        .onChange(of: items) { _, picked in
+            guard !picked.isEmpty else { return }
+            items = []
             Task {
-                if let image = await draft.load(picked) { editing = FilterSession(image: image) }
-                item = nil
+                let images = await photos.load(picked)
+                if images.count == 1 {
+                    editingDraft = nil
+                    editing = FilterSession(image: images[0])
+                } else {
+                    images.forEach { photos.add($0) }
+                }
             }
         }
         .fullScreenCover(isPresented: $camera, onDismiss: {
-            if let captured { editing = FilterSession(image: captured) }
+            if let captured { editingDraft = nil; editing = FilterSession(image: captured) }
             captured = nil
         }) {
             CameraPicker { captured = $0 }
@@ -172,14 +254,18 @@ struct PhotoPickerSection: View {
             PhotoFilterEditor(image: session.image, edit: session.edit) {
                 editing = nil
             } onDone: { rendered, edit in
-                draft.set(rendered, original: session.image, edit: edit)
+                if let editingDraft {
+                    editingDraft.set(rendered, original: session.image, edit: edit)
+                } else {
+                    photos.add(rendered, original: session.image, edit: edit)
+                }
                 editing = nil
             }
         }
         #if DEBUG
         .onAppear {
             // `-screen filters`: el editor abierto sobre una foto de ejemplo.
-            if DebugLaunch.enabled, UserDefaults.standard.string(forKey: "screen") == "filters", editing == nil, draft.image == nil {
+            if DebugLaunch.enabled, UserDefaults.standard.string(forKey: "screen") == "filters", editing == nil, photos.isEmpty {
                 editing = FilterSession(image: MockPhotos.image(1, beer: UserDefaults.standard.string(forKey: "kind") == "beer", size: CGSize(width: 1200, height: 1600)))
             }
         }
@@ -192,6 +278,49 @@ struct PhotoPickerSection: View {
         var edit = PhotoEdit()
     }
 
+    private func gallery<Label: View>(@ViewBuilder _ label: () -> Label) -> some View {
+        PhotosPicker(selection: $items, maxSelectionCount: photos.room, selectionBehavior: .ordered, matching: .images,
+                     preferredItemEncoding: .compatible, label: label)
+            .buttonStyle(.plain)
+    }
+
+    /// Miniaturas y, si caben más, cámara y galería.
+    private var strip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(photos.drafts) { draft in
+                    let on = draft.id == photos.selected?.id
+                    let number = (photos.drafts.firstIndex { $0.id == draft.id } ?? 0) + 1
+                    Button { photos.selectedId = draft.id } label: {
+                        Color.clear.frame(width: 64, height: 64)
+                            .overlay { DraftImage(draft: draft) }
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? Theme.accent : Theme.line, lineWidth: on ? 3 : 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Foto \(number)")
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+                if photos.room > 0, !busy {
+                    if hasCamera {
+                        Button { camera = true } label: { addTile(.camera) }.buttonStyle(.plain).accessibilityLabel("Cámara")
+                    }
+                    gallery { addTile(.plus) }.accessibilityLabel("Agregar más fotos")
+                }
+                if photos.loading { ProgressView().tint(Theme.ink).frame(width: 44) }
+            }
+        }
+    }
+
+    private func addTile(_ icon: IconName) -> some View {
+        Icon(name: icon, size: 22)
+            .foregroundStyle(Theme.accent)
+            .frame(width: 64, height: 64)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.starOff, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+            .contentShape(Rectangle())
+    }
+
     private var empty: some View {
         VStack(spacing: 14) {
             Icon(name: .camera, size: 30, lineWidth: 1.8)
@@ -200,16 +329,16 @@ struct PhotoPickerSection: View {
                 .background(Theme.photo, in: Circle())
             VStack(spacing: 3) {
                 Text("Agrega una foto").font(AppFont.display(20)).foregroundStyle(Theme.ink)
-                Text("Lo que tomaste, el lugar, la barra.").font(AppFont.text(13)).foregroundStyle(Theme.muted)
+                Text("Lo que tomaste, el lugar, la barra. Hasta \(PhotoSet.max).").font(AppFont.text(13)).foregroundStyle(Theme.muted)
             }
             HStack(spacing: 10) {
                 if hasCamera {
                     Button { camera = true } label: { pill(.camera, L("Cámara")) }
                         .buttonStyle(.plain)
                 }
-                PhotosPicker(selection: $item, matching: .images, preferredItemEncoding: .compatible) { pill(.photo, L("Galería")) }
-                    .buttonStyle(.plain)
+                gallery { pill(.photo, L("Galería")) }
             }
+            if photos.loading { ProgressView().tint(Theme.ink) }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 22).padding(.horizontal, 16)
@@ -229,10 +358,10 @@ struct PhotoPickerSection: View {
         .contentShape(Capsule())
     }
 
-    private func preview(_ image: UIImage) -> some View {
+    private func preview(_ draft: PhotoDraft) -> some View {
         Color.clear
             .frame(height: 240)
-            .overlay { Image(uiImage: image).resizable().scaledToFill() }
+            .overlay { DraftImage(draft: draft) }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(alignment: .bottom) {
                 if let progress = draft.progress {
@@ -253,12 +382,11 @@ struct PhotoPickerSection: View {
             .overlay(alignment: .topTrailing) {
                 if !busy {
                     HStack(spacing: 8) {
-                        if hasCamera {
-                            Button { camera = true } label: { chip(L("Otra")) }.buttonStyle(.plain)
+                        if draft.id != photos.drafts.first?.id {
+                            Button { withAnimation(.snappy) { photos.makeCover(draft) } } label: { chip(L("Hacer portada")) }
+                                .buttonStyle(.plain)
                         }
-                        PhotosPicker(selection: $item, matching: .images, preferredItemEncoding: .compatible) { chip(L("Cambiar")) }
-                            .buttonStyle(.plain)
-                        Button { item = nil; draft.clear() } label: { chip(L("Quitar")) }
+                        Button { withAnimation(.snappy) { photos.remove(draft) } } label: { chip(L("Quitar")) }
                             .buttonStyle(.plain)
                     }
                     .padding(12)
@@ -266,7 +394,7 @@ struct PhotoPickerSection: View {
             }
             .overlay(alignment: .bottomLeading) {
                 if !busy, draft.progress == nil, let original = draft.original {
-                    Button { editing = FilterSession(image: original, edit: draft.edit) } label: {
+                    Button { editingDraft = draft; editing = FilterSession(image: original, edit: draft.edit) } label: {
                         HStack(spacing: 6) {
                             Icon(name: .sliders, size: 16)
                             Text(draft.edit.isIdentity ? L("Filtros") : draft.edit.filter.isOriginal ? L("Ajustes") : draft.edit.filter.name)
@@ -294,6 +422,19 @@ struct PhotoPickerSection: View {
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, 12).frame(height: 32)
             .background(Theme.bg.opacity(0.85), in: Capsule())
+    }
+}
+
+/// La foto de un borrador: la que elegiste o la que la calificación ya tenía.
+private struct DraftImage: View {
+    let draft: PhotoDraft
+
+    var body: some View {
+        if let image = draft.image {
+            Image(uiImage: image).resizable().scaledToFill()
+        } else {
+            PhotoBlock(url: draft.remote?.url)
+        }
     }
 }
 
@@ -351,7 +492,7 @@ struct CameraPicker: UIViewControllerRepresentable {
 // MARK: - Ver
 
 struct PhotoItem: Identifiable, Hashable {
-    let id: Int
+    let id: String
     let url: URL
     let caption: String
     var cafeId: Int?
@@ -362,10 +503,11 @@ struct PhotoItem: Identifiable, Hashable {
 extension PhotoItem {
     /// Fotos de una lista de check-ins. `place` agrega el nombre del lugar al pie (para el perfil).
     static func from(_ checkins: [Checkin], place: Bool) -> [PhotoItem] {
-        checkins.compactMap { c in
-            guard let url = c.photoUrl else { return nil }
+        checkins.flatMap { c in
             let who = place ? c.cafe.name : c.user.username.map { "@\($0)" }
-            return PhotoItem(id: c.id, url: url, caption: Format.dot(who, "★ \(Format.rating(c.rating))", c.drink), cafeId: c.cafe.id, checkin: c)
+            return c.allPhotoUrls.enumerated().map { i, url in
+                PhotoItem(id: "\(c.id)-\(i)", url: url, caption: Format.dot(who, "★ \(Format.rating(c.rating))", c.drink), cafeId: c.cafe.id, checkin: c)
+            }
         }
     }
 }
@@ -444,7 +586,7 @@ struct PhotoGrid: View {
 struct PhotoViewer: View {
     @Environment(AppState.self) private var app
     let photos: [PhotoItem]
-    @State var current: Int
+    @State var current: String
     @State private var likesFor: LikesTarget?
 
     struct LikesTarget: Identifiable { let id: Int }

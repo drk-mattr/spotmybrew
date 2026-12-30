@@ -368,6 +368,7 @@ struct CheckinCard: View {
                 .foregroundStyle(Theme.muted)
                 .lineLimit(1)
                 .fixedSize()
+            if checkin.editedAt != nil { EditedLabel() }
         }
     }
 
@@ -415,21 +416,16 @@ struct CheckinCard: View {
                 ratingPill
             }
             if let note = checkin.note, !note.isEmpty {
-                MentionText(text: note, mentions: checkin.mentions)
-                    .font(AppFont.text(15))
-                    .lineSpacing(15 * 0.2)
-                    .foregroundStyle(Theme.body)
-                    .lineLimit(4)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                TranslatableText(text: note, mentions: checkin.mentions, enabled: !app.isMine(checkin)) {
+                    $0.font(AppFont.text(15))
+                        .lineSpacing(15 * 0.2)
+                        .foregroundStyle(Theme.body)
+                        .lineLimit(4)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            if let url = checkin.photoUrl {
-                PhotoBlock(url: url)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 210)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .accessibilityHidden(true)
-            }
+            if !checkin.allPhotoUrls.isEmpty { PhotoStrip(urls: checkin.allPhotoUrls) }
         }
         .contentShape(Rectangle())
     }
@@ -450,6 +446,7 @@ struct CheckinCard: View {
 
 /// Reseña compacta en la pantalla del lugar.
 struct ReviewRow: View {
+    @Environment(AppState.self) private var app
     let checkin: Checkin
     /// El dueño verificado del lugar: su calificación lleva el badge "Dueño".
     var ownerId: Int?
@@ -472,7 +469,9 @@ struct ReviewRow: View {
                     }
                 }
                 if let note = checkin.note {
-                    MentionText(text: note, mentions: checkin.mentions).font(AppFont.text(14)).lineSpacing(14 * 0.15).foregroundStyle(Theme.body)
+                    TranslatableText(text: note, mentions: checkin.mentions, enabled: !app.isMine(checkin)) {
+                        $0.font(AppFont.text(14)).lineSpacing(14 * 0.15).foregroundStyle(Theme.body)
+                    }
                 }
                 LikeButton(checkin: checkin, size: 15)
                     .padding(.leading, -9).padding(.vertical, -6)
@@ -482,6 +481,48 @@ struct ReviewRow: View {
                 .foregroundStyle(Theme.muted)
                 .padding(.top, -4)
         }
+    }
+}
+
+/// Fotos de una calificación en la tarjeta: una sola, o varias que se deslizan con "1/3" en la esquina.
+struct PhotoStrip: View {
+    let urls: [URL]
+    @State private var current: Int?
+
+    var body: some View {
+        Group {
+            if urls.count == 1 {
+                PhotoBlock(url: urls[0]).frame(maxWidth: .infinity)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 0) {
+                        ForEach(Array(urls.enumerated()), id: \.offset) { index, url in
+                            PhotoBlock(url: url).containerRelativeFrame(.horizontal).id(index)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.paging)
+                .scrollPosition(id: $current)
+                .overlay(alignment: .topTrailing) {
+                    Text(verbatim: "\((current ?? 0) + 1)/\(urls.count)")
+                        .font(AppFont.text(12, .bold)).monospacedDigit().foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 10).frame(height: 26)
+                        .background(Theme.bg.opacity(0.75), in: Capsule())
+                        .padding(10)
+                }
+            }
+        }
+        .frame(height: 210)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}
+
+/// "· editado" junto a la hora de un comentario o una calificación.
+struct EditedLabel: View {
+    var body: some View {
+        Text("· editado").font(AppFont.text(12)).foregroundStyle(Theme.faint).lineLimit(1).fixedSize()
     }
 }
 

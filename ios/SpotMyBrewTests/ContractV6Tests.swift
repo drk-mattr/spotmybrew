@@ -199,7 +199,7 @@ final class ContractV6Tests: XCTestCase {
     func testDebugBuildsRegisterAsSandbox() {
         // Las pruebas corren en Debug: APNs de desarrollo.
         XCTAssertEqual(DeviceRegistration.currentEnvironment, "sandbox")
-        XCTAssertTrue(DeviceRegistration.currentAppVersion.hasPrefix("1.5.1"))
+        XCTAssertTrue(DeviceRegistration.currentAppVersion.hasPrefix("1.7.0"))
     }
 
     func testPushTargetFromPayload() {

@@ -20,6 +20,7 @@ struct CheckinMenu: View {
                 ShareLink(item: PublicLinks.checkin(checkin), subject: Text(checkin.cafe.name)) {
                     Label("Compartir fuera", systemImage: "square.and.arrow.up")
                 }
+                if mine { Button("Editar", systemImage: "pencil") { app.editingCheckin = checkin } }
                 if !mine { Button("Reportar", systemImage: "flag") { app.reporting = .checkin(checkin) } }
                 if app.isAdmin {
                     Button("Borrar (admin)", systemImage: "trash", role: .destructive) { confirmingDelete = true }

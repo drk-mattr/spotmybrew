@@ -503,6 +503,7 @@ enum MockData {
         return """
         {"id":\(id),"rating":\(rating),"drink":"\(drink)","drink_id":null,"note":\(note.map { "\"\($0)\"" } ?? "null"),
          "photo_url":\(photo ? "\"\(MockPhotos.url(id, beer: c.kind == .beer))\"" : "null"),"created_at":"\(date)",
+         "photos":[\(photo ? (0..<(id == 1 || id == 5 ? 3 : 1)).map { "{\"id\":\"\(id * 10 + $0)\",\"url\":\"\(MockPhotos.url(id + $0, beer: c.kind == .beer))\"}" }.joined(separator: ",") : "")],
          "user":{"id":\(user == "rafa" ? 1 : id + 100),"username":"\(user)","display_name":null,"avatar_url":null},
          "cafe":{"id":\(c.id),"kind":"\(c.kind.rawValue)","name":"\(c.name)","rating_avg":\(c.avg)},
          "likes_count":\(likeCount(id)),"liked":\(likedByMe(id)),"by_owner":\(owner),
@@ -516,6 +517,8 @@ enum MockData {
     static func commentsOn(_ id: Int, user: String) -> Bool { user == "rafa" ? settingsComments : id != 2 && id != 3 }
     static var addedComments: [Int: [String]] = [:]
     static var deletedComments: Set<Int> = []
+    static var editedComments: [Int: String] = [:]
+    static var deletedNotifications: Set<Int> = []
     static func commentCount(_ id: Int) -> Int {
         let base = id == 1 ? 34 : id == 2 ? 2 : id == 4 ? 1 : id == 5 ? 3 : 0
         return base + (addedComments[id]?.count ?? 0) - seedComments(id).filter { deletedComments.contains($0.id) }.count
@@ -525,7 +528,7 @@ enum MockData {
 
     static let commentTexts = [
         "¡Se ve buenísimo! ¿Tenían leche de avena?", "Ese lugar nunca falla.", "Mañana voy a probarlo 🙌",
-        "La última vez estaba un poco frío, pero el pan es lo mejor.", "¿Cuánto cuesta?", "Brutal.",
+        "The last time it was a bit cold, but the bread is the best.", "¿Cuánto cuesta?", "Brutal.",
         "Coincido, el mejor de la zona.", "Hay que ir el sábado.",
     ]
 
@@ -541,7 +544,7 @@ enum MockData {
     static func commentJSON(_ c: (id: Int, user: String, text: String, minutes: Double), checkinOwner: String) -> String {
         let at = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-c.minutes * 60))
         let canDelete = c.user == "rafa" || checkinOwner == "rafa" || isAdmin
-        return #"{"id":\#(c.id),"body":"\#(c.text)","created_at":"\#(at)","user":{"id":\#(c.user == "rafa" ? 1 : 400 + c.user.count),"username":"\#(c.user)","display_name":null,"avatar_url":null},"can_delete":\#(canDelete)}"#
+        return #"{"id":\#(c.id),"body":"\#(editedComments[c.id] ?? c.text)","created_at":"\#(at)","user":{"id":\#(c.user == "rafa" ? 1 : 400 + c.user.count),"username":"\#(c.user)","display_name":null,"avatar_url":null},"can_delete":\#(canDelete),"can_edit":\#(c.user == "rafa"),"edited_at":\#(editedComments[c.id] == nil ? "null" : "\"\(at)\"")}"#
     }
 
     static func commentsPage(_ checkin: Int, before: Int?) -> String {
@@ -594,6 +597,18 @@ enum MockData {
                 return (201, commentJSON((id * 1000 + 900 + n, "rafa", text, 0), checkinOwner: "x"))
             }
             return (200, commentsPage(id, before: query["before"].flatMap(Int.init)))
+        }
+        if p.count == 2, p[0] == "comments", method == "PATCH", let id = Int(p[1]) {
+            editedComments[id] = (body["body"] as? String ?? "").replacingOccurrences(of: "\"", with: "'")
+            return (200, commentJSON((id, "rafa", "", 0), checkinOwner: "x"))
+        }
+        if p.count == 2, p[0] == "checkins", method == "PATCH", let id = Int(p[1]) {
+            let note = body["note"] as? String ?? ""
+            return (200, "{\"checkin\":\(checkin(id, user: "rafa", rating: body["rating"] as? Double ?? 4, drink: body["drink"] as? String ?? "", note: note.isEmpty ? nil : note, cafe: 2, minutesAgo: 12, photo: true))}")
+        }
+        if p.first == "notifications", method == "DELETE" {
+            if p.count == 2, let id = Int(p[1]) { deletedNotifications.insert(id) } else { deletedNotifications.insert(-1) }
+            return (200, "{\"unread_count\":0}")
         }
         if p.count == 2, p[0] == "comments", method == "DELETE", let id = Int(p[1]) {
             deletedComments.insert(id)
@@ -742,7 +757,7 @@ enum MockData {
         if p == ["me"] {
             return (200, #"{"id":1,"email":"rafa@correo.com","username":"rafa","display_name":"Rafael","needs_username":false\#(MockV8.meExtras)\#(MockV10.meExtras),"unread_notifications":\#(unread),"unread_messages":\#(MockChat.sent[2] == nil ? 1 : 0),"admin":\#(isAdmin),"locale":\#(settingsLocale.map { "\"\($0)\"" } ?? "null"),"comments_enabled":\#(settingsComments),"avatar_url":\#(UserDefaults.standard.bool(forKey: "avatar") ? "\"\(MockPhotos.url(3, beer: false))\"" : "null")}"#)
         }
-        if p == ["notifications"] { return (200, notifications) }
+        if p == ["notifications"] { return (200, deletedNotifications.contains(-1) ? #"{"items":[],"next_before":null,"unread_count":0}"# : notifications) }
         if p == ["notifications", "unread_count"] { return (200, "{\"unread_count\":\(unread)}") }
         if method == "POST", p == ["notifications", "read"] {
             unread = (body["ids"] as? [Int]).map { ids in max(0, unread - ids.filter { [50, 49, 47].contains($0) }.count) } ?? 0
