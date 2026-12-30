@@ -185,6 +185,9 @@ internal fun RatePhotos(photos: PhotoSet, busy: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    // "Cambiar": la foto elegida toma el lugar de esta.
+    var replacing by remember { mutableStateOf<PhotoSlot?>(null) }
+
     fun use(uris: List<Uri>) {
         if (uris.isEmpty()) return
         scope.launch {
@@ -203,6 +206,17 @@ internal fun RatePhotos(photos: PhotoSet, busy: Boolean) {
     val several = remember(room) { ActivityResultContracts.PickMultipleVisualMedia(room.coerceAtLeast(2)) }
     val multiple = rememberLauncherForActivityResult(several) { use(it) }
     val single = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { use(listOfNotNull(it)) }
+    val change = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val slot = replacing
+        replacing = null
+        if (uri != null && slot != null) scope.launch {
+            photos.preparing = true
+            photos.clearError()
+            val bitmap = Photos.decode(context, uri)
+            if (bitmap == null) photos.error = context.getString(R.string.rate_photo_unreadable) else photos.edit(slot, FilterSession(bitmap))
+            photos.preparing = false
+        }
+    }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) use(listOfNotNull(cameraUri)) }
     val cameraGate = rememberCameraGate()
@@ -227,7 +241,12 @@ internal fun RatePhotos(photos: PhotoSet, busy: Boolean) {
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Preview(photos, slot, busy)
+            Preview(photos, slot, busy) {
+                if (!photos.preparing) {
+                    replacing = slot
+                    change.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+            }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 photos.items.forEachIndexed { i, item ->
                     val on = item === slot
@@ -271,16 +290,19 @@ private fun AddTile(icon: ImageVector, label: String, onClick: () -> Unit) {
     ) { Icon(icon, null, tint = Brand.Accent, modifier = Modifier.size(22.dp)) }
 }
 
-/** La foto elegida en grande, con "Hacer portada", "Quitar", el filtro y la barra mientras sube. */
+/** La foto elegida en grande, con "Cambiar", "Quitar", "Hacer portada", el filtro y la barra mientras sube. */
 @Composable
-private fun Preview(photos: PhotoSet, slot: PhotoSlot, busy: Boolean) {
+private fun Preview(photos: PhotoSet, slot: PhotoSlot, busy: Boolean, onChange: () -> Unit) {
     val progress = photos.progress
     Box(Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(24.dp)).background(Brand.Tint)) {
         AsyncImage(model = slot.model, contentDescription = stringResource(R.string.rate_your_photo), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         if (!busy) {
             Row(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (photos.items.firstOrNull() !== slot) OverlayPill(stringResource(R.string.rate_make_cover)) { photos.makeCover(slot) }
+                OverlayPill(stringResource(R.string.rate_change), onChange)
                 OverlayPill(stringResource(R.string.rate_remove)) { photos.remove(slot) }
+            }
+            if (progress == null && photos.items.firstOrNull() !== slot) {
+                Box(Modifier.align(Alignment.BottomEnd).padding(12.dp)) { OverlayPill(stringResource(R.string.rate_make_cover)) { photos.makeCover(slot) } }
             }
             // Volver a abrir el editor con el filtro que ya tenía (las que ya estaban publicadas no traen original).
             slot.original?.let { open ->

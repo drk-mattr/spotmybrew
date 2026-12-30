@@ -71,6 +71,7 @@
     <string name="rate_publishing">Publicando…</string>
     <string name="rate_publish">Publicar calificación</string>
     <string name="rate_your_photo">Tu foto</string>
+    <string name="rate_change">Cambiar</string>
     <string name="rate_remove">Quitar</string>
     <string name="rate_publish_without_photo">Publicar sin foto</string>
     <plurals name="rate_done_places_stamp">

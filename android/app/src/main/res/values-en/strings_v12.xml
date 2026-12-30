@@ -15,7 +15,6 @@
     <string name="rate_make_cover">Make cover</string>
     <string name="rate_photo_number">Photo %1$d</string>
     <string name="profile_photo_of">%1$s profile photo</string>
-    <string name="notif_options">More options</string>
     <string name="notif_delete">Delete notification</string>
     <string name="notif_delete_all">Delete all</string>
     <string name="notif_delete_all_title">Delete all your notifications?</string>

@@ -321,7 +321,7 @@ struct CommentRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             menu
         }
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .combine)
     }
 
     private var mine: Bool { comment.user.id == app.userId || (comment.user.username != nil && comment.user.username == app.username) }

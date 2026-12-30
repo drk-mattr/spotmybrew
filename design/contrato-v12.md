@@ -21,8 +21,8 @@ Editar comentarios, lugares y demás; borrar notificaciones; más de una foto; v
 - Comentario tuyo: "Editar" en su menú; se corrige en la misma caja. Dice "· editado".
 - Calificación tuya: "Editar" en "⋯" abre estrellas, fotos, bebida y nota.
 - Fotos al calificar: hasta 6, varias a la vez desde la galería, "Hacer portada" y "Quitar". En la tarjeta se deslizan ("1/3") y todas salen en FOTOS del lugar.
-- Avisos: deslizar borra uno; "⋯" tiene "Marcar todo como leído" y "Borrar todos" (con confirmación).
-- Foto de perfil: tocarla la abre a pantalla completa; en la tuya, la cámara abre "Editar perfil".
+- Avisos: deslizar borra uno; "Borrar todos" (con confirmación) va arriba de la lista. "Marcar todo como leído" sigue donde estaba.
+- Foto de perfil: tocar la de otra persona la abre a pantalla completa. Tocar la tuya sigue abriendo "Editar perfil"; dejarla presionada la abre en grande.
 - "Traducir" en comentarios y notas de otros cuando el idioma detectado no es el de la app. En el teléfono, sin mandar el texto al API: iOS 18 lo cambia ahí mismo, iOS 17.4 abre la hoja del sistema (antes no sale); Android usa ML Kit y la primera vez descarga el idioma.
 - iOS: `topInsetGuard()` baja el encabezado del editor de fotos cuando el sistema lo presenta sin área segura (el "Listo" quedaba bajo el notch al elegir del carrete).
 

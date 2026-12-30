@@ -183,6 +183,18 @@ final class PhotoSet {
         return images
     }
 
+    /// La foto que reemplaza a otra ("Cambiar"). Nil y `error` si no se pudo abrir.
+    func open(_ item: PhotosPickerItem) async -> UIImage? {
+        loading = true
+        error = nil
+        defer { loading = false }
+        guard let raw = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: raw) else {
+            error = L("No pudimos abrir esa foto. Prueba con otra.")
+            return nil
+        }
+        return image
+    }
+
     func clearErrors() {
         error = nil
         drafts.forEach { $0.error = nil }
@@ -215,6 +227,9 @@ struct PhotoPickerSection: View {
     @State private var editing: FilterSession?
     /// La que se está editando; nil = foto nueva.
     @State private var editingDraft: PhotoDraft?
+    /// "Cambiar" (galería) y "Otra" (cámara): la foto nueva toma el lugar de esta.
+    @State private var replacement: PhotosPickerItem?
+    @State private var replacing: PhotoDraft?
     private let hasCamera = UIImagePickerController.isSourceTypeAvailable(.camera)
 
     var body: some View {
@@ -243,9 +258,17 @@ struct PhotoPickerSection: View {
                 }
             }
         }
+        .onChange(of: replacement) { _, picked in
+            guard let picked, let draft = photos.selected else { return }
+            replacement = nil
+            Task {
+                if let image = await photos.open(picked) { editingDraft = draft; editing = FilterSession(image: image) }
+            }
+        }
         .fullScreenCover(isPresented: $camera, onDismiss: {
-            if let captured { editingDraft = nil; editing = FilterSession(image: captured) }
+            if let captured { editingDraft = replacing; editing = FilterSession(image: captured) }
             captured = nil
+            replacing = nil
         }) {
             CameraPicker { captured = $0 }
                 .ignoresSafeArea()
@@ -382,10 +405,11 @@ struct PhotoPickerSection: View {
             .overlay(alignment: .topTrailing) {
                 if !busy {
                     HStack(spacing: 8) {
-                        if draft.id != photos.drafts.first?.id {
-                            Button { withAnimation(.snappy) { photos.makeCover(draft) } } label: { chip(L("Hacer portada")) }
-                                .buttonStyle(.plain)
+                        if hasCamera {
+                            Button { replacing = draft; camera = true } label: { chip(L("Otra")) }.buttonStyle(.plain)
                         }
+                        PhotosPicker(selection: $replacement, matching: .images, preferredItemEncoding: .compatible) { chip(L("Cambiar")) }
+                            .buttonStyle(.plain)
                         Button { withAnimation(.snappy) { photos.remove(draft) } } label: { chip(L("Quitar")) }
                             .buttonStyle(.plain)
                     }
@@ -407,6 +431,13 @@ struct PhotoPickerSection: View {
                     .buttonStyle(.plain)
                     .padding(12)
                     .accessibilityLabel("Filtros")
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if !busy, draft.progress == nil, draft.id != photos.drafts.first?.id {
+                    Button { withAnimation(.snappy) { photos.makeCover(draft) } } label: { chip(L("Hacer portada")) }
+                        .buttonStyle(.plain)
+                        .padding(12)
                 }
             }
             .overlay {

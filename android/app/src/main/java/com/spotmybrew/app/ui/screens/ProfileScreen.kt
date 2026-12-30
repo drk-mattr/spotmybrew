@@ -52,6 +52,7 @@ import com.spotmybrew.app.ui.components.OverflowMenu
 import com.spotmybrew.app.ui.components.RatingNumber
 import com.spotmybrew.app.ui.components.ReportSheet
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -390,6 +391,7 @@ private fun ProfileTopBar(session: Session, nav: Nav, pushed: Boolean) {
 }
 
 /** Encabezado centrado: foto (con cámara solo en el tuyo), nombre, @ (candado si es privada), números y acciones. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ProfileHeader(
     session: Session,
@@ -406,18 +408,28 @@ private fun ProfileHeader(
 ) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (isMe) {
-            // Tu foto: tocarla la abre en grande; la cámara (o la foto, si no tienes) abre "Editar perfil", donde se cambia.
-            Box {
-                BigAvatar(user, user.avatarUrl ?: session.avatarUrl, onEmpty = onEdit)
+            // Tu foto: tocarla abre "Editar perfil", donde se cambia (Tomar foto / Elegir foto / Quitar foto). Dejarla
+            // presionada la abre en grande.
+            val url = user.avatarUrl ?: session.avatarUrl
+            val open = openAvatar(user, url)
+            Box(
+                Modifier.combinedClickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = stringResource(R.string.profile_change_photo),
+                    onLongClickLabel = if (open != null) stringResource(R.string.photo_view, user.handle) else null,
+                    onLongClick = open,
+                    onClick = onEdit,
+                ),
+            ) {
+                Avatar(user.displayName ?: user.username, url, size = 92.dp, own = true)
                 Box(
-                    Modifier
-                        .align(Alignment.BottomEnd).size(28.dp).clip(CircleShape).background(Brand.Accent).border(2.5.dp, Brand.Bg, CircleShape)
-                        .clickable(onClickLabel = stringResource(R.string.profile_change_photo), role = androidx.compose.ui.semantics.Role.Button, onClick = onEdit),
+                    Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape).background(Brand.Accent).border(2.5.dp, Brand.Bg, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(AppIcons.Camera, stringResource(R.string.profile_change_photo), tint = Brand.OnAccent, modifier = Modifier.size(14.dp)) }
+                ) { Icon(AppIcons.Camera, null, tint = Brand.OnAccent, modifier = Modifier.size(14.dp)) }
             }
         } else {
-            BigAvatar(user, user.avatarUrl, onEmpty = null)
+            BigAvatar(user, user.avatarUrl)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -549,17 +561,23 @@ private fun ProfileTabs(tabs: List<ProfileTab>, selected: ProfileTab, onSelect: 
     }
 }
 
-/** Foto de perfil de 92 dp que se abre a pantalla completa. Sin foto, `onEmpty` (si hay). */
+/** Abre la foto de perfil a pantalla completa; null si no tiene. */
 @Composable
-private fun BigAvatar(user: User, url: String?, onEmpty: (() -> Unit)?) {
+private fun openAvatar(user: User, url: String?): (() -> Unit)? {
     val openViewer = com.spotmybrew.app.ui.components.LocalPhotoViewer.current
     val label = stringResource(R.string.profile_photo_of, user.handle)
-    val onClick = if (url != null) ({ openViewer(listOf(PhotoItem(user.avatarFullUrl ?: url, label, user.handle)), 0) }) else onEmpty
-    val tap = if (onClick != null) Modifier.clickable(
+    return url?.let { { openViewer(listOf(PhotoItem(user.avatarFullUrl ?: it, label, user.handle)), 0) } }
+}
+
+/** La foto de otra persona: tocarla la abre a pantalla completa (si tiene). */
+@Composable
+private fun BigAvatar(user: User, url: String?) {
+    val open = openAvatar(user, url)
+    val tap = if (open != null) Modifier.clickable(
         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
         indication = null,
-        onClickLabel = if (url != null) stringResource(R.string.photo_view, user.handle) else stringResource(R.string.profile_change_photo),
-        onClick = onClick,
+        onClickLabel = stringResource(R.string.photo_view, user.handle),
+        onClick = open,
     ) else Modifier
     Box(tap) { Avatar(user.displayName ?: user.username, url, size = 92.dp, own = true) }
 }

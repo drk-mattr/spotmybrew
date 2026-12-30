@@ -173,37 +173,42 @@ struct ProfileView: View {
 
     @ViewBuilder private func avatar(_ user: User) -> some View {
         if isMe {
-            // Tocar tu foto la abre en grande; la cámara abre "Editar perfil", donde se cambia.
-            bigAvatarButton(user, url: user.avatarUrl ?? app.avatarUrl) { editing = true }
-                .overlay(alignment: .bottomTrailing) {
-                    Button { editing = true } label: {
+            // Tu foto: tocarla abre "Editar perfil", donde se cambia (Tomar foto / Fototeca / Quitar). Dejarla presionada la abre en grande.
+            let url = user.avatarUrl ?? app.avatarUrl
+            Button { editing = true } label: {
+                AvatarView(name: user.displayName ?? user.username, url: url, size: 92, style: .me)
+                    .overlay(alignment: .bottomTrailing) {
                         Image(systemName: "camera.fill")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(Theme.onAccent)
                             .frame(width: 28, height: 28)
                             .background(Theme.accent, in: Circle())
                             .overlay(Circle().stroke(Theme.bg, lineWidth: 2.5))
-                            .padding(8)
-                            .contentShape(Circle())
                     }
-                    .buttonStyle(.plain)
-                    .offset(x: 8, y: 8)
-                    .accessibilityLabel("Cambiar foto de perfil")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cambiar foto de perfil")
+            .contextMenu {
+                if let url {
+                    Button("Ver foto de perfil", systemImage: "person.crop.circle") { openAvatar(user, url) }
                 }
+            }
         } else {
             bigAvatarButton(user, url: user.avatarUrl)
         }
     }
 
-    /// Tocar la foto la abre en grande. Sin foto hace `otherwise` (en tu perfil, editarlo) o nada.
-    @ViewBuilder private func bigAvatarButton(_ user: User, url: URL?, otherwise: (() -> Void)? = nil) -> some View {
+    private func openAvatar(_ user: User, _ url: URL) {
+        avatarOpen = PhotoItem(id: "avatar-\(user.id)", url: user.avatarFullUrl ?? url, caption: user.handle)
+    }
+
+    /// La foto de otra persona: tocarla la abre en grande (si tiene).
+    @ViewBuilder private func bigAvatarButton(_ user: User, url: URL?) -> some View {
         let avatar = AvatarView(name: user.displayName ?? user.username, url: url, size: 92, style: .me)
         if let url {
-            Button { avatarOpen = PhotoItem(id: "avatar-\(user.id)", url: user.avatarFullUrl ?? url, caption: user.handle) } label: { avatar }
+            Button { openAvatar(user, url) } label: { avatar }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Ver foto de perfil")
-        } else if let otherwise {
-            Button(action: otherwise) { avatar }.buttonStyle(.plain).accessibilityHidden(true)
         } else {
             avatar
         }

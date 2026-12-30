@@ -51,7 +51,6 @@ import com.spotmybrew.app.ui.components.AppIcons
 import com.spotmybrew.app.ui.components.Avatar
 import com.spotmybrew.app.ui.components.FollowButton
 import com.spotmybrew.app.ui.components.KindTile
-import com.spotmybrew.app.ui.components.MenuAction
 import com.spotmybrew.app.ui.components.RoundIconButton
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -133,13 +132,12 @@ fun NotificationsScreen(session: Session, nav: Nav) {
                 RoundIconButton(AppIcons.Back, stringResource(R.string.icon_back)) { nav.back() }
                 Box(Modifier.weight(1f).padding(start = 14.dp)) { ScreenTitle(stringResource(R.string.notif_title), size = 30) }
                 if (items.isNotEmpty()) {
-                    com.spotmybrew.app.ui.components.OverflowMenu(
-                        stringResource(R.string.notif_options),
-                        listOf(
-                            MenuAction(stringResource(R.string.notif_mark_all_read)) { scope.launch { markRead(null) } },
-                            MenuAction(stringResource(R.string.notif_delete_all), danger = true) { confirmingDeleteAll = true },
-                        ),
-                        size = 44.dp, background = Brand.Card,
+                    Text(
+                        stringResource(R.string.notif_mark_all_read),
+                        fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Brand.Accent,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                            scope.launch { markRead(null) }
+                        }.padding(horizontal = 6.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -147,6 +145,15 @@ fun NotificationsScreen(session: Session, nav: Nav) {
         // Contrato v10: "Solicitudes (N)" arriba de la lista.
         if (com.spotmybrew.app.data.PrivacyRules.showRequestsEntry(session.pendingFollowRequests)) item(key = "requests") {
             Box(Modifier.padding(bottom = 8.dp)) { FollowRequestsEntry(session.pendingFollowRequests) { nav.followRequests() } }
+        }
+        if (items.isNotEmpty()) item(key = "delete-all") {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                Text(
+                    stringResource(R.string.notif_delete_all),
+                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Brand.Muted,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { confirmingDeleteAll = true }.padding(horizontal = 6.dp, vertical = 8.dp),
+                )
+            }
         }
         error?.let { item { ErrorText(it) } }
         if (loaded && items.isEmpty() && error == null) {

@@ -15,7 +15,6 @@
     <string name="rate_make_cover">Hacer portada</string>
     <string name="rate_photo_number">Foto %1$d</string>
     <string name="profile_photo_of">Foto de perfil de %1$s</string>
-    <string name="notif_options">Más opciones</string>
     <string name="notif_delete">Borrar aviso</string>
     <string name="notif_delete_all">Borrar todos</string>
     <string name="notif_delete_all_title">¿Borrar todos tus avisos?</string>

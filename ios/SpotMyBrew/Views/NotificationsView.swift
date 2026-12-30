@@ -15,11 +15,27 @@ struct NotificationsView: View {
         // List (y no ScrollView) para poder deslizar un aviso y borrarlo.
         List {
             Group {
-                ScreenHeader(title: L("Avisos")) { if !items.isEmpty { menu } }
+                ScreenHeader(title: L("Avisos")) {
+                    if items.contains(where: { !$0.read }) {
+                        Button("Marcar todo como leído") { Task { await markAll() } }
+                            .font(AppFont.text(13, .semibold))
+                            .foregroundStyle(Theme.accent)
+                            .buttonStyle(.borderless)
+                            .lineLimit(2).multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 110, alignment: .trailing)
+                    }
+                }
                     .padding(.top, Theme.top(56))
                     .padding(.bottom, 10)
                 // v10: "Solicitudes (N)" arriba de la lista.
                 if app.pendingFollowRequests > 0 { FollowRequestsEntry(count: app.pendingFollowRequests).padding(.bottom, 10) }
+                if !items.isEmpty {
+                    Button("Borrar todos") { confirmingDeleteAll = true }
+                        .font(AppFont.text(13, .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .buttonStyle(.borderless)
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .trailing)
+                }
                 if let error { Text(error).font(AppFont.text(14)).foregroundStyle(Theme.danger) }
                 if loaded && items.isEmpty && error == nil { empty }
                 if !loaded && error == nil { ProgressView().frame(maxWidth: .infinity).padding(.top, 60) }
@@ -52,24 +68,6 @@ struct NotificationsView: View {
         .screenBackground()
         .task { if !loaded { await load() } }
         .refreshable { await load() }
-    }
-
-    private var menu: some View {
-        Menu {
-            if items.contains(where: { !$0.read }) {
-                Button("Marcar todo como leído", systemImage: "checkmark") { Task { await markAll() } }
-            }
-            Button("Borrar todos", systemImage: "trash", role: .destructive) { confirmingDeleteAll = true }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(Theme.ink)
-                .frame(width: 44, height: 44)
-                .background(Theme.card, in: Circle())
-                .contentShape(Circle())
-        }
-        .menuOrder(.fixed)
-        .accessibilityLabel("Más opciones")
     }
 
     private var empty: some View {
