@@ -35,7 +35,7 @@ manda a Google datos de diagnóstico y uso; revisa la sección "Data safety" ant
 
 ## Android 1.5.1 (historial)
 
-`versionName` 1.5.1 · `versionCode` 11.
+`versionName` 1.5.1 · `versionCode` 12 (el 11 se subió como borrador; el 12 explica mejor la ubicación en segundo plano).
 
 ### Notas de la versión
 

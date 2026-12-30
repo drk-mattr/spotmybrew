@@ -709,7 +709,7 @@ struct MainTabs: View {
         // `initial`: también si abres o desbloqueas la app con la ruta ya en marcha.
         .onChange(of: Navigator.shared.phase, initial: true) { _, phase in
             guard phase == .guiding, !app.rating, !app.composingStory, app.storyViewer == nil, app.sharing == nil,
-                  app.comments == nil, app.reporting == nil, !app.pushPrompt else { return }
+                  app.comments == nil, app.reporting == nil, app.editingCheckin == nil, !app.pushPrompt else { return }
             app.driving = true
         }
         .fullScreenCover(isPresented: $app.rating) {

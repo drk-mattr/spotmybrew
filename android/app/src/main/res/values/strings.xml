@@ -356,8 +356,8 @@
 
     <string name="nearby_toggle_title">Lugares cerca de ti</string>
     <string name="nearby_toggle_detail">Te avisamos cuando pases cerca de tus favoritos, de donde calificaron tus amigos o de lo mejor de la zona. Máximo 1 aviso al día.</string>
-    <string name="nearby_bg_rationale_title">Un paso más</string>
-    <string name="nearby_bg_rationale_text">Para avisarte aunque la app esté cerrada, en la siguiente pantalla elige “Permitir todo el tiempo”. Solo vigilamos hasta 19 lugares cerca de ti y tu ubicación no se guarda.</string>
+    <string name="nearby_bg_rationale_title">Tu ubicación en segundo plano</string>
+    <string name="nearby_bg_rationale_text">SpotMyBrew usa tu ubicación para avisarte cuando pases cerca de un lugar, aunque la app esté cerrada o no la estés usando. En la siguiente pantalla elige “Permitir todo el tiempo”. Solo vigilamos hasta 19 lugares cerca de ti y tu ubicación no se guarda.</string>
     <string name="nearby_continue">Continuar</string>
     <string name="nearby_need_location_title">Permite tu ubicación “Todo el tiempo”</string>
     <string name="nearby_need_location_text">Para avisarte aunque la app esté cerrada, ve a Ajustes › Permisos › Ubicación y elige “Permitir todo el tiempo”. Tu ubicación no se guarda.</string>

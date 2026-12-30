@@ -10,6 +10,9 @@
 .cxx
 *.keystore
 *.jks
+*.p12
+# Contraseñas de la llave de subida a Google Play.
+/keystore.properties
 
 # Firebase (push): lo pone el dueño en app/google-services.json; fuera de git hasta que decida lo contrario.
 /app/google-services.json

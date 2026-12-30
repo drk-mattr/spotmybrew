@@ -45,6 +45,8 @@ import java.time.Instant
  * Stories y destacadas (contrato v7 §3, v8 §1): storyViewer (`--es user ana|caro|rafa`), storyViewers, destacar,
  * storyCamera, storyEditor, archive, highlights (tu perfil), userHighlights (perfil de @ana), newHighlight,
  * openHighlight, editHighlight.
+ * Tienda (Google Play): rate (Calificar sin foto). Explorar y Mapa se abren desde la barra; sus lugares de ejemplo están en
+ * Guadalajara (`adb emu geo fix -103.3745 20.6676`).
  */
 object DebugHooks {
     @Volatile
@@ -127,6 +129,7 @@ object DebugHooks {
                 session.debugRoutes = listOf("perfil", "ajustes")
             }
             "share" -> session.debugShare = apiJson.decodeFromString(Checkin.serializer(), MockApi.checkin(1, "ana", 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 1))
+            "rate" -> session.debugRoutes = listOf("rate?name=Café%20La%20Mesa&address=&cafeId=2&placeId=&kind=coffee")
             "filters" -> {
                 val adjust = extras.getBoolean("adjust")
                 session.debugPhoto = MockPhotos.bitmap(1, beer = false, w = 1200, h = 1600) to PhotoEdit(
@@ -267,7 +270,7 @@ internal object MockApi {
             )
             4 -> listOf(message(40, 4, "luis", 60 * 30.0, body = "Va, nos vemos ahí"))
             else -> listOf(
-                message(10, 1, "ana", 60 * 28.0, body = "¿Ya fuiste al nuevo de Zona Río?"),
+                message(10, 1, "ana", 60 * 28.0, body = "¿Ya fuiste al café nuevo del centro?"),
                 message(11, 1, "rafa", 60 * 27.9, body = "Todavía no, ¿qué tal está?"),
                 message(12, 1, "ana", 60 * 27.8, body = "Muy bueno, el cold brew está brutal"),
                 message(13, 1, "ana", 60 * 3.0, "checkin", checkin = checkin(1, "ana", 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 6)),
@@ -510,6 +513,25 @@ internal object MockApi {
         return """{"items":[${found.joinToString(",") { (n, d) -> """{"id":${userId(n)},"username":"$n","display_name":"$d","avatar_url":null,"following":true}""" }}]}"""
     }
 
+    /** Lugares de ejemplo para Explorar y Mapa (centro de Guadalajara). */
+    private class Spot(val id: Int, val name: String, val kind: String, val rating: Double, val count: Int, val meters: Int, val lat: Double, val lng: Double, val photo: Int? = null)
+
+    private val spots = listOf(
+        Spot(2, "Café La Mesa", "coffee", 4.8, 121, 220, 20.6692, -103.3761, photo = 1),
+        Spot(1, "Tostador Norte", "coffee", 4.6, 89, 540, 20.6719, -103.3710),
+        Spot(21, "Grano Fino", "coffee", 4.4, 46, 910, 20.6630, -103.3812),
+        Spot(22, "Barra Lenta", "coffee", 4.2, 31, 1300, 20.6752, -103.3832),
+        Spot(11, "Cervecería Lupulosa", "beer", 4.7, 97, 350, 20.6658, -103.3718, photo = 3),
+        Spot(12, "Patio Cervecero", "beer", 4.5, 64, 780, 20.6607, -103.3731),
+        Spot(23, "La Malta", "beer", 4.3, 38, 1100, 20.6700, -103.3851),
+    )
+
+    private fun spots(kind: String?): String = spots.filter { kind == null || it.kind == kind }.mapIndexed { i, s ->
+        """{"id":${s.id},"kind":"${s.kind}","name":"${s.name}","lat":${s.lat},"lng":${s.lng},"rating_avg":${s.rating},"checkins_count":${s.count},
+            "distance_m":${s.meters},"rank":${i + 1},"score":${s.rating},"favorited":${s.id == 2},"city_name":"Guadalajara","country_code":"MX",
+            "photo_url":${s.photo?.let { q(MockPhotos.url(it, s.kind == "beer")) } ?: "null"}}"""
+    }.joinToString(",")
+
     private fun route(method: String, p: List<String>, query: Map<String, String?>, body: JsonObject?): Pair<Int, String>? {
         stories(method, p, body)?.let { return it }
         when {
@@ -546,7 +568,7 @@ internal object MockApi {
             p == listOf("notifications") -> return 200 to notifications()
             p == listOf("feed") -> return 200 to """{"items":[${checkin(1, "ana", 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 1)},
                 ${checkin(2, "beto", 5.0, "IPA", "La Lupulosa recién salida. Brutal.", 11, 50, photo = 3)},
-                ${checkin(3, "caro", 4.0, "Cold brew", null, 1, 180, photo = 4)}],"next_cursor":null,"area_name":"Tijuana"}"""
+                ${checkin(3, "caro", 4.0, "Cold brew", null, 1, 180, photo = 4)}],"next_cursor":null,"area_name":"Guadalajara"}"""
             p == listOf("users", "search") -> return 200 to users(query["q"])
             p.size == 3 && p[0] == "checkins" && p[2] == "comments" -> {
                 if (method == "POST") return 201 to comment(++nextId, "rafa", body?.get("body")?.jsonPrimitive?.contentOrNull.orEmpty())
@@ -569,6 +591,8 @@ internal object MockApi {
             }
             p.size == 2 && p[0] == "checkins" -> return 200 to checkin(p[1].toIntOrNull() ?: 1, "ana", 4.5, "Latte", "El arte latte bien bonito.", 2, 12, photo = 1)
             p.size == 3 && p[0] == "checkins" && p[2] == "share" -> return 201 to """{"conversation_ids":[1]}"""
+            p == listOf("cafes", "top") -> return 200 to """{"items":[${spots(query["kind"] ?: "coffee")}],"area_name":"Guadalajara"}"""
+            p == listOf("cafes", "map") -> return 200 to """{"items":[${spots(query["kind"])}]}"""
             p.size == 3 && p[0] == "cafes" && p[2] == "drinks" -> return 200 to """{"items":[]}"""
             p == listOf("drinks", "suggest") -> return 200 to """{"items":[]}"""
             p == listOf("conversations", "unread_count") ->
