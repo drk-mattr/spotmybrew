@@ -6,10 +6,13 @@ module V1
     end
 
     # PATCH /v1/me { username, display_name, avatar (signed_id), private (v10) }
+    # `username` apaga `username_generated` (deja de pedirse "Elige tu @usuario").
     # `avatar: null` (o `remove_avatar: true`) quita la foto de perfil. `private: false` aprueba las solicitudes
     # pendientes.
     def update
       attrs = params.permit(:username, :display_name, :avatar).compact_blank
+      # Mandar username (aunque sea el automático que se le sugirió) = ya lo eligió.
+      attrs[:username_generated] = false if attrs[:username]
       if params.key?(:private)
         value = { true => true, false => false, "true" => true, "false" => false, "1" => true, "0" => false }[params[:private]]
         return render json: { error: I18n.t("api.invalid_setting", key: "private") }, status: :unprocessable_entity if value.nil?

@@ -18,13 +18,14 @@ const EMPTY = ["", "", "", "", "", ""];
 // con sesión sin @usuario (empieza en el paso "username").
 // `next`: ruta interna a la que regresar al terminar (ya validada en el servidor).
 // `invitedBy`: @usuario del link de invitación (cookie smb_ref) para mostrar "Te invitó @x".
-export default function Entrar({ initial, next = "/inicio", invitedBy }: { initial?: { step: Step; email?: string; code?: string }; next?: string; invitedBy?: string }) {
+export default function Entrar({ initial, next = "/inicio", invitedBy }: { initial?: { step: Step; email?: string; code?: string; username?: string }; next?: string; invitedBy?: string }) {
   const router = useRouter();
   const t = useT();
   const [step, setStep] = useState<Step>(initial?.step ?? "email");
   const [email, setEmail] = useState(initial?.email ?? "");
   const [digits, setDigits] = useState<string[]>(() => EMPTY.map((_, i) => initial?.code?.[i] ?? ""));
-  const [username, setUsername] = useState("");
+  // Sugerencia: el @usuario automático que el API le puso al crear la cuenta.
+  const [username, setUsername] = useState(initial?.username ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
@@ -59,7 +60,11 @@ export default function Entrar({ initial, next = "/inicio", invitedBy }: { initi
       const res = await fetch("/api/session", { method: "POST", body: JSON.stringify({ email: forEmail, code: value }) });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? t("auth.wrongCode"));
-      if ((body.user as Me).needs_username) setStep("username");
+      const me = body.user as Me;
+      if (me.needs_username) {
+        setUsername(me.username ?? "");
+        setStep("username");
+      }
       else goNext();
     });
 

@@ -9,6 +9,6 @@ import RateModal from "@/components/RateModal";
 export default async function CalificarModalLayout({ children }: { children: React.ReactNode }) {
   if (!(await getToken())) redirect(loginHref("/calificar"));
   const viewer = await getViewer();
-  if (viewer && !viewer.username) redirect(loginHref("/calificar"));
+  if (viewer?.needs_username) redirect(loginHref("/calificar"));
   return <RateModal>{children}</RateModal>;
 }

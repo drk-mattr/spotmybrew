@@ -35,7 +35,7 @@ export const toViewer = (me: Me | null): Viewer | null =>
         unreadMessages: me.unread_messages ?? 0,
         admin: Boolean(me.admin),
         superadmin: Boolean(me.superadmin),
-        inviteUrl: me.invite_url ?? (me.username ? `https://spotmybrew.com/i/${me.username}` : null),
+        inviteUrl: me.invite_url ?? (me.username && !me.needs_username ? `https://spotmybrew.com/i/${me.username}` : null),
         invitedCount: me.invited_count ?? 0,
       }
     : null;

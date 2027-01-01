@@ -7,9 +7,9 @@ import { getViewer } from "@/lib/viewer";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   if (!(await getToken())) redirect("/entrar");
-  // Sesión sin @usuario (cerró en el paso de elegirlo): se le vuelve a pedir, como en iOS/Android.
+  // Sesión que no ha elegido su @usuario (o tiene el automático): se le vuelve a pedir, como en iOS/Android.
   const viewer = await getViewer();
-  if (viewer && !viewer.username) redirect("/entrar");
+  if (viewer?.needs_username) redirect("/entrar");
 
   return (
     <>
